@@ -18,7 +18,7 @@ import {
   searchLibraries,
   typesOf,
 } from '../../setdesign/libraries/registry.ts';
-import { importLibraryModel, setLibraryHdri, type ImportDeps } from '../../setdesign/libraries/importer.ts';
+import { applyLibraryTexture, importLibraryModel, setLibraryHdri, type ImportDeps } from '../../setdesign/libraries/importer.ts';
 import type { LibraryAsset } from '../../setdesign/libraries/types.ts';
 
 const PREFIX = 'Set Design 3D libraries (free asset libraries for the 3D set; coordinates Blender convention, Z up, metres): ';
@@ -88,12 +88,12 @@ export const SETDESIGN_LIBRARY_TOOLS: StudioTool[] = [
   },
   {
     name: 'library_search',
-    description: `${PREFIX}search models or HDRIs in several libraries in parallel. Each result has provider, id, name, licence (CC0 / CC BY …; creditRequired and commercialUse:false are flagged), author, formats, resolutions, polycount and real-world dimensionsM when known, thumbnailUrl and the asset page url. Errors and unconfigured libraries are reported per provider and do not fail the search. Then call library_import_model, library_set_hdri or library_apply_texture with provider + id. Libraries: ${LIBRARIES}. Show the user the licence of what you pick.`,
+    description: `${PREFIX}search models, HDRIs or PBR textures/materials in several libraries in parallel. Each result has provider, id, name, licence (CC0 / CC BY …; creditRequired and commercialUse:false are flagged), author, formats, resolutions, polycount and real-world dimensionsM when known, thumbnailUrl and the asset page url. Errors and unconfigured libraries are reported per provider and do not fail the search. Then call library_import_model, library_set_hdri or library_apply_texture with provider + id. Libraries: ${LIBRARIES}. Show the user the licence of what you pick.`,
     parameters: {
       type: 'object',
       properties: {
         query: { type: 'string', description: 'Search words in English, e.g. "wooden chair", "studio softbox", "concrete floor". Empty = popular assets.' },
-        type: { type: 'string', description: 'model (3D objects) or hdri (360° environment lighting).', enum: ['model', 'hdri'] },
+        type: { type: 'string', description: 'model (3D objects), hdri (360° environment lighting) or texture (PBR material maps for library_apply_texture).', enum: ['model', 'hdri', 'texture'] },
         providers: { type: 'array', description: 'Only these libraries (default: all that offer the type).', items: { type: 'string' } },
         limit: { type: 'number', description: 'Results per library (default 12, max 50).' },
         page: { type: 'number', description: '1-based page (default 1).' },
@@ -190,6 +190,37 @@ export const SETDESIGN_LIBRARY_TOOLS: StudioTool[] = [
         format: asString(args.format),
         strength: asNumber(args.strength),
         background: typeof args.background === 'boolean' ? args.background : undefined,
+      }, depsFor(ctx));
+    },
+  },
+  {
+    name: 'library_apply_texture',
+    description: `${PREFIX}download a PBR material (type: texture from library_search) — colour/albedo map at minimum, plus normal, roughness, metalness, ambient occlusion and displacement maps when the library offers them — and apply it to meshes with the set design material command (clears any existing maps). ambientCG delivers materials as a ZIP (needs a project folder, open or save one first); Poly Haven textures download like its models/HDRIs. Pass repeat ([u, v]) to tile the map instead of stretching it across the whole mesh (see tileSizeM in the reply for the hint), and displacementScale (metres) to also use the displacement map (needs dense meshes; skipped otherwise). Licence and attribution are returned like the other library tools.`,
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        provider: PROVIDER_PARAM,
+        id: ID_PARAM,
+        targetObjectId: { type: 'string', description: 'Object id or name to apply the material to.' },
+        objects: { type: 'array', description: 'Several object ids or names (alternative to, or together with, targetObjectId).', items: { type: 'string' } },
+        resolution: RESOLUTION_PARAM('2k'),
+        repeat: { type: 'array', description: 'UV repeat [u, v], e.g. the object\'s size in metres divided by the tile size in metres (tileSizeM in the reply). Default: no repeat (one tile across the mesh).', items: { type: 'number' } },
+        displacementScale: { type: 'number', description: 'Use the displacement map as a bump height in metres (default: not used — needs dense meshes).' },
+      },
+      required: ['provider', 'id'],
+    },
+    handler: async (args, ctx) => {
+      const { provider, id } = requireProviderArgs(args);
+      const objects = [...(asStringList(args.objects) || []), ...(asString(args.targetObjectId) ? [asString(args.targetObjectId) as string] : [])];
+      const repeat = Array.isArray(args.repeat) ? (args.repeat as unknown[]).map(Number) : undefined;
+      return applyLibraryTexture({
+        provider,
+        id,
+        objects,
+        resolution: asString(args.resolution),
+        repeat: repeat && repeat.length === 2 && repeat.every(Number.isFinite) ? (repeat as [number, number]) : undefined,
+        displacementScale: asNumber(args.displacementScale),
       }, depsFor(ctx));
     },
   },

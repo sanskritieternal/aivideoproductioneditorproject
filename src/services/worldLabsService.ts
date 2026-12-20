@@ -8,7 +8,7 @@
  * Platform: https://platform.worldlabs.ai
  */
 
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { startTask } from './taskCenter';
@@ -229,7 +229,8 @@ async function worldLabsFetchJson<T>(
 export async function generateWorld(
     displayName: string,
     worldPrompt: WorldPrompt,
-    model: MarbleModel = DEFAULT_WORLD_MODEL_ID
+    model: MarbleModel = DEFAULT_WORLD_MODEL_ID,
+    usage?: UsageTag,
 ): Promise<WorldOperation> {
     const modelId = normalizeWorldModelId(model);
     const operation = await worldLabsFetchJson<WorldOperation>(
@@ -262,6 +263,7 @@ export async function generateWorld(
         units: 1,
         unitLabel: 'request',
         note: `World generation: ${displayName}`,
+        ...usageFields(usage),
     });
 
     return operation;

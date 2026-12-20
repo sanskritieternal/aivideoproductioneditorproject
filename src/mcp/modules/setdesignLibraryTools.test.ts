@@ -183,7 +183,7 @@ test('library tools are published with schemas and list the providers', async ()
   const t = await setup();
   try {
     const names = t.mcp.list().map((tool) => tool.name).filter((name) => name.startsWith('library_'));
-    assert.deepEqual(names.sort(), ['library_asset_details', 'library_import_model', 'library_providers', 'library_search', 'library_set_hdri']);
+    assert.deepEqual(names.sort(), ['library_apply_texture', 'library_asset_details', 'library_import_model', 'library_providers', 'library_search', 'library_set_hdri']);
     const search = t.mcp.list().find((tool) => tool.name === 'library_search')!;
     assert.match(search.description, /CC0/);
     assert.match(t.mcp.list().find((tool) => tool.name === 'library_import_model')!.description, /changes the project/);
@@ -335,6 +335,92 @@ test('library_set_hdri: Poly Haven file and ambientCG ZIP', async () => {
       assert.equal(zip.ok, false);
       assert.match(zip.message, /project/);
     } finally { noProject.done(); }
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: ambientCG ZIP maps applied to objects with attribution', async () => {
+  const t = await setup();
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'ambientcg', id: 'WoodFloor051', targetObjectId: 'floor_1', repeat: [4, 4] }) as any;
+    assert.equal(reply.ok, true, reply.message);
+    const base = '/projects/demo/assets/3d/ambientcg/WoodFloor051/2k';
+    assert.ok(t.written.has(`${base}/WoodFloor051_1K-JPG_Color.jpg`));
+    assert.ok(t.written.has(`${base}/WoodFloor051_1K-JPG_NormalGL.jpg`));
+    assert.equal([...t.written.keys()].some((k) => k.endsWith('.blend') || k.endsWith('WoodFloor051.png')), false, 'blend and preview are not kept');
+    const call = t.calls.find((c) => c.id === 'material.set')!;
+    assert.deepEqual(call.args.objects, ['floor_1']);
+    assert.deepEqual(call.args.repeat, [4, 4]);
+    assert.equal(call.args.clearMaps, true);
+    const maps = call.args.maps as Record<string, string>;
+    assert.match(maps.baseColor, /WoodFloor051_1K-JPG_Color\.jpg$/);
+    assert.match(maps.normal, /WoodFloor051_1K-JPG_NormalGL\.jpg$/);
+    assert.ok(maps.roughness && maps.ao, 'roughness and AO maps found');
+    assert.equal(maps.displacement, undefined, 'displacement skipped without displacementScale');
+    assert.deepEqual(reply.license, { label: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/', attributionRequired: false, commercial: true, note: 'Public domain: free for any use, credit optional.' });
+    assert.equal(reply.storage, 'project');
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: displacementScale keeps the displacement map, several objects via objects[]', async () => {
+  const t = await setup();
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'ambientcg', id: 'WoodFloor051', objects: ['floor_1', 'floor_2'], displacementScale: 0.02 }) as any;
+    assert.equal(reply.ok, true, reply.message);
+    const call = t.calls.find((c) => c.id === 'material.set')!;
+    assert.deepEqual(call.args.objects, ['floor_1', 'floor_2']);
+    assert.equal(call.args.displacementScale, 0.02);
+    const maps = call.args.maps as Record<string, string>;
+    assert.match(maps.displacement, /WoodFloor051_1K-JPG_Displacement\.jpg$/);
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: no target object fails before any download', async () => {
+  const t = await setup();
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'ambientcg', id: 'WoodFloor051' }) as any;
+    assert.equal(reply.ok, false);
+    assert.match(reply.message, /Pass objects/);
+    assert.equal(t.calls.length, 0);
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: unknown provider and unknown asset id are reported, not thrown', async () => {
+  const t = await setup();
+  try {
+    const badProvider = await t.mcp.call('library_apply_texture', { provider: 'nope', id: 'x', targetObjectId: 'floor_1' }) as any;
+    assert.equal(badProvider.ok, false);
+    assert.match(badProvider.message, /Unknown 3D library/);
+
+    const badId = await t.mcp.call('library_apply_texture', { provider: 'polyhaven', id: 'DoesNotExist123', targetObjectId: 'floor_1' }) as any;
+    assert.equal(badId.ok, false);
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: a model or HDRI asset id is rejected', async () => {
+  const t = await setup();
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'polyhaven', id: 'ArmChair_01', targetObjectId: 'floor_1' }) as any;
+    assert.equal(reply.ok, false);
+    assert.match(reply.message, /not a texture\/material/);
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: material.set not shipped yet in this build is reported clearly', async () => {
+  const t = await setup({ hasMaterialSet: false });
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'ambientcg', id: 'WoodFloor051', targetObjectId: 'floor_1' }) as any;
+    assert.equal(reply.ok, false);
+    assert.match(reply.message, /material\.set is not available/);
+    assert.equal(t.written.size, 0, 'nothing downloaded once the gate refuses');
+  } finally { t.done(); }
+});
+
+test('library_apply_texture: without a project folder ambientCG ZIPs cannot be unpacked', async () => {
+  const t = await setup({ projectPath: null });
+  try {
+    const reply = await t.mcp.call('library_apply_texture', { provider: 'ambientcg', id: 'WoodFloor051', targetObjectId: 'floor_1' }) as any;
+    assert.equal(reply.ok, false);
+    assert.match(reply.message, /project/);
   } finally { t.done(); }
 });
 

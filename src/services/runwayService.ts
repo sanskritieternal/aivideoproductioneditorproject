@@ -1,7 +1,7 @@
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { trackTask } from './taskCenter';
 
 /**
@@ -99,6 +99,7 @@ export type RunwayRubyInput = {
   pollIntervalMs?: number;
   maxChecks?: number;
   isCancelled?: () => boolean;
+  usage?: UsageTag;
 };
 
 export const submitRunwayRubyJob = async (input: RunwayRubyInput): Promise<string> => {
@@ -169,6 +170,7 @@ const convertVideoToHdrWithRunwayRubyInner = async (input: RunwayRubyInput): Pro
     units: 1,
     unitLabel: 'clip',
     note: `Runway Ruby ${format?.label || 'HDR'}`,
+    ...usageFields(input.usage),
   });
   return {
     id: `runway-ruby-${Date.now()}`,

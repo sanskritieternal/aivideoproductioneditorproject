@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { getBase64FromUrl } from '../utils/helpers';
 import { previousInScreenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { lockPromptLines } from './characterLocks';
 import { geminiClientOptions } from './geminiBaseUrl.ts';
@@ -50,6 +50,7 @@ type SuggestShotContextOptions = {
   shotPrompts: ShotPrompt[];
   shot: ShotPrompt;
   previousShot?: ShotPrompt | null;
+  usage?: UsageTag;
 };
 
 type SuggestShotContextResult = {
@@ -510,6 +511,7 @@ const embedContents = async (
   model: string,
   contents: Array<{ role: 'user'; parts: Array<Record<string, any>> }>,
   taskType: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT',
+  usage?: UsageTag,
 ) => {
   const response = await ai.models.embedContent({
     model,
@@ -532,6 +534,7 @@ const embedContents = async (
     units: contents.length,
     unitLabel: 'request',
     note: `Gemini multimodal context ${taskType.toLowerCase()} embeddings`,
+    ...usageFields(usage),
   });
 
   return embeddings;
@@ -926,21 +929,23 @@ export const suggestGeminiContextForShot = async (
   let candidateEmbeddings: number[][] = [];
 
   try {
-    queryEmbeddings = await embedContents(ai, modelUsed, queryContent, 'RETRIEVAL_QUERY');
+    queryEmbeddings = await embedContents(ai, modelUsed, queryContent, 'RETRIEVAL_QUERY', options.usage);
     candidateEmbeddings = await embedContents(
       ai,
       modelUsed,
       preparedCandidates.map((entry) => entry.content),
       'RETRIEVAL_DOCUMENT',
+      options.usage,
     );
   } catch (error) {
     modelUsed = GEMINI_EMBEDDING_FALLBACK_MODEL;
-    queryEmbeddings = await embedContents(ai, modelUsed, buildTextOnlyContents(queryContent), 'RETRIEVAL_QUERY');
+    queryEmbeddings = await embedContents(ai, modelUsed, buildTextOnlyContents(queryContent), 'RETRIEVAL_QUERY', options.usage);
     candidateEmbeddings = await embedContents(
       ai,
       modelUsed,
       buildTextOnlyContents(preparedCandidates.map((entry) => entry.content)),
       'RETRIEVAL_DOCUMENT',
+      options.usage,
     );
     console.warn('Gemini Embedding 2 multimodal matching fell back to text embeddings.', error);
   }
@@ -1058,21 +1063,23 @@ export const suggestGeminiFilmingContextForShot = async (
   let candidateEmbeddings: number[][] = [];
 
   try {
-    queryEmbeddings = await embedContents(ai, modelUsed, queryContent, 'RETRIEVAL_QUERY');
+    queryEmbeddings = await embedContents(ai, modelUsed, queryContent, 'RETRIEVAL_QUERY', options.usage);
     candidateEmbeddings = await embedContents(
       ai,
       modelUsed,
       preparedCandidates.map((entry) => entry.content),
       'RETRIEVAL_DOCUMENT',
+      options.usage,
     );
   } catch (error) {
     modelUsed = GEMINI_EMBEDDING_FALLBACK_MODEL;
-    queryEmbeddings = await embedContents(ai, modelUsed, buildTextOnlyContents(queryContent), 'RETRIEVAL_QUERY');
+    queryEmbeddings = await embedContents(ai, modelUsed, buildTextOnlyContents(queryContent), 'RETRIEVAL_QUERY', options.usage);
     candidateEmbeddings = await embedContents(
       ai,
       modelUsed,
       buildTextOnlyContents(preparedCandidates.map((entry) => entry.content)),
       'RETRIEVAL_DOCUMENT',
+      options.usage,
     );
     console.warn('Gemini Embedding 2 filming matching fell back to text embeddings.', error);
   }

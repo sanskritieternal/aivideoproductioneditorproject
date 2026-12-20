@@ -520,3 +520,60 @@ test('SFX polling timeout keeps the task id in the message', async () => {
   );
   assert.equal(sleeps.length, 0);
 });
+
+// APP-826: the scene/shot/job tag handed to the "sound" family lands on the usage entry it records; a call with no tag records as before.
+test('Sonilo music and SFX carry a usage tag through to the recorded entry, and record as before with no tag', async () => {
+  const tag = { sceneNumber: 6, shot: 2, jobId: 'music:2:xyz', attempt: 1 };
+
+  const musicUsage: unknown[] = [];
+  const musicClient = createSoniloVideoToMusicClient({
+    apiKey: 'sonilo_test_key',
+    recordUsage: (entry) => { musicUsage.push(entry); return entry as never; },
+    createObjectUrl: () => 'blob:sonilo-audio',
+    fetchImpl: async () => new Response(buildNdjson([
+      { type: 'audio_chunk', stream_index: 0, num_streams: 1, data: encodeChunk('A') },
+      { type: 'complete' },
+    ]), { status: 200 }),
+  });
+  await musicClient.generateMusicFromVideo({ videoUrl: 'https://example.com/a.mp4', usage: tag });
+  assert.equal(musicUsage.length, 1);
+  assert.deepEqual(
+    { sceneNumber: (musicUsage[0] as any).sceneNumber, shot: (musicUsage[0] as any).shot, jobId: (musicUsage[0] as any).jobId, attempt: (musicUsage[0] as any).attempt },
+    tag,
+  );
+
+  musicUsage.length = 0;
+  await musicClient.generateMusicFromVideo({ videoUrl: 'https://example.com/a.mp4' });
+  assert.equal(musicUsage.length, 1);
+  assert.equal(
+    'sceneNumber' in (musicUsage[0] as any) || 'shot' in (musicUsage[0] as any) || 'jobId' in (musicUsage[0] as any) || 'attempt' in (musicUsage[0] as any),
+    false,
+    'a call without a tag records what it always did',
+  );
+
+  const sfxUsage: unknown[] = [];
+  let pollCount = 0;
+  const sfxClient = createSoniloVideoToSfxClient({
+    apiKey: 'sonilo_test_key',
+    sleep: async () => {},
+    getDurationSeconds: async () => 10,
+    recordUsage: (entry) => { sfxUsage.push(entry); return entry as never; },
+    createObjectUrl: () => 'blob:sonilo-sfx-audio',
+    fetchImpl: async (url) => {
+      if (String(url) === SFX_SUBMIT_URL) return jsonResponse({ task_id: 'task_abc12345' }, 202);
+      if (String(url) === SFX_TASK_URL) {
+        pollCount += 1;
+        if (pollCount === 1) return jsonResponse({ status: 'processing' });
+        return jsonResponse({ status: 'succeeded', audio: { url: SFX_ARTIFACT_URL, content_type: 'audio/mp4', file_size: 9 } });
+      }
+      if (String(url) === SFX_ARTIFACT_URL) return new Response(new Blob(['X'], { type: 'audio/mp4' }), { status: 200 });
+      throw new Error(`Unexpected fetch: ${url}`);
+    },
+  });
+  await sfxClient.generateSfxFromVideo({ videoUrl: 'https://example.com/a.mp4', usage: tag });
+  assert.equal(sfxUsage.length, 1);
+  assert.deepEqual(
+    { sceneNumber: (sfxUsage[0] as any).sceneNumber, shot: (sfxUsage[0] as any).shot, jobId: (sfxUsage[0] as any).jobId, attempt: (sfxUsage[0] as any).attempt },
+    tag,
+  );
+});

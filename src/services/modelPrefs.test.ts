@@ -40,7 +40,11 @@ test('switching a model off and on is saved, notifies listeners and never touche
 
 test('a switched-off model leaves the list unless it is the current selection or the page asks for it', () => {
   const settingsImages = listModels({ entryPoint: 'settings', media: 'image', prefs: { version: 1, disabled: [] } });
-  assert.equal(settingsImages.length, IMAGE_DEFAULT_MODELS.length);
+  // Settings may list image models that are not on the Make Image defaults list (post-process tools such as
+  // Convert to SVG, APP-580): check every default is present, not an exact count, so a new settings-only
+  // image entry does not have to inflate this list.
+  for (const option of IMAGE_DEFAULT_MODELS) assert.ok(settingsImages.some((item) => item.id === option.id), `${option.id} missing from settings`);
+  assert.ok(settingsImages.length >= IMAGE_DEFAULT_MODELS.length);
   const victim = settingsImages.find((item) => item.id === 'imagen');
   assert.ok(victim);
   const prefs = { version: 1 as const, disabled: [victim.record.key] };

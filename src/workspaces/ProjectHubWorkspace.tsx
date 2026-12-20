@@ -64,7 +64,7 @@ import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrd
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
 import { analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
-import { withUsageTag } from '../utils/usageTracker';
+import { withUsageTag, type UsageTag } from '../utils/usageTracker';
 import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
     reviewShotVisualContinuity,
@@ -3896,7 +3896,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
 
-    const reviewShotFrameVisually = async (shotNumber: number, options?: { candidateUrl?: string; shots?: ShotPrompt[]; clipFrames?: boolean }): Promise<ShotContinuityReview> => {
+    const reviewShotFrameVisually = async (shotNumber: number, options?: { candidateUrl?: string; shots?: ShotPrompt[]; clipFrames?: boolean; usage?: UsageTag }): Promise<ShotContinuityReview> => {
         const list = options?.shots || shotPrompts;
         const shot = list.find((entry) => entry.shot === shotNumber);
         const frameUrl = options?.candidateUrl || shot?.imageUrl;
@@ -3951,7 +3951,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             aspectRatio: referenceAspectRatio,
             images: loaded.map(({ role, label: imageLabel }) => ({ role, label: imageLabel })),
         });
-        const { verdict, model } = await reviewShotVisualContinuity(prompt, loaded.map(({ base64, mimeType, label: imageLabel }) => ({ base64, mimeType, label: imageLabel })));
+        const { verdict, model } = await reviewShotVisualContinuity(prompt, loaded.map(({ base64, mimeType, label: imageLabel }) => ({ base64, mimeType, label: imageLabel })), options?.usage);
         return toShotContinuityReview(verdict, { comparedShot: previous?.shot, model: `${model} (visual)` });
     };
 
@@ -4041,12 +4041,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             try {
                 const shotReviews: Array<{ shot: number; review: ShotContinuityReview }> = [];
                 const withFrame = reviewableShots.filter((entry) => entry.imageUrl);
+                const continuityJobId = `continuity-review:${Date.now().toString(36)}`;
                 for (const [position, entry] of withFrame.entries()) {
                     if (reviewStopped) break;
                     reviewTask?.update({ progress: position / withFrame.length, message: `Shot ${position + 1} of ${withFrame.length}` });
                     if (!options?.silent) setIsLoading(`Running Gemini Continuity Review... shot ${position + 1} of ${withFrame.length}`);
                     try {
-                        shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots, clipFrames: options?.mode !== 'storyboard' }) });
+                        const usage: UsageTag = { sceneNumber: entry.sceneNumber, shot: entry.shot, jobId: continuityJobId, attempt: position + 1 };
+                        shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots, clipFrames: options?.mode !== 'storyboard', usage }) });
                     } catch (shotError) {
                         // A key whose quota has run out fails every shot the same way: stop now and say so (APP-109).
                         if (isGeminiQuotaError(shotError)) throw shotError;
@@ -4628,9 +4630,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const existing = options.force ? null : videoReviewFor(shot, url);
                 if (existing) { reviews.push(existing); continue; }
                 try {
+                    const usage = { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: reviewJobId, attempt: reviewCount += 1 };
                     reviews.push(await withUsageTag(
-                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: reviewJobId, attempt: reviewCount += 1 },
-                        () => reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages }),
+                        usage,
+                        () => reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages, usage }),
                     ));
                 } catch (reviewError) {
                     errors.push(`v${version(url)}: ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
@@ -4641,12 +4644,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (options.compareVersions && reviewed.length > 1 && !options.isCancelled?.()) {
                 let parsed: Awaited<ReturnType<typeof compareShotVideoTakesWithGemini>> | null = null;
                 try {
+                    const usage = { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `${reviewJobId}:compare`, attempt: 1 };
                     parsed = await withUsageTag(
-                        { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: `${reviewJobId}:compare`, attempt: 1 },
+                        usage,
                         () => compareShotVideoTakesWithGemini({
                             takes: reviewed,
                             prompt: buildTakeComparisonPrompt(input, reviewed.map((url) => `take v${version(url)}${url === shot.videoUrl ? ' (currently selected)' : ''}`), referenceLabels),
                             references: referenceImages,
+                            usage,
                         }),
                     );
                 } catch (compareError) {
@@ -4800,10 +4805,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             },
             reviewContinuity: async ({ shots }) => {
                 const results: Array<{ shot: number; review?: ShotContinuityReview; error?: string }> = [];
-                for (const shotNumber of shots) {
+                const continuityJobId = `agent-continuity-review:${Date.now().toString(36)}`;
+                for (const [position, shotNumber] of shots.entries()) {
                     let review: ShotContinuityReview;
                     try {
-                        review = await continuityAgentRef.current.reviewShotFrameVisually(shotNumber);
+                        const entry = shotPrompts.find((item) => item.shot === shotNumber);
+                        const usage: UsageTag = { sceneNumber: entry?.sceneNumber, shot: shotNumber, jobId: continuityJobId, attempt: position + 1 };
+                        review = await continuityAgentRef.current.reviewShotFrameVisually(shotNumber, { usage });
                     } catch (reviewError) {
                         results.push({ shot: shotNumber, error: reviewError instanceof Error ? reviewError.message : String(reviewError) });
                         continue;

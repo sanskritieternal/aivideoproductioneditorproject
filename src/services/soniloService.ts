@@ -1,4 +1,5 @@
 import type { MediaItem, UsageEntry } from '../types';
+import { usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { trackTask } from './taskCenter.ts';
 
 export const SONILO_API_BASE_URL = 'https://api.sonilo.com';
@@ -51,6 +52,7 @@ export type SoniloVideoToMusicInput = {
   /** Optional single style hint for the whole track. */
   prompt?: string;
   onStatus?: (message: string) => void;
+  usage?: UsageTag;
 };
 
 export type SoniloVideoToSfxInput = {
@@ -61,6 +63,7 @@ export type SoniloVideoToSfxInput = {
   /** Optional description of the desired sound effects. */
   prompt?: string;
   onStatus?: (message: string) => void;
+  usage?: UsageTag;
 };
 
 type SoniloSfxClientDeps = SoniloClientDeps & {
@@ -346,6 +349,7 @@ export const createSoniloVideoToMusicClient = (deps: SoniloClientDeps = {}) => {
       units: 1,
       unitLabel: 'clip',
       note: 'Sonilo video-to-music track',
+      ...usageFields(input.usage),
     };
     if (deps.recordUsage) {
       deps.recordUsage(usage);
@@ -569,6 +573,7 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
       units: 1,
       unitLabel: 'clip',
       note: 'Sonilo video-to-sfx audio',
+      ...usageFields(input.usage),
     };
     if (deps.recordUsage) {
       deps.recordUsage(usage);

@@ -1,5 +1,5 @@
 import type { SubtitleWordTiming } from '../types.ts';
-import { recordUsage } from '../utils/usageTracker.ts';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { assertProviderOutputReady } from './providerOutputPreflight.ts';
 import { startTask } from './taskCenter.ts';
 import { limitKeyTerms } from './voiceKeyTerms.ts';
@@ -8,7 +8,7 @@ import { isWhisperLanguage, isWhisperModelKey, type WhisperModelKey } from './wh
 /** local-whisper: Whisper base on this computer (desktop app, installed on the Voice page): free, offline, no key; the word times are placed on the speech. */
 export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3' | 'deepgram' | 'local-whisper';
 /** `keyTerms`: names and words to spell as given (Scribe's keyterms, costing 20% more; for Gemini a sentence in the instruction). */
-export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number; keyTerms?: string[] };
+export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number; keyTerms?: string[]; usage?: UsageTag };
 export type TimedTranscript = { transcript: string; words: SubtitleWordTiming[]; languageCode?: string; provider: string; modelId: string };
 export const TRANSCRIPTION_PROVIDER_KEY = 'transcription_provider_v1';
 export const ELEVENLABS_SCRIBE_MODEL_ID = 'scribe_v3';
@@ -120,7 +120,7 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
     const response = await fetchImpl('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': key! }, body: form, signal: controller.signal });
     if (!response.ok) { const body = await response.text().catch(() => ''); throw new Error(describeScribeFailure(response.status, body, response.statusText)); }
     const result = normalizeScribeTranscript(await response.json() as ScribeResponse); if (!result.transcript) throw new Error('ElevenLabs transcription returned no spoken words.');
-    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0); recordUsage({ provider: 'elevenlabs', model: ELEVENLABS_SCRIBE_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: keyTerms.length ? `Scribe transcription with ${keyTerms.length} key terms (+20%)` : 'Scribe transcription' }); task.complete('Transcript ready'); return result;
+    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0); recordUsage({ provider: 'elevenlabs', model: ELEVENLABS_SCRIBE_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: keyTerms.length ? `Scribe transcription with ${keyTerms.length} key terms (+20%)` : 'Scribe transcription', ...usageFields(audio.usage) }); task.complete('Transcript ready'); return result;
   } catch (error) {
     if (timedOut) { const timeoutError = new Error('ElevenLabs transcription timed out after 10 minutes. No provider fallback was attempted.'); task.fail(timeoutError); throw timeoutError; }
     if (controller.signal.aborted) task.cancel(); else task.fail(error);
@@ -173,7 +173,7 @@ export const transcribeWithDeepgram = async (audio: TranscriptionAudioInput, fet
     const result = normalizeDeepgramTranscript(await response.json() as DeepgramResponse);
     if (!result.transcript) throw new Error('Deepgram transcription returned no spoken words.');
     const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0);
-    recordUsage({ provider: 'deepgram', model: DEEPGRAM_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: 'Deepgram transcription' });
+    recordUsage({ provider: 'deepgram', model: DEEPGRAM_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: 'Deepgram transcription', ...usageFields(audio.usage) });
     task.complete('Transcript ready');
     return result;
   } catch (error) {

@@ -1,6 +1,7 @@
 
 import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
+import { isSvgPicture } from './services/convertToSvg';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
 import MediaHealthDialog from './components/MediaHealthDialog';
 import { bindBulkQueueToProject } from './services/bulkQueue';
@@ -4734,6 +4735,10 @@ It may have been moved or deleted.`);
     };
 
     const appendMediaToTimeline = (media: MediaItem, placement?: { trackId?: string; startTime?: number; sourceIn?: number; sourceOut?: number }) => {
+        if (isSvgPicture(media)) {
+            notify('An SVG picture cannot be added to the Timeline. Download it and convert it to a PNG, JPEG or WebP first.');
+            return;
+        }
         const track = resolveTimelineTrackForMedia(media, placement?.trackId);
         if (!track) {
             if (!placement?.trackId) {
@@ -5495,6 +5500,10 @@ It may have been moved or deleted.`);
         if (!media || !track || track.isLocked) return;
         if (media.type === 'audio' && track.type !== 'audio') return;
         if (media.type !== 'audio' && track.type === 'audio') return;
+        if (isSvgPicture(media)) {
+            notify('An SVG picture cannot be added to the Timeline. Download it and convert it to a PNG, JPEG or WebP first.');
+            return;
+        }
 
         const sourceDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || 5);
         const newClip = normalizeClipTiming({
@@ -6361,6 +6370,9 @@ It may have been moved or deleted.`);
         mode?: 'insert' | 'overwrite';
         trackId?: string | null;
     }) => {
+        if (isSvgPicture(media)) {
+            return { ok: false as const, message: 'An SVG picture cannot be added to the Timeline. Download it and convert it to a PNG, JPEG or WebP first.' };
+        }
         const trackType = getTrackTypeForMedia(media);
         // A named track is binding; the active track is only a preference (APP-414).
         const { track: targetTrack, message: trackProblem } = resolveSourceEditTrack(timelineTracks, trackType, { trackId: params.trackId, activeTrackId });

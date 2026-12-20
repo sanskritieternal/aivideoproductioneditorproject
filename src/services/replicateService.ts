@@ -695,7 +695,7 @@ export const generateTextWithGpt5NanoReplicate = async (
 
 export const generateSpeechWithMinimax = async (
     prompt: string,
-    opts?: { voice?: string; speed?: number }
+    opts?: { voice?: string; speed?: number; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const payloads: Array<Record<string, any>> = [];
     const voice = opts?.voice?.trim();
@@ -728,6 +728,7 @@ export const generateSpeechWithMinimax = async (
                 units: 1,
                 unitLabel: 'clip',
                 note: 'Minimax Speech 02 HD',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -740,7 +741,7 @@ export const generateSpeechWithMinimax = async (
 
 export const generateMusicWithLyria2 = async (
     prompt: string,
-    opts?: { duration?: number }
+    opts?: { duration?: number; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const payloads: Array<Record<string, any>> = [];
     const duration = opts?.duration;
@@ -770,6 +771,7 @@ export const generateMusicWithLyria2 = async (
                 units: 1,
                 unitLabel: 'clip',
                 note: 'Lyria 2',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -782,7 +784,8 @@ export const generateMusicWithLyria2 = async (
 
 export const generateImageWithRunwayGen4Turbo = async (
     prompt: string,
-    aspectRatio: string = '16:9'
+    aspectRatio: string = '16:9',
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const payloads = [
@@ -813,6 +816,7 @@ export const generateImageWithRunwayGen4Turbo = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'Runway Gen-4 Turbo',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -825,7 +829,7 @@ export const generateImageWithRunwayGen4Turbo = async (
 
 export const generateDepthMapWithDpt = async (
     image: { base64: string; mimeType: string },
-    opts?: { model?: 'dpt' | 'midas' }
+    opts?: { model?: 'dpt' | 'midas'; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const model = opts?.model === 'midas' ? MODELS.MIDAS_DEPTH : MODELS.DPT_DEPTH;
@@ -855,6 +859,7 @@ export const generateDepthMapWithDpt = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'Depth map',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -865,7 +870,8 @@ export const generateDepthMapWithDpt = async (
 };
 
 export const removeBackgroundWithRembg = async (
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const payloads = [
@@ -893,6 +899,7 @@ export const removeBackgroundWithRembg = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'Background removal',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -903,7 +910,8 @@ export const removeBackgroundWithRembg = async (
 };
 
 export const restoreFaceWithGfpgan = async (
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const payloads = [
@@ -931,6 +939,7 @@ export const restoreFaceWithGfpgan = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'GFPGAN face restore',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -941,7 +950,8 @@ export const restoreFaceWithGfpgan = async (
 };
 
 export const restoreFaceWithRestoreFormer = async (
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const payloads = [
@@ -969,6 +979,7 @@ export const restoreFaceWithRestoreFormer = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'RestoreFormer face restore',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -979,7 +990,8 @@ export const restoreFaceWithRestoreFormer = async (
 };
 
 export const interpolateVideoWithRife = async (
-    video: { base64: string; mimeType: string }
+    video: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${video.mimeType};base64,${video.base64}`;
     const payloads = [
@@ -1007,6 +1019,7 @@ export const interpolateVideoWithRife = async (
                 units: 1,
                 unitLabel: 'clip',
                 note: 'RIFE interpolation',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -1017,7 +1030,8 @@ export const interpolateVideoWithRife = async (
 };
 
 export const separateAudioWithDemucs = async (
-    audio: { base64: string; mimeType: string }
+    audio: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem[]> => {
     const dataUri = `data:${audio.mimeType};base64,${audio.base64}`;
     const payloads = [
@@ -1053,6 +1067,7 @@ export const separateAudioWithDemucs = async (
                 units: items.length || 1,
                 unitLabel: 'stem',
                 note: 'Demucs stem separation',
+                ...usageFields(opts?.usage),
             });
             return items;
         } catch (error) {
@@ -1065,7 +1080,8 @@ export const separateAudioWithDemucs = async (
 const runControlNet = async (
     model: string,
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    usage?: UsageTag
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const payloads = [
@@ -1096,6 +1112,7 @@ const runControlNet = async (
                 units: 1,
                 unitLabel: 'image',
                 note: 'ControlNet generation',
+                ...usageFields(usage),
             });
             return item;
         } catch (error) {
@@ -1108,28 +1125,32 @@ const runControlNet = async (
 
 export const generateImageWithControlNet = async (
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
-    return runControlNet(MODELS.CONTROLNET, prompt, image);
+    return runControlNet(MODELS.CONTROLNET, prompt, image, opts?.usage);
 };
 
 export const generateImageWithControlNetScribble = async (
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
-    return runControlNet(MODELS.CONTROLNET_SCRIBBLE, prompt, image);
+    return runControlNet(MODELS.CONTROLNET_SCRIBBLE, prompt, image, opts?.usage);
 };
 
 export const generateImageWithControlNetNormal = async (
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
-    return runControlNet(MODELS.CONTROLNET_NORMAL, prompt, image);
+    return runControlNet(MODELS.CONTROLNET_NORMAL, prompt, image, opts?.usage);
 };
 
 export const generateModelWithRodin = async (
     prompt: string,
-    image?: { base64: string; mimeType: string }
+    image?: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const payloads: any[] = [];
 
@@ -1167,6 +1188,7 @@ export const generateModelWithRodin = async (
                 units: 1,
                 unitLabel: 'asset' as any,
                 note: 'Rodin 3D model',
+                ...usageFields(opts?.usage),
             });
             return item;
         } catch (error) {
@@ -1180,7 +1202,7 @@ export const generateModelWithRodin = async (
 export const generateImageWithFlux = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { loraUrl?: string; loraScale?: number; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
 
@@ -1216,6 +1238,7 @@ export const generateImageWithFlux = async (
         units: 1,
         unitLabel: 'image',
         note: 'Flux image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1363,7 +1386,7 @@ export const generateImageWithFlux2Turbo = async (
 export const generateImageWithZTurbo = async (
     prompt: string,
     aspectRatio: string = "16:9",
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { loraUrl?: string; loraScale?: number; usage?: UsageTag }
 ): Promise<MediaItem> => {
     // Uses prunaai/z-image-turbo
     // This model is incredibly fast (Lightning/Turbo)
@@ -1407,6 +1430,7 @@ export const generateImageWithZTurbo = async (
         units: 1,
         unitLabel: 'image',
         note: loraValues ? 'Z-Turbo LoRA image generation' : 'Z-Turbo image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1472,7 +1496,7 @@ export const generateImageWithZTurboImg2Img = async (
     prompt: string,
     aspectRatio: string = "16:9",
     image?: { base64: string; mimeType: string },
-    opts?: { loraUrl?: string; loraScale?: number }
+    opts?: { loraUrl?: string; loraScale?: number; usage?: UsageTag }
 ): Promise<MediaItem> => {
     if (!image) {
         throw new Error('Z-Image Turbo Img2Img requires a reference image.');
@@ -1520,6 +1544,7 @@ export const generateImageWithZTurboImg2Img = async (
         units: 1,
         unitLabel: 'image',
         note: loraValues ? 'Z-Image Turbo Img2Img LoRA generation' : 'Z-Image Turbo Img2Img generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1609,7 +1634,8 @@ export const generateImageWithGemini3ProReplicate = async (
     prompt: string,
     aspectRatio: string = "16:9",
     imageSize: string = "1K",
-    referenceImages?: { base64: string; mimeType: string }[]
+    referenceImages?: { base64: string; mimeType: string }[],
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const normalizedSize = imageSize === '4K' ? '4K' : imageSize === '2K' ? '2K' : '1K';
@@ -1715,6 +1741,7 @@ export const generateImageWithGemini3ProReplicate = async (
         units: 1,
         unitLabel: 'image',
         note: 'Gemini 3 Pro image generation (Replicate)',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1723,7 +1750,8 @@ export const generateImageWithNanoBananaPro = async (
     prompt: string,
     aspectRatio: string = "16:9",
     imageSize: string = "1K",
-    referenceImages?: { base64: string; mimeType: string }[]
+    referenceImages?: { base64: string; mimeType: string }[],
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const normalizedSize = imageSize === '4K' ? '4K' : imageSize === '2K' ? '2K' : '1K';
@@ -1781,6 +1809,7 @@ export const generateImageWithNanoBananaPro = async (
         units: 1,
         unitLabel: 'image',
         note: 'Nano Banana Pro image generation',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -1789,7 +1818,8 @@ export const generateImageWithGemini3ProReplicateOnly = async (
     prompt: string,
     aspectRatio: string = "16:9",
     imageSize: string = "1K",
-    referenceImages?: { base64: string; mimeType: string }[]
+    referenceImages?: { base64: string; mimeType: string }[],
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const normalizedSize = imageSize === '4K' ? '4K' : imageSize === '2K' ? '2K' : '1K';
@@ -1859,6 +1889,7 @@ export const generateImageWithGemini3ProReplicateOnly = async (
         units: 1,
         unitLabel: 'image',
         note: 'Gemini 3 Pro image generation (Replicate)',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2054,7 +2085,8 @@ export const generateImageWithWan27ImagePro = async (
 export const inpaintWithNanoBanana = async (
     prompt: string,
     maskedImageDataUrl: string,
-    resolution: '1K' | '2K' | '4K' = '2K'
+    resolution: '1K' | '2K' | '4K' = '2K',
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const output = await runReplicate(MODELS.NANO_BANANA_PRO, {
         prompt,
@@ -2080,6 +2112,7 @@ export const inpaintWithNanoBanana = async (
         units: 1,
         unitLabel: 'image',
         note: 'Nano Banana inpaint',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2087,7 +2120,8 @@ export const inpaintWithNanoBanana = async (
 export const inpaintWithFlux2Pro = async (
     prompt: string,
     maskedImageDataUrl: string,
-    resolution: 'match_input_image' | '0.5 MP' | '1 MP' | '2 MP' | '4 MP' = 'match_input_image'
+    resolution: 'match_input_image' | '0.5 MP' | '1 MP' | '2 MP' | '4 MP' = 'match_input_image',
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const output = await runReplicate(MODELS.FLUX_2_PRO, {
         prompt,
@@ -2113,13 +2147,15 @@ export const inpaintWithFlux2Pro = async (
         units: 1,
         unitLabel: 'image',
         note: 'Flux 2 Pro inpaint',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
 
 export const inpaintWithZTurboInpaint = async (
     prompt: string,
-    maskedImageDataUrl: string
+    maskedImageDataUrl: string,
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const output = await runReplicate(MODELS.Z_IMAGE_TURBO_INPAINT, {
         prompt,
@@ -2142,6 +2178,7 @@ export const inpaintWithZTurboInpaint = async (
         units: 1,
         unitLabel: 'image',
         note: 'Z-Image Turbo inpaint',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2149,11 +2186,13 @@ export const inpaintWithZTurboInpaint = async (
 type UpscaleImageOptions = {
     scale?: number;
     resolution?: string;
+    usage?: UsageTag;
 };
 
 type UpscaleVideoOptions = {
     scale?: number;
     resolution?: string;
+    usage?: UsageTag;
 };
 
 const buildUpscalePayloads = (basePayloads: any[], opts?: UpscaleImageOptions | UpscaleVideoOptions) => {
@@ -2230,6 +2269,7 @@ export const upscaleImage = async (
         units: 1,
         unitLabel: 'image',
         note: 'Image upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2277,6 +2317,7 @@ export const upscaleImageWithCrystal = async (
         units: 1,
         unitLabel: 'image',
         note: 'Crystal image upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2324,6 +2365,7 @@ export const upscaleImageWithClarity = async (
         units: 1,
         unitLabel: 'image',
         note: 'Clarity image upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2374,6 +2416,7 @@ export const upscaleImageWithTopaz = async (
         units: 1,
         unitLabel: 'image',
         note: 'Topaz image upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2430,6 +2473,7 @@ export const upscaleVideoWithCrystal = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Crystal video upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2469,6 +2513,7 @@ export const upscaleVideoWithBria = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Bria video upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2526,11 +2571,12 @@ export const upscaleVideoWithTopaz = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Topaz video upscale',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
 
-export const editImageWithFlux = async (prompt: string, image: { base64: string, mimeType: string }, mask?: { base64: string, mimeType: string }): Promise<MediaItem> => {
+export const editImageWithFlux = async (prompt: string, image: { base64: string, mimeType: string }, mask?: { base64: string, mimeType: string }, opts?: { usage?: UsageTag }): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const maskUri = mask ? `data:${mask.mimeType};base64,${mask.base64}` : undefined;
 
@@ -2565,6 +2611,7 @@ export const editImageWithFlux = async (prompt: string, image: { base64: string,
         units: 1,
         unitLabel: 'image',
         note: 'Flux edit',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2578,6 +2625,7 @@ export const editImageWithQwen = async (
         outputFormat?: 'webp' | 'jpg' | 'png';
         outputQuality?: number;
         extraImages?: { base64: string; mimeType: string }[];
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const allImages = [image, ...(opts?.extraImages || [])];
@@ -2613,6 +2661,7 @@ export const editImageWithQwen = async (
         units: 1,
         unitLabel: 'image',
         note: 'Qwen image edit',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2628,6 +2677,7 @@ export const editImageWithFireRed = async (
         trueCfgScale?: number;
         numInferenceSteps?: number;
         seed?: number;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     if (!images.length) {
@@ -2669,6 +2719,7 @@ export const editImageWithFireRed = async (
         units: 1,
         unitLabel: 'image',
         note: 'FireRed image edit',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -2693,7 +2744,7 @@ export const relightImageWithReplicate = async (
 export const editImageWithQwenMultiAngle = async (
     prompt: string,
     image: { base64: string; mimeType: string },
-    opts?: { numOutputs?: number }
+    opts?: { numOutputs?: number; usage?: UsageTag }
 ): Promise<MediaItem[]> => {
     const dataUri = image.base64.startsWith('data:')
         ? image.base64
@@ -2728,6 +2779,7 @@ export const editImageWithQwenMultiAngle = async (
         units: displayUrls.length || 1,
         unitLabel: 'image',
         note: 'Qwen multi-angle edit',
+        ...usageFields(opts?.usage),
     });
 
     return displayUrls.map((url, index) => ({
@@ -2804,7 +2856,7 @@ export const generateVideoWithVeoReplicate = async (
 export const generateVideoWithWanI2V = async (
     prompt: string,
     image: { base64: string; mimeType: string },
-    opts?: { resolution?: '480p' | '720p'; numFrames?: number; fps?: number; interpolate?: boolean }
+    opts?: { resolution?: '480p' | '720p'; numFrames?: number; fps?: number; interpolate?: boolean; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     // The schema takes 81 to 121 frames; buildWanI2VInput clamps into that range (5 to 7 s at 16 fps).
@@ -2827,6 +2879,7 @@ export const generateVideoWithWanI2V = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Wan I2V',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2891,6 +2944,7 @@ export const generateVideoWithWanAnimateReplace = async (
         mergeAudio?: boolean;
         goFast?: boolean;
         seed?: number;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const videoUri = `data:${video.mimeType};base64,${video.base64}`;
@@ -2923,6 +2977,7 @@ export const generateVideoWithWanAnimateReplace = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Wan animate replace',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2937,7 +2992,8 @@ export const generateVideoWithWanAnimateReplace = async (
 
 export const generateVideoWithOmniHuman = async (
     image: { base64: string; mimeType: string },
-    audio: { base64: string; mimeType: string }
+    audio: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const imageUri = `data:${image.mimeType};base64,${image.base64}`;
     const audioUri = `data:${audio.mimeType};base64,${audio.base64}`;
@@ -2963,6 +3019,7 @@ export const generateVideoWithOmniHuman = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'OmniHuman video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2983,6 +3040,7 @@ export const generateVideoWithKling26 = async (
         duration?: 5 | 10;
         negativePrompt?: string;
         generateAudio?: boolean;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const startImageUri = opts?.startImage
@@ -3014,6 +3072,7 @@ export const generateVideoWithKling26 = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Kling 2.6 video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3114,7 +3173,7 @@ export const generateVideoWithKlingMotionControl = async (
 
 export const generateOpenPose = async (
     image: { base64: string; mimeType: string },
-    opts?: { includeFace?: boolean; includeHands?: boolean; useOpenpose?: boolean }
+    opts?: { includeFace?: boolean; includeHands?: boolean; useOpenpose?: boolean; usage?: UsageTag }
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const output = await runReplicate(MODELS.OPENPOSE, {
@@ -3141,6 +3200,7 @@ export const generateOpenPose = async (
         units: 1,
         unitLabel: 'image',
         note: 'OpenPose',
+        ...usageFields(opts?.usage),
     });
     return item;
 };
@@ -3152,6 +3212,7 @@ export const generateVideoWithLtx = async (
         duration?: 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20;
         resolution?: '1080p' | '2k' | '4k';
         generateAudio?: boolean;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const dataUri = opts?.image ? `data:${opts.image.mimeType};base64,${opts.image.base64}` : undefined;
@@ -3180,6 +3241,7 @@ export const generateVideoWithLtx = async (
         units: duration || 6,
         unitLabel: 'second',
         note: 'LTX video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3203,6 +3265,7 @@ export const generateVideoWithLtx23Fast = async (
         fps?: 24 | 25 | 48 | 50;
         loop?: boolean;
         seed?: number;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const imageUri = opts?.image ? `data:${opts.image.mimeType};base64,${opts.image.base64}` : undefined;
@@ -3236,6 +3299,7 @@ export const generateVideoWithLtx23Fast = async (
         units: duration || opts?.duration || 6,
         unitLabel: 'second',
         note: 'LTX 2.3 Fast video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -3262,6 +3326,7 @@ export const generateVideoWithLtx23Pro = async (
         cameraMotion?: 'none' | 'low' | 'medium' | 'high';
         generateAudio?: boolean;
         seed?: number;
+        usage?: UsageTag;
     }
 ): Promise<MediaItem> => {
     const imageUri = opts?.image ? `data:${opts.image.mimeType};base64,${opts.image.base64}` : undefined;
@@ -3308,6 +3373,7 @@ export const generateVideoWithLtx23Pro = async (
         units: duration || opts?.duration || 6,
         unitLabel: 'second',
         note: `LTX 2.3 Pro ${task}`,
+        ...usageFields(opts?.usage),
     });
 
     return {

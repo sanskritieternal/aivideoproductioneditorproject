@@ -203,3 +203,39 @@ test('a kept offline transcript is filed by model, reading version and language,
   assert.notEqual(transcriptModelKey('local-whisper', 'small', 'hi'), transcriptModelKey('local-whisper', 'small', 'gu'));
   assert.equal(transcriptModelKey('elevenlabs-scribe-v3', 'small', 'hi'), ELEVENLABS_SCRIBE_MODEL_ID);
 });
+
+// APP-826: the scene/shot/job tag handed to a transcription call lands on the usage entry it records; a call with no tag records as before.
+test('Scribe and Deepgram carry a usage tag through to the recorded entry, and record as before with no tag', async () => {
+  const { subscribeUsage } = await import('../utils/usageTracker.ts');
+  const tag = { sceneNumber: 2, shot: 5, jobId: 'voice:5:abc', attempt: 1 };
+  const scribeOk = (async () => new Response(JSON.stringify({ text: 'Safe fixture', words: [{ type: 'word', text: 'Safe', start: 0, end: 0.3 }] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+  values.set('elevenlabs_api_key', 'test-key');
+  const seen: Array<{ sceneNumber?: number; shot?: number; jobId?: string; attempt?: number }> = [];
+  let off = subscribeUsage((entry) => seen.push(entry as any));
+  try {
+    await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav', usage: tag }, scribeOk);
+  } finally { off(); }
+  assert.equal(seen.length, 1);
+  assert.deepEqual({ sceneNumber: seen[0].sceneNumber, shot: seen[0].shot, jobId: seen[0].jobId, attempt: seen[0].attempt }, tag);
+
+  seen.length = 0;
+  off = subscribeUsage((entry) => seen.push(entry as any));
+  try {
+    await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav' }, scribeOk);
+  } finally { off(); }
+  assert.equal(seen.length, 1);
+  assert.equal('sceneNumber' in seen[0] || 'shot' in seen[0] || 'jobId' in seen[0] || 'attempt' in seen[0], false, 'a call without a tag records what it always did');
+
+  const { transcribeWithDeepgram } = await import('./transcriptionService.ts');
+  values.set('deepgram_api_key', 'dg-test');
+  const deepgramOk = (async () => new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: 'Hello there.', words: [{ word: 'hello', punctuated_word: 'Hello', start: 0.1, end: 0.5 }] }] }] } }), { status: 200 })) as unknown as typeof fetch;
+  seen.length = 0;
+  off = subscribeUsage((entry) => seen.push(entry as any));
+  try {
+    await transcribeWithDeepgram({ base64: btoa('abc'), mimeType: 'audio/wav', usage: tag }, deepgramOk);
+  } finally { off(); }
+  assert.equal(seen.length, 1);
+  assert.deepEqual({ sceneNumber: seen[0].sceneNumber, shot: seen[0].shot, jobId: seen[0].jobId, attempt: seen[0].attempt }, tag);
+  values.delete('deepgram_api_key');
+  values.delete('elevenlabs_api_key');
+});

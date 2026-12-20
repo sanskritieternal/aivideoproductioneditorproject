@@ -3,7 +3,7 @@
 
 import type { MediaItem } from '../types';
 import { blobToBase64 } from '../utils/blobRegistry';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { providerFetch } from './providerAbort';
 import { runFalQueue } from './falAiService';
 import {
@@ -80,6 +80,7 @@ export const convertPicture = async (
   source: Pick<MediaItem, 'url' | 'name'>,
   choice: ConvertChoice,
   tokenLimit?: number,
+  usage?: UsageTag,
 ): Promise<ConvertedPicture> => {
   const imageUrl = await preparePictureForSvg(source.url);
   const result = await convertToSvg({ imageUrl, choice, tokenLimit }, { run: (model, input) => runFalQueue(model, input), download: downloadText });
@@ -90,6 +91,7 @@ export const convertPicture = async (
     units: choice === 'standard' ? 1 : (result.outputTokens ?? 0) / 1000,
     unitLabel: choice === 'standard' ? 'request' : '1k tokens',
     note: `Convert to SVG (${CONVERT_MODELS[choice].label})`,
+    ...usageFields(usage),
   });
   const base = (source.name || 'picture').replace(/\.[a-z0-9]{2,5}$/i, '');
   const item: MediaItem = {

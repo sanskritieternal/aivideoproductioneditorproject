@@ -70,6 +70,15 @@ export function useRenderCache(input: { clips: TimelineClip[]; tracks: TimelineT
     useEffect(() => { void controller.refresh(); }, [controller]);
     useEffect(() => () => controller.cancel(), [controller]);
 
+    // An edit that changes a section's content key strands its old cache file: no timeline state will ever match that key
+    // again. Clean it up as soon as the edit is seen, rather than waiting for the 10 GB oldest-first limit to reach it.
+    // Skipped on the first render (controller.refresh() has not read the folder yet, and nothing has been edited).
+    const prunedOnce = useRef(false);
+    useEffect(() => {
+        if (!prunedOnce.current) { prunedOnce.current = true; return; }
+        void controller.pruneStale(new Set(segments.map((segment) => segment.key)));
+    }, [controller, segments]);
+
     const value = useMemo<RenderCacheValue>(
         () => ({ enabled: enabled && !suspended && Boolean(api), urls: snapshot.urls }),
         [enabled, suspended, api, snapshot.urls],
