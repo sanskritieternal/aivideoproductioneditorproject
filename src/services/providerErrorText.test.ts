@@ -45,3 +45,11 @@ test('a program on this computer that is not running is said in plain words, wit
   assert.match(other.message, /Nothing is listening on port 8188/);
   assert.equal(readableProviderError('connect ECONNREFUSED 10.0.0.5:80').message, 'connect ECONNREFUSED 10.0.0.5:80', 'another machine is left as the provider said it');
 });
+
+test('a web page where text was expected is shown by its title (a 502 from a hosted service)', () => {
+  const page = '<html> <head><title>502 Bad Gateway</title></head> <body><center><h1>502 Bad Gateway</h1></center><hr></body></html>';
+  const shown = readableProviderError(`Failed to generate shot: VEO Studio images (hosted) returned HTTP 502: ${page}`);
+  assert.match(shown.message, /502 Bad Gateway/);
+  assert.ok(!/<html|<center/i.test(shown.message));
+  assert.equal(shown.detail, 'HTTP 502');
+});

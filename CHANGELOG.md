@@ -2,6 +2,14 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [3.2.294] - 2026-12-20
+
+### Fixed
+
+- A final render of a long timeline (about twenty clips or more) never ended: Windows refused to start ffmpeg because the command line was too long (spawn ENAMETOOLONG), and the job showed "running" for hours. A long filter graph is now handed to ffmpeg as a file (found in a real 20-shot run).
+- A hosted service that answers with a web page instead of data (for example "502 Bad Gateway") is now shown by the page title with a short "try again" hint, not as raw HTML in the Autonomous run's pause message and the batch banners (seen in a real 20-shot run).
+- Project Setup: the two Final picture size buttons ("Shrink all pictures", "Send pictures to Upscale") use the shared button look.
+
 ## [3.2.293] - 2026-12-20
 
 ### Added

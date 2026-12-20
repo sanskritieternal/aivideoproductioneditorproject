@@ -48,11 +48,23 @@ const refusedLocal = (text: string): ReadableProviderError | null => {
   return { message, detail: `connection refused · port ${port}` };
 };
 
+/** A web page where text was expected (a "502 Bad Gateway" page from a hosted service): its title is the message, the HTML is dropped. */
+const htmlPage = (text: string): ReadableProviderError | null => {
+  if (!/<html[\s>]|<!doctype html/i.test(text)) return null;
+  const title = /<title>([^<]{1,120})<\/title>/i.exec(text)?.[1]?.trim();
+  const code = /HTTP\s+(\d{3})/i.exec(text)?.[1] || /(\d{3})\s/.exec(title || '')?.[1];
+  const before = text.slice(0, text.search(/<html|<!doctype/i)).replace(/[\s:\-–]+$/, '').trim();
+  const message = `${before && before.length <= 120 ? `${before}: ` : ''}${title || 'the service answered with a web page instead of data'}. This is usually short-lived: try again in a moment.`;
+  return { message, detail: code ? `HTTP ${code}` : '' };
+};
+
 export const readableProviderError = (raw: unknown, max: number = READABLE_ERROR_MAX): ReadableProviderError => {
   const text = (raw instanceof Error ? raw.message : String(raw ?? '')).trim();
   if (!text) return { message: '', detail: '' };
   const refused = refusedLocal(text);
   if (refused) return refused;
+  const page = htmlPage(text);
+  if (page) return page;
   const parsed = parseJsonError(text);
   if (!parsed) return { message: clip(text, max), detail: '' };
   // A provider sometimes puts the whole JSON body inside the message of another one.

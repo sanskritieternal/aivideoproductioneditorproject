@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 11 of 83 |
-| Completed or closed tracker rows | 771 (listed at the end) |
+| Completed or closed tracker rows | 772 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -282,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>771 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>772 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1009,6 +1009,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-960 | Completed | Chain short clips into one longer shot ("Longer: chain N clips") |
 | APP-961 | Completed | Autonomous run: Voice, Music and Export steps, and pause on any problem |
 | APP-962 | Completed | Project Setup extras |
+| APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
