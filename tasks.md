@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 116 |
+| Owner list (O-, L-) | 115 |
 | Plans in future-improvements/ | 8 of 83 |
 | Completed or closed tracker rows | 773 (listed at the end) |
 
@@ -174,7 +174,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
-| O-302 | Open | Try a Library texture on a real mesh | DONE 2026-12-21, built on your word: `material.set` (src/setdesign/builderCommands.ts) now applies real picture maps (b… |
 | O-303 | Open | Try Dailymotion's sign-in with a real API key | DONE 2026-12-21, built on your word: `electron/publish-accounts.js` has a third connection kind, `client-credentials` —… |
 | O-304 | Open | The external Script Generator folder has 27 uncommitted files from the 2026-12-20 work, and no git remote | `D:\AI Video Production Editor Script Generator Main Files` is its own local git repository with no remote configured (… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |

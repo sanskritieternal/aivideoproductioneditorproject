@@ -4,10 +4,10 @@
  * same import pipeline as the MCP tools library_* (src/setdesign/libraries/importer.ts).
  */
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
-import { Download, ExternalLink, Image as ImageIcon, KeyRound, Search, Sun, Box } from 'lucide-react';
+import { Download, ExternalLink, Image as ImageIcon, KeyRound, Search, Sun, Box, Palette } from 'lucide-react';
 import { setDesignBus } from '../../setdesign/bus.ts';
 import { getCommand } from '../../setdesign/commands.ts';
-import { importLibraryModel, setLibraryHdri, type ImportDeps } from '../../setdesign/libraries/importer.ts';
+import { applyLibraryTexture, importLibraryModel, setLibraryHdri, type ImportDeps } from '../../setdesign/libraries/importer.ts';
 import { canSearch, isProviderConfigured, listLibraryProviders, searchLibraries, subscribeLibraryProviders, type ProviderSearchOutcome } from '../../setdesign/libraries/registry.ts';
 import type { LibraryAsset, LibraryAssetType } from '../../setdesign/libraries/types.ts';
 import Library3dSettingsSection, { openLibrarySettings } from '../../setdesign/libraries/Library3dSettingsSection.tsx';
@@ -21,6 +21,7 @@ type Props = {
 const TABS: Array<{ id: LibraryAssetType; label: string; icon: React.ReactNode }> = [
   { id: 'model', label: 'Models', icon: <Box size={12} /> },
   { id: 'hdri', label: 'HDRI', icon: <Sun size={12} /> },
+  { id: 'texture', label: 'Textures', icon: <Palette size={12} /> },
 ];
 
 const RESOLUTIONS: Record<LibraryAssetType, string[]> = { model: ['1k', '2k', '4k'], hdri: ['1k', '2k', '4k', '8k'], texture: ['1k', '2k', '4k'] };
@@ -45,6 +46,7 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
 
   const providers = listLibraryProviders().filter((p) => p.types.includes(type));
   const notReady = providers.filter((p) => !canSearch(p) || (p.keyOnlyForDownload && !isProviderConfigured(p)));
+  const selectedIds = setDesignBus.getUi().selectedIds;
 
   const runSearch = async (nextType = type, nextQuery = query) => {
     setSearching(true);
@@ -73,15 +75,22 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
 
   const act = async (asset: LibraryAsset) => {
     const key = `${asset.provider}:${asset.id}`;
+    if (asset.type === 'texture' && selectedIds.length === 0) {
+      setStatus('Select a mesh or model in the viewport first.');
+      return;
+    }
     setBusy(key);
     try {
       const res = resolution[asset.type];
       const result = asset.type === 'model'
         ? await importLibraryModel({ provider: asset.provider, id: asset.id, resolution: res }, deps())
+        : asset.type === 'texture'
+        ? await applyLibraryTexture({ provider: asset.provider, id: asset.id, objects: selectedIds, resolution: res }, deps())
         : await setLibraryHdri({ provider: asset.provider, id: asset.id, resolution: res, background: hdriBackground }, deps());
       const warnings = (result as { warnings?: string[] }).warnings || [];
       const where = result.storage === 'project' ? 'saved in the project folder' : result.storage === 'cache' ? 'saved in the app cache' : 'linked online';
-      const text = `${asset.name} (${asset.license.label}) ${asset.type === 'model' ? 'imported' : 'set as the environment'}, ${where}.${warnings.length ? ` ${warnings.join(' ')}` : ''}`;
+      const did = asset.type === 'model' ? 'imported' : asset.type === 'texture' ? `applied to ${selectedIds.length} object${selectedIds.length === 1 ? '' : 's'}` : 'set as the environment';
+      const text = `${asset.name} (${asset.license.label}) ${did}, ${where}.${warnings.length ? ` ${warnings.join(' ')}` : ''}`;
       setStatus(text);
       onToast?.(text);
     } catch (error) {
@@ -93,7 +102,7 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
     }
   };
 
-  const actionLabel = type === 'model' ? 'Import' : 'Use as HDRI';
+  const actionLabel = type === 'model' ? 'Import' : type === 'texture' ? 'Apply' : 'Use as HDRI';
 
   return (
     <div className="sdx-left__section sdx-lib" data-automation-id="setdesign-library">
@@ -109,7 +118,7 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
       </div>
 
       <div style={{ display: 'flex', gap: 4 }}>
-        <input className="sdx-input" style={{ flex: 1 }} placeholder={type === 'model' ? 'for example wooden chair' : 'for example studio, sunset'} value={query}
+        <input className="sdx-input" style={{ flex: 1 }} placeholder={type === 'model' ? 'for example wooden chair' : type === 'hdri' ? 'for example studio, sunset' : 'for example wood floor, brick wall'} value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter') void runSearch(); }}
           data-automation-id="setdesign-library-query" />
@@ -147,6 +156,7 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
       {showKeys && <Library3dSettingsSection variant="compact" />}
 
       {!projectPath && <div className="sdx-note">No project folder: files are linked online. ZIP downloads (ambientCG) need a project folder.</div>}
+      {type === 'texture' && selectedIds.length === 0 && <div className="sdx-note">Select a mesh or model in the viewport first: a texture goes on the selection.</div>}
 
       {(outcomes || []).filter((o) => o.error).map((o) => <div key={o.provider} className="sdx-lib__error">{o.label}: {o.error}</div>)}
       {status && <div className="sdx-lib__status" data-automation-id="setdesign-library-status">{status}</div>}
@@ -156,7 +166,7 @@ const LibraryBrowserPanel: React.FC<Props> = ({ projectPath, onToast }) => {
       <div className="sdx-lib__grid" data-automation-id="setdesign-library-results">
         {results.map((asset) => {
           const key = `${asset.provider}:${asset.id}`;
-          const blocked = !asset.downloadable;
+          const blocked = !asset.downloadable || (asset.type === 'texture' && selectedIds.length === 0);
           const providerLabel = listLibraryProviders().find((p) => p.id === asset.provider)?.label || asset.provider;
           return (
             <div key={key} className="sdx-lib__card" title={`${asset.name}\n${providerLabel} · ${asset.author || ''}\n${asset.license.label}${asset.license.note ? ` – ${asset.license.note}` : ''}${asset.polycount ? `\n${asset.polycount.toLocaleString('en-US')} polygons` : ''}${asset.dimensionsM ? `\n${asset.dimensionsM.map((v) => v.toFixed(2)).join(' × ')} m` : ''}`}>
