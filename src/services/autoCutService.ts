@@ -6,7 +6,7 @@
 import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
 import { withModelFallback } from './geminiModelFallback';
 import { isLocalLlmReady, withLocalLlm } from './localLlmService';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { trackTask } from './taskCenter';
 import { isPermanentPipelineTextError } from './pipelineTextService';
@@ -392,6 +392,7 @@ const embedTexts = async (
     texts: string[],
     modelId: string,
     taskType: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT' = 'RETRIEVAL_DOCUMENT',
+    usage?: UsageTag,
 ): Promise<number[][]> => {
     const ai = getAiClient();
     const filtered = texts.map((entry) => normalizeText(entry)).filter(Boolean);
@@ -419,6 +420,7 @@ const embedTexts = async (
         units: filtered.length,
         unitLabel: 'request',
         note: `Auto Cut ${taskType.toLowerCase()} embedding batch`,
+        ...usageFields(usage),
     });
 
     return embeddings;
@@ -530,7 +532,8 @@ export const analyzeVideoForSegments = async (
     mimeType: string,
     config: AutoCutConfig = DEFAULT_AUTO_CUT_CONFIG,
     context?: AutoCutContext,
-    onProgress?: (message: string) => void
+    onProgress?: (message: string) => void,
+    usage?: UsageTag,
 ): Promise<SegmentAnalysisResult> => {
     const ai = getAiClient();
 
@@ -703,6 +706,7 @@ Return a PURE JSON object (no markdown, no extra text) with this structure:
         units: 1,
         unitLabel: 'request',
         note: 'Auto Cut segment analysis',
+        ...usageFields(usage),
     });
 
     onProgress?.(`Found ${segments.length} usable segments`);
@@ -718,11 +722,12 @@ export const analyzeVideoSourceForSegments = async (
     video: File | string,
     config: AutoCutConfig = DEFAULT_AUTO_CUT_CONFIG,
     context?: AutoCutContext,
-    onProgress?: (message: string) => void
+    onProgress?: (message: string) => void,
+    usage?: UsageTag,
 ): Promise<SegmentAnalysisResult> => {
     onProgress?.('Uploading video to Gemini for analysis...');
     const { fileUri, mimeType } = await prepareVideoFileDataForGemini(video);
-    return analyzeVideoForSegments(fileUri, mimeType, config, context, onProgress);
+    return analyzeVideoForSegments(fileUri, mimeType, config, context, onProgress, usage);
 };
 
 // ============================================================================
@@ -733,7 +738,8 @@ export const verifyKuleshovEffect = async (
     clipALastFrame: { base64: string; mimeType: string },
     clipBFirstFrame: { base64: string; mimeType: string },
     context?: string,
-    modelId: string = AUTO_CUT_MODEL_PRO
+    modelId: string = AUTO_CUT_MODEL_PRO,
+    usage?: UsageTag,
 ): Promise<KuleshovCheckResult> => {
     const ai = getAiClient();
 
@@ -780,6 +786,7 @@ Return PURE JSON:
         units: 1,
         unitLabel: 'request',
         note: 'Kuleshov effect verification',
+        ...usageFields(usage),
     });
 
     return parseJsonFromText<KuleshovCheckResult>(result.text, 'KuleshovVerification');
@@ -788,7 +795,8 @@ Return PURE JSON:
 export const verifyContinuity = async (
     clipALastFrame: { base64: string; mimeType: string },
     clipBFirstFrame: { base64: string; mimeType: string },
-    modelId: string = AUTO_CUT_MODEL_PRO
+    modelId: string = AUTO_CUT_MODEL_PRO,
+    usage?: UsageTag,
 ): Promise<ContinuityCheckResult> => {
     const ai = getAiClient();
 
@@ -839,6 +847,7 @@ Return JSON:
         units: 1,
         unitLabel: 'request',
         note: 'Continuity verification',
+        ...usageFields(usage),
     });
 
     const verdict = parseJsonFromText<ContinuityCheckResult>(result.text, 'ContinuityVerification');

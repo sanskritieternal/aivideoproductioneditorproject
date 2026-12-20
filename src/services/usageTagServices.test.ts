@@ -86,6 +86,20 @@ add('Replicate P-Video', 'replicate', 'video', async (usage) => (await import('.
 add('Replicate LTX audio to video', 'replicate', 'video', async (usage) => (await import('./replicateService.ts')).generateVideoWithLtxAudioToVideo({ base64: 'AAAA', mimeType: 'audio/wav' }, { prompt: 'a cat', usage }));
 add('Veo on Replicate', 'replicate', 'video', async (usage) => (await import('./replicateService.ts')).generateVideoWithVeoReplicate('a cat runs', '16:9', 'veo-3.1-fast-generate-preview', undefined, undefined, '720p', undefined, usage));
 
+// APP-826: a representative sample of the generators left untagged in the row's own list (voice, music, upscale, inpaint, edit, depth/background/pose utilities, ControlNet, 3D) now carry the tag.
+add('Replicate Flux image', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).generateImageWithFlux('a cat', '16:9', { usage }));
+add('Replicate Minimax Speech', 'replicate', 'audio', async (usage) => (await import('./replicateService.ts')).generateSpeechWithMinimax('a cat says hi', { usage }));
+add('Replicate Lyria 2 music', 'replicate', 'audio', async (usage) => (await import('./replicateService.ts')).generateMusicWithLyria2('a cat theme', { usage }));
+add('Replicate Rodin 3D model', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).generateModelWithRodin('a cat statue', undefined, { usage }));
+add('Replicate image upscale', 'replicate', 'edit', async (usage) => (await import('./replicateService.ts')).upscaleImage(picture, { usage }));
+add('Replicate Nano Banana inpaint', 'replicate', 'edit', async (usage) => (await import('./replicateService.ts')).inpaintWithNanoBanana('a cat', 'data:image/png;base64,iVBORw0KGgo=', '2K', { usage }));
+add('Replicate Flux edit', 'replicate', 'edit', async (usage) => (await import('./replicateService.ts')).editImageWithFlux('a cat', picture, undefined, { usage }));
+add('Replicate depth map (DPT)', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).generateDepthMapWithDpt(picture, { usage }));
+add('Replicate background removal (Rembg)', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).removeBackgroundWithRembg(picture, { usage }));
+add('Replicate OpenPose', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).generateOpenPose(picture, { usage }));
+add('Replicate ControlNet', 'replicate', 'image', async (usage) => (await import('./replicateService.ts')).generateImageWithControlNet('a cat', picture, { usage }));
+add('Replicate LTX video (on Replicate)', 'replicate', 'video', async (usage) => (await import('./replicateService.ts')).generateVideoWithLtx('a cat runs', { usage }));
+
 add('fal Seedance 2 image to video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalSeedanceImage('a cat runs', picture, { usage }));
 add('fal Seedance 2 reference to video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalSeedanceReference('a cat runs', { images: [picture], usage }));
 add('fal Happy Horse text to video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalHappyHorseText('a cat runs', { usage }));
@@ -101,6 +115,37 @@ add('fal GPT Image 2', 'fal', 'image', async (usage) => (await import('./falAiSe
 add('fal Grok Imagine image', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalGrokImagine('a cat', { usage }));
 add('fal Wan 2.7 Pro image', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalWanV27Pro('a cat', { usage }));
 add('fal Nano Banana 2', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalNanoBanana2('a cat', { usage }));
+
+// APP-826 (part): the remaining fal edit variants, the other fal video families, Seedance 2.5, Kling O3/v3, Wan 3.0 and FLUX.3 video.
+add('fal Qwen Multi-Angle edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalQwenMultiAngle('a cat', picture, { usage }));
+add('fal GPT Image 2 edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalGptImage2('a cat', picture, { usage }));
+add('fal Nano Banana 2 edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalNanoBanana2('a cat', picture, { usage }));
+add('fal Qwen Image 2.1', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalQwenImage21('a cat', { usage }));
+add('fal Qwen Image 2.1 edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalQwenImage21('a cat', picture, { usage }));
+add('fal Wan 2.7 Pro edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalWanV27Pro('a cat', picture, { usage }));
+add('fal Grok Imagine edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalGrokImagine('a cat', picture, { usage }));
+add('fal Luma Ray 2 Reframe', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalLumaRay2Reframe({ base64: 'AAAA', mimeType: 'video/mp4' }, { usage }));
+add('fal Kling O3', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalKlingO3('a cat runs', picture, { usage }));
+add('fal Kling v3 image-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalKlingV3Image('a cat runs', picture, { usage }));
+add('fal Kling v3 text-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalKlingV3Text('a cat runs', { usage }));
+add('fal Creatify Aurora', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalCreatifyAurora(picture, { base64: 'AAAA', mimeType: 'audio/wav' }, { usage }));
+add('fal Grok Imagine I2V', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalGrokImagineI2V('a cat runs', picture, { usage }));
+add('fal PixVerse C1 reference-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalPixverseC1Reference('a cat runs', [{ refName: 'cat', type: 'background', image: picture }], { usage }));
+add('fal Wan 2.7 text-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalWanV27Text('a cat runs', { usage }));
+add('fal Wan 2.7 image-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalWanV27Image('a cat runs', picture, { usage }));
+add('fal Seedance 2.5 text-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalSeedance25Text('a cat runs', { usage }));
+add('fal Seedance 2.5 image-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalSeedance25Image('a cat runs', picture, { usage }));
+add('fal Seedance 2.5 reference-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalSeedance25Reference('a cat runs', { images: [picture], usage }));
+add('fal MiniMax H3 reference-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalMinimaxH3Reference('a cat runs', { images: [picture], usage }));
+add('fal FLUX.3 Klein edit', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).editImageWithFalFlux3Klein('a cat', [picture], { usage }));
+add('fal FLUX.3 edit', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).editImageWithFalFlux3('a cat', [picture], { usage }));
+add('fal FLUX.3 Klein text-to-image', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalFlux3Klein('a cat', { usage }));
+add('fal GPT Image 2.5', 'fal', 'image', async (usage) => (await import('./falAiService.ts')).generateImageWithFalGptImage25('a cat', { usage }));
+add('fal GPT Image 2.5 edit', 'fal', 'edit', async (usage) => (await import('./falAiService.ts')).editImageWithFalGptImage25('a cat', picture, { usage }));
+add('fal Wan 3.0 text-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalWan30Text('a cat runs', { usage }));
+add('fal Wan 3.0 image-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalWan30Image('a cat runs', picture, { usage }));
+add('fal FLUX.3 text-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalFlux3Text('a cat runs', { usage }));
+add('fal FLUX.3 image-to-video', 'fal', 'video', async (usage) => (await import('./falAiService.ts')).generateVideoWithFalFlux3Image('a cat runs', picture, { usage }));
 
 add('Veo through the Gemini service (Replicate route)', 'replicate', 'video', async (usage) => (await import('./geminiService.ts')).generateVideoWithVeo('a cat runs', () => undefined, '16:9', undefined, 'veo-3.1-fast-generate-preview', '720p', undefined, usage));
 add('xAI Grok video', 'xai', 'video', async (usage) => (await import('./xaiService.ts')).generateVideoWithGrok({ prompt: 'a cat runs', usage }), true);

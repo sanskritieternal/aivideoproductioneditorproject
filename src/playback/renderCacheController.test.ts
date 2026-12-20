@@ -13,6 +13,14 @@ const makeApi = (files: CacheFileInfo[]) => ({
     list: async () => ({ ok: true, dir: 'C:\\Users\\me\\AppData\\Roaming\\App\\playback-cache', files: [...files], totalBytes: files.reduce((sum, file) => sum + file.bytes, 0), limitBytes: 1000 }),
     clear: async () => { const n = files.length; files.length = 0; return { ok: true, removed: n }; },
     setLimit: async (bytes: number) => ({ ok: true, limitBytes: bytes }),
+    remove: async (keys: string[]) => {
+        let removed = 0;
+        for (const key of keys) {
+            const index = files.findIndex((file) => file.key === key);
+            if (index >= 0) { files.splice(index, 1); removed += 1; }
+        }
+        return { ok: true, removed };
+    },
 });
 
 test('frame times: start of every frame, rounded up to whole frames', () => {
@@ -135,6 +143,54 @@ test('without the desktop app there is no cache and refresh does nothing', async
     await controller.refresh();
     assert.equal(controller.getSnapshot().fileCount, 0);
     assert.equal(await controller.clear(), 0);
+});
+
+test('a section whose content key changed has its old file cleaned up, not left for the size limit', async () => {
+    const files: CacheFileInfo[] = [{ key: A.key, bytes: 100, mtimeMs: 1 }, { key: B.key, bytes: 100, mtimeMs: 1 }];
+    const controller = new RenderCacheController({ cacheApi: makeApi(files), renderSection: async () => undefined, currentSegments: () => [A, B] });
+    await controller.refresh();
+    assert.equal(controller.getSnapshot().fileCount, 2);
+
+    // An edit changed A's content: its section now has a different key (A2); A's old file can never be played again.
+    const A2 = seg('a2aaaaaaaaaaaa-aaaaab', 0, 2);
+    const removed = await controller.pruneStale(new Set([A2.key, B.key]));
+    assert.equal(removed, 1);
+    assert.equal(controller.getSnapshot().fileCount, 1);
+    assert.deepEqual(Array.from(controller.getSnapshot().urls.keys()), [B.key]);
+});
+
+test('pruneStale leaves a file that is mid-render or queued alone, even though its key is not in the current set yet', async () => {
+    const files: CacheFileInfo[] = [];
+    const order: string[] = [];
+    let releaseA: (() => void) | null = null;
+    const controller = new RenderCacheController({
+        cacheApi: makeApi(files),
+        currentSegments: () => [A, B],
+        renderSection: async (segment) => {
+            order.push(segment.key);
+            if (segment.key === A.key) await new Promise<void>((resolve) => { releaseA = resolve; });
+            files.push({ key: segment.key, bytes: 1, mtimeMs: 1 });
+        },
+    });
+    controller.enqueue([A, B]);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(controller.getSnapshot().rendering?.key, A.key);
+    assert.equal(controller.getSnapshot().queued, 1);
+    // Neither A (rendering) nor B (queued) is in the "current" set passed here, yet pruneStale must not touch them.
+    const removed = await controller.pruneStale(new Set());
+    assert.equal(removed, 0);
+    releaseA!();
+    await controller.idle();
+    assert.deepEqual(order, [A.key, B.key]);
+});
+
+test('without a remove method (an older preload) pruneStale is a no-op', async () => {
+    const controller = new RenderCacheController({
+        cacheApi: { list: async () => ({ ok: true, files: [] }), clear: async () => ({ ok: true, removed: 0 }) },
+        renderSection: async () => undefined,
+        currentSegments: () => [A],
+    });
+    assert.equal(await controller.pruneStale(new Set()), 0);
 });
 
 test('subscribers are told about every change', async () => {

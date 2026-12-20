@@ -509,7 +509,7 @@ export const runFalQueue = async (
 export const editImageWithFalQwenMultiAngle = async (
     prompt: string,
     image: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
-    opts?: { numOutputs?: number }
+    opts?: { usage?: UsageTag; numOutputs?: number }
 ): Promise<MediaItem[]> => {
     const images = Array.isArray(image) ? image : [image];
     const imageUrls = images
@@ -541,6 +541,7 @@ export const editImageWithFalQwenMultiAngle = async (
         units: 1,
         unitLabel: 'request',
         note: 'FAL Qwen Image Max edit',
+        ...usageFields(opts?.usage),
     });
 
     return urls.map((url, index) => ({
@@ -556,6 +557,7 @@ export const editImageWithFalGptImage2 = async (
     prompt: string,
     image: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
         numOutputs?: number;
         quality?: 'low' | 'medium' | 'high';
@@ -597,6 +599,7 @@ export const editImageWithFalGptImage2 = async (
         units: 1,
         unitLabel: 'request',
         note: 'FAL GPT Image 2 edit',
+        ...usageFields(opts?.usage),
     });
 
     return urls.map((url, index) => ({
@@ -829,6 +832,7 @@ export const editImageWithFalNanoBanana2 = async (
     prompt: string,
     image: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalNanoBananaAspectRatio;
         resolution?: FalNanoBananaResolution;
         numOutputs?: number;
@@ -876,6 +880,7 @@ export const editImageWithFalNanoBanana2 = async (
         units: 1,
         unitLabel: 'request',
         note: label,
+        ...usageFields(opts?.usage),
     });
 
     const slug = version === '2.1' ? 'nano_banana_2_1' : 'nano_banana_2';
@@ -929,6 +934,7 @@ export const generateImageWithFalQwenImageMax = async (
 
 type FalQwen21Aspect = '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
 export type FalQwenImage21Options = {
+    usage?: UsageTag;
     aspectRatio?: FalQwen21Aspect;
     /** 1K uses fal's size presets; 2K and 4K ask for a ~2K frame (the model's native ceiling). */
     imageSize?: '1K' | '2K' | '4K';
@@ -976,6 +982,7 @@ export const generateImageWithFalQwenImage21 = async (
         units: megapixels * urls.length,
         unitLabel: 'image',
         note: 'FAL Qwen Image 2.1 text-to-image (units = billed megapixels)',
+        ...usageFields(opts?.usage),
     });
     return {
         id: `fal-qwen-21-t2i-${Date.now()}`,
@@ -1014,6 +1021,7 @@ export const editImageWithFalQwenImage21 = async (
         units: megapixels * urls.length,
         unitLabel: 'request',
         note: 'FAL Qwen Image 2.1 edit (units = billed megapixels)',
+        ...usageFields(opts?.usage),
     });
     return urls.map((url, index) => ({
         id: `fal-qwen-21-edit-${Date.now()}-${index}`,
@@ -1121,6 +1129,7 @@ export const editImageWithFalWanV27Pro = async (
     prompt: string,
     image: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalWanImageAspectRatio;
         numOutputs?: number;
         negativePrompt?: string;
@@ -1167,6 +1176,7 @@ export const editImageWithFalWanV27Pro = async (
         units: 1,
         unitLabel: 'request',
         note: 'FAL WAN 2.7 Pro edit',
+        ...usageFields(opts?.usage),
     });
 
     return urls.map((url, index) => ({
@@ -1216,7 +1226,8 @@ export const generateImageWithFalGrokImagine = async (
 
 export const editImageWithFalGrokImagine = async (
     prompt: string,
-    image: { base64: string; mimeType: string }
+    image: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         prompt,
@@ -1238,6 +1249,7 @@ export const editImageWithFalGrokImagine = async (
         units: 1,
         unitLabel: 'request',
         note: 'FAL Grok Imagine image edit',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1254,6 +1266,7 @@ export type FalLumaRay2ReframeAspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3
 export const generateVideoWithFalLumaRay2Reframe = async (
     video: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalLumaRay2ReframeAspectRatio;
         prompt?: string;
         image?: { base64: string; mimeType: string };
@@ -1317,6 +1330,7 @@ export const generateVideoWithFalLumaRay2Reframe = async (
         units: resolvedDuration || 0,
         unitLabel: 'second',
         note: 'FAL Luma Ray 2 Reframe video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1333,6 +1347,7 @@ export const generateVideoWithFalKlingO3 = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         endImage?: { base64: string; mimeType: string };
         duration?: number;
         generateAudio?: boolean;
@@ -1426,6 +1441,7 @@ export const generateVideoWithFalKlingO3 = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Kling O3 Pro video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1442,6 +1458,7 @@ export const generateVideoWithFalKlingV3Image = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         endImage?: { base64: string; mimeType: string };
         duration?: number;
         aspectRatio?: '16:9' | '9:16' | '1:1';
@@ -1513,6 +1530,7 @@ export const generateVideoWithFalKlingV3Image = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Kling v3 Pro I2V video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1528,6 +1546,7 @@ export const generateVideoWithFalKlingV3Image = async (
 export const generateVideoWithFalKlingV3Text = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         duration?: number;
         aspectRatio?: '16:9' | '9:16' | '1:1';
         generateAudio?: boolean;
@@ -1594,6 +1613,7 @@ export const generateVideoWithFalKlingV3Text = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Kling v3 Pro T2V video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1610,6 +1630,7 @@ export const generateVideoWithFalCreatifyAurora = async (
     image: { base64: string; mimeType: string },
     audio: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         prompt?: string;
         guidanceScale?: number;
         audioGuidanceScale?: number;
@@ -1653,6 +1674,7 @@ export const generateVideoWithFalCreatifyAurora = async (
         units: resolvedDuration || 0,
         unitLabel: 'second',
         note: 'FAL Creatify Aurora video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1669,6 +1691,7 @@ export const generateVideoWithFalGrokImagineI2V = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         duration?: number;
         aspectRatio?: 'auto' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3';
         resolution?: '480p' | '720p';
@@ -1705,6 +1728,7 @@ export const generateVideoWithFalGrokImagineI2V = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL Grok Imagine I2V video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1865,6 +1889,7 @@ export const generateVideoWithFalPixverseC1Reference = async (
         image: { base64: string; mimeType: string };
     }>,
     opts?: {
+        usage?: UsageTag;
         aspectRatio?: FalPixverseAspectRatio;
         resolution?: FalPixverseResolution;
         duration?: number;
@@ -1917,6 +1942,7 @@ export const generateVideoWithFalPixverseC1Reference = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL PixVerse C1 reference-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1932,6 +1958,7 @@ export const generateVideoWithFalPixverseC1Reference = async (
 export const generateVideoWithFalWanV27Text = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         duration?: number;
         aspectRatio?: FalWanVideoAspectRatio;
         resolution?: FalWanVideoResolution;
@@ -1982,6 +2009,7 @@ export const generateVideoWithFalWanV27Text = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL WAN 2.7 text-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -1998,6 +2026,7 @@ export const generateVideoWithFalWanV27Image = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         endImage?: { base64: string; mimeType: string };
         duration?: number;
         aspectRatio?: FalWanVideoAspectRatio;
@@ -2057,6 +2086,7 @@ export const generateVideoWithFalWanV27Image = async (
         units: resolvedDuration || duration,
         unitLabel: 'second',
         note: 'FAL WAN 2.7 image-to-video',
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2214,6 +2244,7 @@ const finalizeFalSeedance25Video = async (
     duration: 'auto' | string,
     label: string,
     idPrefix: string,
+    usage?: UsageTag,
 ): Promise<MediaItem> => {
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
     if (urls.length === 0) {
@@ -2234,6 +2265,7 @@ const finalizeFalSeedance25Video = async (
         units: resolvedDuration || fallbackDuration,
         unitLabel: 'second',
         note: `FAL ${label}`,
+        ...usageFields(usage),
     });
     return {
         id: `${idPrefix}-${Date.now()}`,
@@ -2250,6 +2282,7 @@ const finalizeFalSeedance25Video = async (
 export const generateVideoWithFalSeedance25Text = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         duration?: number | 'auto';
         aspectRatio?: FalSeedance25AspectRatio;
         resolution?: FalSeedance25Resolution;
@@ -2267,13 +2300,14 @@ export const generateVideoWithFalSeedance25Text = async (
         bitrate_mode: opts?.highBitrate ? 'high' : 'standard',
     };
     const output = await runFalQueue(MODELS.SEEDANCE_25_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_T2V, prompt, duration, 'Seedance 2.5 text-to-video', 'fal-seedance-25-t2v');
+    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_T2V, prompt, duration, 'Seedance 2.5 text-to-video', 'fal-seedance-25-t2v', opts?.usage);
 };
 
 export const generateVideoWithFalSeedance25Image = async (
     prompt: string,
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         endImage?: { base64: string; mimeType: string };
         duration?: number | 'auto';
         resolution?: FalSeedance25Resolution;
@@ -2295,12 +2329,13 @@ export const generateVideoWithFalSeedance25Image = async (
         input.end_image_url = toDataUri(opts.endImage);
     }
     const output = await runFalQueue(MODELS.SEEDANCE_25_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_I2V, prompt, duration, 'Seedance 2.5 image-to-video', 'fal-seedance-25-i2v');
+    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_I2V, prompt, duration, 'Seedance 2.5 image-to-video', 'fal-seedance-25-i2v', opts?.usage);
 };
 
 export const generateVideoWithFalSeedance25Reference = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         images?: Array<{ base64: string; mimeType: string }>;
         videos?: Array<{ base64: string; mimeType: string }>;
         audios?: Array<{ base64: string; mimeType: string }>;
@@ -2330,7 +2365,7 @@ export const generateVideoWithFalSeedance25Reference = async (
     if (videos.length > 0) input.video_urls = videos.map((video) => toDataUri(video));
     if (audios.length > 0) input.audio_urls = audios.map((audio) => toDataUri(audio));
     const output = await runFalQueue(MODELS.SEEDANCE_25_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_REFERENCE, prompt, duration, 'Seedance 2.5 reference-to-video', 'fal-seedance-25-ref');
+    return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_REFERENCE, prompt, duration, 'Seedance 2.5 reference-to-video', 'fal-seedance-25-ref', opts?.usage);
 };
 
 export type FalMinimaxH3Resolution = '480P' | '768P' | '2K' | '4K';
@@ -2344,6 +2379,7 @@ export type FalMinimaxH3AspectRatio = 'adaptive' | '21:9' | '16:9' | '4:3' | '1:
 export const generateVideoWithFalMinimaxH3Reference = async (
     prompt: string,
     opts: {
+        usage?: UsageTag;
         images: Array<{ base64: string; mimeType: string }>;
         duration?: number;
         aspectRatio?: FalMinimaxH3AspectRatio;
@@ -2363,7 +2399,7 @@ export const generateVideoWithFalMinimaxH3Reference = async (
         reference_image_urls: images.map((image) => toDataUri(image)),
     };
     const output = await runFalQueue(MODELS.MINIMAX_H3_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finalizeFalSeedance25Video(output, MODELS.MINIMAX_H3_REFERENCE, prompt, String(duration), 'MiniMax H3 reference-to-video', 'fal-minimax-h3-ref');
+    return finalizeFalSeedance25Video(output, MODELS.MINIMAX_H3_REFERENCE, prompt, String(duration), 'MiniMax H3 reference-to-video', 'fal-minimax-h3-ref', opts.usage);
 };
 
 // ---------------------------------------------------------------------------
@@ -2627,7 +2663,7 @@ export const generateImageWithFalFlux3 = async (prompt: string, opts?: FalFlux3I
 export const editImageWithFalFlux3 = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string }>,
-    opts?: FalFlux3ImageOptions
+    opts?: FalFlux3ImageOptions & { usage?: UsageTag }
 ): Promise<MediaItem[]> => {
     const refs = images.slice(0, 10);
     if (refs.length === 0) {
@@ -2635,13 +2671,13 @@ export const editImageWithFalFlux3 = async (
     }
     const input = { ...buildFlux3ImageInput(prompt, opts), image_urls: refs.map((image) => toDataUri(image)) };
     const output = await runFalQueue(MODELS.FLUX_3_EDIT, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 });
-    return finalizeFalImages(output, MODELS.FLUX_3_EDIT, prompt, 'FLUX.3 edit', 'fal-flux-3-edit');
+    return finalizeFalImages(output, MODELS.FLUX_3_EDIT, prompt, 'FLUX.3 edit', 'fal-flux-3-edit', 'png', opts?.usage);
 };
 
 /** FLUX.3 Klein: the small open-weights model, cheap and fast; prompt expansion is on by default. */
 export const generateImageWithFalFlux3Klein = async (
     prompt: string,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; promptExpansion?: boolean; numOutputs?: number; seed?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; promptExpansion?: boolean; numOutputs?: number; seed?: number }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         prompt,
@@ -2652,13 +2688,13 @@ export const generateImageWithFalFlux3Klein = async (
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.FLUX_3_KLEIN_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 });
-    return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_T2I, prompt, 'FLUX.3 Klein text-to-image', 'fal-flux-3-klein-t2i')[0];
+    return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_T2I, prompt, 'FLUX.3 Klein text-to-image', 'fal-flux-3-klein-t2i', 'png', opts?.usage)[0];
 };
 
 export const editImageWithFalFlux3Klein = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string }>,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; promptExpansion?: boolean; seed?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; promptExpansion?: boolean; seed?: number }
 ): Promise<MediaItem[]> => {
     const refs = images.slice(0, 10);
     if (refs.length === 0) {
@@ -2673,7 +2709,7 @@ export const editImageWithFalFlux3Klein = async (
     if (opts?.aspectRatio) input.image_size = mapStandardImageSizePreset(opts.aspectRatio);
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.FLUX_3_KLEIN_EDIT, input, { pollIntervalMs: 2000, maxChecks: 90 });
-    return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_EDIT, prompt, 'FLUX.3 Klein edit', 'fal-flux-3-klein-edit');
+    return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_EDIT, prompt, 'FLUX.3 Klein edit', 'fal-flux-3-klein-edit', 'png', opts?.usage);
 };
 
 // ---------------------------------------------------------------------------
@@ -2703,7 +2739,7 @@ const pickFalMeshUrl = (output: any): { meshUrl: string | null; thumbnailUrl?: s
     };
 };
 
-const finalizeFalMesh = (output: any, engine: FalImageTo3dEngine, model: string, label: string, name: string): FalImageTo3dResult => {
+const finalizeFalMesh = (output: any, engine: FalImageTo3dEngine, model: string, label: string, name: string, usage?: UsageTag): FalImageTo3dResult => {
     const { meshUrl, thumbnailUrl } = pickFalMeshUrl(output);
     if (!meshUrl) {
         throw new Error(`FAL ${label} returned no mesh.`);
@@ -2715,6 +2751,7 @@ const finalizeFalMesh = (output: any, engine: FalImageTo3dEngine, model: string,
         units: 1,
         unitLabel: 'request',
         note: `FAL ${label}`,
+        ...usageFields(usage),
     });
     return {
         id: `fal-3d-${engine}-${Date.now()}`,
@@ -2733,6 +2770,7 @@ const finalizeFalMesh = (output: any, engine: FalImageTo3dEngine, model: string,
 export const generate3dWithFalHunyuan3dV3 = async (
     image: { base64: string; mimeType: string },
     opts?: {
+        usage?: UsageTag;
         name?: string;
         lowPoly?: boolean;
         geometryOnly?: boolean;
@@ -2756,12 +2794,12 @@ export const generate3dWithFalHunyuan3dV3 = async (
     if (opts?.leftImage) input.left_image_url = toDataUri(opts.leftImage);
     if (opts?.rightImage) input.right_image_url = toDataUri(opts.rightImage);
     const output = await runFalQueue(MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 });
-    return finalizeFalMesh(output, 'hunyuan3d-v3', MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, 'Hunyuan3D v3 image-to-3D', opts?.name || 'hunyuan3d_blockout');
+    return finalizeFalMesh(output, 'hunyuan3d-v3', MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, 'Hunyuan3D v3 image-to-3D', opts?.name || 'hunyuan3d_blockout', opts?.usage);
 };
 
 export const generate3dWithFalTrellis2 = async (
     image: { base64: string; mimeType: string },
-    opts?: { name?: string; resolution?: 512 | 1024 | 1536; textureSize?: 1024 | 2048 | 4096; decimationTarget?: number; seed?: number }
+    opts?: { usage?: UsageTag; name?: string; resolution?: 512 | 1024 | 1536; textureSize?: 1024 | 2048 | 4096; decimationTarget?: number; seed?: number }
 ): Promise<FalImageTo3dResult> => {
     const input: Record<string, any> = {
         image_url: toDataUri(image),
@@ -2771,12 +2809,13 @@ export const generate3dWithFalTrellis2 = async (
     if (typeof opts?.decimationTarget === 'number') input.decimation_target = Math.max(5000, Math.round(opts.decimationTarget));
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.TRELLIS_2_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 });
-    return finalizeFalMesh(output, 'trellis-2', MODELS.TRELLIS_2_IMAGE_TO_3D, 'Trellis 2 image-to-3D', opts?.name || 'trellis2_blockout');
+    return finalizeFalMesh(output, 'trellis-2', MODELS.TRELLIS_2_IMAGE_TO_3D, 'Trellis 2 image-to-3D', opts?.name || 'trellis2_blockout', opts?.usage);
 };
 
 export const generate3dWithFalRodinV25 = async (
     images: Array<{ base64: string; mimeType: string }>,
     opts?: {
+        usage?: UsageTag;
         name?: string;
         prompt?: string;
         tier?: 'Gen-2.5-Low' | 'Gen-2.5-Medium' | 'Gen-2.5-High';
@@ -2798,7 +2837,7 @@ export const generate3dWithFalRodinV25 = async (
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
     const output = await runFalQueue(MODELS.RODIN_V25_IMAGE_TO_3D, input, { pollIntervalMs: 5000, maxChecks: 240 });
-    return finalizeFalMesh(output, 'rodin-v2.5', MODELS.RODIN_V25_IMAGE_TO_3D, 'Rodin 2.5 image-to-3D', opts?.name || 'rodin_blockout');
+    return finalizeFalMesh(output, 'rodin-v2.5', MODELS.RODIN_V25_IMAGE_TO_3D, 'Rodin 2.5 image-to-3D', opts?.name || 'rodin_blockout', opts?.usage);
 };
 
 /* ─── GPT Image 2.5 (Flare / Sunburst) ─── */
@@ -2820,6 +2859,7 @@ const gptImage25Endpoint = (variant: FalGptImage25Variant, mode: 't2i' | 'edit',
 export const generateImageWithFalGptImage25 = async (
     prompt: string,
     opts?: {
+        usage?: UsageTag;
         variant?: FalGptImage25Variant;
         version?: FalGptImageFlareVersion;
         aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
@@ -2855,6 +2895,7 @@ export const generateImageWithFalGptImage25 = async (
         units: 1,
         unitLabel: 'image',
         note: `FAL GPT Image ${version} ${variant} text-to-image`,
+        ...usageFields(opts?.usage),
     });
 
     return {
@@ -2870,6 +2911,7 @@ export const editImageWithFalGptImage25 = async (
     prompt: string,
     image: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
     opts?: {
+        usage?: UsageTag;
         variant?: FalGptImage25Variant;
         version?: FalGptImageFlareVersion;
         aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
@@ -2914,6 +2956,7 @@ export const editImageWithFalGptImage25 = async (
         units: 1,
         unitLabel: 'request',
         note: `FAL GPT Image ${version} ${variant} edit`,
+        ...usageFields(opts?.usage),
     });
 
     return urls.map((url, index) => ({
@@ -2931,6 +2974,7 @@ export type FalWan30Resolution = '480p' | '720p' | '1080p';
 export type FalWan30AspectRatio = 'adaptive' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
 
 type FalWan30Options = {
+    usage?: UsageTag;
     /** 2–30 s. Omit to let the model pick a smart duration. */
     duration?: number;
     aspectRatio?: FalWan30AspectRatio;
@@ -2958,7 +3002,7 @@ const buildWan30Input = (prompt: string, opts?: FalWan30Options) => {
     return input;
 };
 
-const finishWan30Video = async (endpoint: string, output: any, prompt: string, requestedDuration: number | undefined, label: string, idPrefix: string): Promise<MediaItem> => {
+const finishWan30Video = async (endpoint: string, output: any, prompt: string, requestedDuration: number | undefined, label: string, idPrefix: string, usage?: UsageTag): Promise<MediaItem> => {
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
     if (urls.length === 0) {
         throw new Error(`FAL Wan 3.0 ${label} returned no video.`);
@@ -2978,6 +3022,7 @@ const finishWan30Video = async (endpoint: string, output: any, prompt: string, r
         units: resolvedDuration,
         unitLabel: 'second',
         note: `FAL Wan 3.0 ${label}`,
+        ...usageFields(usage),
     });
 
     return {
@@ -2993,7 +3038,7 @@ const finishWan30Video = async (endpoint: string, output: any, prompt: string, r
 export const generateVideoWithFalWan30Text = async (prompt: string, opts?: FalWan30Options): Promise<MediaItem> => {
     const input = buildWan30Input(prompt, opts);
     const output = await runFalQueue(MODELS.WAN_30_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finishWan30Video(MODELS.WAN_30_T2V, output, prompt, input.duration, 'text-to-video', 'fal-wan-30-t2v');
+    return finishWan30Video(MODELS.WAN_30_T2V, output, prompt, input.duration, 'text-to-video', 'fal-wan-30-t2v', opts?.usage);
 };
 
 export const generateVideoWithFalWan30Image = async (
@@ -3008,7 +3053,7 @@ export const generateVideoWithFalWan30Image = async (
     input.start_image_url = toDataUri(image);
     if (opts?.endImage?.base64) input.end_image_url = toDataUri(opts.endImage);
     const output = await runFalQueue(MODELS.WAN_30_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
-    return finishWan30Video(MODELS.WAN_30_I2V, output, prompt, input.duration, 'image-to-video', 'fal-wan-30-i2v');
+    return finishWan30Video(MODELS.WAN_30_I2V, output, prompt, input.duration, 'image-to-video', 'fal-wan-30-i2v', opts?.usage);
 };
 
 // ---------------------------------------------------------------------------
@@ -3019,6 +3064,7 @@ export type FalFlux3VideoAspectRatio = 'auto' | '21:9' | '2:1' | '16:9' | '4:3' 
 export type FalFlux3VideoResolution = '720p' | '1080p' | '1440p' | '2160p';
 
 export type FalFlux3VideoOptions = {
+    usage?: UsageTag;
     duration?: number;
     aspectRatio?: FalFlux3VideoAspectRatio;
     resolution?: FalFlux3VideoResolution;
@@ -3038,7 +3084,7 @@ const buildFlux3VideoInput = (prompt: string, opts?: FalFlux3VideoOptions) => {
     return input;
 };
 
-const finishFlux3Video = async (endpoint: string, output: any, prompt: string, requestedDuration: unknown, label: string, idPrefix: string): Promise<MediaItem> => {
+const finishFlux3Video = async (endpoint: string, output: any, prompt: string, requestedDuration: unknown, label: string, idPrefix: string, usage?: UsageTag): Promise<MediaItem> => {
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
     if (urls.length === 0) {
         throw new Error(`FAL FLUX.3 ${label} returned no video.`);
@@ -3057,6 +3103,7 @@ const finishFlux3Video = async (endpoint: string, output: any, prompt: string, r
         units: resolvedDuration,
         unitLabel: 'second',
         note: `FAL FLUX.3 ${label}`,
+        ...usageFields(usage),
     });
     return {
         id: `${idPrefix}-${Date.now()}`,
@@ -3071,7 +3118,7 @@ const finishFlux3Video = async (endpoint: string, output: any, prompt: string, r
 export const generateVideoWithFalFlux3Text = async (prompt: string, opts?: FalFlux3VideoOptions): Promise<MediaItem> => {
     const input = buildFlux3VideoInput(prompt, opts);
     const output = await runFalQueue(MODELS.FLUX_3_T2V, input, { pollIntervalMs: 5000, maxChecks: 480 });
-    return finishFlux3Video(MODELS.FLUX_3_T2V, output, prompt, input.duration, 'text-to-video', 'fal-flux-3-t2v');
+    return finishFlux3Video(MODELS.FLUX_3_T2V, output, prompt, input.duration, 'text-to-video', 'fal-flux-3-t2v', opts?.usage);
 };
 
 export const generateVideoWithFalFlux3Image = async (
@@ -3084,7 +3131,7 @@ export const generateVideoWithFalFlux3Image = async (
     }
     const input: Record<string, any> = { ...buildFlux3VideoInput(prompt, opts), image_url: toDataUri(image) };
     const output = await runFalQueue(MODELS.FLUX_3_I2V, input, { pollIntervalMs: 5000, maxChecks: 480 });
-    return finishFlux3Video(MODELS.FLUX_3_I2V, output, prompt, input.duration, 'image-to-video', 'fal-flux-3-i2v');
+    return finishFlux3Video(MODELS.FLUX_3_I2V, output, prompt, input.duration, 'image-to-video', 'fal-flux-3-i2v', opts?.usage);
 };
 
 // ---------------------------------------------------------------------------

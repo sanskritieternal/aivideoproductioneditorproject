@@ -11,6 +11,7 @@ import {
   detailedActualCost,
   detailedMaxCost,
   formatDollars,
+  isSvgPicture,
   type ConvertDeps,
 } from './convertToSvg.ts';
 
@@ -119,4 +120,16 @@ test('only an https result address is downloaded', async () => {
     convertToSvg({ imageUrl: 'u', choice: 'standard' }, deps({ run: async () => ({ image: { url: 'file:///C:/secret' } }) })),
     /address/i,
   );
+});
+
+test('isSvgPicture tells an SVG result apart from a raster picture, by its data URL or its saved file name', () => {
+  assert.equal(isSvgPicture({ url: 'data:image/svg+xml;base64,AAAA' }), true);
+  assert.equal(isSvgPicture({ url: 'data:image/svg+xml;charset=utf-8,<svg/>' }), true);
+  assert.equal(isSvgPicture({ name: 'poster.svg' }), true);
+  assert.equal(isSvgPicture({ name: 'poster.SVG' }), true);
+  assert.equal(isSvgPicture({ url: 'data:image/png;base64,AAAA' }), false);
+  assert.equal(isSvgPicture({ url: 'blob:http://localhost/abc', name: 'poster.png' }), false);
+  assert.equal(isSvgPicture(null), false);
+  assert.equal(isSvgPicture(undefined), false);
+  assert.equal(isSvgPicture({}), false);
 });

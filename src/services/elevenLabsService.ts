@@ -2,7 +2,7 @@ import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { registerBlobUrl } from '../utils/blobRegistry';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { trackTask } from './taskCenter';
@@ -66,7 +66,7 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
 
 const generateSpeechWithElevenLabsInner = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning; usage?: UsageTag },
 ): Promise<MediaItem> => {
   const key = getElevenLabsKeyOptional();
   const managedProxy = shouldUseByokProxy('elevenlabs');
@@ -125,6 +125,7 @@ const generateSpeechWithElevenLabsInner = async (
       units: Math.max(0.01, (duration || 0) / 60),
       unitLabel: 'minute',
       note: 'ElevenLabs TTS',
+      ...usageFields(opts?.usage),
     });
 
     return {
@@ -169,6 +170,7 @@ const generateSpeechWithElevenLabsInner = async (
     units: Math.max(0.01, (duration || 0) / 60),
     unitLabel: 'minute',
     note: 'ElevenLabs TTS',
+    ...usageFields(opts?.usage),
   });
 
   return {
@@ -183,7 +185,7 @@ const generateSpeechWithElevenLabsInner = async (
 
 export const generateSpeechWithElevenLabs = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning; usage?: UsageTag },
 ): Promise<MediaItem> => trackTask({
   label: 'ElevenLabs voice', kind: 'audio', provider: 'elevenlabs', estimatedMs: 45_000, message: 'Generating voice…',
 }, () => generateSpeechWithElevenLabsInner(text, opts));

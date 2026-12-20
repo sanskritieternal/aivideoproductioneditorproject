@@ -384,6 +384,9 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
   for (const c of sortedStrings([...defined].filter((x) => !used.has(x)))) W.push(`${c} is defined in the bible but never used in a shot`);
   for (const [cid, n] of appear) {
     if (n >= 2 && chars.has(cid)) {
+      // A voice-only character (the narrator, GEN-010) is never seen even when `characters[]` lists them
+      // as this shot's cast; §7 asks only name, description, prompt, voiceNotes, speechStyle for one.
+      if (cid === 'CH-NARRATOR' || pyRe('no visual|voice only', 'i').test(get(chars.get(cid)!, 'prompt'))) continue;
       const empty = SHEET_FIELDS.filter((k) => !get(chars.get(cid)!, k));
       if (empty.length) E.push(`3_Production_Bible.md §7: ${cid} appears in ${n} shots but its sheet is missing: ${empty.join(', ')}`);
     }

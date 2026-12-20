@@ -8,6 +8,19 @@ import { sanitizeSvg } from './svgSanitize.ts';
 
 export type ConvertChoice = 'standard' | 'detailed';
 
+/**
+ * Whether a MediaItem (or any `url`/`name` pair) is the SVG this tool makes: a `data:image/svg+xml` picture, or (once collected into a
+ * project folder) a file whose name ends `.svg`. MediaItem has no separate "kind" for SVG (its `type` stays `'image'`, like a PNG or
+ * JPEG), so this is the one place that tells an SVG picture apart from a raster one, matching the check the result cards already use
+ * (ImageGenerationWorkspace.tsx: `item.url.startsWith('data:image/svg')`).
+ */
+export const isSvgPicture = (item: { url?: string; name?: string } | null | undefined): boolean => {
+  if (!item) return false;
+  if (item.url && /^data:image\/svg/i.test(item.url)) return true;
+  if (item.name && /\.svg$/i.test(item.name)) return true;
+  return false;
+};
+
 export const CONVERT_MODELS = {
   standard: { endpoint: 'fal-ai/recraft/vectorize', label: 'Recraft Vectorize (Standard)', priceNote: '$0.01 a picture' },
   detailed: { endpoint: 'baidu/unlimited-svg', label: 'Unlimited-SVG (Detailed)', priceNote: '$0.10 per 1,000 tokens' },

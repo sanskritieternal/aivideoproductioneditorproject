@@ -1,4 +1,5 @@
 import type { MediaItem, UsageEntry } from '../types';
+import { usageFields, type UsageTag } from '../utils/usageTracker.ts';
 
 export const LTX_API_BASE_URL = 'https://api.ltx.video/v2';
 export const LTX_VIDEO_TO_VIDEO_HDR_ENDPOINT = 'video-to-video-hdr';
@@ -51,6 +52,7 @@ type LtxUpscaleInput = {
   pollIntervalMs?: number;
   timeoutMs?: number;
   isCancelled?: () => boolean;
+  usage?: UsageTag;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -292,6 +294,7 @@ export const createLtxVideoToVideoHdrClient = (deps: LtxClientDeps = {}) => {
       units: 1,
       unitLabel: 'clip',
       note: 'LTX ACES HDR video-to-video upscale',
+      ...usageFields(input.usage),
     };
     if (deps.recordUsage) {
       deps.recordUsage(usage);

@@ -728,7 +728,9 @@ const MediaBin: React.FC<MediaBinProps> = ({
                           </div>
                         )}
                       </div>
-                      <div className="absolute top-1 right-1 bg-black/70 text-[10px] text-accent px-2 py-1 rounded z-10">
+                      {/* Same dark badge as the generatedBy one above: white text, not the accent colour (APP-712 audit:
+                          "In Cut" measured 1.36:1 in the light theme, where the accent token itself is a dark purple). */}
+                      <div className="absolute top-1 right-1 bg-black/70 text-[10px] text-white px-2 py-1 rounded z-10">
                         {usageLabel}
                       </div>
                       {item.type === 'image' ? (

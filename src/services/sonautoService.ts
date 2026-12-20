@@ -1,6 +1,6 @@
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { trackTask } from './taskCenter';
 
 const SONAUTO_API_BASE = 'https://api.sonauto.ai/v1';
@@ -30,6 +30,7 @@ export type SonautoGenerateMusicOptions = {
   tags?: string[];
   onStatus?: (message: string) => void;
   isCancelled?: () => boolean;
+  usage?: UsageTag;
 };
 
 const getSonautoKeyOptional = () => {
@@ -213,6 +214,7 @@ const generateMusicWithSonautoInner = async (
     units: 1,
     unitLabel: 'clip',
     note: (opts.instrumental ?? true) ? 'Sonauto instrumental track' : 'Sonauto song',
+    ...usageFields(opts.usage),
   });
 
   return {

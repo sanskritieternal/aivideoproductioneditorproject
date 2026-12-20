@@ -579,7 +579,9 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 /* ─── Visual parity pass: timeline ─── */
 .ppx-dark .tl-root--pro .tl-clip { border-radius: 2px; top: 2px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55); }
 .ppx-dark .tl-root--pro .tl-clip::before { height: 0; }
-.ppx-dark .tl-root--pro .tl-clip--video { --tl-clip-color-rgb: 122 132 214; background: rgb(98 108 196 / 0.92); }
+/* Solid, not translucent (APP-712 audit): a translucent clip colour blends with the track lane behind it, which is a
+   different shade in light and dark theme, so a single clip-name text colour cannot clear 4.5:1 in both. */
+.ppx-dark .tl-root--pro .tl-clip--video { --tl-clip-color-rgb: 122 132 214; background: rgb(98 108 196); }
 .ppx-dark .tl-root--pro .tl-clip--image { --tl-clip-color-rgb: 168 120 200; background: rgb(150 104 186 / 0.92); }
 .ppx-dark .tl-root--pro .tl-clip--title { --tl-clip-color-rgb: 196 128 168; background: rgb(176 108 152 / 0.92); }
 .ppx-dark .tl-root--pro .tl-clip--audio { --tl-clip-color-rgb: 72 160 110; background: rgb(54 132 88 / 0.95); }
@@ -588,7 +590,9 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-dark .tl-root--pro .tl-clip--audio .tl-clip__media { background: transparent; }
 .ppx-dark .tl-root--pro .tl-clip__scrim { background: linear-gradient(180deg, rgb(0 0 0 / 0.18), transparent 45%); }
 .ppx-dark .tl-root--pro .tl-clip__label { top: 0; bottom: auto; padding: 2px 5px; }
-.ppx-dark .tl-root--pro .tl-clip__name { font-weight: 500; font-size: 11px; text-shadow: none; color: var(--ppx-text); }
+/* Clip names sit on a solid clip colour, not a panel background, so they need their own, brighter colour
+   to clear 4.5:1 against every clip colour above (APP-712 audit: "Clip B" measured 4.49:1 dark, 3.68:1 light). */
+.ppx-dark .tl-root--pro .tl-clip__name { font-weight: 500; font-size: 11px; text-shadow: none; color: #ffffff; }
 .ppx-dark .tl-root--pro .tl-clip--selected { box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px #fff; filter: brightness(1.12); }
 .ppx-dark .tl-root--pro .tl-track { border-bottom-color: #111; }
 .ppx-dark .tl-root--pro .tl-track__lane { background-color: var(--ppx-well); background-image: none; }

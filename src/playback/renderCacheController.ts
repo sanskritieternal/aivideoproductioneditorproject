@@ -12,6 +12,8 @@ export type PlaybackCacheListApi = {
     list: () => Promise<{ ok: boolean; dir?: string; files?: CacheFileInfo[]; totalBytes?: number; limitBytes?: number; error?: string }>;
     clear: () => Promise<{ ok: boolean; removed?: number; error?: string }>;
     setLimit?: (bytes: number) => Promise<{ ok: boolean; limitBytes?: number; removed?: string[]; error?: string }>;
+    /** Deletes named files outright (not the 10 GB oldest-first eviction, which runs only on commit or a limit change). */
+    remove?: (keys: string[]) => Promise<{ ok: boolean; removed?: number; error?: string }>;
 };
 
 export type RenderCacheSnapshot = {
@@ -198,5 +200,24 @@ export class RenderCacheController {
         if (!api?.setLimit) return;
         await api.setLimit(Math.round(Math.max(0.25, gigabytes) * 1024 * 1024 * 1024));
         await this.refresh();
+    }
+
+    /**
+     * Deletes cache files whose key is not among `currentKeys`. An edit that changes a section's content key leaves its old
+     * file stranded: the key is a hash of the section's own range and content, so once it is gone no timeline state can ever
+     * ask for that file again. Rather than letting it sit until the 10 GB oldest-first limit happens to reach it (a size
+     * mechanism, not a staleness one), the file is removed as soon as the edit that stranded it is seen. A file mid-render or
+     * still queued is left alone, even if its key is not (yet) current, since the render in flight may be exactly what makes it current.
+     */
+    async pruneStale(currentKeys: ReadonlySet<string>): Promise<number> {
+        const api = this.deps.cacheApi;
+        if (!api?.remove) return 0;
+        const busy = new Set(this.queue.map((entry) => entry.key));
+        if (this.current) busy.add(this.current.segment.key);
+        const stale = Array.from(this.files.keys()).filter((key) => !currentKeys.has(key) && !busy.has(key));
+        if (stale.length === 0) return 0;
+        const result = await api.remove(stale);
+        await this.refresh();
+        return result.ok ? result.removed ?? 0 : 0;
     }
 }

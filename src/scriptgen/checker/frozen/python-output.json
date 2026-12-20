@@ -43,6 +43,7 @@
   "warnings": [
    "3_Production_Bible.md §8: the prompt of PROP-HERB-JAR has a word about text, a 'no ...' rule; the image model draws what it is told about, even in a rule. Describe the object only (what it is, material, colour, details, 12 to 30 words)",
    "3_Production_Bible.md §8: the prompt of PROP-MANUSCRIPT has a word about people, a place, a 'no ...' rule; the image model draws what it is told about, even in a rule. Describe the object only (what it is, material, colour, details, 12 to 30 words)",
+   "3_Production_Bible.md §7: CH-SEEKER consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
    "3_Production_Bible.md §7: CH-NARRATOR speaks but voiceNotes has none of the words Man, Woman, Boy, Girl; add one (e.g. 'Man, calm mid register') so the video model keeps the same voice",
    "3_Production_Bible.md §7: CH-SEEKER baseAge is 35 but the text says 'ambiguous middle age'; write 'about 35 years old' in the prompt so the image model matches baseAge",
    "S01-02: cameraMovementPreset is blank; write 'none' explicitly (blank is ambiguous in the app)",
@@ -71,11 +72,9 @@
    "S09-01: chapter card must hold still; set cameraMovementPreset to 'none' (now 'dolly-in') and write 'locked' in motionPrompt",
    "S09-01: the chapter card says nothing about who draws its words; add 'drawn: video' (the picture has them, keep them in the prompt) or 'drawn: app' (the app draws them, keep them out of the prompt) to the CARD line",
    "S09-01: prompt has the words 'banner', 'chapter' outside the card text; the model may print them. Say only that the exact words in quotes are the only text",
-   "S09-02: hand action 'turn of a page' with no person named; name whose hand it is, or write 'no hands visible'",
    "S10-01: cameraMovementPreset is blank; write 'none' explicitly (blank is ambiguous in the app)",
    "S11-01: end card must hold still; set cameraMovementPreset to 'none' (now 'dolly-in') and write 'locked' in motionPrompt",
-   "12 shot prompt(s) name CH-SEEKER but repeat none of its consistencyLocks (unbleached cotton wrap; bare feet): S01-01, S01-02, S06-02, S06-03, S06-04, S07-01, ... (12 in all). Repeat them so the character looks the same in every shot (QA-18)",
-   "3_Production_Bible.md §7: CH-SEEKER consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)"
+   "12 shot prompt(s) name CH-SEEKER but repeat none of its consistencyLocks (unbleached cotton wrap; bare feet): S01-01, S01-02, S06-02, S06-03, S06-04, S07-01, ... (12 in all). Repeat them so the character looks the same in every shot (QA-18)"
   ],
   "shots": 38,
   "scenes": 11
@@ -83,10 +82,10 @@
  "04_Juno_And_The_Silent_Bell": {
   "errors": [],
   "warnings": [
-   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%",
    "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
    "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
-   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)"
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
   ],
   "shots": 15,
   "scenes": 9

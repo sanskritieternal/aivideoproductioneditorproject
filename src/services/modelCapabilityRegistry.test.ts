@@ -104,3 +104,19 @@ test('entry-point queries do not advertise one media family in another workspace
   assert.ok(image.every((record) => record.media === 'image'));
   assert.ok(video.every((record) => record.media === 'video'));
 });
+
+test('Convert to SVG (plan 69, APP-580) lists both fal models, not yet verified', () => {
+  const standard = findModelCapability('fal-ai/recraft/vectorize', 'settings');
+  const detailed = findModelCapability('baidu/unlimited-svg', 'settings');
+  assert.ok(standard, 'missing the Standard (Recraft Vectorize) record');
+  assert.ok(detailed, 'missing the Detailed (Unlimited-SVG) record');
+  for (const record of [standard, detailed]) {
+    assert.equal(record!.provider, 'fal');
+    assert.equal(record!.media, 'image');
+    assert.deepEqual(record!.tasks, ['image-edit']);
+    assert.equal(record!.status, 'listed-unverified');
+    assert.equal(record!.verification, 'not-verified');
+    assert.equal(resolveModelOutputGate(record!), 'blocked-provider-configuration');
+    assert.equal(resolveModelOutputGate(record!, new Set(['fal'])), 'integrated-unverified');
+  }
+});

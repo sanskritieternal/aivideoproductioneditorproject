@@ -79,6 +79,7 @@ import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
 import { useLivePage } from '../mcp/livePage';
 import { LensSelection } from '../components/LensSelection';
 import ConvertToSvgDialog from '../components/ConvertToSvgDialog';
+import { isSvgPicture } from '../services/convertToSvg';
 import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraPictures';
 import MyLensesControl from '../components/MyLensesControl';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
@@ -1795,7 +1796,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   };
 
   const trayPickSources: ReferencePickSource[] = libraryAssets
-    .filter((asset) => asset.url && (asset.kind === 'image' || asset.kind === 'reference'))
+    .filter((asset) => asset.url && (asset.kind === 'image' || asset.kind === 'reference') && !isSvgPicture(asset))
     .map((asset) => ({ id: asset.id, url: asset.url as string, name: asset.name, group: asset.source || asset.projectName || 'Library' }));
 
   const handleContextClear = () => {
@@ -1844,6 +1845,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   const addLibraryReference = async (asset: LibraryAsset) => {
     if (!asset.url) return;
+    if (isSvgPicture({ url: asset.url, name: asset.name })) {
+      setStatus('This is an SVG picture. Pick a PNG, JPEG or WebP picture as a reference.');
+      return;
+    }
     if (!supportsReferences) {
       setStatus('This model does not accept reference images.');
       return;
@@ -1859,6 +1864,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   const addLibraryMoodboard = async (asset: LibraryAsset) => {
     if (!asset.url) return;
+    if (isSvgPicture({ url: asset.url, name: asset.name })) {
+      setStatus('This is an SVG picture. Pick a PNG, JPEG or WebP picture for the moodboard.');
+      return;
+    }
     const file = await fileFromUrl(asset.url, asset.name || 'moodboard');
     const url = URL.createObjectURL(file);
     setMoodboard((prev) => [...prev, { id: `mood-lib-${Date.now()}`, file, url }]);
@@ -1866,6 +1875,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   const addLibraryRelight = (asset: LibraryAsset) => {
     if (!asset.url) return;
+    if (isSvgPicture({ url: asset.url, name: asset.name })) {
+      setRelightStatus('This is an SVG picture. Pick a PNG, JPEG or WebP picture to relight.');
+      return;
+    }
     setRelightSourceUrl(asset.url);
     setRelightStatus(`Selected ${asset.name || 'library image'} for relighting.`);
     setActiveTab('relight');
@@ -1873,6 +1886,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   const addLibraryPhotoreal = (asset: LibraryAsset) => {
     if (!asset.url) return;
+    if (isSvgPicture({ url: asset.url, name: asset.name })) {
+      setPhotorealStatus('This is an SVG picture. Pick a PNG, JPEG or WebP picture to check.');
+      return;
+    }
     setPhotorealSourceUrl(asset.url);
     setPhotorealResult('');
     setPhotorealStatus(null);
@@ -5614,7 +5631,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                             )}
                             <div className="flex items-center justify-between gap-2">
-                              {asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
+                              {asset.url && (asset.kind === 'image' || asset.kind === 'reference') && !isSvgPicture(asset) ? (
                                 <button
                                   className="app-button app-secondary text-xs"
                                   onClick={() => {
@@ -5637,6 +5654,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                         ? 'Use for Check'
                                         : 'Use for Relight'}
                                 </button>
+                              ) : asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
+                                <span className="text-[10px] text-fg-subtle">SVG, not accepted here</span>
                               ) : (
                                 <span className="text-[10px] text-fg-subtle">Image only</span>
                               )}

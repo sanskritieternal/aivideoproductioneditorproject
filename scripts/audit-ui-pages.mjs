@@ -10,6 +10,8 @@
  *   AUDIT_SETDESIGN=1      fills the Set Design page with a small animated set (objects, keys, a group) and opens its timeline before measuring (APP-718)
  *   AUDIT_PROJECT=1        also opens a small seeded project (the desktop file calls are stubbed in the page) and audits every
  *                          step of the Project work page, Publishing included (APP-817). Results are named project-step-<n>-<name>.
+ *   AUDIT_EDITCACHE=1      opens a seeded project with a two-clip timeline (a crossfade transition, one heavy clip) before the
+ *                          normal pages are audited, so the Edit page (and its render-cache bar) has something to show (APP-712).
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -27,17 +29,30 @@ const THEMES = ['dark', 'light'];
 const STYLE = process.env.AUDIT_STYLE || '';
 const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
 const WITH_SETDESIGN = process.env.AUDIT_SETDESIGN === '1';
+const WITH_EDITCACHE = process.env.AUDIT_EDITCACHE === '1';
 const PROJECT_PATH = 'C:/films/audit';
 
-/** Runs in the page: a tiny project behind window.electron, so the Project work steps have something to show. */
-const stubProject = (path) => {
+/** Runs in the page: a tiny project behind window.electron, so the Project work steps have something to show.
+ *  With `withTimeline`, the project also carries a two-clip timeline (a crossfade transition, one heavy clip) so the
+ *  Edit page's media bin, timeline and render-cache bar (APP-712) have something to show, and a stub playbackCache. */
+const stubProject = ({ path, withTimeline }) => {
   const story = { title: 'Audit film', publishDetails: { titles: [], description: 'A short film used for the page audit.', tags: ['audit'], settings: {} }, publishPlan: { platforms: { youtube: { chosen: true } } } };
   const enc = (value) => new TextEncoder().encode(JSON.stringify(value));
+  const mediaUrl = 'data:video/mp4;base64,AAAA';
+  const mediaItems = withTimeline ? [
+    { id: 'm1', name: 'Clip A', type: 'video', url: mediaUrl, source: 'upload', duration: 5 },
+    { id: 'm2', name: 'Clip B', type: 'video', url: mediaUrl, source: 'upload', duration: 5 },
+  ] : [];
+  const timelineClips = withTimeline ? [
+    { id: 'c1', mediaId: 'm1', trackId: 'v1', start: 0, end: 4, speed: 1, sourceIn: 0, sourceOut: 4, transitionOut: { type: 'crossfade', duration: 1 } },
+    { id: 'c2', mediaId: 'm2', trackId: 'v1', start: 4, end: 9, speed: 1, sourceIn: 0, sourceOut: 5, fxStack: { effects: [{ id: 'e1', type: 'warmth' }] }, chromaKey: { color: '#00ff00', tolerance: 0.3 } },
+  ] : [];
+  const timelineTracks = withTimeline ? [{ id: 'v1', type: 'video' }, { id: 'a1', type: 'audio' }] : [];
   window.electron = {
     project: {
       readProjectFile: async ({ relativePath }) => (relativePath === 'project.json' ? enc({ version: 1, storyBible: story }) : null),
       writeProjectFile: async () => ({ ok: true }),
-      loadProject: async () => ({ project: { version: 1, storyBible: story, mediaItems: [], references: [], shotPrompts: [] }, recoveredFromBackup: false }),
+      loadProject: async () => ({ project: { version: 1, storyBible: story, mediaItems, references: [], shotPrompts: [], timelineClips, timelineTracks }, recoveredFromBackup: false }),
       probeFolder: async () => ({ exists: true }),
       statProject: async () => ({ exists: true, mtimeMs: Date.now(), size: 10 }),
     },
@@ -47,6 +62,23 @@ const stubProject = (path) => {
       writePackage: async () => ({ ok: true, files: [], video: null, kept: [] }),
     },
     analysisTools: { probeVideo: async () => ({ ok: true, duration: 60, width: 1920, height: 1080, fps: 25 }) },
+    ...(withTimeline ? {
+      playbackCache: {
+        list: async () => ({ ok: true, dir: 'C:\\cache', files: [], totalBytes: 0, limitBytes: 10 * 1024 * 1024 * 1024 }),
+        reserve: async () => ({ ok: true, path: 'C:\\cache\\x.mp4.part' }),
+        commit: async () => ({ ok: true, bytes: 0, removed: [] }),
+        remove: async () => ({ ok: true, removed: 0 }),
+        clear: async () => ({ ok: true, removed: 0 }),
+        setLimit: async (bytes) => ({ ok: true, limitBytes: bytes }),
+        touch: async () => ({ ok: true, touched: 0 }),
+        render: {
+          start: async () => ({ ok: true, id: 'r1' }),
+          frame: async () => ({ ok: true, frames: 1 }),
+          finish: async () => ({ ok: true, frames: 1, bytes: 1, removed: [] }),
+          cancel: async () => ({ ok: true, cancelled: true }),
+        },
+      },
+    } : {}),
   };
   void path;
 };
@@ -69,12 +101,22 @@ mkdirSync(SHOT_DIR, { recursive: true });
 /** Runs in the page. */
 const measure = () => {
   const main = document.querySelector('.app-main-surface') || document.querySelector('main') || document.body;
+  // CSS opacity does not inherit into a child's own computed style: a hover-reveal overlay (opacity 0 until
+  // :hover) renders its text invisible, but getComputedStyle(text).opacity still reports the text's own 1.
+  // Walking the ancestor chain up to `main` catches that (and any other ancestor faded the same way).
+  const ancestorHidden = (el) => {
+    for (let node = el; node && node !== main.parentElement; node = node.parentElement) {
+      const s = getComputedStyle(node);
+      if (Number(s.opacity) <= 0.05 || s.visibility === 'hidden' || s.display === 'none') return true;
+    }
+    return false;
+  };
   const visible = (el) => {
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     const folded = el.closest('details:not([open])');
     if (folded && el.closest('summary')?.parentElement !== folded) return false;
-    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05;
+    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && !ancestorHidden(el);
   };
   const label = (el) => {
     const text = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ');
@@ -189,14 +231,25 @@ for (const size of SIZES) {
       localStorage.setItem('studio_sidebar_collapsed_v1', 'false');
       localStorage.setItem('recent_projects_v1', recent);
       if (style) localStorage.setItem('ui_style_v1', style);
-    }, { selectedTheme: theme, style: STYLE, recent: WITH_PROJECT ? JSON.stringify([{ path: PROJECT_PATH, name: 'Audit film', lastOpened: new Date().toISOString() }]) : '[]' });
+    }, { selectedTheme: theme, style: STYLE, recent: (WITH_PROJECT || WITH_EDITCACHE) ? JSON.stringify([{ path: PROJECT_PATH, name: 'Audit film', lastOpened: new Date().toISOString() }]) : '[]' });
     const page = await context.newPage();
     let errors = [];
     page.on('pageerror', (error) => errors.push(error.message.slice(0, 200)));
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 240_000 });
     await page.locator('[data-studio-action^="workspace:"]').first().waitFor({ timeout: 240_000 });
+    // A dev server whose generated guide pages are out of date asks once per version whether to sync them now; keep working.
+    await page.getByRole('button', { name: 'Later' }).first().click({ timeout: 3000 }).catch(() => {});
     if (!pages.length) {
       pages = await page.$$eval('[data-studio-action^="workspace:"]', (els) => [...new Set(els.map((el) => el.getAttribute('data-studio-action').slice('workspace:'.length)))]);
+    }
+    if (WITH_EDITCACHE) {
+      // Loads the project before any page is visited, so the Edit page (and every other page, incidentally) sees a real timeline.
+      await page.evaluate(stubProject, { path: PROJECT_PATH, withTimeline: true });
+      await page.locator('[data-studio-action="workspace:projects"]').first().dispatchEvent('click');
+      await page.getByRole('button', { name: /^\s*Open\s*$/ }).first().click({ timeout: 15_000 }).catch(() => {});
+      await page.locator('.pw-steps .pw-step').first().waitFor({ timeout: 30_000 }).catch(() => {});
+      // Opening a project can bring the guide-sync question back; dismiss it again before measuring any page.
+      await page.getByRole('button', { name: 'Later' }).first().click({ timeout: 3000 }).catch(() => {});
     }
     for (const id of pages) {
       const selector = `[data-studio-action="workspace:${id}"]`;
@@ -228,7 +281,7 @@ for (const size of SIZES) {
     }
     if (WITH_PROJECT) {
       try {
-        await page.evaluate(stubProject, PROJECT_PATH);
+        await page.evaluate(stubProject, { path: PROJECT_PATH, withTimeline: false });
         await page.locator('[data-studio-action="workspace:projects"]').first().dispatchEvent('click');
         await page.getByRole('button', { name: /^\s*Open\s*$/ }).first().click({ timeout: 15_000 });
         await page.locator('.pw-steps .pw-step').first().waitFor({ timeout: 30_000 });

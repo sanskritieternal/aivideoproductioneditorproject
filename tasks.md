@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 117 |
+| Tracker rows (APP, GEN) | 37 |
+| Owner list (O-, L-) | 120 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 785 (listed at the end) |
+| Completed or closed tracker rows | 786 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,7 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
-| APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
 | GEN-054 | Script generator | Issue | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the app's style referenc… | Pending | Needs a decision: mark it skipped (media) or import the links as style references |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -178,6 +177,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
+| O-302 | Open | Apply a Library texture needs a new scene command (`material.set`) that does not exist yet | 2026-12-20: the `library_apply_texture` MCP tool is built and wired (APP-714), but the texture importer it calls (`appl… |
+| O-303 | Open | Dailymotion publishing needs a different connection type than the one built | 2026-12-20 (APP-541): confirmed the TikTok publish flow's token URL is correct, but Dailymotion's real API has no brows… |
+| O-304 | Open | The external Script Generator folder has 27 uncommitted files from the 2026-12-20 work, and no git remote | `D:\AI Video Production Editor Script Generator Main Files` is its own local git repository with no remote configured (… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -191,10 +193,10 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
-| O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
-| O-305 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
-| O-307 | Open | Try the master folder and the Rules card in the desktop app | (1) Open a run, approve the brief: the app asks for a master folder once; choose one on F:. Check that `<master>/<title… |
+| O-305 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
+| O-307 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
+| O-308 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
+| O-310 | Open | Try the master folder and the Rules card in the desktop app | (1) Open a run, approve the brief: the app asks for a master folder once; choose one on F:. Check that `<master>/<title… |
 
 ## 3. Plans in future-improvements/
 
@@ -288,7 +290,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>785 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>786 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -906,6 +908,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-823 | Completed | Budget targets per category on the cost screen (images, video, voice) with a warning when a category passes its target |
 | APP-824 | Completed | The printed invoice and the invoice PDF have no scene column; the on-screen Cost by scene table is not in them |
 | APP-825 | Completed | Flaky test: publish-package-write.test.js, "a copy that comes out short is caught before anything is swapped", failed once in a full run un… |
+| APP-826 | Completed | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the ot… |
 | APP-827 | Completed | Cost screen: the list of models that can get a rate is built from every entry, including failed or cancelled attempts, so a model that only… |
 | APP-828 | Completed | Cloud route: a failed or cancelled attempt recorded as pending in the usage ledger was still posted to /api/usage/record, which works out a… |
 | APP-829 | Completed | The cost window logged a React warning ("two children with the same key") because the default rates for LTX 2.5 Pro (FAL) had the same id f… |

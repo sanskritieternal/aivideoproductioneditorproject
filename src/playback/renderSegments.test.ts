@@ -92,6 +92,34 @@ test('a transition window pulls in the clip that starts where the first ends', (
     assert.deepEqual(segments.map((s) => [s.start, s.end, s.clipIds.join('+')]), [[0, 3, 'c1'], [3, 4, 'c1+c2'], [4, 8, 'c2']]);
 });
 
+test('a cached section spanning a transition is invalidated when the transition itself changes', () => {
+    const base = [clip('c1', 'v1', 0, 4, { transitionOut: { type: 'crossfade', duration: 1 } }), clip('c2', 'v1', 4, 8), clip('c3', 'v1', 20, 24)];
+    const before = build(base);
+    // The crossing section is the window where both clips draw together.
+    const crossing = before.find((s) => s.clipIds.join('+') === 'c1+c2');
+    assert.ok(crossing, 'a section spans the transition');
+    assert.equal(crossing!.start, 3);
+    assert.equal(crossing!.end, 4);
+
+    // Changing only the transition's type, same duration so the section boundaries do not move, still changes its key:
+    // the cached render (a crossfade) would otherwise keep being played for what is now a wipe.
+    const typeChanged = build([{ ...base[0], transitionOut: { type: 'wipe', duration: 1 } }, base[1], base[2]]);
+    const crossingTypeChanged = typeChanged.find((s) => s.start === 3 && s.end === 4);
+    assert.ok(crossingTypeChanged);
+    assert.notEqual(crossing!.key, crossingTypeChanged!.key, 'a changed transition type must invalidate the crossing section');
+    // A section untouched by the transition (c3, far away) keeps its key.
+    const farBefore = before.find((s) => s.clipIds.join('+') === 'c3')!;
+    const farAfter = typeChanged.find((s) => s.clipIds.join('+') === 'c3')!;
+    assert.equal(farBefore.key, farAfter.key);
+
+    // Changing only the transition's duration moves the section boundary, which also changes the crossing key.
+    const durationChanged = build([{ ...base[0], transitionOut: { type: 'crossfade', duration: 2 } }, base[1], base[2]]);
+    const crossingDurationChanged = durationChanged.find((s) => s.clipIds.join('+') === 'c1+c2');
+    assert.ok(crossingDurationChanged);
+    assert.notEqual(crossingDurationChanged!.start, crossing!.start, 'a longer transition widens the crossing window');
+    assert.notEqual(crossing!.key, crossingDurationChanged!.key);
+});
+
 test('weight: effects make a section heavy', () => {
     const light = build([clip('c1', 'v1', 0, 4)])[0];
     assert.equal(light.weight, 'light');

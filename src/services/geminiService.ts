@@ -621,7 +621,7 @@ export const generateImageWithNano = (
     () => generateImageWithNanoInner(prompt, config),
 );
 
-const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> => {
+const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: string, imageSize: string, usage?: UsageTag): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         return generateImageWithGemini3ProReplicate(prompt, aspectRatio, imageSize);
     }
@@ -660,6 +660,7 @@ const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: str
                     units: 1,
                     unitLabel: 'image',
                     note: 'Gemini 3 Pro image generation',
+                    ...usageFields(usage),
                 });
                 return item;
             }
@@ -670,11 +671,11 @@ const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: str
     throw new Error("Image generation failed.");
 };
 
-export const generateImageWithGemini3Pro = (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> =>
+export const generateImageWithGemini3Pro = (prompt: string, aspectRatio: string, imageSize: string, usage?: UsageTag): Promise<MediaItem> =>
     trackTask({ label: 'Gemini 3 Pro Image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating…' }, () =>
-        generateImageWithGemini3ProInner(prompt, aspectRatio, imageSize));
+        generateImageWithGemini3ProInner(prompt, aspectRatio, imageSize, usage));
 
-const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> => {
+const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         throw new Error('Imagen is only available via Gemini. Switch Google models to Gemini in settings.');
     }
@@ -708,13 +709,14 @@ const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' |
         units: 1,
         unitLabel: 'image',
         note: 'Imagen generation',
+        ...usageFields(usage),
     });
     return item;
 };
 
-export const generateImageWithImagen = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> =>
+export const generateImageWithImagen = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> =>
     trackTask({ label: 'Imagen 4', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' }, () =>
-        generateImageWithImagenInner(prompt, aspectRatio));
+        generateImageWithImagenInner(prompt, aspectRatio, usage));
 
 const getApiKey = () => {
     const envKey = process.env.API_KEY;
@@ -3089,6 +3091,7 @@ Prompt: ${payload.currentShot.prompt || 'n/a'}
 export const reviewShotVisualContinuity = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string; label: string }>,
+    usage?: UsageTag,
 ): Promise<{ verdict: VisualContinuityVerdict; model: string }> => {
     if (isPictureCheckViaClaude()) {
         const question = `${prompt}\n\nReturn ONLY one JSON object, no other text, with the fields: score (0-100), status, summary, issues[{category, severity, message}], promptFix, needsReverseAngle, reverseYaw, reverseReason.`;
@@ -3115,7 +3118,7 @@ export const reviewShotVisualContinuity = async (
             contents: [{ role: 'user', parts }],
             config: { responseMimeType: 'application/json', responseJsonSchema: VISUAL_CONTINUITY_SCHEMA },
         }));
-        recordUsage({ provider: 'gemini', model: GEMINI_TEXT_MODEL_FLASH, kind: 'analysis', units: 1, unitLabel: 'request', note: 'Visual continuity review' });
+        recordUsage({ provider: 'gemini', model: GEMINI_TEXT_MODEL_FLASH, kind: 'analysis', units: 1, unitLabel: 'request', note: 'Visual continuity review', ...usageFields(usage) });
         let raw: unknown = null;
         try { raw = parseJsonFromText(response.text || '', 'VisualContinuityReview'); } catch { raw = null; }
         if (extractVerdictObject(raw)) return { verdict: parseVisualContinuityVerdict(raw), model: GEMINI_TEXT_MODEL_FLASH };
@@ -3181,6 +3184,7 @@ export const reviewShotVideoWithGemini = async (payload: {
     references?: Array<{ base64: string; mimeType: string; label: string }>;
     /** Frames per second Gemini samples; 1 is its default, lip sync and motion need more. */
     fps?: number;
+    usage?: UsageTag;
 }): Promise<ShotVideoReview> => {
     if (shouldUseReplicateForGoogleModels()) throw new Error('Video review needs the Gemini API (Settings → Google models → Gemini).');
     const ai = getAiClient();
@@ -3193,7 +3197,7 @@ export const reviewShotVideoWithGemini = async (payload: {
             contents: [{ role: 'user', parts }],
             config: { responseMimeType: 'application/json', responseJsonSchema: VIDEO_REVIEW_SCHEMA },
         }), 3), VIDEO_ANALYSIS_TIMEOUT_MS * 2, 'Video review');
-        recordUsage({ provider: 'gemini', model: VIDEO_REVIEW_MODEL, kind: 'analysis', units: 1, unitLabel: 'request', note: 'Video take review' });
+        recordUsage({ provider: 'gemini', model: VIDEO_REVIEW_MODEL, kind: 'analysis', units: 1, unitLabel: 'request', note: 'Video take review', ...usageFields(payload.usage) });
         let raw: unknown = null;
         try { raw = parseJsonFromText(response.text || '', 'VideoTakeReview'); } catch { raw = null; }
         const review = parseVideoReview(raw, { videoUrl: payload.videoUrl, model: VIDEO_REVIEW_MODEL });
@@ -3208,6 +3212,7 @@ export const compareShotVideoTakesWithGemini = async (payload: {
     prompt: string;
     references?: Array<{ base64: string; mimeType: string; label: string }>;
     fps?: number;
+    usage?: UsageTag;
 }): Promise<{ comparison: ParsedTakeComparison; model: string }> => {
     if (shouldUseReplicateForGoogleModels()) throw new Error('Video review needs the Gemini API (Settings → Google models → Gemini).');
     if (payload.takes.length < 2) throw new Error('Comparing needs at least two takes.');
@@ -3236,7 +3241,7 @@ export const compareShotVideoTakesWithGemini = async (payload: {
             contents: [{ role: 'user', parts }],
             config: { responseMimeType: 'application/json', responseJsonSchema: TAKE_COMPARISON_SCHEMA },
         }), 3), VIDEO_ANALYSIS_TIMEOUT_MS * 3, 'Take comparison');
-        recordUsage({ provider: 'gemini', model: VIDEO_REVIEW_MODEL, kind: 'analysis', units: 1, unitLabel: 'request', note: `Video take comparison (${payload.takes.length} takes)` });
+        recordUsage({ provider: 'gemini', model: VIDEO_REVIEW_MODEL, kind: 'analysis', units: 1, unitLabel: 'request', note: `Video take comparison (${payload.takes.length} takes)`, ...usageFields(payload.usage) });
         let raw: unknown = null;
         try { raw = parseJsonFromText(response.text || '', 'VideoTakeComparison'); } catch { raw = null; }
         const comparison = parseTakeComparison(raw, payload.takes.length);
@@ -3946,13 +3951,13 @@ Return JSON with:
     }
 };
 
-export const generateSoundEffect = async (description: string, duration: number): Promise<MediaItem> => {
+export const generateSoundEffect = async (description: string, duration: number, usage?: UsageTag): Promise<MediaItem> => {
     // Note: Gemini 2.5 Flash Native Audio is primarily for speech, but we can try to use it for simple SFX or fallback to TTS with specific instructions.
 
     const prompt = `(Sound Effect Simulation): ${description}`;
 
     try {
-        const item = await generateSpeechWithTTS(prompt);
+        const item = await generateSpeechWithTTS(prompt, undefined, undefined, usage);
         item.name = `SFX: ${description}`;
         item.duration = duration; // Override duration
         return item;
@@ -3961,7 +3966,7 @@ export const generateSoundEffect = async (description: string, duration: number)
     }
 };
 
-export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[], voiceName = 'Kore'): Promise<MediaItem> => {
+export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[], voiceName = 'Kore', usage?: UsageTag): Promise<MediaItem> => {
     const ai = getAiClient();
     const speechConfig: any = { responseModalities: [Modality.AUDIO] };
     if (multiSpeaker && multiSpeaker.length > 0) {
@@ -4043,6 +4048,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
         units: Math.max(0.01, (duration || 0) / 60),
         unitLabel: 'minute',
         note: 'Gemini TTS',
+        ...usageFields(usage),
     });
 
     return {

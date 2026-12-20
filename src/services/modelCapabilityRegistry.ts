@@ -442,6 +442,20 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     aliases: { settings: ['dreamina-seedance-2-5-flash-261115'] },
     notes: 'Request builder only (byteplusModels.ts), built from BytePlus public docs, never run with a key. Price unknown. Not on Make Video yet.',
   },
+  {
+    key: 'fal:image:recraft-vectorize', label: 'Recraft Vectorize (Convert to SVG, Standard)', provider: 'fal', media: 'image',
+    tasks: ['image-edit'], inputs: { prompt: false, image: 'required' }, status: 'listed-unverified', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'fal' }, entryPoints: ['settings'],
+    aliases: { settings: ['fal-ai/recraft/vectorize'] },
+    notes: 'Convert to SVG, Standard choice (plan 69, APP-580): turns a PNG, JPEG or WebP picture into an SVG, from the Make Image result cards. $0.01 a picture. Sanitizer, service and dialog are built and unit-tested (convertToSvg.ts, convertToSvgClient.ts); no fal key has been used and no real call has been made (Stage 0, owner row O-85).',
+  },
+  {
+    key: 'fal:image:unlimited-svg', label: 'Unlimited-SVG (Convert to SVG, Detailed)', provider: 'fal', media: 'image',
+    tasks: ['image-edit'], inputs: { prompt: false, image: 'required' }, status: 'listed-unverified', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'fal' }, entryPoints: ['settings'],
+    aliases: { settings: ['baidu/unlimited-svg'] },
+    notes: 'Convert to SVG, Detailed choice (plan 69, APP-580): a PNG, JPEG or WebP picture to a more detailed SVG, billed by length ($0.10 per 1,000 output tokens, up to the chosen max_tokens limit), from the Make Image result cards. Sanitizer, service and dialog are built and unit-tested; no fal key has been used and no real call has been made (Stage 0, owner row O-85).',
+  },
 ];
 
 (MODEL_CAPABILITY_RECORDS as ModelCapabilityRecord[]).push(...settingsServiceRecords);

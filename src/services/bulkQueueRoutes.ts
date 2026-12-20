@@ -63,9 +63,9 @@ const geminiOmni: BulkRoute = {
   unavailableReason: () => null,
   aspectRatios: () => ['16:9', '9:16'],
   durations: () => [8],
-  generate: async (row, onProgress) => {
+  generate: async (row, onProgress, usage) => {
     const { generateVideoWithVeo } = await import('./geminiService');
-    return generateVideoWithVeo(row.prompt, onProgress || (() => undefined), row.aspectRatio === '9:16' ? '9:16' : '16:9');
+    return generateVideoWithVeo(row.prompt, onProgress || (() => undefined), row.aspectRatio === '9:16' ? '9:16' : '16:9', undefined, undefined, undefined, undefined, usage);
   },
 };
 
@@ -119,9 +119,9 @@ const imagen: BulkRoute = {
   unavailableReason: () => null,
   aspectRatios: () => ['16:9', '9:16', '1:1', '4:3', '3:4'],
   durations: () => [],
-  generate: async (row) => {
+  generate: async (row, _onProgress, usage) => {
     const { generateImageWithImagen } = await import('./geminiService');
-    return generateImageWithImagen(row.prompt, pickAspect(imagen.aspectRatios(), row.aspectRatio) as '16:9');
+    return generateImageWithImagen(row.prompt, pickAspect(imagen.aspectRatios(), row.aspectRatio) as '16:9', usage);
   },
 };
 

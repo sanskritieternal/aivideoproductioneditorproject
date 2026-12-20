@@ -16,7 +16,7 @@ import { directProviderUrl } from './browserDirectCall.ts';
  * as data URLs, which Mirelo does not accept.
  */
 import type { MediaItem } from '../types';
-import { recordUsage } from '../utils/usageTracker';
+import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { runFalQueue, toDataUri } from './falAiService';
 import { findPendingJob, listPendingJobs, requestKey } from './providerJobLedger';
 import { forgetUpload, knownUpload, uploadOnce } from './falUploadCache';
@@ -176,6 +176,7 @@ export type SamAudioSeparateOptions = SamAudioOptions & {
   /** Name stem for the result files. */
   sourceName?: string;
   onStatus?: (message: string) => void;
+  usage?: UsageTag;
 };
 
 /** What is sent for SAM Audio: a public address as it is; anything else is read once, and a video gives its audio track. */
@@ -230,6 +231,7 @@ export const separateAudioWithSamAudio = async (
     units: result.duration ?? 1,
     unitLabel: result.duration ? 'second' : 'request',
     note: `SAM Audio separation: ${resolvedPrompt}`,
+    ...usageFields(opts.usage),
   });
 
   const stamp = Date.now();
@@ -262,6 +264,7 @@ export const separateAudioWithSamAudio = async (
 export type MireloSfxGenerateOptions = MireloSfxOptions & {
   sourceName?: string;
   onStatus?: (message: string) => void;
+  usage?: UsageTag;
 };
 
 const videoExtension = (video: FalMediaSource) => (typeof video === 'string' ? (video.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? 'mp4') : extFromMime(video.mimeType));
@@ -300,6 +303,7 @@ export const generateSfxWithMirelo = async (
     units: duration * files.length,
     unitLabel: 'second',
     note: `Mirelo SFX 1.5 video-to-audio (${files.length} samples)`,
+    ...usageFields(opts.usage),
   });
 
   const stamp = Date.now();
