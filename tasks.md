@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 116 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 783 (listed at the end) |
+| Completed or closed tracker rows | 784 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -287,7 +287,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>783 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>784 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1074,5 +1074,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-060 | Completed | The generator rules lived in two places that were edited by hand (the app and the D: folder) and a skill file for ChatGPT, Claude or Gemini… |
 | GEN-061 | Completed | Run all with a real model (Claude) stopped at the shots: 7 of 16 shot prompts were over 40 words, because a prompt must repeat every charac… |
 | GEN-062 | Completed | The generator had no Setup first step like the editor's new Project Setup, so film choices such as seconds per clip, sizes, chaining and th… |
+| GEN-063 | Completed | A film had to use its niche's rules as they are; there was no way to turn a rule off, add a rule for one film, or use none |
 
 </details>

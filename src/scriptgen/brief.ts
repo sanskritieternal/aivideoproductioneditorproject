@@ -5,7 +5,8 @@ import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
 import { kvDict } from './checker/text.ts';
 import { wantedExtraIds } from './extraIds.ts';
 import { combineLookLine } from './beatChecks.ts';
-import type { ExtraDefinition, FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
+import { applyRunRules } from './runRules.ts';
+import type { ExtraDefinition, FrameRules, Niche, Run, RunRules, Structure, VisualStyle, StyleVariation } from './types.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
 
 export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional'];
@@ -202,9 +203,11 @@ export const lookLineFor = (style: Pick<VisualStyle, 'line' | 'variationLines'> 
 export type RunLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; frameRules: FrameRules };
 
 /** The Library items a brief points at, as they are now. */
-export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary, now: string = new Date().toISOString()): Run['snapshots'] => {
-  const niche = library.niches.find((n) => n.id.toLowerCase() === (brief.niche ?? '').trim().toLowerCase()) ?? null;
-  const wanted = (brief.structure ?? '').trim() || niche?.defaultStructureId || '';
+export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary, now: string = new Date().toISOString(), rules?: RunRules): Run['snapshots'] => {
+  const libraryNiche = library.niches.find((n) => n.id.toLowerCase() === (brief.niche ?? '').trim().toLowerCase()) ?? null;
+  // The film's own rules choice (Rules card) is applied here, the one place a run takes its niche, so every step reads the adjusted rules.
+  const niche = applyRunRules(libraryNiche, rules, now);
+  const wanted = (brief.structure ?? '').trim() || libraryNiche?.defaultStructureId || '';
   const structure = wanted ? library.structures.find((s) => s.id.toLowerCase() === wanted.toLowerCase()) ?? null : null;
   const style = styleId ? library.styles.find((s) => s.id === styleId) ?? null : null;
   return { niche, structure, style, frameRules: library.frameRules ?? DEFAULT_FRAME_RULES, takenAt: now };
@@ -244,7 +247,7 @@ export const approveBrief = (run: Run, library: RunLibrary, now: string = new Da
   approved: [...new Set([...run.approved, 1])].sort((a, b) => a - b),
   frozen: true,
   step: Math.max(run.step, 1),
-  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now, run.rules),
   updatedAt: now,
 });
 
@@ -263,7 +266,14 @@ export const withBrief = (run: Run, change: { brief?: Brief; defaulted?: string[
     approvalMode: brief.approvalMode === 'run-all' ? 'run-all' : 'step-by-step',
     updatedAt: now,
   };
-  if (!run.frozen) next.snapshots = takeSnapshots(brief, styleId, library, now);
+  if (!run.frozen) next.snapshots = takeSnapshots(brief, styleId, library, now, run.rules);
+  return next;
+};
+
+/** Sets the film's rules (the Rules card). While the brief is open the snapshots follow at once; an approved brief keeps its snapshots until it is reopened. */
+export const setRunRules = (run: Run, rules: RunRules, library: RunLibrary, now: string = new Date().toISOString()): Run => {
+  const next: Run = { ...run, rules, updatedAt: now };
+  if (!run.frozen) next.snapshots = takeSnapshots(run.brief, run.styleId, library, now, rules);
   return next;
 };
 
@@ -274,6 +284,6 @@ export const reopenBrief = (run: Run, library: RunLibrary, now: string = new Dat
   approved: [],
   script: run.script ? { ...run.script, approved: false } : run.script,
   frozen: false,
-  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now, run.rules),
   updatedAt: now,
 });

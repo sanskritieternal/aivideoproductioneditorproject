@@ -24,6 +24,7 @@ import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
+import RulesCard from './RulesCard';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
@@ -276,6 +277,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
               </div>
             ))}
           </section>
+          <RulesCard run={draft} library={library} locked={locked} commit={(next) => commit(next)} />
           <section className="sg-card">
             <div className="sg-editor__head">
               <h2>Step 1: Brief</h2>

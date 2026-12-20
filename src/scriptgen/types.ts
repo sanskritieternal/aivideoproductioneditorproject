@@ -485,7 +485,17 @@ export type CustomExtra = { values: Record<string, string[]>; picks: Record<stri
 export type Extras = { youtube: YoutubeExtra | null; custom?: Record<string, CustomExtra> };
 
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
+/** How one film uses the niche's rules (the Rules card on the first wizard page). `off` holds the exact text of the rules that are turned off, `added` the rules written for this film only. */
+export type RunRules = {
+  /** niche: the niche's rules as they are (default). choose: the niche's rules minus `off` plus `added`. none: no niche rules. */
+  mode: 'niche' | 'choose' | 'none';
+  off: Partial<Record<NicheSectionKey, string[]>>;
+  added: Partial<Record<NicheSectionKey, string[]>>;
+};
+
 export type Run = Stamped & {
+  /** The rules of this film (Rules card). Runs made before it have none, which means the niche's own rules. */
+  rules?: RunRules;
   topic: string;
   /** The brief, one text value per key (the keys of 1_Brief.md). */
   brief: Record<string, string>;
