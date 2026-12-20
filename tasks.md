@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 114 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 115 |
 | Plans in future-improvements/ | 8 of 83 |
 | Completed or closed tracker rows | 773 (listed at the end) |
 
@@ -50,6 +50,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
+| GEN-053 | Script generator | Improvement | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Setup choices | Pending | Planned, looked at later (L-36) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -188,7 +189,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-302 | Open | Decide whether the generator should also write `chainLongShots` and `musicMix` | Now marked `set-in-app` (a filming choice and a mixing choice, not part of a script), so a generated script does not ca… |
+| O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
+| L-36 | Open | Later: let the generator write `chainLongShots` and `musicMix` | You decided on 2026-12-20 to plan it and look later (GEN-053). Until then both stay `set-in-app` in the field guide. |
 
 ## 3. Plans in future-improvements/
 
