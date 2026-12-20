@@ -5,6 +5,7 @@
 The Wizard works on the run you have open. Its steps are Brief, Research, Bible, Script + shots, Check, Extras and Import. It is shown in Standard and Pro modes.
 
 ## What you can do here
+- Set the film choices first, in "Step 0: Setup" at the top of the first page: seconds per shot, aspect ratio, video size, picture size, chaining long shots, language, narrator voice and the music level, dip and fades. They are the same choices as Project Setup in the editor.
 - Fill the brief yourself or with "Fill empty fields with AI" or "Redo all with AI".
 - Collect and tick research sources and verified facts. A book or manuscript with no web page is accepted when you write its edition and page.
 - Build the production bible, then the script and shots.
@@ -14,7 +15,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 
 ## Steps
 1. Open a run from the Runs page. If none is open, press "Go to Runs".
-2. Fill the brief, including every field marked with *.
+2. Set the Setup choices (Step 0), then fill the brief, including every field marked with *.
 3. Fix the errors in the "Check" box and press "Approve the brief".
 4. Add research sources, open each one, and tick those that support your facts. For a book with no link, write its edition and page instead.
 5. Approve the research, bible, script and shots in turn.

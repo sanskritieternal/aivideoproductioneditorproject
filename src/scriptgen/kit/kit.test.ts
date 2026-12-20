@@ -74,11 +74,11 @@ test('the folder files, the skill file and the Claude skill hold the same parts 
 });
 
 test('the master reference names every field the field guide says the generator writes', () => {
-  const reference = [docs['PRODUCTION_BIBLE_REFERENCE.md'], docs['PRODUCTION_BIBLE_WORKBOOK.md'], docs['workflow/4_Script_and_Shots.md'], docs['workflow/3_Bible.md'], docs['workflow/6_Extras.md'], docs['Extras/YouTube_Metadata.md']].join(' ');
+  const reference = [docs['PRODUCTION_BIBLE_REFERENCE.md'], docs['PRODUCTION_BIBLE_WORKBOOK.md'], docs['workflow/4_Script_and_Shots.md'], docs['workflow/1_Brief.md'], docs['workflow/3_Bible.md'], docs['workflow/6_Extras.md'], docs['Extras/YouTube_Metadata.md']].join(' ');
   // Where the documents word a field differently from the app's name (the line a model writes, not the saved key).
   const DOC_NAMES: Record<string, string> = {
     'shot.musicCue': 'Music cue', 'shot.sfxCue': 'SFX / ambience', 'shot.textCardMode': 'CARD:', 'reference.consistencyLockStates': 'lockStates', 'storyBible.researchSources': 'Research sources',
-    'storyBible.publishDetails': 'YouTube', 'storyBible.extraDocuments': 'Extras', 'storyBible.directorPersonas': 'personas', 'storyBible.directorPersonaPresets': 'persona preset', 'world.customLooks': 'Custom looks',
+    'storyBible.musicMix': 'musicVolume', 'storyBible.publishDetails': 'YouTube', 'storyBible.extraDocuments': 'Extras', 'storyBible.directorPersonas': 'personas', 'storyBible.directorPersonaPresets': 'persona preset', 'world.customLooks': 'Custom looks',
   };
   const missing: string[] = [];
   for (const [table, guide] of Object.entries(FIELD_GUIDES)) {

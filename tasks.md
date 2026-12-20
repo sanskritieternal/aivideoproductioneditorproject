@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 117 |
+| Tracker rows (APP, GEN) | 37 |
+| Owner list (O-, L-) | 116 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 780 (listed at the end) |
+| Completed or closed tracker rows | 783 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,7 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
-| GEN-053 | Script generator | Improvement | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Setup choices | Pending | Planned, looked at later (L-36) |
 | GEN-054 | Script generator | Issue | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the app's style referenc… | Pending | Needs a decision: mark it skipped (media) or import the links as style references |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -192,7 +191,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
-| L-36 | Open | Later: let the generator write `chainLongShots` and `musicMix` | You decided on 2026-12-20 to plan it and look later (GEN-053). Until then both stay `set-in-app` in the field guide. |
 | O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 | O-305 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
 
@@ -288,7 +286,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>780 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>783 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1017,6 +1015,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-962 | Completed | Project Setup extras |
 | APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
 | APP-964 | Completed | A package's per-shot sound policy (`audioPolicy`) was read by the importer but dropped when the shots were saved, so every imported shot lo… |
+| APP-965 | Completed | The Setup step's "Upload and auto-fill" did not read the generator brief's `secondsPerShot`, so a package with 8 seconds per shot did not s… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
@@ -1066,11 +1065,13 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-050 | Completed | The generator did not write a length per shot (`clipSeconds`), and the importer did not read it |
 | GEN-051 | Completed | The wizard's shot step does not set `clipSeconds` even when a shot's spoken line is longer than its planned seconds |
 | GEN-052 | Completed | The generator did not write the project language that Project Setup now keeps (`projectLanguage`), so a generated script never set it |
+| GEN-053 | Completed | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Set… |
 | GEN-055 | Completed | Nothing checked that a field marked `written` in the field guide really reaches the saved project, so a gap such as APP-964 (audioPolicy) w… |
 | GEN-057 | Completed | The checker warned "has narration but cites no source" on every narrated shot of a story film (10 of 13 warnings in the 3D cartoon), even w… |
 | GEN-058 | Completed | A new field added to the brief or the bible form was not checked against the generator's files |
 | GEN-059 | Completed | Only one sample film (the 3D cartoon) was used to check the generator's files, so fields that only other kinds of film use stayed unchecked |
 | GEN-060 | Completed | The generator rules lived in two places that were edited by hand (the app and the D: folder) and a skill file for ChatGPT, Claude or Gemini… |
 | GEN-061 | Completed | Run all with a real model (Claude) stopped at the shots: 7 of 16 shot prompts were over 40 words, because a prompt must repeat every charac… |
+| GEN-062 | Completed | The generator had no Setup first step like the editor's new Project Setup, so film choices such as seconds per clip, sizes, chaining and th… |
 
 </details>

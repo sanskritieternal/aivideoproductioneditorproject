@@ -76,6 +76,8 @@ export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   bible.basics.projectGroup = run.brief.niche || '';
   // The language of the film starts from the narration language of the brief (Project Setup's language, plan 100); empty when the brief names one the app does not know.
   bible.basics.projectLanguage = languageForName(run.brief.narrationLanguage)?.code ?? '';
+  // The video size of the Setup lines (step 0) is also the project size of the bible.
+  bible.basics.videoResolution = run.brief.videoResolution || '';
   // A brief that names one complete look by its id or name starts the film look block with it; a longer wish is for the AI draft or the form.
   const wantedLook = resolveFilmLookId(run.brief.filmLook, 'complete');
   if (wantedLook) bible.look.filmLook = FILM_LOOKS.find((look) => look.id === wantedLook)?.label ?? wantedLook;

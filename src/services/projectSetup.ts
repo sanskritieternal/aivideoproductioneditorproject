@@ -307,7 +307,7 @@ export const extractSetupFromPackage = (pkg: { brief?: Record<string, unknown>; 
   if (style) out.visualStyle = style;
   const size = clean(brief.imageSize).toUpperCase();
   if (isImageSize(size)) out.imageSize = size;
-  const seconds = Number(brief.videoSeconds ?? brief.clipSeconds);
+  const seconds = Number(brief.videoSeconds ?? brief.clipSeconds ?? brief.secondsPerShot);
   if (Number.isFinite(seconds) && seconds > 0 && seconds <= 120) out.videoSeconds = Math.round(seconds);
   return out;
 };

@@ -51,7 +51,19 @@ cardNarration:          (on | off; on means the title card and chapter banners a
                          Structures/README.md "Spoken cards"; default on; the end card is always silent)
 approvalMode:           (step-by-step | run-all)
 extras:                 (none | youtube | instagram — optional step 6, see workflow/6_Extras.md)
+videoResolution:        (optional Setup line: 480p | 720p | 1080p | 1440p | 2160p; the size every clip is filmed at; empty = the editor's own setting)
+imageSize:              (optional Setup line: 1K | 2K | 4K; empty = the editor's own setting)
+chainLongShots:         (optional Setup line: yes | no; yes = a shot longer than the longest clip the video model makes is filmed as chained clips and joined)
+musicVolume:            (optional Setup line: 0 to 100, how loud the music is under the narration)
+musicDuck:              (optional Setup line: yes | no, the music dips while the narrator speaks)
+musicFadeIn:            (optional Setup line: seconds, 0 to 30)
+musicFadeOut:           (optional Setup line: seconds, 0 to 30)
 ```
+
+The Setup lines (`secondsPerShot`, `aspectRatio`, `videoResolution`, `imageSize`, `chainLongShots`,
+`narrationLanguage`, `narratorVoice`, `musicVolume`, `musicDuck`, `musicFadeIn`, `musicFadeOut`) are the
+film choices of Project Setup in the editor. Leave one empty to follow the editor's own setting. The
+editor fills its Project Setup from them when the package is imported.
 
 Remove the hints in brackets when you fill the file.
 

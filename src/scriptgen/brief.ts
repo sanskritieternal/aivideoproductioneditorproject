@@ -1,6 +1,7 @@
 // Step 1 of a run, the brief: its fields, defaults, the text of 1_Brief.md, and the warnings the form shows. Plain functions only
 // (they run under node's test runner). The fields and defaults are those of workflow/1_Brief.md in the generator folder.
 
+import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
 import { kvDict } from './checker/text.ts';
 import { wantedExtraIds } from './extraIds.ts';
 import { combineLookLine } from './beatChecks.ts';
@@ -49,7 +50,18 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'cardNarration', label: 'Spoken cards', kind: 'select', options: ['on', 'off'], help: 'Whether the title card and chapter banners are spoken. The end card is always silent.' },
   { key: 'approvalMode', label: 'Approval', kind: 'select', options: ['step-by-step', 'run-all'], help: 'Stop after each step, or run all the steps without stopping.' },
   { key: 'extras', label: 'Extras', kind: 'extras', help: 'Optional step 6: none, or the extras of the Library to write (YouTube metadata and any extra you built).' },
+  // Setup (step 0): the film choices that Project Setup in the editor holds. Empty means "follow the editor's own setting". Written in 1_Brief.md, read by the importer and by the Setup upload.
+  { key: 'videoResolution', label: 'Video size', kind: 'select', options: ['', ...VIDEO_RESOLUTION_LADDER], help: 'The size every clip is filmed at (480p to 2160p). Empty: each video model uses its own size.' },
+  { key: 'imageSize', label: 'Picture size', kind: 'select', options: ['', '1K', '2K', '4K'], help: 'The size of the pictures (1K, 2K or 4K). Empty: the setting in the editor.' },
+  { key: 'chainLongShots', label: 'Chain long shots', kind: 'select', options: ['', 'yes', 'no'], help: 'yes: a shot wanted longer than the longest clip the video model makes is filmed as chained clips and joined into one. no: it films at the longest length the model makes. Empty: the setting in the editor.' },
+  { key: 'musicVolume', label: 'Music level (%)', kind: 'number', help: 'How loud the music is under the narration, 0 to 100. Empty: the setting in the editor.' },
+  { key: 'musicDuck', label: 'Music dips under narration', kind: 'select', options: ['', 'yes', 'no'], help: 'yes: the music goes down while the narrator speaks. Empty: the setting in the editor.' },
+  { key: 'musicFadeIn', label: 'Music fade in (s)', kind: 'number', help: 'Seconds, 0 to 30. Empty: the setting in the editor.' },
+  { key: 'musicFadeOut', label: 'Music fade out (s)', kind: 'number', help: 'Seconds, 0 to 30. Empty: the setting in the editor.' },
 ];
+
+/** The fields of the Setup card (step 0 of the wizard), in the order the card shows them. The others belong to the Brief card. Their order in 1_Brief.md is the order of BRIEF_FIELDS. */
+export const SETUP_BRIEF_KEYS: string[] = ['secondsPerShot', 'aspectRatio', 'videoResolution', 'imageSize', 'chainLongShots', 'narrationLanguage', 'narratorVoice', 'musicVolume', 'musicDuck', 'musicFadeIn', 'musicFadeOut'];
 
 export const REQUIRED_KEYS = BRIEF_FIELDS.filter((field) => field.required).map((field) => field.key);
 export const BRIEF_KEYS = BRIEF_FIELDS.map((field) => field.key);
@@ -138,6 +150,15 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   if (brief.secondsPerShot && (per === null || per <= 0)) err('secondsPerShot', 'Seconds per shot must be a number above 0.');
   for (const key of ['titleCardSeconds', 'bannerSeconds', 'endCardSeconds']) {
     if (brief[key] && parseNumber(brief[key]) === null) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be a number of seconds.`);
+  }
+  if (brief.videoResolution && !(VIDEO_RESOLUTION_LADDER as readonly string[]).includes(brief.videoResolution)) err('videoResolution', `Video size must be one of ${VIDEO_RESOLUTION_LADDER.join(', ')}.`);
+  if (brief.imageSize && !['1K', '2K', '4K'].includes(brief.imageSize)) err('imageSize', 'Picture size must be 1K, 2K or 4K.');
+  for (const key of ['chainLongShots', 'musicDuck']) if (brief[key] && !['yes', 'no'].includes(brief[key])) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be yes or no.`);
+  const level = parseNumber(brief.musicVolume ?? '');
+  if (brief.musicVolume && (level === null || level > 100)) err('musicVolume', 'Music level must be a number from 0 to 100.');
+  for (const key of ['musicFadeIn', 'musicFadeOut']) {
+    const seconds = parseNumber(brief[key] ?? '');
+    if (brief[key] && (seconds === null || seconds > 30)) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be a number from 0 to 30.`);
   }
   const end = parseNumber(brief.endCardSeconds ?? '');
   if (end !== null && (end < 5 || end > 20)) err('endCardSeconds', 'The end card must be 5 to 20 seconds.');

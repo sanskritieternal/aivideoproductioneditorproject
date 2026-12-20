@@ -23,6 +23,7 @@ export const cartoonRun = (): Run => {
     visualStyle: '3D cartoon: soft rounded shapes, glossy toy-like materials, warm saturated palette, gentle rim light', tone: 'warm, playful, gentle',
     mustInclude: 'three glow-seeds; the Moon Lantern lit at the end', mustAvoid: 'scary moments; any real brand', cardNarration: 'off',
     preferredSources: 'Wikipedia: Lantern', titleCardSeconds: '8', bannerSeconds: '8', endCardSeconds: '8', filmLook: 'Amber',
+    videoResolution: '1080p', imageSize: '2K', chainLongShots: 'yes', musicVolume: '60', musicDuck: 'yes', musicFadeIn: '2', musicFadeOut: '3',
   });
   run = approveBrief(run, library);
   run = withResearch(run, { question: 'What makes a gentle lantern story for small children?', sources: [{ id: 'S1', url: 'https://en.wikipedia.org/wiki/Lantern', title: 'Lantern, a general reference article', type: 'reference', why: 'The look of a lantern', tags: 'lantern', checked: true }],

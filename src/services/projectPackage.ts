@@ -598,7 +598,9 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
 
 const parseBrief = (body: string, pkg: ParsedProjectPackage) => {
   const fields = readTracked('Brief', body.split('\n'));
-  for (const [key, value] of Object.entries(fields)) { const cleaned = text(value); if (cleaned) pkg.brief[key] = cleaned; }
+  // The generator marks a value it filled in itself "(default)"; the mark is not part of the value.
+  const unmarked = (value: string) => value.replace(/\s*\(default[^)]*\)\s*$/i, '').trim();
+  for (const [key, value] of Object.entries(fields)) { const cleaned = unmarked(text(value) || ''); if (cleaned) pkg.brief[key] = cleaned; }
 };
 
 const parseResearch = (body: string, pkg: ParsedProjectPackage) => {
@@ -662,6 +664,35 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
   if (!pkg.story.selectedStyle && pkg.brief.visualStyle) pkg.story.selectedStyle = pkg.brief.visualStyle;
   if (pkg.brief.audience) pkg.story.targetAudience = pkg.brief.audience;
   if (!pkg.story.productionFormat && (PRODUCTION_FORMAT_IDS as string[]).includes(pkg.brief.productionFormat)) pkg.story.productionFormat = pkg.brief.productionFormat;
+  // The Setup lines of the brief (step 0 of the generator): the video size when the bible has none, chaining long shots, and how the music is mixed.
+  const setupWarn = (key: string, message: string) => pkg.warnings.push(`1_Brief.md: ${key} "${pkg.brief[key]}" ${message}, so it was not imported.`);
+  if (pkg.brief.videoResolution) {
+    if (!(VIDEO_RESOLUTION_LADDER as readonly string[]).includes(pkg.brief.videoResolution)) setupWarn('videoResolution', `is not one of ${VIDEO_RESOLUTION_LADDER.join(', ')}`);
+    else if (!pkg.story.videoResolution) pkg.story.videoResolution = pkg.brief.videoResolution;
+  }
+  const yesNo = (key: string): boolean | undefined => {
+    const value = (pkg.brief[key] || '').toLowerCase();
+    if (!value) return undefined;
+    if (value === 'yes' || value === 'no') return value === 'yes';
+    setupWarn(key, 'is not yes or no');
+    return undefined;
+  };
+  const inRange = (key: string, max: number): number | undefined => {
+    const raw = pkg.brief[key];
+    if (!raw) return undefined;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value >= 0 && value <= max) return value;
+    setupWarn(key, `is not a number from 0 to ${max}`);
+    return undefined;
+  };
+  const chain = yesNo('chainLongShots');
+  if (chain !== undefined) pkg.story.chainLongShots = chain;
+  const level = inRange('musicVolume', 100);
+  const duck = yesNo('musicDuck');
+  const fadeIn = inRange('musicFadeIn', 30);
+  const fadeOut = inRange('musicFadeOut', 30);
+  const musicMix = drop({ volume: level === undefined ? undefined : level / 100, duck, fadeInSeconds: fadeIn, fadeOutSeconds: fadeOut });
+  if (Object.keys(musicMix).length) pkg.story.musicMix = musicMix;
 
   // Cross-checks a person would otherwise find only after generating.
   const names = new Set<string>();
@@ -823,6 +854,9 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;
   }
+  // Chaining long shots and the music mix come from the Setup lines of the brief; a mix is merged over what the project has.
+  if (typeof pkg.story.chainLongShots === 'boolean') storyBible.chainLongShots = pkg.story.chainLongShots;
+  if (pkg.story.musicMix && typeof pkg.story.musicMix === 'object') storyBible.musicMix = { ...(storyBible.musicMix || {}), ...(pkg.story.musicMix as NonNullable<StoryBible['musicMix']>) };
   // The project's director personas are merged by id, the persona presets by name; the ones the project already has stay.
   if (Array.isArray(pkg.story.directorPersonas) && pkg.story.directorPersonas.length) {
     const have = [...(state.storyBible.directorPersonas || [])];
