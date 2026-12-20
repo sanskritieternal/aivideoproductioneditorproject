@@ -1,3 +1,4 @@
+import MasterFolderCard from './MasterFolderCard';
 import React, { useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { chooseGeneratorFolder, folderImportAvailable, readGeneratorFolder, type FolderRead } from '../../scriptgen/folderImport';
@@ -60,6 +61,8 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
         <AiRouteCard library={library} />
 
         <StorageCard library={library} />
+
+        <MasterFolderCard library={library} />
 
         <section className="sg-card">
           <h2>In the Library now</h2>

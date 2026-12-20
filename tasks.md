@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 116 |
+| Owner list (O-, L-) | 117 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 784 (listed at the end) |
+| Completed or closed tracker rows | 785 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -194,6 +194,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
 | O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 | O-305 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
+| O-307 | Open | Try the master folder and the Rules card in the desktop app | (1) Open a run, approve the brief: the app asks for a master folder once; choose one on F:. Check that `<master>/<title… |
 
 ## 3. Plans in future-improvements/
 
@@ -287,7 +288,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>784 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>785 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1075,5 +1076,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-061 | Completed | Run all with a real model (Claude) stopped at the shots: 7 of 16 shot prompts were over 40 words, because a prompt must repeat every charac… |
 | GEN-062 | Completed | The generator had no Setup first step like the editor's new Project Setup, so film choices such as seconds per clip, sizes, chaining and th… |
 | GEN-063 | Completed | A film had to use its niche's rules as they are; there was no way to turn a rule off, add a rule for one film, or use none |
+| GEN-064 | Completed | Runs lived only inside the app: no files were written while you worked, and the pictures, clips and audio of a film were made in a separate… |
 
 </details>

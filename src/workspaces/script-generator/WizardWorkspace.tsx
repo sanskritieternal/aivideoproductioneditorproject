@@ -25,6 +25,7 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 import RulesCard from './RulesCard';
+import { useFilmFolder } from './useFilmFolder';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
@@ -89,6 +90,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   const text = draft ? briefToText(draft.brief, draft.defaulted) : '';
   const approved = Boolean(draft?.approved.includes(1));
 
+  useFilmFolder(draft, library, commit);
   if (!runId || (library.loaded && !saved && !draft)) {
     return (
       <div className="sg-page">
