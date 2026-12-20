@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 116 |
+| Owner list (O-, L-) | 117 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 778 (listed at the end) |
+| Completed or closed tracker rows | 779 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -194,6 +194,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
 | L-36 | Open | Later: let the generator write `chainLongShots` and `musicMix` | You decided on 2026-12-20 to plan it and look later (GEN-053). Until then both stay `set-in-app` in the field guide. |
 | O-303 | Open | Import the 3D cartoon test package into the running editor and look at it | The package is in F:\qa-3d-cartoon-pip\package (15 shots, 8 s each, 120 s). A code roundtrip through the importer showe… |
+| O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 
 ## 3. Plans in future-improvements/
 
@@ -287,7 +288,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>778 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>779 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1069,5 +1070,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-057 | Completed | The checker warned "has narration but cites no source" on every narrated shot of a story film (10 of 13 warnings in the 3D cartoon), even w… |
 | GEN-058 | Completed | A new field added to the brief or the bible form was not checked against the generator's files |
 | GEN-059 | Completed | Only one sample film (the 3D cartoon) was used to check the generator's files, so fields that only other kinds of film use stayed unchecked |
+| GEN-060 | Completed | The generator rules lived in two places that were edited by hand (the app and the D: folder) and a skill file for ChatGPT, Claude or Gemini… |
 
 </details>
