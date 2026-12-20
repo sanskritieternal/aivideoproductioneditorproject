@@ -1,6 +1,6 @@
 # Plan 99: Per-shot and per-scene Pause, Resume and Stop
 
-Status: stages 0 to 4 built on 2026-12-16 on branch claude/plan99-run-controls (unit-tested; the screens seen in the dev server; not yet seen in the packaged app or with a real provider). Date: 2026-12-16.
+Status: stages 0 to 4 built on 2026-12-16 on branch claude/plan99-run-controls (unit-tested; the screens seen in the dev server; not yet seen in the packaged app or with a real provider). Date: 2026-12-16. 2026-12-20 check: claude/plan99-run-controls is confirmed merged into main (PR #587, commit 5dcf0c51, ancestor of HEAD); still not yet seen in a packaged build or with a real provider.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-940. Source: owner message 2026-12-16 ("previously we had play/pause/stop/resume, now I can see it for the whole project").
 

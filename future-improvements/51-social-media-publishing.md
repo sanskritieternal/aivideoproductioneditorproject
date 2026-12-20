@@ -2,7 +2,7 @@
 
 Written 2026-12-07. Updated 2026-12-07 for two parts (A and B). Tracker: APP-467.
 
-**Status (2026-12-07):** Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not built (L-24). Checked: unit tests, the typecheck, the production build, and the browser checks in `scripts/verify-social-publishing-ui.mjs` (44 checks in four layouts, with the desktop file calls stubbed). Not checked: a real export to a real disk, or a real video in the packaged app. Platform facts below are from memory and must be checked against each platform's current docs before any of them is built.
+**Status (2026-12-07):** Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not built (L-24). Checked: unit tests, the typecheck, the production build, and the browser checks in `scripts/verify-social-publishing-ui.mjs` (44 checks in four layouts, with the desktop file calls stubbed). Not checked: a real export to a real disk, or a real video in the packaged app. Platform facts below are from memory and must be checked against each platform's current docs before any of them is built. 2026-12-20 check: confirmed merged into origin/main (commit d096c910, APP-467, ancestor of HEAD); the wording above calling it an unpushed worktree branch is stale.
 
 **Changes from this plan while building:**
 - Marking an upload is done in the project's Publishing step, not on the Distribution page. The Distribution page only reads, so it never writes a project file that may be open.

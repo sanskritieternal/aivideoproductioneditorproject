@@ -1,6 +1,6 @@
 # Plan 98: Cost accuracy on the existing usage ledger
 
-Status: stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the three gaps named under Stage 4 were built the same day on branch claude/plan98-t2 (APP-822, APP-823, APP-824; see "Follow-up" below); the open items are the live checks. Date: 2026-12-14.
+Status: stages 0 to 4 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released); the three gaps named under Stage 4 were built the same day on branch claude/plan98-t2 (APP-822, APP-823, APP-824; see "Follow-up" below); the open items are the live checks. Date: 2026-12-14. 2026-12-20 check: claude/plan97-98-delivery-cost is confirmed merged into main and origin/main (PR #527, commit c4fcce02, ancestor of HEAD); the "not pushed, not released" wording above is stale (merged, but not yet in a packaged build).
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-819. Source: Module 2 of `module-recommendations.md`, checked against the code at 3.2.259 on 2026-12-14.
 Written after plan 97 stage 4. Plan 97 first said the ledger "mostly exists" through `spendGuard.ts` and `providerJobLedger.ts`, then that no record exists; both were wrong. The record is `usageLedger`, read below.

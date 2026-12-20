@@ -1,6 +1,6 @@
 # Plan 89: render cache for the Edit page
 
-Status: planned 2026-12-10. 2026-12-13: stages 2 and 3 built as groundwork (`src/playback/renderSegments.ts`, `electron/playback-cache.js`, unit-tested, not wired to the monitor); stages 0, 1 and 4 to 7 not started. Tracker: APP-712.
+Status: planned 2026-12-10. 2026-12-13: stages 2 and 3 built as groundwork (`src/playback/renderSegments.ts`, `electron/playback-cache.js`, unit-tested, not wired to the monitor); stages 0, 1 and 4 to 7 not started. Tracker: APP-712. 2026-12-20 check: stages 1 and 4 to 7 were in fact built and merged into main on 2026-12-14/15 via claude/open-items-1 (PR #543) and claude/open-items-3 (PR #546), ancestors of HEAD (tracker APP-712, APP-892 to APP-896); the "not started" wording above is stale. Left: the packaged-app look (O-282).
 Background and the choice between parts: [plan 88](88-upstream-edit-pipeline-compare.md). Upstream source: commit `c3555d9a`.
 
 ## Goal

@@ -1,6 +1,6 @@
 # Plan 97: Check delivery, one local check of the finished video and its package
 
-Status: stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. Seen live in a test copy of the editor on 2026-12-14; not yet in a packaged build (O-254). Date: 2026-12-13.
+Status: stages 0 to 3 built on 2026-12-14 (committed locally on branch claude/plan97-98-delivery-cost, not pushed, not released; the guide line, tests and changelog entry are in); stage 4 moved to plan 98. Seen live in a test copy of the editor on 2026-12-14; not yet in a packaged build (O-254). Date: 2026-12-13. 2026-12-20 check: claude/plan97-98-delivery-cost is confirmed merged into main and origin/main (PR #527, commit c4fcce02, ancestor of HEAD); the "not pushed, not released" wording above is stale (merged, but not yet in a packaged build, O-254).
 Tracker: APP-818. Source: `module-recommendations.md` (snapshot 67e7ca0, v3.2.254), checked against the repository at 3.2.259.
 Each stage ends with a gate: the next stage starts only when its gate passes.
 

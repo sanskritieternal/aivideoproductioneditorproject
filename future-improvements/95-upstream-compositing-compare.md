@@ -1,6 +1,6 @@
 # 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report
 
-Status: option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-702, APP-721.
+Status: option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-702, APP-721. 2026-12-20 check: item 2 (float nodes) was in fact built 2026-12-13 and is confirmed merged into main (PR #502, commit ea875a75, ancestor of HEAD); only 3D/depth and OpenEXR (items 3-4) are still not built. The "items 2 to 4 not built" wording above is stale for item 2.
 Compared: your `origin/main` (68620e5b) with `upstream/main` (d18345d9).
 
 ## Short answer
