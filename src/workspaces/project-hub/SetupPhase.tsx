@@ -438,14 +438,14 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                 { id: '8K', label: '8K', title: 'No picture model makes 8K. The pictures are sent to the Upscale page, which shows the cost before anything runs.' },
                             ]} />
                             {(setupPrefs.finalPictureSize === 'SD' || setupPrefs.finalPictureSize === 'HD') && onShrinkPictures && (
-                                <button type="button" className="app-btn-secondary text-xs" disabled={finalBusy} data-automation-id="setup.final-size.apply" onClick={() => {
+                                <button type="button" className="app-button app-secondary text-xs" disabled={finalBusy} data-automation-id="setup.final-size.apply" onClick={() => {
                                     const target = setupPrefs.finalPictureSize as 'SD' | 'HD';
                                     setFinalBusy(true);
                                     void onShrinkPictures(target).then((count) => setFinalNote(count > 0 ? `${count} picture${count === 1 ? '' : 's'} shrunk to ${target}.` : `Every picture is already ${target} or smaller.`)).catch((error) => setFinalNote(String(error?.message || error))).finally(() => setFinalBusy(false));
                                 }}>{finalBusy ? 'Shrinking…' : `Shrink all pictures to ${setupPrefs.finalPictureSize} now`}</button>
                             )}
                             {setupPrefs.finalPictureSize === '8K' && onSendPicturesToUpscale && (
-                                <button type="button" className="app-btn-secondary text-xs" disabled={allPictures.length === 0} data-automation-id="setup.final-size.upscale" title="Opens the Upscale page with every picture queued at 8K. The Upscale page shows the cost before anything runs." onClick={() => onSendPicturesToUpscale(allPictures)}>
+                                <button type="button" className="app-button app-secondary text-xs" disabled={allPictures.length === 0} data-automation-id="setup.final-size.upscale" title="Opens the Upscale page with every picture queued at 8K. The Upscale page shows the cost before anything runs." onClick={() => onSendPicturesToUpscale(allPictures)}>
                                     {allPictures.length === 0 ? 'No pictures yet' : `Send ${allPictures.length} picture${allPictures.length === 1 ? '' : 's'} to Upscale (8K)`}
                                 </button>
                             )}

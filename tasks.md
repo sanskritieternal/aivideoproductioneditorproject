@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 114 |
+| Owner list (O-, L-) | 113 |
 | Plans in future-improvements/ | 11 of 83 |
-| Completed or closed tracker rows | 771 (listed at the end) |
+| Completed or closed tracker rows | 772 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -175,7 +175,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-35 | Open | If the editor stops responding again, send the log | Send the last minutes of `%APPDATA%\ai-video-production-editor\diagnostics.log` (it has `[health]` lines, a `hang stack… |
 | O-297 | Open | Check playback in the Edit monitor in 3.2.288 (APP-953) | Open Edit with a project that has several clips and sounds on the timeline, press play and scrub, add a new clip and pl… |
 | O-300 | Open | When the VEO Studio plan is raised (8 or more at the same time), press From my plan and film 8 clips and make 8 pictures together | The owner's plan allows 4 videos and 4 pictures at once; the cap, the two separate pools and the From my plan button we… |
-| O-301 | Open | Check the packaged app, and a longer real project | Seen live on 2026-12-19 in a real Electron (a dev run of the build with the hosted VEO Studio endpoints, an isolated co… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
 | O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
@@ -282,7 +281,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>771 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>772 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1009,6 +1008,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-960 | Completed | Chain short clips into one longer shot ("Longer: chain N clips") |
 | APP-961 | Completed | Autonomous run: Voice, Music and Export steps, and pause on any problem |
 | APP-962 | Completed | Project Setup extras |
+| APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

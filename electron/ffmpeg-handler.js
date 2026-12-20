@@ -1870,15 +1870,41 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     return cmd.output(outputPath);
 };
 
+/**
+ * A timeline of about twenty clips or more made a filter graph so long that Windows refused to start ffmpeg (spawn ENAMETOOLONG, a limit of
+ * about 32,000 characters for the whole command line). The error came from inside a callback, so the render never ended: the job showed
+ * "running" for hours. A long graph is now written to a file and ffmpeg reads it with -filter_complex_script; the `-map` options stay.
+ * Returns the file to delete when the command ends, or null when the graph is short.
+ */
+const SPILL_GRAPH_OVER = 12000;
+const spillLongFilterGraph = (cmd) => {
+    const holder = cmd && cmd._complexFilters;
+    const list = holder && typeof holder.get === 'function' ? holder.get() : null;
+    if (!Array.isArray(list)) return null;
+    const at = list.indexOf('-filter_complex');
+    if (at < 0 || typeof list[at + 1] !== 'string' || list[at + 1].length <= SPILL_GRAPH_OVER) return null;
+    const file = path.join(os.tmpdir(), `filtergraph-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.txt`);
+    fs.writeFileSync(file, list[at + 1], 'utf8');
+    const rest = list.filter((_, index) => index !== at && index !== at + 1);
+    holder.clear();
+    holder('-filter_complex_script', file);
+    for (let index = 0; index < rest.length; index += 2) holder(rest[index], rest[index + 1]);
+    return file;
+};
+
 const runDeliveryCommand = (cmd, { durationSeconds, onProgress, meta = {}, sentinelPath }) => new Promise((resolve, reject) => {
     let cancelled = false;
+    const graphFile = spillLongFilterGraph(cmd);
+    const dropGraphFile = () => { if (graphFile) { try { fs.unlinkSync(graphFile); } catch { /* already gone */ } } };
     let timer = null;
     const cleanup = () => {
         if (timer) clearInterval(timer);
         timer = null;
+        dropGraphFile();
     };
     if (sentinelPath) {
         if (fs.existsSync(sentinelPath)) {
+            dropGraphFile();
             reject(new Error(delivery.CANCELLED_MESSAGE));
             return;
         }
@@ -2298,6 +2324,8 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
 
 module.exports = {
     renderTimeline,
+    spillLongFilterGraph,
+    runDeliveryCommand,
     prepareVideoProxy,
     buildProxyH264Args,
     PROXY_KEYFRAME_INTERVAL,
