@@ -45,7 +45,7 @@ export const cartoonRun = (): Run => {
       backstory: 'Pip lives alone in a treehouse workshop and likes to fix things.', characterGoals: 'Light the Moon Lantern for the village.', characterArc: 'From worried to proud: Pip learns kindness is the light.',
       personalityNotes: 'curious, kind, a little impatient', voiceNotes: 'Boy, bright, quick', speechStyle: 'short excited sentences', gestureNotes: 'bounces on his toes when excited; ears droop when worried',
       doDontRules: 'Do keep the scarf star visible. Do not make Pip scared or angry.', designNotes: 'Soft round shapes, glossy fur, big eyes.', consistencyNotes: 'The scarf star is always on the left side.',
-      relationships: 'Tilly: best friend (helper and map reader); Professor Hoot: neighbour (wise teacher)', consistencyLocks: 'round orange fox cub; cream belly; dark-tipped ears; blue scarf with a yellow star patch',
+      relationships: 'Tilly: best friend (helper and map reader); Professor Hoot: neighbour (wise teacher)', consistencyLocks: 'round orange fox cub; cream belly; dark-tipped ears; blue star scarf',
       lockStates: 'dark-tipped ears = flexible', recognitionSignature: 'the yellow star on the blue scarf', baseReferenceMode: 'auto', baseAge: '8',
       outfits: formatOutfits([{ name: 'Lantern night cape', prompt: 'a short midnight-blue cape with tiny silver stars over the scarf', description: 'the lantern night in the square' }]),
       ageVariants: formatAgeVariants([{ label: 'Grown-up Pip', age: 30 }]), characterPerspective: 'full_body', characterBackground: 'white',

@@ -131,7 +131,7 @@ complete. Follow Reference §3 to §10 for the exact form.
 - `speechStyle` is 2–4 short descriptors separated by commas (pace,
   formality, language). Rules about what the character says or never
   says go in `doDontRules`.
-- `consistencyLocks` are short, literal details that must not change:
+- `consistencyLocks` are short, literal details that must not change, three or four of them and about 12 words in total at most (every shot repeats them inside a picture prompt of 40 words, so two characters with long locks leave no room for the scene):
   "seven-ray gold crown", not "looks regal". Separate the locks with
   semicolons ("seven-ray gold crown; seven white horses"), not commas:
   the app makes one lock for each semicolon, so a comma list becomes one

@@ -473,7 +473,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     CAMERA_RULES_BLOCK, '',
     'For every shot write:',
     '- action: what is seen in this shot, in the present tense, one or two lines. No camera words.',
-    '- prompt: the picture prompt, 40 words at most. Name the framing, the place and who is in frame, REPEAT the locked look of every character in frame word for word, end with the look of the film.',
+    '- prompt: the picture prompt, 40 words at most. Name the framing, the place and who is in frame, REPEAT the locked look of every character in frame word for word, end with the look of the film. The locks of the characters in frame use up most of the 40 words, so keep the framing, the place and the look of the film to a few words each, and count the words before you answer.',
     '- keyMessage: one line: what the viewer takes from this shot. cameraAngle: plain words, such as "wide, eye level".',
     `- shotType, one of: ${ids(SHOT_TYPE_PRESET_OPTIONS)}. lighting, one of: ${ids(LIGHTING_PRESET_OPTIONS)}. camera, one of: ${ids(CAMERA_PRESET_OPTIONS)}. lens, one of: ${ids(LENS_PRESET_OPTIONS)}. Use an empty string when no hint is needed.`,
     '- yaw (-180 to 180) and pitch (-60 to 60): the camera angle in degrees; 0 and 0 for a straight view.',
