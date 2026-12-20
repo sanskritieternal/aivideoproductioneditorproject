@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 117 |
+| Owner list (O-, L-) | 118 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 779 (listed at the end) |
+| Completed or closed tracker rows | 780 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -195,6 +195,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-36 | Open | Later: let the generator write `chainLongShots` and `musicMix` | You decided on 2026-12-20 to plan it and look later (GEN-053). Until then both stay `set-in-app` in the field guide. |
 | O-303 | Open | Import the 3D cartoon test package into the running editor and look at it | The package is in F:\qa-3d-cartoon-pip\package (15 shots, 8 s each, 120 s). A code roundtrip through the importer showe… |
 | O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
+| O-305 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
 
 ## 3. Plans in future-improvements/
 
@@ -288,7 +289,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>779 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>780 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1071,5 +1072,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-058 | Completed | A new field added to the brief or the bible form was not checked against the generator's files |
 | GEN-059 | Completed | Only one sample film (the 3D cartoon) was used to check the generator's files, so fields that only other kinds of film use stayed unchecked |
 | GEN-060 | Completed | The generator rules lived in two places that were edited by hand (the app and the D: folder) and a skill file for ChatGPT, Claude or Gemini… |
+| GEN-061 | Completed | Run all with a real model (Claude) stopped at the shots: 7 of 16 shot prompts were over 40 words, because a prompt must repeat every charac… |
 
 </details>
