@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 113 |
+| Owner list (O-, L-) | 114 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 772 (listed at the end) |
+| Completed or closed tracker rows | 773 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -188,6 +188,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
+| O-302 | Open | Decide whether the generator should also write `chainLongShots` and `musicMix` | Now marked `set-in-app` (a filming choice and a mixing choice, not part of a script), so a generated script does not ca… |
 
 ## 3. Plans in future-improvements/
 
@@ -281,7 +282,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>772 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>773 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1057,5 +1058,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-049 | Closed | 7 checker tests fail: "the TypeScript checker gives the frozen Python answer" for the 5 sample projects plus _chapter_test and _frame_previ… |
 | GEN-050 | Completed | The generator did not write a length per shot (`clipSeconds`), and the importer did not read it |
 | GEN-051 | Completed | The wizard's shot step does not set `clipSeconds` even when a shot's spoken line is longer than its planned seconds |
+| GEN-052 | Completed | The generator did not write the project language that Project Setup now keeps (`projectLanguage`), so a generated script never set it |
 
 </details>

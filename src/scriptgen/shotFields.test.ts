@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyProjectPackage, parseProjectPackage } from '../services/projectPackage.ts';
-import { bibleOf, withBible } from './bible.ts';
+import { bibleOf, defaultBible, withBible } from './bible.ts';
 import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
 import { DIRECTOR_PERSONA_IDS } from './shotIds.ts';
@@ -252,4 +252,23 @@ test('a shot whose spoken line does not fit its planned seconds says so in the p
   assert.ok(ordinary.length >= 2);
   for (const l of ordinary) assert.equal(/spoken line needs/.test(l), false, 'a line that fits adds nothing');
   assert.match(prompt, /Set it when a shot line above says its spoken line needs more seconds than planned/);
+});
+
+test('the project language starts from the brief, is written in the bible, read back onto the project, and a bad one is said (plan 100 follow-up)', () => {
+  const base = scriptedRun();
+  const hindi = { ...base, brief: { ...base.brief, narrationLanguage: 'Hindi in Devanagari' } };
+  assert.equal(defaultBible(hindi).basics.projectLanguage, 'hi');
+  assert.equal(defaultBible({ ...base, brief: { ...base.brief, narrationLanguage: 'English' } }).basics.projectLanguage, 'en');
+  assert.equal(defaultBible({ ...base, brief: { ...base.brief, narrationLanguage: 'Klingon' } }).basics.projectLanguage, '', 'a language the app does not know leaves it empty');
+  const files = packageOf(withBible(hindi, defaultBible(hindi)));
+  assert.match(files.bible, /projectLanguage: hi/);
+  const parsed = parseProjectPackage([{ name: '3_Production_Bible.md', text: files.bible }]);
+  assert.equal(parsed.story.projectLanguage, 'hi');
+  const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1 });
+  assert.equal((result.state as unknown as { storyBible: { projectLanguage?: string } }).storyBible.projectLanguage, 'hi', 'the language reaches the story');
+  const bible = bibleOf(base);
+  bible.basics.projectLanguage = 'xx';
+  const bad = parseProjectPackage([{ name: '3_Production_Bible.md', text: packageOf(withBible(base, bible)).bible }]);
+  assert.equal(bad.story.projectLanguage, undefined);
+  assert.ok(bad.warnings.some((w) => /projectLanguage "xx"/.test(w)));
 });

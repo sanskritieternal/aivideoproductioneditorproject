@@ -1468,6 +1468,7 @@ This appendix is rebuilt from the app source by the build script. Do not edit be
 | projectType | Script length type | select |  | teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot, social-short | The Script page's length setting. Starts from the production format; change it when the film is another kind. |
 | commercialSubject | Commercial subject | select |  | product, fashion, food, sports, automotive, real-estate | Only for a commercial: adds one camera guide line to the Director. Empty for any other film. |
 | videoResolution | Video resolution | select |  | (all of VIDEO_RESOLUTION_LADDER) | Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest. |
+| projectLanguage | Project language | select |  | (en, hi, bn, pa, gu, ta, te, kn, ml, or empty) | The language of the film as a short code. Starts from the narration language of the brief. The narrator voice suggestion starts from it. Empty: the app reads it from the narrated lines. |
 | audienceAnalysis | Audience analysis | long |  |  | Optional. Who watches, what they already know, what they want, in a few lines. |
 | plotBeats | Plot beats | long |  |  | Optional. Filled from the chapters of the script unless you write it here. |
 | projectGroup | Project group | text |  |  | Where the project is filed in the app. Starts from the niche. |
@@ -1765,6 +1766,7 @@ This appendix is rebuilt from the app source by the build script. Do not edit be
 | `productionGuidelines` | string |  |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
 | `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |
+| `projectLanguage?` | string | The language of the film as a short code (Project Setup). Written in the bible and read back by the importer. Empty: read from the narrated lines. |
 | `brandKitId?` | string | The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. |
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | How a character who speaks on screen gets their voice (plan 57): 'auto' (default), 'recording', 'change' or 'speaks'. A shot can override it. |

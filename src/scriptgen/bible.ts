@@ -9,6 +9,7 @@ import {
 } from './bibleFields.ts';
 import { FILM_LOOKS } from '../data/filmLookData.ts';
 import { resolveFilmLookId } from '../services/filmLook.ts';
+import { languageForName } from '../services/narratorSuggestion.ts';
 import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
@@ -73,6 +74,8 @@ export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   // The Script page's length type follows the production format, and the project is filed under the niche; both can be changed (APP-274).
   bible.basics.projectType = LENGTH_OF_FORMAT[run.brief.productionFormat ?? ''] ?? '';
   bible.basics.projectGroup = run.brief.niche || '';
+  // The language of the film starts from the narration language of the brief (Project Setup's language, plan 100); empty when the brief names one the app does not know.
+  bible.basics.projectLanguage = languageForName(run.brief.narrationLanguage)?.code ?? '';
   // A brief that names one complete look by its id or name starts the film look block with it; a longer wish is for the AI draft or the form.
   const wantedLook = resolveFilmLookId(run.brief.filmLook, 'complete');
   if (wantedLook) bible.look.filmLook = FILM_LOOKS.find((look) => look.id === wantedLook)?.label ?? wantedLook;

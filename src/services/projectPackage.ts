@@ -7,6 +7,7 @@
  * Both halves are pure so they can be previewed before anything changes and unit-tested.
  */
 import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
+import { SCRIPT_LANGUAGES } from './narratorSuggestion.ts';
 import { looksLikePublishFile, parsePublishDetails, type PublishDetails } from './publishDetails.ts';
 import { isExtrasFolderFile, mergeExtraDocuments, parseExtraDocument, type ExtraDocument, type ParsedExtraDocument } from './extraDocuments.ts';
 import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
@@ -281,7 +282,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     projectGroup: text(basics.projectGroup), projectSubgroup: text(basics.projectSubgroup), plotBeats: text(basics.plotBeats), audienceAnalysis: text(basics.audienceAnalysis),
   }));
   // The Script page's length type and the commercial subject are the app's own lists: a value outside them is said, not dropped silently (APP-274).
-  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS], ['videoResolution', VIDEO_RESOLUTION_LADDER]] as const) {
+  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS], ['videoResolution', VIDEO_RESOLUTION_LADDER], ['projectLanguage', SCRIPT_LANGUAGES.map((language) => language.code)]] as const) {
     const value = (text(basics[key]) || '').toLowerCase();
     if (!value) continue;
     if ((options as readonly string[]).includes(value)) pkg.story[key] = value;
@@ -817,7 +818,7 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let storyBible: StoryBible = { ...state.storyBible };
 
   // Story
-  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject', 'videoResolution'] as const;
+  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject', 'videoResolution', 'projectLanguage'] as const;
   for (const field of storyFields) {
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;
