@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 120 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 786 (listed at the end) |
+| Completed or closed tracker rows | 787 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,7 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
-| GEN-054 | Script generator | Issue | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the app's style referenc… | Pending | Needs a decision: mark it skipped (media) or import the links as style references |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -290,7 +289,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>786 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>787 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1071,6 +1070,7 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-051 | Completed | The wizard's shot step does not set `clipSeconds` even when a shot's spoken line is longer than its planned seconds |
 | GEN-052 | Completed | The generator did not write the project language that Project Setup now keeps (`projectLanguage`), so a generated script never set it |
 | GEN-053 | Completed | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Set… |
+| GEN-054 | Completed | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the… |
 | GEN-055 | Completed | Nothing checked that a field marked `written` in the field guide really reaches the saved project, so a gap such as APP-964 (audioPolicy) w… |
 | GEN-057 | Completed | The checker warned "has narration but cites no source" on every narrated shot of a story film (10 of 13 warnings in the 3D cartoon), even w… |
 | GEN-058 | Completed | A new field added to the brief or the bible form was not checked against the generator's files |
