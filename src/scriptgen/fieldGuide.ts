@@ -106,6 +106,7 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   productionFormat: W('3_Production_Bible.md'), directorPersona: W('3_Production_Bible.md'), directorPersonaPrompt: W('3_Production_Bible.md'),
   creativeDNA: W('3_Production_Bible.md'), filmLook: W('3_Production_Bible.md'), categorizedMoodboard: W('3_Production_Bible.md'), worldbuilding: W('3_Production_Bible.md'),
   extraAssets: W('3_Production_Bible.md'), researchSources: W('2_Research.md and the bible'), styleReferences: W('3_Production_Bible.md'), styleWeight: W('3_Production_Bible.md'),
+  // styleReferences: the bible line is for reference only. The app's style references are pictures, so the importer does not put the text on the project; the owner adds the pictures in the app (GEN-054, decided 2026-12-20: keep it as it is).
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'), publishPlan: S('set-in-app'),
   plotBeats: W('3_Production_Bible.md'), targetAudience: W('1_Brief.md (audience)'), audienceAnalysis: W('3_Production_Bible.md'), projectType: W('3_Production_Bible.md'), projectGroup: W('3_Production_Bible.md'), projectSubgroup: W('3_Production_Bible.md'),
   directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), videoResolution: W('3_Production_Bible.md'), commercialSubject: W('3_Production_Bible.md'),
