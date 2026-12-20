@@ -71,10 +71,21 @@ const buildPerson = (material: THREE.Material) => {
   return group;
 };
 
+/** three.js needs a second UV set (uv2) for aoMap; primitives only have one, so copy it. */
+const withAoUv2 = (object: THREE.Object3D, asset: SetDesignAsset) => {
+  if (!asset.material?.maps?.ao) return object;
+  if (object instanceof THREE.Mesh) {
+    const uv = object.geometry.getAttribute('uv');
+    if (uv && !object.geometry.getAttribute('uv2')) object.geometry.setAttribute('uv2', uv);
+  }
+  return object;
+};
+
 /** Mesh (or group) for a primitive, as the set design viewport draws it. */
 export const buildPrimitiveObject = (asset: SetDesignAsset): THREE.Object3D => {
   const material = assetMaterial(asset);
-  return asset.primitive === 'person' ? buildPerson(material) : new THREE.Mesh(primitiveGeometry(asset.primitive), material);
+  const object = asset.primitive === 'person' ? buildPerson(material) : new THREE.Mesh(primitiveGeometry(asset.primitive), material);
+  return withAoUv2(object, asset);
 };
 
 const modelCache = new Map<string, Promise<THREE.Object3D>>();
@@ -131,8 +142,63 @@ const patternTexture = (base: string, spec: TextureSpec): THREE.CanvasTexture | 
   return texture;
 };
 
+/** Loaded once per URL, then cloned per material so repeat can differ per object (see patternTexture). */
+const imageTextureCache = new Map<string, Promise<THREE.Texture>>();
+const mapLoader = typeof document !== 'undefined' ? new THREE.TextureLoader() : null;
+
+const loadMapTexture = (url: string, srgb: boolean): Promise<THREE.Texture> | null => {
+  if (!mapLoader) return null;
+  const key = `${srgb ? 'srgb' : 'linear'}|${url}`;
+  let promise = imageTextureCache.get(key);
+  if (!promise) {
+    promise = mapLoader.loadAsync(url).then((texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+      return texture;
+    });
+    promise.catch(() => imageTextureCache.delete(key));
+    imageTextureCache.set(key, promise);
+  }
+  return promise;
+};
+
+/** three.js material property each map role fills (see src/setdesign/libraries/types.ts TextureMapRole). */
+const MAP_SLOT: Record<string, 'map' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'aoMap' | 'displacementMap' | 'emissiveMap'> = {
+  baseColor: 'map',
+  normal: 'normalMap',
+  roughness: 'roughnessMap',
+  metalness: 'metalnessMap',
+  ao: 'aoMap',
+  displacement: 'displacementMap',
+  emissive: 'emissiveMap',
+};
+
+/** Picture-based maps from the Library (material.set); colour and emissive maps are sRGB, the rest linear data. */
+const applyMaterialMaps = (material: THREE.MeshStandardMaterial, asset: SetDesignAsset) => {
+  const maps = asset.material?.maps;
+  if (!maps) return;
+  const [rx, ry] = asset.material?.mapRepeat || [1, 1];
+  if (maps.emissive) material.emissive = new THREE.Color('#ffffff');
+  if (maps.displacement) material.displacementScale = asset.material?.displacementScale ?? 0.02;
+  for (const [role, url] of Object.entries(maps) as Array<[keyof typeof MAP_SLOT, string | undefined]>) {
+    const slot = MAP_SLOT[role];
+    if (!url || !slot) continue;
+    const loading = loadMapTexture(url, role === 'baseColor' || role === 'emissive');
+    loading?.then((texture) => {
+      const own = texture.clone();
+      own.needsUpdate = true;
+      own.repeat.set(rx, ry);
+      material[slot] = own;
+      material.needsUpdate = true;
+    });
+  }
+};
+
 const assetMaterial = (asset: SetDesignAsset) => {
-  const spec = normalizeTexture(asset.material?.texture);
+  const hasMaps = !!asset.material?.maps;
+  const spec = hasMaps ? undefined : normalizeTexture(asset.material?.texture);
   const base = asset.material?.color || '#b4b4b8';
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(base),
@@ -150,6 +216,8 @@ const assetMaterial = (asset: SetDesignAsset) => {
     own.repeat.set(spec.repeat ?? 4, spec.repeat ?? 4);
     material.map = own;
     material.color.set('#ffffff');
+  } else if (hasMaps) {
+    applyMaterialMaps(material, asset);
   }
   return material;
 };
@@ -364,7 +432,7 @@ export const createSetScene = (options: SetSceneOptions) => {
       scene.add(root);
       if (asset.kind === 'primitive') {
         const material = assetMaterial(asset);
-        const content = asset.primitive === 'person' ? buildPerson(material) : new THREE.Mesh(primitiveGeometry(asset.primitive), material);
+        const content = withAoUv2(asset.primitive === 'person' ? buildPerson(material) : new THREE.Mesh(primitiveGeometry(asset.primitive), material), asset);
         entry.content = content;
         root.add(content);
       } else {

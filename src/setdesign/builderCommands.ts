@@ -47,6 +47,9 @@ const strings = (value: unknown): string[] => {
   return [];
 };
 
+/** Map roles material.set understands (same set as src/setdesign/libraries/types.ts TextureMapRole). */
+const MAP_ROLES = ['baseColor', 'normal', 'roughness', 'metalness', 'ao', 'displacement', 'emissive'] as const;
+
 const vecParam = (description: string): ParamSpec => ({ type: 'array', description: `${description} [x, y, z]`, items: { type: 'number' } });
 const OBJECT_PARAM: ParamSpec = { type: 'string', description: 'Object id or name (default: the active/selected object).' };
 
@@ -322,6 +325,74 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
         return { ...asset, material };
       });
       return { scene: { ...ctx.scene, assets }, result: { textured: ids.length, preset } };
+    },
+  },
+  {
+    id: 'material.set',
+    label: 'Set material maps',
+    menu: ['Object', 'Material'],
+    description: `Give meshes a real picture-based material from file:// or https:// map URLs (baseColor, normal, roughness, metalness, ao, displacement, emissive), default the selection. Used by the Library (setdesign_set_material, library_apply_texture) to apply a downloaded material; a human can also call it directly with their own maps. Replaces any procedural texture pattern (material.texture) on the same meshes.`,
+    params: {
+      objects: { type: 'array', description: 'Object ids or names (default: the selection).', items: { type: 'string' } },
+      maps: { type: 'object', description: `Map role → file:// or https:// URL. Roles: ${MAP_ROLES.join(', ')}. At least baseColor is required.` },
+      color: { type: 'string', description: 'Base colour #rrggbb, tints the base colour map (default: the mesh\'s current colour; pass #ffffff for a plain, untinted map).' },
+      roughness: { type: 'number', description: 'Roughness 0..1, used where the roughness map leaves off (default 1).' },
+      metalness: { type: 'number', description: 'Metalness 0..1, used where the metalness map leaves off (default 0).' },
+      opacity: { type: 'number', description: 'Opacity 0..1 (default 1).' },
+      repeat: { type: 'array', description: 'How many times the maps repeat across the surface, [x, y] (default [1, 1]).', items: { type: 'number' } },
+      displacementScale: { type: 'number', description: 'Bump depth in metres for the displacement map (default: not used).' },
+      clearMaps: { type: 'boolean', description: 'Remove the previous maps and procedural texture before applying these (default true).' },
+      name: { type: 'string', description: 'Label of the material, for the Properties editor (e.g. "Wood Floor 051").' },
+      attribution: { type: 'object', description: 'Credit for the maps: { author, license, url }.' },
+    },
+    required: ['maps'],
+    run: (ctx, args) => {
+      const given = strings(args.objects);
+      const keys = given.length ? given : ctx.ui.selectedIds;
+      if (!keys.length) throw new Error('Nothing to apply the material to: pass objects or select a mesh.');
+      const ids = keys.map((key) => {
+        const ref = findSceneObject(ctx.scene, key);
+        if (!ref) throw new Error(`No object "${key}" in the set.`);
+        if (ref.kind !== 'asset') throw new Error(`${ref.object.name || key} is a ${ref.kind}; only meshes and models have a surface.`);
+        return ref.object.id;
+      });
+      const rawMaps = args.maps && typeof args.maps === 'object' ? (args.maps as Record<string, unknown>) : undefined;
+      if (!rawMaps) throw new Error('Pass maps: a role → URL map.');
+      const maps: Partial<Record<(typeof MAP_ROLES)[number], string>> = {};
+      for (const role of MAP_ROLES) {
+        const url = asString(rawMaps[role]);
+        if (url) maps[role] = url;
+      }
+      if (!maps.baseColor) throw new Error(`maps.baseColor is required. Roles: ${MAP_ROLES.join(', ')}.`);
+      const color = asString(args.color);
+      if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error('color is written #rrggbb, e.g. #8a5a3c.');
+      const roughness = asNumber(args.roughness); if (roughness !== undefined && (roughness < 0 || roughness > 1)) throw new Error('roughness must be 0..1.');
+      const metalness = asNumber(args.metalness); if (metalness !== undefined && (metalness < 0 || metalness > 1)) throw new Error('metalness must be 0..1.');
+      const opacity = asNumber(args.opacity); if (opacity !== undefined && (opacity < 0 || opacity > 1)) throw new Error('opacity must be 0..1.');
+      const repeatArg = Array.isArray(args.repeat) ? args.repeat.map((entry) => asNumber(entry)) : undefined;
+      const repeat: [number, number] | undefined = repeatArg && repeatArg[0] !== undefined && repeatArg[1] !== undefined ? [repeatArg[0]!, repeatArg[1]!] : undefined;
+      const displacementScale = asNumber(args.displacementScale);
+      if (displacementScale !== undefined && !maps.displacement) throw new Error('displacementScale needs maps.displacement.');
+      const clearMaps = asBool(args.clearMaps) ?? true;
+      const name = asString(args.name);
+      const attributionArg = args.attribution && typeof args.attribution === 'object' ? (args.attribution as Record<string, unknown>) : undefined;
+      const attribution = attributionArg && asString(attributionArg.author) ? { author: String(attributionArg.author), license: String(attributionArg.license || ''), ...(asString(attributionArg.url) ? { url: String(attributionArg.url) } : {}) } : undefined;
+      const assets = ctx.scene.assets.map((asset): SetDesignAsset => {
+        if (!ids.includes(asset.id)) return asset;
+        const material: NonNullable<SetDesignAsset['material']> = clearMaps ? { color: asset.material?.color } : { ...(asset.material || {}) };
+        delete material.texture;
+        material.color = color || material.color || '#ffffff';
+        material.roughness = roughness ?? material.roughness ?? 1;
+        material.metalness = metalness ?? material.metalness ?? 0;
+        if (opacity !== undefined) { material.opacity = opacity; material.transparent = opacity < 1; }
+        material.maps = maps;
+        material.mapRepeat = repeat || material.mapRepeat;
+        if (displacementScale !== undefined) material.displacementScale = displacementScale; else if (!maps.displacement) delete material.displacementScale;
+        if (name) material.mapsName = name; else if (clearMaps) delete material.mapsName;
+        if (attribution) material.mapsAttribution = attribution; else if (clearMaps) delete material.mapsAttribution;
+        return { ...asset, material };
+      });
+      return { scene: { ...ctx.scene, assets }, result: { objects: ids.length, maps: Object.keys(maps) } };
     },
   },
   {

@@ -287,6 +287,19 @@ export type SetDesignAsset = {
       /** How many times the pattern repeats across the surface, 1..32. */
       repeat?: number;
     };
+    /**
+     * Real picture-based PBR maps (set by material.set; Library materials, APP-714/O-302). URLs, not
+     * embedded data. Mutually exclusive with `texture` (the procedural pattern): setting maps clears it.
+     */
+    maps?: Partial<Record<'baseColor' | 'normal' | 'roughness' | 'metalness' | 'ao' | 'displacement' | 'emissive', string>>;
+    /** How many times the maps repeat across the surface on each axis, e.g. object size in metres / tile size. */
+    mapRepeat?: [number, number];
+    /** Bump depth in metres for the `maps.displacement` map; ignored otherwise. */
+    displacementScale?: number;
+    /** Label of the applied library material (e.g. "Wood Floor 051"), for the Properties editor. */
+    mapsName?: string;
+    /** Credit for the maps, when the library requires it. */
+    mapsAttribution?: { author: string; license: string; url?: string };
   };
 };
 
