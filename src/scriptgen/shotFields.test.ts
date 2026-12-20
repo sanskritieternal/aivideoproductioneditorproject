@@ -272,3 +272,19 @@ test('the project language starts from the brief, is written in the bible, read 
   assert.equal(bad.story.projectLanguage, undefined);
   assert.ok(bad.warnings.some((w) => /projectLanguage "xx"/.test(w)));
 });
+
+test('applying a package keeps the sound policy of each shot, and a wrong one is said (APP-964)', () => {
+  const run = fill(scriptedRun(), { audioPolicy: 'dialogue-only' });
+  const files = packageOf(run);
+  const parsed = parseProjectPackage([
+    { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },
+    { name: '4_Script.txt', text: files.script }, { name: '5_Shots.md', text: files.shots },
+  ]);
+  const blank = { storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never;
+  const state = applyProjectPackage(blank, parsed, { now: () => 1 }).state as unknown as { shotPrompts: Array<{ shot: number; audioPolicy?: string }> };
+  assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.audioPolicy, 'dialogue-only', 'the sound policy reaches the shot');
+  const wrong = JSON.parse(JSON.stringify(parsed)) as typeof parsed;
+  (wrong.shots[0] as Record<string, unknown>).audioPolicy = 'loud';
+  const said = applyProjectPackage(blank, wrong, { now: () => 1 });
+  assert.equal((said.state as unknown as { shotPrompts: Array<{ shot: number; audioPolicy?: string }> }).shotPrompts.find((shot) => shot.shot === 1)?.audioPolicy, undefined);
+});

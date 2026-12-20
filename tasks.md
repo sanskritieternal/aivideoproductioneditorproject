@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 115 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 773 (listed at the end) |
+| Completed or closed tracker rows | 774 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -51,6 +51,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-826 | App | Improvement | The scene and shot tag is handed to only a few services (fal and Higgsfield catalog video, Gemini Nano Banana and reference images); the other recordUsage call… | Pending | Partly done 2026-12-14 (branch claude/open-items-1, unit-tested only, no real run): the tag is now passed by the shot image and shot video routes to Replicate… |
 | GEN-053 | Script generator | Improvement | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Setup choices | Pending | Planned, looked at later (L-36) |
+| GEN-054 | Script generator | Issue | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the app's style referenc… | Pending | Needs a decision: mark it skipped (media) or import the links as style references |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -284,7 +285,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>773 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>774 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1012,6 +1013,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-961 | Completed | Autonomous run: Voice, Music and Export steps, and pause on any problem |
 | APP-962 | Completed | Project Setup extras |
 | APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
+| APP-964 | Completed | A package's per-shot sound policy (`audioPolicy`) was read by the importer but dropped when the shots were saved, so every imported shot lo… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
