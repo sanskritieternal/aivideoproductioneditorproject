@@ -56,3 +56,10 @@ test('the Setup upload of the editor reads seconds per shot, sizes and the aspec
   assert.equal(setup.videoResolution, '1080p');
   assert.equal(setup.aspectRatio, '16:9');
 });
+
+test('the title card, the chapter banner and the end card carry their own length, so they film at the planned seconds too', () => {
+  const parsed = parse(packageOf(cartoonRun()));
+  const seconds = parsed.shots.map((shot) => (shot as unknown as { clipSeconds?: number }).clipSeconds);
+  assert.equal(seconds.length, 15);
+  assert.ok(seconds.every((value) => value === 8), `every shot of the cartoon has clipSeconds 8, got ${seconds.join(', ')}`);
+});

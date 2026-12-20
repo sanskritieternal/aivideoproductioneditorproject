@@ -216,7 +216,8 @@ test('a shot length goes into 5_Shots.md, is read back as a number, and a bad on
   assert.equal(checkProject(packageOf(run), ctx).errors.some((e) => /clipSeconds/.test(e)), false);
   assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: '99' })), ctx).errors.some((e) => e.includes("clipSeconds '99'")));
   assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: 'long' })), ctx).errors.some((e) => e.includes("clipSeconds 'long'")));
-  assert.equal(/clipSeconds/.test(shotsToText(fill(scriptedRun())).replace(/^.*optional.*$/gm, '')), false, 'a shot with no length writes no line');
+  const plain = shotsToText(fill(scriptedRun()));
+  assert.equal((plain.match(/^clipSeconds:/gm) || []).length, (plain.match(/^ *CARD:/gm) || []).length, 'a narrated shot with no length writes no line; a card writes its planned seconds');
 });
 
 test("the model's answer for a shot length: a number from 1 to 60 is kept, anything else is left out and said", () => {

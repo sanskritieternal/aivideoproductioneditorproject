@@ -294,6 +294,8 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
         ['compositionPresetId', draft.composition ?? ''], ['weatherPresetId', draft.weather ?? ''], ['eyelinePresetId', draft.eyeline ?? ''], ['screenSideId', draft.screenSide ?? ''],
         ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''], ['videoResolution', draft.videoResolution ?? ''], ['clipSeconds', draft.clipSeconds ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
+      // A title card, a chapter banner and the end card are filmed for the seconds the brief plans for them (the Setup seconds per shot, or the card's own seconds).
+      ...(card ? [field('clipSeconds', num(s.seconds))] : []),
       field('voiceoverText', s.text), field('voiceCharacterName', s.text ? voiceNameOf(run, voice.id) : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
       '# 14. Sources cited by this shot', ...[...sourceLines, ...extraSources], '',

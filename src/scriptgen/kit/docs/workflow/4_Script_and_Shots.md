@@ -122,7 +122,7 @@ when the script or the brief gives the shot a reason:
 - `compositionPresetId`, `weatherPresetId`, `eyelinePresetId`, `screenSideId`: only when the frame, the weather or the subject's look needs it. Write the id from `PRESET_IDS.md` (Cinematic vocabulary), never a label.
 - `focalLengthMm`, `apertureStop`, `focusDistanceM`: only when the brief gives a lens or depth-of-field detail that the presets do not give. Plain numbers.
 - `videoResolution`: one of `480p`, `720p`, `1080p`, `1440p`, `2160p`, only when this one shot must be filmed at a different size from the project's (set in the bible). Almost always left out.
-- `clipSeconds`: a number of seconds from 1 to 60, only when this one shot should clearly be longer or shorter than the rest of the film: a held dialogue beat, a quick insert, or a spoken line that needs more seconds than the shot's planned length (about 2.5 words a second). Otherwise leave it out. The app moves it to a length the chosen video model offers, and shows a note when that differs.
+- `clipSeconds`: a number of seconds from 1 to 60, only when this one shot should clearly be longer or shorter than the rest of the film: a held dialogue beat, a quick insert, or a spoken line that needs more seconds than the shot's planned length (about 2.5 words a second). Otherwise leave it out. The app moves it to a length the chosen video model offers, and shows a note when that differs. A title card, a chapter banner and the end card always carry `clipSeconds`: the seconds the brief plans for them.
 - `Continuity context`: `Force On` for a shot that continues the action
   of the one before it in the same place and light; `Force Off` for a
   hard cut to somewhere new. Never write `Auto`.
