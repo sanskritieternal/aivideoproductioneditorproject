@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 120 |
+| Owner list (O-, L-) | 118 |
 | Plans in future-improvements/ | 8 of 83 |
 | Completed or closed tracker rows | 787 (listed at the end) |
 
@@ -192,10 +192,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-283 | Open | Look at 3.2.266 in the QA copy | Release 3.2.266 holds PR 543 (render cache for the Edit page, usage tags in more generators, audit slices, music duckin… |
 | O-284 | Open | Check the three changes from the remaining-3 batch in your editor | (1) Edit page Playback menu: on a project with old proxies, "Remake proxies" makes new ones, Stop works, the old files… |
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
-| O-305 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
 | O-307 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 | O-308 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
-| O-310 | Open | Try the master folder and the Rules card in the desktop app | (1) Open a run, approve the brief: the app asks for a master folder once; choose one on F:. Check that `<master>/<title… |
 
 ## 3. Plans in future-improvements/
 
