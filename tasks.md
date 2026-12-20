@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 118 |
+| Owner list (O-, L-) | 117 |
 | Plans in future-improvements/ | 8 of 83 |
 | Completed or closed tracker rows | 780 (listed at the end) |
 
@@ -193,7 +193,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-302 | Open | Check the Project language line with a real script run | Run one script through the wizard and look for the Project language line in 3_Production_Bible.md (GEN-052). Unit-teste… |
 | L-36 | Open | Later: let the generator write `chainLongShots` and `musicMix` | You decided on 2026-12-20 to plan it and look later (GEN-053). Until then both stay `set-in-app` in the field guide. |
-| O-303 | Open | Import the 3D cartoon test package into the running editor and look at it | The package is in F:\qa-3d-cartoon-pip\package (15 shots, 8 s each, 120 s). A code roundtrip through the importer showe… |
 | O-304 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 | O-305 | Open | Look at the real Claude run package in the editor | The package is in F:\qa-3d-cartoon-pip\real-claude-run-2026-12-20\package (a 3D cartoon, 15 shots, made by Claude throu… |
 
