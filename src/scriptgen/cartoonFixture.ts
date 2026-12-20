@@ -24,7 +24,7 @@ export const cartoonRun = (): Run => {
     mustInclude: 'three glow-seeds; the Moon Lantern lit at the end', mustAvoid: 'scary moments; any real brand', cardNarration: 'off',
   });
   run = approveBrief(run, library);
-  run = withResearch(run, { question: 'What makes a gentle lantern story for small children?', sources: [{ id: 'S1', url: 'https://en.wikipedia.org/wiki/Lantern', title: 'Lantern', type: 'reference', why: 'The look of a lantern', tags: 'lantern', checked: true }],
+  run = withResearch(run, { question: 'What makes a gentle lantern story for small children?', sources: [{ id: 'S1', url: 'https://en.wikipedia.org/wiki/Lantern', title: 'Lantern, a general reference article', type: 'reference', why: 'The look of a lantern', tags: 'lantern', checked: true }],
     facts: [{ id: 'F1', fact: 'A lantern is a portable light with a cover that shields the flame from wind.', sources: ['S1'], confidence: 'medium', notes: '' }], disputed: [], doNotClaim: [], terms: [], show: [], openItems: [] });
   run = approveResearch(run);
   // ---------- bible ----------

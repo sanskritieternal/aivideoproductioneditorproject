@@ -39,7 +39,7 @@ export const kvBlocks = (text: string): Array<[string, string]> => {
 
 export const kvDict = (text: string): Dict => toDict(kvBlocks(text));
 
-export type Shot = { label: string; scene: number; fields: Dict; sources: string[] };
+export type Shot = { label: string; scene: number; fields: Dict; sources: string[]; /** The shot's sources section says `No factual claim`: it states no fact, so it needs no source (the generator's own note, GEN-057). */ noFactualClaim?: boolean };
 
 const fieldsOf = (buf: string[]): { fields: Dict; sources: string[] } => {
   const pairs = kvBlocks(buf.join('\n'));
@@ -50,7 +50,7 @@ export const parseShots = (text: string): Shot[] => {
   const shots: Shot[] = [];
   let cur: Shot | null = null;
   let buf: string[] = [];
-  const close = () => { if (cur) { const { fields, sources } = fieldsOf(buf); cur.fields = fields; cur.sources = sources; } };
+  const close = () => { if (cur) { const { fields, sources } = fieldsOf(buf); cur.fields = fields; cur.sources = sources; cur.noFactualClaim = buf.some((l) => /^no factual claim\b/i.test(l.trim())); } };
   for (const line of splitLines(text)) {
     const m = HEAD.exec(line.trim());
     if (m) {

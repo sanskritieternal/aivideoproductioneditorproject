@@ -369,7 +369,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       const u = urlOf(line);
       if (u && bibUrls.size && !bibUrls.has(u)) err(s, `cites ${u.slice(0, 60)}, which is not in bible §14`);
     }
-    if (get(f, 'voiceoverText') && withUrl.length && !sawCanon && !s.sources.length) W.push(`${s.label}: has narration but cites no source`);
+    if (get(f, 'voiceoverText') && withUrl.length && !sawCanon && !s.sources.length && !s.noFactualClaim) W.push(`${s.label}: has narration but cites no source`);
     const tt = get(f, 'transitionOut.type');
     if (tt && !TRANSITIONS.has(tt)) err(s, `transitionOut.type '${tt}' is not a real transition`);
     const filmWarning = filmOverrideWarning(s.label, get(f, 'filmLookOverride'));

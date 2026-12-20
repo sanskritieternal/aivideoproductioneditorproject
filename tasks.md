@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 116 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 775 (listed at the end) |
+| Completed or closed tracker rows | 776 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -287,7 +287,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>775 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>776 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1066,5 +1066,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-051 | Completed | The wizard's shot step does not set `clipSeconds` even when a shot's spoken line is longer than its planned seconds |
 | GEN-052 | Completed | The generator did not write the project language that Project Setup now keeps (`projectLanguage`), so a generated script never set it |
 | GEN-055 | Completed | Nothing checked that a field marked `written` in the field guide really reaches the saved project, so a gap such as APP-964 (audioPolicy) w… |
+| GEN-057 | Completed | The checker warned "has narration but cites no source" on every narrated shot of a story film (10 of 13 warnings in the 3D cartoon), even w… |
 
 </details>
