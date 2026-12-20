@@ -16,6 +16,7 @@
 - `src/scriptgen/bibleFields.ts`
 - `src/scriptgen/brief.ts`
 - `src/scriptgen/briefAi.ts`
+- `src/scriptgen/cartoonFixture.ts`
 - `src/scriptgen/checker/appQa.ts`
 - `src/scriptgen/checker/cameraGrammar.ts`
 - `src/scriptgen/checker/core.ts`
@@ -32,6 +33,7 @@
 - `src/scriptgen/extraLimits.ts`
 - `src/scriptgen/extras.ts`
 - `src/scriptgen/fieldGuide.ts`
+- `src/scriptgen/filmFolder.ts`
 - `src/scriptgen/fixes.ts`
 - `src/scriptgen/folderImport.ts`
 - `src/scriptgen/folderReimport.ts`
@@ -39,6 +41,10 @@
 - `src/scriptgen/importStep.ts`
 - `src/scriptgen/importTarget.ts`
 - `src/scriptgen/importers.ts`
+- `src/scriptgen/kit/kit.ts`
+- `src/scriptgen/kit/kitDocs.ts`
+- `src/scriptgen/kit/presetIds.ts`
+- `src/scriptgen/kit/zip.ts`
 - `src/scriptgen/libraryEdit.ts`
 - `src/scriptgen/libraryUse.ts`
 - `src/scriptgen/loreCheck.ts`
@@ -54,6 +60,8 @@
 - `src/scriptgen/runAll.ts`
 - `src/scriptgen/runAllRepair.ts`
 - `src/scriptgen/runList.ts`
+- `src/scriptgen/runRules.ts`
+- `src/scriptgen/sampleFilms.ts`
 - `src/scriptgen/sceneWallCheck.ts`
 - `src/scriptgen/script.ts`
 - `src/scriptgen/seed.ts`
@@ -78,12 +86,15 @@
 - `src/workspaces/script-generator/ExtrasStep.tsx`
 - `src/workspaces/script-generator/ExtrasTab.tsx`
 - `src/workspaces/script-generator/ImportStep.tsx`
+- `src/workspaces/script-generator/KitTab.tsx`
 - `src/workspaces/script-generator/LibraryWorkspace.tsx`
+- `src/workspaces/script-generator/MasterFolderCard.tsx`
 - `src/workspaces/script-generator/MusicTab.tsx`
 - `src/workspaces/script-generator/NichesTab.tsx`
 - `src/workspaces/script-generator/PresetsTab.tsx`
 - `src/workspaces/script-generator/ReimportCard.tsx`
 - `src/workspaces/script-generator/ResearchStep.tsx`
+- `src/workspaces/script-generator/RulesCard.tsx`
 - `src/workspaces/script-generator/RunAllPanel.tsx`
 - `src/workspaces/script-generator/RunsWorkspace.tsx`
 - `src/workspaces/script-generator/ScriptStep.tsx`
@@ -99,6 +110,7 @@
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/projectLink.ts`
 - `src/workspaces/script-generator/ui.tsx`
+- `src/workspaces/script-generator/useFilmFolder.ts`
 - `src/workspaces/script-generator/useLibrary.ts`
 
 ## Records and fields
@@ -581,6 +593,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | projectType | Script length type | select |  | teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot, social-short | The Script page's length setting. Starts from the production format; change it when the film is another kind. |
 | commercialSubject | Commercial subject | select |  | product, fashion, food, sports, automotive, real-estate | Only for a commercial: adds one camera guide line to the Director. Empty for any other film. |
 | videoResolution | Video resolution | select |  | (all of VIDEO_RESOLUTION_LADDER) | Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest. |
+| projectLanguage | Project language | select |  | (all of SCRIPT_LANGUAGES.map((language) => language.code)) | The language of the film as a short code (en, hi, bn, pa, gu, ta, te, kn, ml). Starts from the narration language of the brief. The narrator voice suggestion starts from it. Empty: the app reads it from the narrated lines. |
 | audienceAnalysis | Audience analysis | long |  |  | Optional. Who watches, what they already know, what they want, in a few lines. |
 | plotBeats | Plot beats | long |  |  | Optional. Filled from the chapters of the script unless you write it here. |
 | projectGroup | Project group | text |  |  | Where the project is filed in the app. Starts from the niche. |
