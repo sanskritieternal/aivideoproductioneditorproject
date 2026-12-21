@@ -43,9 +43,11 @@
 - `src/scriptgen/importStep.ts`
 - `src/scriptgen/importTarget.ts`
 - `src/scriptgen/importers.ts`
+- `src/scriptgen/kit/checkCli.ts`
 - `src/scriptgen/kit/kit.ts`
 - `src/scriptgen/kit/kitDocs.ts`
 - `src/scriptgen/kit/presetIds.ts`
+- `src/scriptgen/kit/scriptFormatKit.ts`
 - `src/scriptgen/kit/zip.ts`
 - `src/scriptgen/libraryEdit.ts`
 - `src/scriptgen/libraryUse.ts`
@@ -92,6 +94,7 @@
 - `src/workspaces/script-generator/ExtrasTab.tsx`
 - `src/workspaces/script-generator/FromDescriptionCard.tsx`
 - `src/workspaces/script-generator/ImportStep.tsx`
+- `src/workspaces/script-generator/KitAutoWriter.tsx`
 - `src/workspaces/script-generator/KitTab.tsx`
 - `src/workspaces/script-generator/LibraryWorkspace.tsx`
 - `src/workspaces/script-generator/MasterFolderCard.tsx`
@@ -116,6 +119,7 @@
 - `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
 - `src/workspaces/script-generator/currentRun.ts`
+- `src/workspaces/script-generator/kitWriter.ts`
 - `src/workspaces/script-generator/projectLink.ts`
 - `src/workspaces/script-generator/ui.tsx`
 - `src/workspaces/script-generator/useFilmFolder.ts`

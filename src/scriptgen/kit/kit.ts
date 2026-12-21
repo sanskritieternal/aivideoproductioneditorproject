@@ -7,12 +7,14 @@
 
 import { crc32, zipOf } from './zip.ts';
 import { presetIdsMarkdown } from './presetIds.ts';
-import { NICHE_SECTIONS, type Beat, type Niche, type Structure, type VisualStyle } from '../types.ts';
+import { NICHE_SECTIONS, type Beat, type ExtraDefinition, type Niche, type Structure, type VisualStyle } from '../types.ts';
 
-export type KitFile = { path: string; text: string };
+/** One file of the kit. `base64` means the text is the file's bytes written as base64 (a zip); the default is UTF-8 text. */
+export type KitFile = { path: string; text: string; encoding?: 'utf8' | 'base64' };
 /** The master documents by path under kit/docs (for example `RULES.md`, `workflow/1_Brief.md`). */
 export type KitDocs = Record<string, string>;
-export type KitLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[] };
+/** What the kit is made from. `extras` are the Library's extras; the built-in YouTube extra has its own master document and is not repeated from here. */
+export type KitLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; extras?: ExtraDefinition[] };
 export type KitMeta = { appVersion: string; generatedOn: string };
 
 /** The master documents the kit needs, in the order the skill file reads them. */
@@ -74,6 +76,39 @@ export const stylesToMarkdown = (styles: VisualStyle[]): string => {
   return out.join(nl);
 };
 
+const KIND_HELP: Record<string, string> = {
+  text: 'one block of text',
+  list: 'one item per line, each line starting with "- "',
+  options: 'numbered options (1., 2., 3. ...) and a line `picked: <number>` after them',
+  choice: 'one answer from the choices',
+  chapters: 'the chapter lines, MM:SS Title, worked out from the shots (nothing to write)',
+};
+
+/** An extra of the Library as the kit writes it: what it is for, the platform limits, and the sections of its file with the rules for each. */
+export const extraToMarkdown = (extra: ExtraDefinition): string => {
+  const out: string[] = [`# Extra — ${extra.name}`, '', extra.purpose.trim(), ''];
+  if (extra.limits.length) {
+    out.push(`## Limits${extra.checkedOn ? ` (checked ${extra.checkedOn})` : ' (as the app has them on record; look at the platform before you post)'}`, '', '| Item | Limit | Source |', '|---|---|---|');
+    for (const limit of extra.limits) out.push(`| ${limit.item.replace(/\|/g, '/')} | ${limit.limit.replace(/\|/g, '/')} | ${limit.source.replace(/\|/g, '/')} |`);
+    out.push('');
+  }
+  const form = extra.sections.filter((section) => section.kind);
+  if (form.length) {
+    out.push('## The file', '', `Write \`Extras/${extra.id}.md\` in this shape: the heading \`# ${extra.name} — <project title>\`, then for each section below a \`## <section name>\` heading and its content in a fenced block.`, '');
+    for (const section of form) {
+      const limit = section.kind === 'choice' ? `answers: ${(section.choices ?? ['yes', 'no']).join(' | ')}` : section.kind === 'chapters' ? '' : `${section.max ? `at most ${section.max} characters${section.kind === 'text' ? '' : ' each'}` : ''}${section.count ? `${section.max ? '; ' : ''}${section.kind === 'options' ? `${section.count} options` : `up to ${section.count} lines`}` : ''}`;
+      out.push(`### ${section.name}${section.optional ? ' (optional)' : ''}`, '', `- Form: ${KIND_HELP[section.kind!] ?? section.kind}${limit ? `; ${limit}` : ''}.`, `- Rules: ${section.rules.trim().replace(/\s+/g, ' ')}`, '');
+    }
+  } else {
+    for (const section of extra.sections) out.push(`## ${section.name}`, '', section.rules.trim(), '');
+  }
+  if (extra.checkNotes.trim()) out.push('## What the check reads', '', extra.checkNotes.trim(), '');
+  return out.join(nl);
+};
+
+/** The Library extras that need a file of their own in the kit (YouTube has its master document). */
+export const kitExtras = (library: KitLibrary): ExtraDefinition[] => (library.extras ?? []).filter((extra) => extra.id.toLowerCase() !== 'youtube' && extra.sections.length > 0);
+
 // ---- the files ----------------------------------------------------------------------------------------------------------------------
 
 const need = (docs: KitDocs, path: string): string => {
@@ -91,6 +126,7 @@ export const kitFiles = (docs: KitDocs, library: KitLibrary, meta: KitMeta): Kit
   for (const niche of library.niches) files.push({ path: `Niches/${niche.id}.md`, text: nicheToMarkdown(niche) });
   for (const structure of library.structures) files.push({ path: `Structures/${structure.id}.md`, text: structureToMarkdown(structure) });
   files.push({ path: 'Visual_Styles/STYLE_LIST.md', text: stylesToMarkdown(library.styles) });
+  for (const extra of kitExtras(library)) files.push({ path: `Extras/${extra.id}.md`, text: extraToMarkdown(extra) });
   const listing = files.filter((file) => file.text).map((file) => `| ${file.path} | ${hex(crc32(new TextEncoder().encode(file.text)))} |`);
   files.push({ path: 'KIT_VERSION.md', text: ['# Generator kit', '', `Made by the app, version ${meta.appVersion}, on ${meta.generatedOn}.`, '', 'These files are generated. Change the rules in the app (the master) and make the kit again; do not edit them here.', '', '| File | Check number |', '|---|---|', ...listing, ''].join(nl) });
   return files.filter((file) => file.text !== '');
@@ -123,6 +159,7 @@ export const skillFileText = (docs: KitDocs, library: KitLibrary, meta: KitMeta,
     { title: 'Niche rules', body: niches.map(nicheToMarkdown).join(nl + nl) },
     { title: 'Visual styles', body: stylesToMarkdown(library.styles) },
     ...KIT_DOCS.slice(13).map((doc) => ({ title: doc.title, body: need(docs, doc.path) })),
+    ...kitExtras(library).map((extra) => ({ title: `Extra: ${extra.name}`, body: extraToMarkdown(extra) })),
   ];
   return [
     ...PREFACE, ...parts.map((part, index) => `${index + 1}. ${part.title}`), '',
@@ -142,6 +179,7 @@ export const claudeSkillFiles = (docs: KitDocs, library: KitLibrary, meta: KitMe
     ...library.structures.map((structure) => ({ path: `${root}/references/structures/${structure.id}.md`, text: structureToMarkdown(structure) })),
     ...niches.map((niche) => ({ path: `${root}/references/niches/${niche.id}.md`, text: nicheToMarkdown(niche) })),
     { path: `${root}/references/STYLE_LIST.md`, text: stylesToMarkdown(library.styles) },
+    ...kitExtras(library).map((extra) => ({ path: `${root}/references/extras/${extra.id}.md`, text: extraToMarkdown(extra) })),
   ];
   const skill = [
     '---', 'name: production-bible-script-generator',

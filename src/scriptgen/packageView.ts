@@ -42,11 +42,13 @@ export const HAND_STEPS: string[] = [
 export type FolderBridge = {
   selectFolder: () => Promise<string | null>;
   writeProjectFile: (payload: { folderPath: string; relativePath: string; data: string; encoding?: string }) => Promise<{ ok: boolean }>;
+  /** Reads a file of a folder (its bytes), or null when it is not there. */
+  readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | ArrayBuffer | null>;
 };
 
 export const folderBridge = (): FolderBridge | null => {
   const project = (typeof window !== 'undefined' ? (window as unknown as { electron?: { project?: Partial<FolderBridge> } }).electron?.project : null) ?? null;
-  return project?.selectFolder && project.writeProjectFile ? { selectFolder: project.selectFolder, writeProjectFile: project.writeProjectFile } : null;
+  return project?.selectFolder && project.writeProjectFile ? { selectFolder: project.selectFolder, writeProjectFile: project.writeProjectFile, readProjectFile: project.readProjectFile } : null;
 };
 
 export type ExportResult = { folder: string; written: string[] } | null;
