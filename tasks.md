@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 116 |
+| Owner list (O-, L-) | 117 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 799 (listed at the end) |
+| Completed or closed tracker rows | 802 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -192,6 +192,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
+| O-315 | Open | After the next release, try on your machine: on the Topics page type words no topic has (for example maharana pratap) and press "Find topics about ..." (Brave key and a text model set), press "Sugges… | Built and unit-tested; the AI parts were not run against a real model yet. |
 
 ## 3. Plans in future-improvements/
 
@@ -285,7 +286,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>799 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>802 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1016,6 +1017,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
 | APP-964 | Completed | A package's per-shot sound policy (`audioPolicy`) was read by the importer but dropped when the shots were saved, so every imported shot lo… |
 | APP-965 | Completed | The Setup step's "Upload and auto-fill" did not read the generator brief's `secondsPerShot`, so a package with 8 seconds per shot did not s… |
+| APP-967 | Completed | Long dropdowns (eight choices or more) had no search, so a list of 30 or 50 had to be scrolled |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
@@ -1088,5 +1090,7 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-074 | Completed | Find trending and Find upcoming searched only Brave |
 | GEN-075 | Completed | The generator kit was a copy of the old D: generator folder's layout, written into a `generated` subfolder, with no examples, checklists or… |
 | GEN-076 | Completed | The kit's master documents still told an agent or a chat tool to run the old Python checker (`python tools/check_project.py`, `tools/run_ch… |
+| GEN-077 | Completed | Each niche of the Topics page had only six to eight types with three or four topics each, too few to browse |
+| GEN-078 | Completed | A search on the Topics page that matched no topic only said "No topics here", and the only way to get more types was to type each name by h… |
 
 </details>

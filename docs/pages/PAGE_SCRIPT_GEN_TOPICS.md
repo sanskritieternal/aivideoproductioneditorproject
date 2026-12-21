@@ -12,6 +12,9 @@ Topics is where you choose what to make. Each niche has types (for Cartoon: Adve
 - See which topics already have a film. Each topic shows Unused, In progress or Done (every episode imported into a project), and you can filter by it. "Open film" opens the run made from a topic.
 - When a type has fewer than three unused topics, the page says it is running low and offers "Add ideas". The box "Add topics by itself when a type has fewer than 3 unused" lets the app ask the model for more without a click (it uses your text model, once for each type in a session).
 - Give a topic its own details when you press "Use": audience, length (short, standard or long), episodes (a series: one run for each episode, up to 12), the number of main characters, the moral, and must-include and must-avoid lists. They go into the brief. "Save these details with the topic" keeps them for next time.
+- Every niche has about thirty types. The "Type" list is a dropdown you can search: click it and type a few letters (for example "space"), then press Enter. Every dropdown in the app with eight choices or more works the same way.
+- Add your own types in the card "Types of ..." (box "A new type"), rename a type by changing its name, or press "Suggest more types" to have the text model write fifteen new types of this niche that you tick.
+- If you search for words and no topic has them (for example a name of a person or a place), the page offers "Find topics about ...". It searches the trend sources you set up, asks the text model for up to eight topics, and lets you tick the ones to keep and choose the type to save them in (or a new type). A topic links to the page it came from; when there was no page, the page says the topics come from the model only, so check the facts before you film.
 - Change the "Default setup" of a niche (length, format, voice, tone, audience and research). Every film you start from that niche begins with these choices.
 
 ## Steps
@@ -23,6 +26,7 @@ Topics is where you choose what to make. Each niche has types (for Cartoon: Adve
 6. Read and change the brief, then press "Approve the brief". With "Run all", press "Run all" and the app's model goes through the steps.
 
 ## Good to know
+- A list you saved before the longer built-in list existed gets the new types added once, and nothing you wrote or changed is touched (a type you deleted earlier comes back once; delete it again).
 - The first change you make saves the list as your own. "Reset to built-in" brings one niche back.
 - The setup of a niche only fills the brief. The promise and the look are written by the model when the steps run, or by you.
 - "Run all" stops where a person has to act: sources to open and tick in full research, a refused approval, a model failure, and the import into a project.

@@ -585,6 +585,8 @@ export type ScriptGenSettings = {
   nicheSetups?: Record<string, Record<string, string>>;
   /** The Topics page asks the model for more topics by itself when a type has fewer than three unused ones. Older saves have none, which means on. */
   topicAutoRefill?: boolean;
+  /** Which built-in topic list the saved topicTypes already include (see TOPIC_SEED_VERSION in topics.ts). */
+  topicSeedVersion?: number;
   /** True once the ready-made social extras (TikTok, Instagram Reels ... Telegram) were added to a Library that was made before them, so deleting one later is not undone. Older saves have none. */
   socialExtrasAdded?: boolean;
   /** The Script Format kit folder the app writes (Library, Generator kit). Empty until you choose one. */

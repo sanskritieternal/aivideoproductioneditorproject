@@ -15,7 +15,8 @@ const seedNiches: string[] = JSON.parse(readFileSync(new URL('./seed/librarySeed
 test('every niche of the Library has types, and every type has at least three topics', () => {
   for (const id of seedNiches) {
     const types = TOPIC_SEED[id];
-    assert.ok(types && types.length >= 6, `${id} has at least six types`);
+    assert.ok(types && types.length >= 30, `${id} has at least thirty types`);
+    assert.equal(new Set(types.map(([name]) => name.toLowerCase())).size, types.length, `${id} has no type name twice`);
     for (const [name, topics] of types) assert.ok(topics.length >= 3, `${id} / ${name} has at least three topics`);
   }
   for (const id of Object.keys(TOPIC_SEED)) assert.ok(seedNiches.includes(id), `${id} is a niche of the Library`);
@@ -54,8 +55,8 @@ test('find topics by niche, type and words', () => {
 
 test('add, rename, edit and remove types and topics', () => {
   let list = seedTopicTypes();
-  list = addType(list, 'Cartoon', 'Festival Stories');
-  const type = typesForNiche(list, 'Cartoon').find((entry) => entry.name === 'Festival Stories')!;
+  list = addType(list, 'Cartoon', 'Bedtime Lullabies of Mine');
+  const type = typesForNiche(list, 'Cartoon').find((entry) => entry.name === 'Bedtime Lullabies of Mine')!;
   assert.deepEqual(type.topics, []);
   assert.equal(addType(list, 'Cartoon', 'festival stories'), list, 'a type with the same name is not added twice');
   list = addTopic(list, type.id, 'A lantern parade through the paper town');

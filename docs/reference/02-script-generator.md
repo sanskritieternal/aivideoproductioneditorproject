@@ -81,7 +81,14 @@
 - `src/scriptgen/stylePictures.ts`
 - `src/scriptgen/testRun.ts`
 - `src/scriptgen/topicSeed.ts`
+- `src/scriptgen/topicSeedParts/part1.ts`
+- `src/scriptgen/topicSeedParts/part2.ts`
+- `src/scriptgen/topicSeedParts/part3.ts`
+- `src/scriptgen/topicSeedParts/part4.ts`
+- `src/scriptgen/topicSeedParts/part5.ts`
+- `src/scriptgen/topicSeedParts/part6.ts`
 - `src/scriptgen/topics.ts`
+- `src/scriptgen/topicsAbout.ts`
 - `src/scriptgen/types.ts`
 - `src/workspaces/script-generator/AgentRouteNotice.tsx`
 - `src/workspaces/script-generator/BibleRulesBox.tsx`

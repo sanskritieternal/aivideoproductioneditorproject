@@ -102,6 +102,7 @@ import AppDialogHost from './components/AppDialogHost';
 import MusicChoiceDialog from './components/MusicChoiceDialog';
 import GuideSyncPrompt from './components/GuideSyncPrompt';
 import KitAutoWriter from './workspaces/script-generator/KitAutoWriter';
+import { SelectSearchEnhancer } from './components/SelectSearchEnhancer';
 import ApiKeyModal, { type SettingsSection } from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
@@ -10361,6 +10362,7 @@ Or add the new clips after the last one?`,
             <MusicChoiceDialog />
             <GuideSyncPrompt />
             <KitAutoWriter />
+            <SelectSearchEnhancer />
             <Header
                 onUndo={undo}
                 onRedo={redo}
