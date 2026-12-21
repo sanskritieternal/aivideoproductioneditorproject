@@ -5,11 +5,11 @@ Goal: prove the project is correct and hand it over ready to load.
 ## 5a. Run the checker
 
 ```
-python tools/check_project.py Projects/<NN_Short_Title>
+node tools/check.mjs Projects/<NN_Short_Title>
 ```
 
 Fix every `ERROR` in the project files and run it again until it prints
-`0 errors`. Read each `WARN` and either fix it or explain it in the push
+`0 errors`. Read each `warning` and either fix it or explain it in the push
 report. Never change the checker, the reference or the workbook to make
 an error go away.
 
@@ -25,8 +25,8 @@ that part out. Fix them by copying the names from `PRESET_IDS.md`, "Film
 looks", and run the checker again. A project with no 9a gets none.
 
 If you cannot run commands, say so plainly and ask the user to
-double-click `tools\run_check.bat`, which checks every project and
-writes `tools\check_log.txt`.
+run `node tools/check.mjs Projects/<NN_Short_Title>` themselves (or drag the
+project folder onto `tools\check.bat`) and paste you the result.
 
 ## 5b. Read it once as a viewer
 

@@ -119,7 +119,7 @@ for a yes, save, and record it in `CHANGELOG.md`.
 - [ ] Every Must and Never is in the checklist
 - [ ] Disclaimer wording written in full
 - [ ] Creative DNA values are from the allowed list
-- [ ] A short test project passed `tools\run_check.bat`
+- [ ] A short test project passed `node tools/check.mjs`
 
 The checker tests the app format, not niche rules. Niche rules are
 checked by the agent against the file's checklist and by you.

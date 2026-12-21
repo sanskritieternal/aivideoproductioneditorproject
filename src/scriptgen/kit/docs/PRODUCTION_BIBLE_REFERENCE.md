@@ -590,7 +590,7 @@ film stocks, brands or studios in any text you write; the look names
 copied from `PRESET_IDS.md` into the keys above are the only place such a
 name appears.
 
-**Findings.** The checker (`tools/check_project.py`) and the app's
+**Findings.** The checker (`tools/check.mjs`) and the app's
 importer read the same keys. A value they cannot read is a WARNING,
 never an error, and the importer leaves that part out; the checker's
 warnings start `3_Production_Bible.md §9a: `. A project whose
@@ -1391,8 +1391,8 @@ The repo (`sanskritieternal/ai-video-production-editor`) was not
 readable from this session. Check in `src/types.ts`,
 `src/data/worldbuildingTypes.ts`, `src/services/projectAgentTools.ts`:
 
-1. ~~`productionFormat` ids~~ — resolved: the thirteen ids are in
-   `tools/check_project.py` (`FORMATS`) and match the December docs.
+1. ~~`productionFormat` ids~~ — resolved: the format ids are in
+   the app's checker and match the field reference.
 2. **Stored casing** of region `kind` (no region exists to check).
 3. ~~Preset ids for `lightingPresetId` and `shotTypePresetId`~~ — resolved:
    in `PRESET_IDS.md`. `lookStyleIds` is still open: only labels are known,
