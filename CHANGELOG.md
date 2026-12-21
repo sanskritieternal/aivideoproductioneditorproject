@@ -2,6 +2,15 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [3.2.296] - 2026-12-22
+
+### Added
+
+- Every dropdown in the app with eight choices or more now has a search box: click it (or press Enter or Space on it), type a few letters, and press Enter to choose. Shorter dropdowns stay as they were.
+- Script Generator, **Topics**: every niche now comes with about thirty types and starter topics (about 3,000 topics in all). A list you saved earlier gets the new types added once, and nothing you wrote or changed is touched.
+- Script Generator, **Topics**: when a search finds no topic (for example the name of a person or a place), the page offers "Find topics about ...". It searches the trend sources you switched on, asks your text model for up to eight topics, and lets you tick the ones to keep and choose the type to save them in. A topic links to its web page only when it came from one; a model-only answer is marked.
+- Script Generator, **Topics**: a "Suggest more types" button asks the text model for fifteen new types of the niche, to tick and add.
+
 ## [3.2.295] - 2026-12-21
 
 ### Added
