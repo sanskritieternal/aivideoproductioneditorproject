@@ -504,6 +504,8 @@ export type Run = Stamped & {
   topicType?: string;
   /** The exact topic sentence it was started from on the Topics page, so the page can tell the topic has a film. */
   topicText?: string;
+  /** Set when the run was started from a written description (New run, Describe your film): the words, what was understood from them, what came from the niche's default setup and what could not be used. The wizard shows it on the brief. */
+  fromDescription?: { text: string; understood: string[]; fromDefault: string[]; ignored: string[] };
   topic: string;
   /** The brief, one text value per key (the keys of 1_Brief.md). */
   brief: Record<string, string>;
@@ -583,6 +585,8 @@ export type ScriptGenSettings = {
   nicheSetups?: Record<string, Record<string, string>>;
   /** The Topics page asks the model for more topics by itself when a type has fewer than three unused ones. Older saves have none, which means on. */
   topicAutoRefill?: boolean;
+  /** True once the ready-made social extras (TikTok, Instagram Reels ... Telegram) were added to a Library that was made before them, so deleting one later is not undone. Older saves have none. */
+  socialExtrasAdded?: boolean;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

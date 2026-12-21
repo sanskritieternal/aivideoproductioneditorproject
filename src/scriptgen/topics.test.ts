@@ -219,10 +219,10 @@ test('finding topics searches first, then asks the model with the results', asyn
     'Cartoon', 'Adventure & Fantasy', 'upcoming', [], new Date('2026-12-21T00:00:00Z'),
   );
   assert.equal(found[0].source, 'https://events.example.org/b');
-  assert.deepEqual(searches[0], [searchQueryFor('Cartoon', 'Adventure & Fantasy', 'upcoming', new Date('2026-12-21T00:00:00Z')).query, 'web']);
+  assert.deepEqual(searches[0], ['Adventure Fantasy Cartoon', 'upcoming']);
   assert.match(prompts[0], /1\. Kids love paper lanterns/);
   assert.match(prompts[0], /Do not invent dates/);
-  assert.equal(searchQueryFor('Cartoon', 'X', 'trending', new Date('2026-12-21T00:00:00Z')).kind, 'news');
+  assert.equal(searchQueryFor('Cartoon', 'Funny & "Comedy"'), 'Funny Comedy Cartoon');
   await assert.rejects(() => askForFound(async () => '', async () => ({ ok: false, hits: [], error: 'No key' }), 'C', 'T', 'trending', []), /No key/);
   await assert.rejects(() => askForFound(async () => '', async () => ({ ok: true, hits: [] }), 'C', 'T', 'trending', []), /found nothing/);
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
 import { seedMusicIfNeeded } from '../../scriptgen/music.ts';
-import { addCinematicGenresIfNeeded, fillVariationLinesIfNeeded, seedLibraryIfEmpty } from '../../scriptgen/seed.ts';
+import { addCinematicGenresIfNeeded, addSocialExtrasIfNeeded, fillVariationLinesIfNeeded, seedLibraryIfEmpty } from '../../scriptgen/seed.ts';
 import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
 import { EMPTY_SETTINGS, type ExtraDefinition, type MusicStyle, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
 
@@ -42,6 +42,7 @@ export const useLibrary = (): Library => {
       try { await seedLibraryIfEmpty(current); } catch { /* an empty Library is still usable; the old folder can be imported by hand */ }
       try { await fillVariationLinesIfNeeded(current); } catch { /* the style page still shows base line plus words */ }
       try { await addCinematicGenresIfNeeded(current); } catch { /* the genre niches can be added by hand or by importing the folder */ }
+      try { await addSocialExtrasIfNeeded(current); } catch { /* the social extras can be made by hand in the Library */ }
       try { await seedMusicIfNeeded(current); } catch { /* the music list can be filled by hand */ }
       const [niches, structures, styles, extras, music, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.music.list(), current.runs.list(), current.getSettings()]);
       setState({ loaded: true, error: '', niches, structures, styles, extras, music, runs, settings });

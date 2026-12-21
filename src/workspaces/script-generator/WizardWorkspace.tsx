@@ -28,6 +28,7 @@ import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 import RulesCard from './RulesCard';
 import ResearchModeCard from './ResearchModeCard';
+import FromDescriptionCard from './FromDescriptionCard';
 import { useFilmFolder } from './useFilmFolder';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
@@ -284,6 +285,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
               </div>
             ))}
           </section>
+          <FromDescriptionCard run={draft} />
           <RulesCard run={draft} library={library} locked={locked} commit={(next) => commit(next)} />
           <ResearchModeCard run={draft} locked={locked} commit={(next) => commit(next)} />
           <section className="sg-card">

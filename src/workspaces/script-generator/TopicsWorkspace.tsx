@@ -100,17 +100,25 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       const { askStructuredJson } = await import('../../services/geminiService');
       let next = list;
       let count = 0;
+      let searchedNote = '';
       if (how === 'ideas') {
         const ideas = await askForIdeas(askStructuredJson, nicheName(type.niche), type.name, type.topics);
         for (const topic of ideas) { next = addTopic(next, type.id, topic); count += 1; }
       } else {
-        const { isBraveSearchConfigured, searchBrave } = await import('../../services/braveSearchService');
-        if (!isBraveSearchConfigured()) throw new Error('Finding trending and upcoming topics needs a Brave Search key: add it in Settings, API keys.');
-        const topics = await askForFound(askStructuredJson, async (query, kind) => { const result = await searchBrave(query, kind, { count: 8 }); return { ok: result.ok, hits: result.ok ? result.hits.map((hit) => ({ url: hit.url, title: hit.title, snippet: hit.snippet })) : [], error: result.ok ? undefined : result.error }; }, nicheName(type.niche), type.name, how, type.topics);
+        const { searchTrends } = await import('../../services/trendRuntime');
+        let searched = '';
+        const topics = await askForFound(askStructuredJson, async (query, kind) => {
+          try {
+            const merged = await searchTrends(query, kind);
+            searched = merged.report.map((line) => (line.ok ? `${line.label} ${line.count}` : `${line.label} failed`)).join(', ');
+            return { ok: true, hits: merged.hits.map((hit) => ({ url: hit.url, title: hit.title, snippet: hit.snippet, from: merged.report.find((line) => line.id === hit.source)?.label })) };
+          } catch (error) { return { ok: false, hits: [], error: error instanceof Error ? error.message : String(error) }; }
+        }, nicheName(type.niche), type.name, how, type.topics);
         for (const entry of topics) { next = addTopic(next, type.id, entry.topic, { kind: how, source: entry.source, note: entry.note }); count += 1; }
+        if (searched) searchedNote = ` Searched: ${searched}.`;
       }
       await saveList(next);
-      setMessage({ tone: 'info', text: `Added ${count} ${how === 'ideas' ? '' : `${how} `}topic${count === 1 ? '' : 's'} to "${type.name}".` });
+      setMessage({ tone: 'info', text: `Added ${count} ${how === 'ideas' ? '' : `${how} `}topic${count === 1 ? '' : 's'} to "${type.name}".${searchedNote}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally { setBusy(false); }
@@ -138,8 +146,8 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     <div className="sg-page">
       <ActionBar title="Topics" hint="Pick a niche, a type and a topic, then start a film. The niche's default setup is applied and the brief opens for you to review.">
         <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title={availability.available ? 'Ask the model for new topics in this type' : availability.reason} onClick={() => askAbout('ideas')}>{busy ? 'Asking…' : 'Ideas from AI'}</button>
-        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the news for what is trending in this type and turn the results into topics" onClick={() => askAbout('trending')}>Find trending</button>
-        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the web for events, festivals and releases coming up in this type and turn the results into topics" onClick={() => askAbout('upcoming')}>Find upcoming</button>
+        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the trend sources you switched on (Settings, Trend sources) for what is trending in this type and turn the results into topics" onClick={() => askAbout('trending')}>Find trending</button>
+        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the trend sources for events, festivals and releases coming up in this type and turn the results into topics" onClick={() => askAbout('upcoming')}>Find upcoming</button>
       </ActionBar>
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <section className="sg-card" aria-label="Find a topic">

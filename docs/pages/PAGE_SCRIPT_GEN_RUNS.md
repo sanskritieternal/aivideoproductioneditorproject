@@ -6,6 +6,7 @@ A run is one film in the Script Generator: brief, research, bible, script, shots
 
 ## What you can do here
 - Start a run with "New run", or from a topic on the Topics page.
+- Describe the whole film in your own words in "Or describe the film in your own words" and press "Start from the description". The model reads it and fills the brief: topic, niche, length, seconds per shot, aspect ratio, video and picture size, chain long shots, voice, look, title, banner and end card seconds, spoken cards, extras, no niche rules, Run all and the research choice. You do not have to say everything: what you leave out comes from the niche's default setup. The brief opens with a card that says what was understood, what came from the default and what could not be used. This needs a working text model.
 - Search runs and filter them by niche or state.
 - See planned length, step reached, check result, import status and last change.
 - Open a run, duplicate it (the two-pages icon) or delete it (the bin icon).

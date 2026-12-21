@@ -43,9 +43,9 @@ test('the tab bar is reachable by an automation id for each tab', () => {
   assert.match(modal, /data-automation-id=\{`settings\.ai\.tab\.\$\{tab\.id\}`\}/);
 });
 
-test('Settings has eight sections: Local AI is On this computer and the two agent pages are one Agents page', () => {
+test('Settings has nine sections: Local AI is On this computer and the two agent pages are one Agents page', () => {
   const nav = [...modal.matchAll(/\{ id: '([a-z]+)', label: '([^']+)', hint:/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(nav, ['providers:AI providers', 'local:On this computer', 'agents:Agents', 'cloud:Cloud', 'publishing:Publishing accounts', 'shortcuts:Shortcuts', 'startup:Startup', 'autosave:Autosave']);
+  assert.deepEqual(nav, ['providers:AI providers', 'local:On this computer', 'agents:Agents', 'cloud:Cloud', 'publishing:Publishing accounts', 'trends:Trend sources', 'shortcuts:Shortcuts', 'startup:Startup', 'autosave:Autosave']);
   assert.doesNotMatch(modal, /section === 'connect'/, 'the Claude & Codex page is a tab of Agents now');
   assert.match(modal, /id="agents-panel-inside"[^>]*hidden=\{agentsTab !== 'inside'\}/, 'the inside tab stays loaded so the pipeline and picture-check choices are saved with the page');
   assert.match(modal, /<LocalAiSections \/>/);

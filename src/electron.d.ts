@@ -39,6 +39,10 @@ declare global {
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };
+            /** Trend sources (Topics page): one web request to a known search service, made by the main process (electron/trend-fetch.js). */
+            trends?: {
+                fetch: (request: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; text: string; error?: string }>;
+            };
             /** Publishing accounts (plan 51, O-40): sign-in to YouTube, kept in the main process (electron/publish-accounts.js). Status never includes a token. */
             publishAccounts?: {
                 status: () => Promise<PublishAccountStatus[]>;

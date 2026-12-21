@@ -28,6 +28,7 @@
 - `src/scriptgen/checker/structure.ts`
 - `src/scriptgen/checker/text.ts`
 - `src/scriptgen/checker/youtube.ts`
+- `src/scriptgen/describeFilm.ts`
 - `src/scriptgen/extraAge.ts`
 - `src/scriptgen/extraBuilder.ts`
 - `src/scriptgen/extraIds.ts`
@@ -71,6 +72,7 @@
 - `src/scriptgen/shotIds.ts`
 - `src/scriptgen/shots.ts`
 - `src/scriptgen/sidePanel.ts`
+- `src/scriptgen/socialExtras.ts`
 - `src/scriptgen/statusLine.ts`
 - `src/scriptgen/store.ts`
 - `src/scriptgen/styleLooks.ts`
@@ -88,6 +90,7 @@
 - `src/workspaces/script-generator/ExtraSectionEditor.tsx`
 - `src/workspaces/script-generator/ExtrasStep.tsx`
 - `src/workspaces/script-generator/ExtrasTab.tsx`
+- `src/workspaces/script-generator/FromDescriptionCard.tsx`
 - `src/workspaces/script-generator/ImportStep.tsx`
 - `src/workspaces/script-generator/KitTab.tsx`
 - `src/workspaces/script-generator/LibraryWorkspace.tsx`

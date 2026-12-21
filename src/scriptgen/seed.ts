@@ -69,6 +69,18 @@ export const addCinematicGenresIfNeeded = async (store: ScriptGenStore, loadSeed
   return added;
 };
 
+/** Adds the ready-made social extras (socialExtras.ts) once to a Library that was made before them. An extra with the same id is left as it is. */
+export const addSocialExtrasIfNeeded = async (store: ScriptGenStore): Promise<number> => {
+  const settings = await store.getSettings();
+  if (settings.socialExtrasAdded) return 0;
+  const { SOCIAL_EXTRAS } = await import('./socialExtras.ts');
+  const have = new Set((await store.extras.list()).map((extra) => extra.id.toLowerCase()));
+  let added = 0;
+  for (const extra of SOCIAL_EXTRAS) { if (!have.has(extra.id)) { await store.extras.put(extra); added += 1; } }
+  await store.saveSettings({ ...(await store.getSettings()), socialExtrasAdded: true });
+  return added;
+};
+
 const seedNow = async (store: ScriptGenStore, loadSeed?: () => Promise<ImportBundle>): Promise<boolean> => {
   const settings = await store.getSettings();
   if (settings.imports.length > 0) return false;

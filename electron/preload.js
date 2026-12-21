@@ -332,6 +332,9 @@ contextBridge.exposeInMainWorld('electron', {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
     save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
   },
+  trends: {
+    fetch: (request) => ipcRenderer.invoke('trends:fetch', request),
+  },
   publishAccounts: {
     status: () => ipcRenderer.invoke('publishAccounts:status'),
     setCredentials: (payload) => ipcRenderer.invoke('publishAccounts:setCredentials', payload),

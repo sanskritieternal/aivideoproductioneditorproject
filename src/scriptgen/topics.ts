@@ -286,20 +286,17 @@ export const askForIdeas = async (ask: AskStructured, nicheName: string, typeNam
 
 // ---- trending and upcoming topics, from a web search ----------------------------------------------------------------------------
 
-export type SearchHit = { url: string; title: string; snippet?: string };
-export type SearchFn = (query: string, kind: 'web' | 'news') => Promise<{ ok: boolean; hits: SearchHit[]; error?: string }>;
+export type SearchHit = { url: string; title: string; snippet?: string; /** The trend source it came from (GDELT, Reddit ...). */ from?: string };
+/** Searches the trend sources the owner switched on (Settings, Trend sources) and returns the merged pages. */
+export type SearchFn = (query: string, kind: 'trending' | 'upcoming') => Promise<{ ok: boolean; hits: SearchHit[]; error?: string }>;
 export type FoundTopic = { topic: string; source: string; note: string };
 
-export const searchQueryFor = (nicheName: string, typeName: string, kind: 'trending' | 'upcoming', now: Date = new Date()): { query: string; kind: 'web' | 'news' } => {
-  const year = now.getFullYear();
-  return kind === 'trending'
-    ? { query: `${typeName} ${nicheName} trending video topics ${year}`, kind: 'news' }
-    : { query: `upcoming ${typeName} ${nicheName} events festivals releases ${year} ${year + 1}`, kind: 'web' };
-};
+/** The words to search for: the type and the niche as plain words. Each source adds its own way of asking for what is rising or coming up. */
+export const searchQueryFor = (nicheName: string, typeName: string): string => `${typeName} ${nicheName}`.replace(/[&"|()]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export const foundPrompt = (nicheName: string, typeName: string, kind: 'trending' | 'upcoming', hits: SearchHit[], existing: string[], now: Date = new Date()): string => [
   `Today is ${now.toISOString().slice(0, 10)}. Suggest up to ${IDEAS_COUNT} film topics for the niche "${nicheName}", type "${typeName}", based ONLY on these web search results about ${kind === 'trending' ? 'what is trending now' : 'what is coming up soon'}.`,
-  hits.map((hit, index) => `${index + 1}. ${hit.title}${hit.snippet ? ` - ${hit.snippet.slice(0, 220)}` : ''} (${hit.url})`).join('\n'),
+  hits.map((hit, index) => `${index + 1}. ${hit.title}${hit.snippet ? ` - ${hit.snippet.slice(0, 220)}` : ''} (${hit.from ? `${hit.from}, ` : ''}${hit.url})`).join('\n'),
   'Each topic is one sentence a film can start from. For every topic give sourceNumber (the number of the result it is based on) and note (one short line on why it is timely).',
   kind === 'upcoming' ? 'Name a date or season only when the result says it. Do not invent dates.' : '',
   existing.length ? `Do not repeat these:\n${existing.slice(0, 20).map((topic) => `- ${topic}`).join('\n')}` : '',
@@ -327,8 +324,7 @@ export const readFound = (answer: string, hits: SearchHit[], existing: string[])
 
 /** Searches the web for what is trending or coming up in a type, and has the model turn the results into topics that cite them. */
 export const askForFound = async (ask: AskStructured, search: SearchFn, nicheName: string, typeName: string, kind: 'trending' | 'upcoming', existing: string[], now: Date = new Date()): Promise<FoundTopic[]> => {
-  const { query, kind: searchKind } = searchQueryFor(nicheName, typeName, kind, now);
-  const result = await search(query, searchKind);
+  const result = await search(searchQueryFor(nicheName, typeName), kind);
   if (!result.ok) throw new Error(result.error || 'The search did not work.');
   const hits = result.hits.filter((hit) => hit.url && hit.title).slice(0, 10);
   if (!hits.length) throw new Error('The search found nothing. Try another type.');
