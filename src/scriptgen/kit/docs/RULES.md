@@ -19,7 +19,7 @@ writes that folder.
 | `Structures/<Structure>.md`, `Structures/README.md` | The order of beats for the script, and the frame every film has: title card, chapter banners, closing and end card. |
 | `PUSH_RULES.md` | How the finished project is loaded into the app. |
 | `workflow/6_Extras.md`, `Extras/<Name>.md` | Optional step 6: publishing material made from a finished project. |
-| `tools/check_project.py` | The checker. A project is not finished until it reports 0 errors. |
+| `tools/check.mjs`, `tools/library.json` | The checker (needs Node 18 or later): `node tools/check.mjs Projects/<NN_Short_Title>`. A project is not finished until it reports 0 errors. |
 
 ## The five steps
 

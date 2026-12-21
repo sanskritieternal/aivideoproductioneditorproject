@@ -151,3 +151,12 @@ test('writing: new and changed files are written, hand edits are kept, nothing i
   assert.equal(record.files[first[0].path], crcs[first[0].path]);
   assert.equal(record.hash, 'FP');
 });
+
+test('the master documents name the kit checker, never the old Python one', () => {
+  for (const [path, text] of Object.entries(docs)) {
+    if (path.startsWith('Examples/') || path === 'tools/check.mjs') continue;
+    assert.ok(!/check_project|run_check/.test(text), `${path} still names the old checker`);
+  }
+  assert.ok(docs['RULES.md'].includes('node tools/check.mjs'));
+  assert.ok(docs['workflow/5_Check_and_Package.md'].includes('node tools/check.mjs Projects/<NN_Short_Title>'));
+});

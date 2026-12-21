@@ -10,7 +10,7 @@ the user asks for an extra by name.
 ## Rules
 
 1. **Only after a clean check.** Do not start until
-   `tools/check_project.py` reports 0 errors for the project.
+   `node tools/check.mjs Projects/<NN_Short_Title>` reports 0 errors for the project.
 2. **Read, never write, files 1 to 5.** An extra is built from the
    brief, research, bible, script and shots. If an extra shows that one
    of those is wrong, stop, fix it through its own step, run the checker
@@ -50,5 +50,5 @@ the user asks for an extra by name.
 
 Write `Extras/<Name>.md` with the same parts as the YouTube one: what it
 is for, the limits it must respect and where they come from, the form,
-and what the checker should test. Add a row to the table above and a
-check to `tools/check_project.py`. Record it in `CHANGELOG.md`.
+and what the checker should test. Add a row to the table above. In the app,
+the extra is added in Library, Extras, and its check is built from its sections.
