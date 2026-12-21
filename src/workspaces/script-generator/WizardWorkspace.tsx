@@ -4,6 +4,8 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import {
   BRIEF_FIELDS, SETUP_BRIEF_KEYS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
 } from '../../scriptgen/brief.ts';
+import { applyResearchMode } from '../../scriptgen/research.ts';
+import { briefExample } from '../../scriptgen/briefExamples.ts';
 import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
 import { hasForm } from '../../scriptgen/extraBuilder.ts';
 import { extrasValue, isYoutubeId, wantedExtraIds } from '../../scriptgen/extraIds.ts';
@@ -25,6 +27,7 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 import RulesCard from './RulesCard';
+import ResearchModeCard from './ResearchModeCard';
 import { useFilmFolder } from './useFilmFolder';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
@@ -133,7 +136,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
       const niche = library.niches.find((entry) => entry.id.toLowerCase() === draft.brief.niche.trim().toLowerCase()) ?? null;
       const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
       const result = await fillBriefWithAi(askStructuredJson, draft.brief, draft.defaulted, draft.styleId, draft.variationId, mode,
-        { niche, structure, styles: library.styles, variations: library.settings.variations }, { styles: library.styles, variations: library.settings.variations });
+        { niche, structure, styles: library.styles, variations: library.settings.variations, topicType: draft.topicType }, { styles: library.styles, variations: library.settings.variations });
       commit(withBrief(draft, { brief: result.brief, defaulted: result.defaulted, styleId: result.styleId, variationId: result.variationId }, runLibrary), true);
       setMessage({ tone: 'info', text: `Filled ${result.applied.length} field(s): ${result.applied.join(', ')}.${result.ignored.length ? ` Ignored: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
@@ -145,7 +148,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
 
   const approve = () => {
     if (errors.length) return;
-    commit(approveBrief(draft, runLibrary), true);
+    commit(applyResearchMode(approveBrief(draft, runLibrary)), true);
     setMessage({ tone: 'info', text: 'The brief is approved. Its niche, structure and look are now fixed for this run.' });
   };
   const reopen = () => { commit(reopenBrief(draft, runLibrary), true); setMessage(null); };
@@ -162,9 +165,10 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
 
   const renderField = (field: BriefField) => {
     const value = draft.brief[field.key] ?? '';
+    const example = briefExample(field.key, draft.brief.niche ?? '');
     const defaultMark = draft.defaulted.includes(field.key) && value ? <span className="sg-default"> (default)</span> : null;
     let control: React.ReactNode;
-    if (field.kind === 'long') control = <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={value} onChange={(event) => setField(field.key, event.target.value)} />;
+    if (field.kind === 'long') control = <textarea className="sg-input sg-textarea" rows={3} disabled={locked} value={value} onChange={(event) => setField(field.key, event.target.value)} />;
     else if (field.kind === 'select') {
       control = (
         <select className="sg-input" disabled={locked} value={value} onChange={(event) => setField(field.key, event.target.value)}>
@@ -230,6 +234,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
         <span className="sg-field__label">{field.label}{field.required ? ' *' : ''}{defaultMark}</span>
         {control}
         <span className="sg-hint">{field.help}</span>
+        {!locked && example && <span className="sg-example">Example: {example}</span>}
         {fieldIssues(field.key).map((issue, index) => <span key={index} className={issue.level === 'error' ? 'sg-issue-error' : 'sg-issue-warning'}>{issue.text}</span>)}
       </div>
     );
@@ -275,11 +280,12 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
             {(['Clips', 'Pictures', 'Voice', 'Music'] as const).map((group) => (
               <div key={group}>
                 <h3>{group}</h3>
-                <div className="sg-grid">{SETUP_BRIEF_KEYS.filter((key) => SETUP_GROUP[key] === group).map((key) => BRIEF_FIELDS.find((field) => field.key === key)).filter((field): field is BriefField => Boolean(field)).map(renderField)}</div>
+                <div className="sg-grid sg-grid--brief">{SETUP_BRIEF_KEYS.filter((key) => SETUP_GROUP[key] === group).map((key) => BRIEF_FIELDS.find((field) => field.key === key)).filter((field): field is BriefField => Boolean(field)).map(renderField)}</div>
               </div>
             ))}
           </section>
           <RulesCard run={draft} library={library} locked={locked} commit={(next) => commit(next)} />
+          <ResearchModeCard run={draft} locked={locked} commit={(next) => commit(next)} />
           <section className="sg-card">
             <div className="sg-editor__head">
               <h2>Step 1: Brief</h2>
@@ -290,7 +296,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
             </div>
             <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. Change it in Settings; the wizard uses the same text model as the rest of the app.</p>
             {locked && <p className="sg-notice" role="status">The brief is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
-            <div className="sg-grid">{BRIEF_FIELDS.filter((field) => !SETUP_BRIEF_KEYS.includes(field.key)).map(renderField)}</div>
+            <div className="sg-grid sg-grid--brief">{BRIEF_FIELDS.filter((field) => !SETUP_BRIEF_KEYS.includes(field.key)).map(renderField)}</div>
           </section>
         </div>
         <aside className="sg-wizard__side">

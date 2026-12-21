@@ -498,6 +498,12 @@ export type Run = Stamped & {
   folder?: string;
   /** The rules of this film (Rules card). Runs made before it have none, which means the niche's own rules. */
   rules?: RunRules;
+  /** How much research this film needs: full (step 2 as written), light (the same step, but a link need not be opened and ticked) or none (the app writes a short research file for an invented story and approves step 2). Empty: the niche's default. */
+  researchMode?: 'full' | 'light' | 'none';
+  /** The topic type it was started from on the Topics page ("Animal Stories"). Empty for a run started on the Runs page. */
+  topicType?: string;
+  /** The exact topic sentence it was started from on the Topics page, so the page can tell the topic has a film. */
+  topicText?: string;
   topic: string;
   /** The brief, one text value per key (the keys of 1_Brief.md). */
   brief: Record<string, string>;
@@ -571,6 +577,12 @@ export type ScriptGenSettings = {
   cinematicGenresAdded?: boolean;
   /** The master folder: every film gets its own folder inside it (script files, and the editor project after the import). Asked once, desktop only. */
   masterFolder?: string;
+  /** The Topics page: the types and topics of every niche. Older saves have none, which means the built-in list. */
+  topicTypes?: Array<{ id: string; niche: string; name: string; topics: string[]; details?: Record<string, Record<string, unknown>> }>;
+  /** The Topics page: the default setup of each niche (by niche id), changed on the page. Older saves have none. */
+  nicheSetups?: Record<string, Record<string, string>>;
+  /** The Topics page asks the model for more topics by itself when a type has fewer than three unused ones. Older saves have none, which means on. */
+  topicAutoRefill?: boolean;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

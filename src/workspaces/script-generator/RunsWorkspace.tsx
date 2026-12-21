@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction } from '../../services/appDialogs';
 import { createRun } from '../../scriptgen/brief.ts';
+import { DuplicateIcon, TrashIcon } from '../../components/icons';
+import { RESEARCH_MODE_LABELS, defaultResearchMode, type ResearchMode } from '../../scriptgen/research.ts';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, nicheName, runCheck, stepLabel, stepReached, type RunState } from '../../scriptgen/runList.ts';
 import { setCurrentRunId } from './currentRun';
@@ -18,6 +20,8 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [topic, setTopic] = useState('');
   const [nicheId, setNicheId] = useState('General');
   const [mode, setMode] = useState<'step-by-step' | 'run-all'>('step-by-step');
+  const [researchChoice, setResearchChoice] = useState<ResearchMode | ''>('');
+  const researchMode: ResearchMode = researchChoice || defaultResearchMode(nicheId);
   const [search, setSearch] = useState('');
   const [nicheFilter, setNicheFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState<RunState | 'all'>('all');
@@ -28,11 +32,11 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
 
   const start = async () => {
     if (!topic.trim()) return;
-    const run = createRun(topic, nicheId, mode, { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules });
+    const run = { ...createRun(topic, nicheId, mode, { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules }), researchMode };
     await getScriptGenStore().runs.put(run);
     setCurrentRunId(run.id);
     notifyLibraryChanged();
-    setCreating(false); setTopic('');
+    setCreating(false); setTopic(''); setResearchChoice('');
     onOpenWizard();
   };
   const open = (id: string) => { setCurrentRunId(id); onOpenWizard(); };
@@ -62,14 +66,19 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
           </label>
           <div className="sg-grid">
             <label className="sg-field"><span className="sg-field__label">Niche</span>
-              <select className="sg-input" value={nicheId} onChange={(event) => setNicheId(event.target.value)}>
+              <select className="sg-input" value={nicheId} onChange={(event) => { setNicheId(event.target.value); setResearchChoice(''); }}>
                 <option value="General">General (no niche rules)</option>
                 {library.niches.map((niche) => <option key={niche.id} value={niche.id}>{niche.name}</option>)}
               </select>
             </label>
+            <label className="sg-field"><span className="sg-field__label">Research</span>
+              <select className="sg-input" aria-label="Research" value={researchMode} onChange={(event) => setResearchChoice(event.target.value as ResearchMode)}>
+                {(['full', 'light', 'none'] as ResearchMode[]).map((entry) => <option key={entry} value={entry}>{RESEARCH_MODE_LABELS[entry]}{entry === defaultResearchMode(nicheId) ? ' (the niche default)' : ''}</option>)}
+              </select>
+            </label>
             <fieldset className="sg-field"><legend className="sg-field__label">Approval</legend>
               <label className="sg-chip"><input type="radio" name="approval" checked={mode === 'step-by-step'} onChange={() => setMode('step-by-step')} /> Stop after each step</label>
-              <label className="sg-chip" title="The app's model goes through the steps by itself. It stops at the research step, because you have to open and tick each source."><input type="radio" name="approval" checked={mode === 'run-all'} onChange={() => setMode('run-all')} /> Run all (stops at the research sources for you to tick)</label>
+              <label className="sg-chip" title="The app's model goes through the steps by itself. With full research it stops at the research sources, because you have to open and tick each one; with light or no research it does not."><input type="radio" name="approval" checked={mode === 'run-all'} onChange={() => setMode('run-all')} /> Run all (the model goes through the steps{researchMode === 'full' ? '; it stops at the research sources for you to tick' : ''})</label>
             </fieldset>
           </div>
           <div className="sg-actions">
@@ -115,8 +124,8 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
                         <td>{new Date(run.updatedAt).toLocaleString()}</td>
                         <td className="sg-row-actions">
                           <button type="button" className="app-button app-secondary" onClick={() => open(run.id)}>Open</button>
-                          <button type="button" className="app-button app-secondary" aria-label={`Duplicate ${run.name}`} onClick={() => { void copy(run.id); }}>Duplicate</button>
-                          <button type="button" className="app-button app-secondary" aria-label={`Delete ${run.name}`} onClick={() => { void remove(run.id, run.name); }}>Delete</button>
+                          <button type="button" className="app-icon-button sg-icon-btn" aria-label={`Duplicate ${run.name}`} title="Duplicate" onClick={() => { void copy(run.id); }}><DuplicateIcon className="sg-icon-btn__icon" /></button>
+                          <button type="button" className="app-icon-button sg-icon-btn sg-icon-btn--danger" aria-label={`Delete ${run.name}`} title="Delete" onClick={() => { void remove(run.id, run.name); }}><TrashIcon className="sg-icon-btn__icon" /></button>
                         </td>
                       </tr>
                     ))}

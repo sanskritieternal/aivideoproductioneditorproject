@@ -16,6 +16,7 @@
 - `src/scriptgen/bibleFields.ts`
 - `src/scriptgen/brief.ts`
 - `src/scriptgen/briefAi.ts`
+- `src/scriptgen/briefExamples.ts`
 - `src/scriptgen/cartoonFixture.ts`
 - `src/scriptgen/checker/appQa.ts`
 - `src/scriptgen/checker/cameraGrammar.ts`
@@ -75,6 +76,8 @@
 - `src/scriptgen/styleLooks.ts`
 - `src/scriptgen/stylePictures.ts`
 - `src/scriptgen/testRun.ts`
+- `src/scriptgen/topicSeed.ts`
+- `src/scriptgen/topics.ts`
 - `src/scriptgen/types.ts`
 - `src/workspaces/script-generator/AgentRouteNotice.tsx`
 - `src/workspaces/script-generator/BibleRulesBox.tsx`
@@ -93,6 +96,7 @@
 - `src/workspaces/script-generator/NichesTab.tsx`
 - `src/workspaces/script-generator/PresetsTab.tsx`
 - `src/workspaces/script-generator/ReimportCard.tsx`
+- `src/workspaces/script-generator/ResearchModeCard.tsx`
 - `src/workspaces/script-generator/ResearchStep.tsx`
 - `src/workspaces/script-generator/RulesCard.tsx`
 - `src/workspaces/script-generator/RunAllPanel.tsx`
@@ -106,6 +110,7 @@
 - `src/workspaces/script-generator/StructuresTab.tsx`
 - `src/workspaces/script-generator/StylePicture.tsx`
 - `src/workspaces/script-generator/StylesTab.tsx`
+- `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/projectLink.ts`

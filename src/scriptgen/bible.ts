@@ -13,7 +13,7 @@ import { languageForName } from '../services/narratorSuggestion.ts';
 import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
-import { researchOf, researchToText } from './research.ts';
+import { researchModeOf, researchOf, researchToText } from './research.ts';
 import { bibleRulesForPart } from './nicheRules.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure, WorldRow } from './types.ts';
 import { slugify } from './types.ts';
@@ -104,7 +104,8 @@ export type BibleTextExtras = {
 
 export type MarketingRow = { category: string; name: string; concepts: string; shots: string; excerpt: string; aspectRatio: string };
 
-export const sourcesForBible = (research: Research): ResearchSource[] => research.sources.filter((source) => source.url.trim() && source.checked);
+/** The research sources the bible lists: those with a link you opened. In light research every link counts, opened or not. */
+export const sourcesForBible = (research: Research, mode: 'full' | 'light' | 'none' = 'full'): ResearchSource[] => research.sources.filter((source) => source.url.trim() && (source.checked || mode === 'light'));
 export const beatNames = (structure: Pick<Structure, 'beats'> | null): string[] => (structure ? structure.beats.map((beat) => beat.name) : []);
 
 const fence = (pairs: Array<[string, string]>): string => `\`\`\`\n${pairs.map(([key, value]) => (value.trim() ? `${key}: ${line(value)}` : `${key}:`)).join('\n')}\n\`\`\``;
@@ -189,7 +190,7 @@ export const extrasOf = (run: Run): BibleTextExtras => {
     chapters = planned.map((beat, index) => ({ name: `Chapter ${index + 1}: ${beat}` }));
   }
   const plotBeats = script && script.scenes.length ? script.chapters.map((chapter, index) => `${index + 1}. ${chapter.title.trim() || chapter.beat || 'Untitled'}${chapter.summary?.trim() ? ` — ${chapter.summary.trim()}` : ''}`).join(' / ') : '';
-  return { sources: sourcesForBible(researchOf(run)), chapters, registry: registryOf(run), plotBeats };
+  return { sources: sourcesForBible(researchOf(run), researchModeOf(run)), chapters, registry: registryOf(run), plotBeats };
 };
 
 /** The scene each code first appears in, as the generator writes it: "Chapter 1 / Scene 2" (the narrator's is "(voice)"). */

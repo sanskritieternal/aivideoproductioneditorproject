@@ -11,7 +11,7 @@ What changed in the app source since the previous sync. The time and commit of e
 
 ## Changed
 
-- `type:SetDesignAsset.material`
+- `enum:Workspace`
 
 ## Counts
 

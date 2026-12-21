@@ -1,0 +1,337 @@
+/**
+ * The Topics page: types and topics for each niche, a default setup for each niche, and the step that turns a chosen topic into a run.
+ * The built-in lists (topicSeed.ts) are copied into the settings the first time they are needed, so every type and topic can be changed.
+ */
+import { createRun, setRunRules, withBrief, type RunLibrary } from './brief.ts';
+import { exampleFamilyOf, type ExampleFamily } from './briefExamples.ts';
+import { defaultResearchMode, type ResearchMode } from './research.ts';
+import { TOPIC_SEED } from './topicSeed.ts';
+import type { Run, ScriptGenSettings } from './types.ts';
+
+/** What a topic can carry beyond its sentence. Every part is optional; a topic without details starts with the niche's setup alone. */
+export type TopicDetails = {
+  /** Who the film is for; replaces the niche's audience. */
+  audience?: string;
+  /** short (a 60 second film), standard (the niche's length) or long (20 minutes). */
+  length?: LengthPreset;
+  /** More than one: the topic is a series, and starting it makes one run for each episode. */
+  episodes?: number;
+  /** How many main characters the film has. */
+  cast?: number;
+  /** The lesson or takeaway; it becomes the promise of the brief. */
+  moral?: string;
+  mustInclude?: string;
+  mustAvoid?: string;
+  /** Where the topic came from: an idea (the model), a trending topic or an upcoming one (found in a web search). */
+  kind?: 'idea' | 'trending' | 'upcoming';
+  /** The page a trending or upcoming topic was found on. */
+  source?: string;
+  /** Why it is timely (a trending or upcoming topic). */
+  note?: string;
+};
+
+export type LengthPreset = 'short' | 'standard' | 'long';
+export const LENGTH_PRESETS: Array<{ id: LengthPreset; label: string }> = [
+  { id: 'short', label: 'Short (60 seconds)' },
+  { id: 'standard', label: "Standard (the niche's length)" },
+  { id: 'long', label: 'Long (20 minutes)' },
+];
+export const MAX_EPISODES = 12;
+
+export type TopicType = { id: string; niche: string; name: string; topics: string[]; /** Details by topic sentence. Older saves have none. */ details?: Record<string, TopicDetails> };
+
+/** The film choices a niche starts with (the Setup of the Topics page). Brief keys are text, as in the brief. */
+export type NicheSetup = {
+  lengthSeconds: string;
+  secondsPerShot: string;
+  productionFormat: string;
+  aspectRatio: string;
+  onScreenText: string;
+  narratorSetup: string;
+  narratorVoice: string;
+  tone: string;
+  audience: string;
+  researchMode: ResearchMode;
+};
+
+export const SETUP_BRIEF_FIELDS: Array<keyof Omit<NicheSetup, 'researchMode'>> = ['lengthSeconds', 'secondsPerShot', 'productionFormat', 'aspectRatio', 'onScreenText', 'narratorSetup', 'narratorVoice', 'tone', 'audience'];
+
+// ---- types and topics ---------------------------------------------------------------------------------------------------------
+
+const idOf = (niche: string, name: string): string => `${niche}:${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+
+export const seedTopicTypes = (): TopicType[] =>
+  Object.entries(TOPIC_SEED).flatMap(([niche, types]) => types.map(([name, topics]) => ({ id: idOf(niche, name), niche, name, topics: [...topics] })));
+
+/** The saved list, or the built-in one when nothing has been saved. */
+export const topicTypesOf = (settings: Pick<ScriptGenSettings, 'topicTypes'>): TopicType[] => settings.topicTypes ?? seedTopicTypes();
+
+export const typesForNiche = (list: TopicType[], niche: string): TopicType[] => list.filter((type) => type.niche.toLowerCase() === niche.toLowerCase());
+
+export type TopicRow = { niche: string; typeId: string; type: string; topic: string; details: TopicDetails };
+
+/** The topics of one niche (or of every niche), narrowed by type and by the words typed in the search box. */
+export const findTopics = (list: TopicType[], filter: { niche?: string; typeId?: string; query?: string }): TopicRow[] => {
+  const words = (filter.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const rows: TopicRow[] = [];
+  for (const type of list) {
+    if (filter.niche && filter.niche !== 'all' && type.niche.toLowerCase() !== filter.niche.toLowerCase()) continue;
+    if (filter.typeId && filter.typeId !== 'all' && type.id !== filter.typeId) continue;
+    for (const topic of type.topics) {
+      const hay = `${topic} ${type.name} ${type.niche}`.toLowerCase();
+      if (words.every((word) => hay.includes(word))) rows.push({ niche: type.niche, typeId: type.id, type: type.name, topic, details: type.details?.[topic] ?? {} });
+    }
+  }
+  return rows;
+};
+
+const uniqueId = (list: TopicType[], niche: string, name: string): string => {
+  const base = idOf(niche, name);
+  let id = base;
+  for (let n = 2; list.some((type) => type.id === id); n += 1) id = `${base}-${n}`;
+  return id;
+};
+
+export const addType = (list: TopicType[], niche: string, name: string): TopicType[] => {
+  const clean = name.trim();
+  if (!clean || list.some((type) => type.niche === niche && type.name.toLowerCase() === clean.toLowerCase())) return list;
+  return [...list, { id: uniqueId(list, niche, clean), niche, name: clean, topics: [] }];
+};
+export const renameType = (list: TopicType[], typeId: string, name: string): TopicType[] => {
+  const clean = name.trim();
+  return clean ? list.map((type) => (type.id === typeId ? { ...type, name: clean } : type)) : list;
+};
+export const removeType = (list: TopicType[], typeId: string): TopicType[] => list.filter((type) => type.id !== typeId);
+/** Details with nothing in them are not kept. */
+const cleanDetails = (details: TopicDetails | undefined): TopicDetails | undefined => {
+  if (!details) return undefined;
+  const out: TopicDetails = {};
+  for (const key of ['audience', 'moral', 'mustInclude', 'mustAvoid', 'source', 'note'] as const) { const value = (details[key] ?? '').trim(); if (value) out[key] = value; }
+  if (details.length && details.length !== 'standard') out.length = details.length;
+  if (details.episodes && details.episodes > 1) out.episodes = Math.min(MAX_EPISODES, Math.floor(details.episodes));
+  if (details.cast && details.cast > 0) out.cast = Math.min(12, Math.floor(details.cast));
+  if (details.kind && details.kind !== 'idea') out.kind = details.kind;
+  return Object.keys(out).length ? out : undefined;
+};
+const withDetails = (type: TopicType, topic: string, details: TopicDetails | undefined): TopicType => {
+  const rest = { ...(type.details ?? {}) };
+  const clean = cleanDetails(details);
+  if (clean) rest[topic] = clean; else delete rest[topic];
+  return { ...type, details: Object.keys(rest).length ? rest : undefined };
+};
+export const addTopic = (list: TopicType[], typeId: string, topic: string, details?: TopicDetails): TopicType[] => {
+  const clean = topic.trim();
+  return clean ? list.map((type) => (type.id === typeId && !type.topics.includes(clean) ? withDetails({ ...type, topics: [...type.topics, clean] }, clean, details) : type)) : list;
+};
+export const editTopic = (list: TopicType[], typeId: string, from: string, to: string): TopicType[] => {
+  const clean = to.trim();
+  return clean ? list.map((type) => {
+    if (type.id !== typeId) return type;
+    const kept = type.details?.[from];
+    const next = { ...type, topics: type.topics.map((topic) => (topic === from ? clean : topic)) };
+    return clean === from ? next : withDetails(withDetails(next, from, undefined), clean, kept);
+  }) : list;
+};
+export const removeTopic = (list: TopicType[], typeId: string, topic: string): TopicType[] =>
+  list.map((type) => (type.id === typeId ? withDetails({ ...type, topics: type.topics.filter((entry) => entry !== topic) }, topic, undefined) : type));
+export const setTopicDetails = (list: TopicType[], typeId: string, topic: string, details: TopicDetails): TopicType[] =>
+  list.map((type) => (type.id === typeId && type.topics.includes(topic) ? withDetails(type, topic, details) : type));
+export const detailsOf = (list: TopicType[], typeId: string, topic: string): TopicDetails => list.find((type) => type.id === typeId)?.details?.[topic] ?? {};
+/** Brings one niche back to the built-in types and topics. */
+export const resetNicheTopics = (list: TopicType[], niche: string): TopicType[] => [...list.filter((type) => type.niche.toLowerCase() !== niche.toLowerCase()), ...seedTopicTypes().filter((type) => type.niche.toLowerCase() === niche.toLowerCase())];
+
+// ---- the default setup of a niche ---------------------------------------------------------------------------------------------
+
+const FAMILY_SETUP: Record<ExampleFamily, Omit<NicheSetup, 'researchMode'>> = {
+  kids: { lengthSeconds: '180', secondsPerShot: '8', productionFormat: 'animated-series', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'narrator plus speaking characters', narratorVoice: 'woman', tone: 'warm, playful, gentle', audience: 'Children 4 to 8 and the grown-ups who watch with them.' },
+  dark: { lengthSeconds: '300', secondsPerShot: '8', productionFormat: 'short', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'one narrator', narratorVoice: 'man', tone: 'tense, eerie, restrained', audience: 'Adults and older teens who enjoy slow-building suspense.' },
+  light: { lengthSeconds: '240', secondsPerShot: '8', productionFormat: 'short', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'narrator plus speaking characters', narratorVoice: 'woman', tone: 'funny, warm, quick', audience: 'Families and young adults who like light, feel-good stories.' },
+  music: { lengthSeconds: '180', secondsPerShot: '6', productionFormat: 'music-video', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'characters only', narratorVoice: 'woman', tone: 'moody, energetic, stylish', audience: 'Fans of the song and of short music films, 16 to 35.' },
+  calm: { lengthSeconds: '600', secondsPerShot: '8', productionFormat: 'explainer', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'one narrator', narratorVoice: 'woman', tone: 'calm, kind, steady', audience: 'Adults of any age who want a quiet, clear guide. No experience needed.' },
+  factual: { lengthSeconds: '600', secondsPerShot: '8', productionFormat: 'explainer', aspectRatio: '16:9', onScreenText: 'key terms', narratorSetup: 'one narrator', narratorVoice: 'man', tone: 'clear, curious, steady', audience: 'Curious adults who know little about the subject.' },
+};
+
+/** A niche that differs from its family: the format, and the research it starts with. */
+const NICHE_TWEAKS: Record<string, Partial<NicheSetup>> = {
+  history_archaeology: { productionFormat: 'documentary' },
+  nature_earth_environment: { productionFormat: 'documentary' },
+  security_crime: { productionFormat: 'documentary' },
+  travel_geography: { productionFormat: 'travel' },
+  sanatan: { productionFormat: 'devotional', narratorVoice: 'man' },
+  meditation: { productionFormat: 'short', researchMode: 'light', lengthSeconds: '600' },
+  ayurveda: { researchMode: 'full' },
+  pets: { tone: 'friendly, practical, warm', audience: 'Pet owners and families thinking of a pet.' },
+  sports_games: { tone: 'energetic, encouraging, clear' },
+  education_careers: { tone: 'encouraging, clear, practical', audience: 'Students and young professionals.' },
+  film_media: { productionFormat: 'explainer' },
+};
+
+export const defaultNicheSetup = (niche: string): NicheSetup => {
+  const key = niche.trim().toLowerCase();
+  return { ...FAMILY_SETUP[exampleFamilyOf(niche)], researchMode: defaultResearchMode(niche), ...(NICHE_TWEAKS[key] ?? {}) };
+};
+
+/** The setup saved for a niche, filled in from the built-in one for anything the save does not have. */
+export const nicheSetupOf = (settings: Pick<ScriptGenSettings, 'nicheSetups'>, niche: string): NicheSetup => ({ ...defaultNicheSetup(niche), ...(settings.nicheSetups?.[niche] ?? {}) });
+
+// ---- which topics have a film ---------------------------------------------------------------------------------------------------
+
+export type TopicState = 'unused' | 'progress' | 'done';
+
+/** The runs started from a topic (a series has one run for each episode). */
+export const runsOfTopic = (topic: string, runs: Run[]): Run[] => runs.filter((run) => (run.topicText ?? '') === topic);
+
+/** Unused: no film yet. In progress: a film is started. Done: every episode's package is imported into a project. */
+export const topicState = (topic: string, details: TopicDetails | undefined, runs: Run[]): { state: TopicState; runs: Run[] } => {
+  const mine = runsOfTopic(topic, runs);
+  if (!mine.length) return { state: 'unused', runs: mine };
+  const needed = Math.max(1, details?.episodes ?? 1);
+  return { state: mine.filter((run) => run.projectImport).length >= needed ? 'done' : 'progress', runs: mine };
+};
+
+export const LOW_TOPICS = 3;
+export const unusedCount = (type: TopicType, runs: Run[]): number => type.topics.filter((topic) => topicState(topic, type.details?.[topic], runs).state === 'unused').length;
+export const isRunningLow = (type: TopicType, runs: Run[]): boolean => unusedCount(type, runs) < LOW_TOPICS;
+
+// ---- starting a run from a topic ----------------------------------------------------------------------------------------------
+
+export type StartOptions = {
+  /** follow: the niche's own rules. skip: the film follows no niche rules. */
+  rules: 'follow' | 'skip';
+  researchMode: ResearchMode;
+  approvalMode: Run['approvalMode'];
+};
+
+const LENGTH_SECONDS: Record<Exclude<LengthPreset, 'standard'>, string> = { short: '60', long: '1200' };
+
+/** The words that go into the brief's must-include box: the cast, the topic's own list and, for a series, the episode. */
+const mustIncludeFor = (details: TopicDetails, episode: { n: number; of: number } | null): string => [
+  details.cast ? `${details.cast} main character${details.cast === 1 ? '' : 's'}.` : '',
+  (details.mustInclude ?? '').trim(),
+  episode ? `Episode ${episode.n} of ${episode.of} of a series: the episodes share their characters, and each ends with a hook for the next${episode.n === episode.of ? ' (the last one ends the story)' : ''}.` : '',
+].filter(Boolean).join(' ');
+
+/** A new run for the chosen topic with the niche's setup in its brief: the brief is open for review, and a run set to Run all goes on from there. */
+export const runFromTopic = (
+  topic: string, typeName: string, niche: string, setup: NicheSetup, options: StartOptions, library: RunLibrary, now: Date = new Date(),
+  details: TopicDetails = {}, episode: { n: number; of: number } | null = null,
+): Run => {
+  const title = episode ? `${topic} (Episode ${episode.n} of ${episode.of})` : topic;
+  let run = createRun(title, niche, options.approvalMode, library, now);
+  const brief = { ...run.brief };
+  const defaulted = new Set(run.defaulted);
+  for (const key of SETUP_BRIEF_FIELDS) {
+    if (setup[key] === undefined || setup[key] === '') continue;
+    brief[key] = setup[key];
+    defaulted.add(key);
+  }
+  // What the topic itself asks for replaces the niche's choice, and is no longer a default.
+  const own = (key: string, value: string) => { brief[key] = value; defaulted.delete(key); };
+  if (details.audience?.trim()) own('audience', details.audience.trim());
+  if (details.length && details.length !== 'standard') own('lengthSeconds', LENGTH_SECONDS[details.length]);
+  if (details.moral?.trim()) own('promise', `Viewers take away this lesson: ${details.moral.trim()}`);
+  const include = mustIncludeFor(details, episode);
+  if (include) own('mustInclude', include);
+  if (details.mustAvoid?.trim()) own('mustAvoid', details.mustAvoid.trim());
+  run = withBrief(run, { brief, defaulted: [...defaulted] }, library, now.toISOString());
+  run = { ...run, researchMode: options.researchMode, topicText: topic, ...(typeName ? { topicType: typeName } : {}) };
+  if (options.rules === 'skip') run = setRunRules(run, { mode: 'none', off: {}, added: {} }, library, now.toISOString());
+  return run;
+};
+
+/** One run, or one for each episode of a series (the first is the one to open). */
+export const runsFromTopic = (
+  topic: string, typeName: string, niche: string, setup: NicheSetup, options: StartOptions, library: RunLibrary, details: TopicDetails = {}, now: Date = new Date(),
+): Run[] => {
+  const count = Math.max(1, Math.min(MAX_EPISODES, details.episodes ?? 1));
+  if (count === 1) return [runFromTopic(topic, typeName, niche, setup, options, library, now, details, null)];
+  // Each run gets its own time, so the ids differ and the list keeps the episodes in order.
+  return Array.from({ length: count }, (_, index) => runFromTopic(topic, typeName, niche, setup, options, library, new Date(now.getTime() + (count - index) * 1000), details, { n: index + 1, of: count }));
+};
+
+// ---- ideas from the model -----------------------------------------------------------------------------------------------------
+
+export type AskStructured = (prompt: string, schema: Record<string, unknown>) => Promise<string>;
+
+export const IDEAS_COUNT = 8;
+
+export const ideasPrompt = (nicheName: string, typeName: string, existing: string[]): string => [
+  `Suggest ${IDEAS_COUNT} new film topics for the niche "${nicheName}", type "${typeName}".`,
+  'Each topic is one sentence a person could start a film from: specific, original, and not a title of an existing film or book.',
+  existing.length ? `Do not repeat these:\n${existing.slice(0, 20).map((topic) => `- ${topic}`).join('\n')}` : '',
+  'Answer with JSON: {"topics": ["...", "..."]}.',
+].filter(Boolean).join('\n');
+
+/** Reads the model's answer: the topics it gave, without repeats of what is already there. Throws a readable message when there is nothing to use. */
+export const readIdeas = (answer: string, existing: string[]): string[] => {
+  let raw: unknown;
+  try { raw = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('The model did not answer with topics. Try again.'); }
+  const list = Array.isArray((raw as { topics?: unknown })?.topics) ? ((raw as { topics: unknown[] }).topics) : [];
+  const seen = new Set(existing.map((topic) => topic.toLowerCase()));
+  const topics: string[] = [];
+  for (const item of list) {
+    const text = typeof item === 'string' ? item.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    if (!text || seen.has(text.toLowerCase())) continue;
+    seen.add(text.toLowerCase());
+    topics.push(text);
+  }
+  if (!topics.length) throw new Error('The model gave no new topics. Try again.');
+  return topics.slice(0, IDEAS_COUNT);
+};
+
+export const askForIdeas = async (ask: AskStructured, nicheName: string, typeName: string, existing: string[]): Promise<string[]> => {
+  const schema = { type: 'OBJECT', properties: { topics: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['topics'] };
+  return readIdeas(await ask(ideasPrompt(nicheName, typeName, existing), schema), existing);
+};
+
+// ---- trending and upcoming topics, from a web search ----------------------------------------------------------------------------
+
+export type SearchHit = { url: string; title: string; snippet?: string };
+export type SearchFn = (query: string, kind: 'web' | 'news') => Promise<{ ok: boolean; hits: SearchHit[]; error?: string }>;
+export type FoundTopic = { topic: string; source: string; note: string };
+
+export const searchQueryFor = (nicheName: string, typeName: string, kind: 'trending' | 'upcoming', now: Date = new Date()): { query: string; kind: 'web' | 'news' } => {
+  const year = now.getFullYear();
+  return kind === 'trending'
+    ? { query: `${typeName} ${nicheName} trending video topics ${year}`, kind: 'news' }
+    : { query: `upcoming ${typeName} ${nicheName} events festivals releases ${year} ${year + 1}`, kind: 'web' };
+};
+
+export const foundPrompt = (nicheName: string, typeName: string, kind: 'trending' | 'upcoming', hits: SearchHit[], existing: string[], now: Date = new Date()): string => [
+  `Today is ${now.toISOString().slice(0, 10)}. Suggest up to ${IDEAS_COUNT} film topics for the niche "${nicheName}", type "${typeName}", based ONLY on these web search results about ${kind === 'trending' ? 'what is trending now' : 'what is coming up soon'}.`,
+  hits.map((hit, index) => `${index + 1}. ${hit.title}${hit.snippet ? ` - ${hit.snippet.slice(0, 220)}` : ''} (${hit.url})`).join('\n'),
+  'Each topic is one sentence a film can start from. For every topic give sourceNumber (the number of the result it is based on) and note (one short line on why it is timely).',
+  kind === 'upcoming' ? 'Name a date or season only when the result says it. Do not invent dates.' : '',
+  existing.length ? `Do not repeat these:\n${existing.slice(0, 20).map((topic) => `- ${topic}`).join('\n')}` : '',
+  'Answer with JSON: {"topics": [{"topic": "...", "sourceNumber": 1, "note": "..."}]}.',
+].filter(Boolean).join('\n');
+
+/** Reads the answer. A topic that does not name one of the results it came from is left out: a trending topic must come from a page you can open. */
+export const readFound = (answer: string, hits: SearchHit[], existing: string[]): FoundTopic[] => {
+  let raw: unknown;
+  try { raw = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('The model did not answer with topics. Try again.'); }
+  const list = Array.isArray((raw as { topics?: unknown })?.topics) ? ((raw as { topics: unknown[] }).topics) : [];
+  const seen = new Set(existing.map((topic) => topic.toLowerCase()));
+  const found: FoundTopic[] = [];
+  for (const item of list) {
+    const entry = item as { topic?: unknown; sourceNumber?: unknown; note?: unknown };
+    const topic = typeof entry?.topic === 'string' ? entry.topic.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const hit = typeof entry?.sourceNumber === 'number' ? hits[entry.sourceNumber - 1] : undefined;
+    if (!topic || !hit || seen.has(topic.toLowerCase())) continue;
+    seen.add(topic.toLowerCase());
+    found.push({ topic, source: hit.url, note: typeof entry.note === 'string' ? entry.note.replace(/\s+/g, ' ').trim().slice(0, 160) : '' });
+  }
+  if (!found.length) throw new Error('The results gave no new topics that point to a page. Try again later or search another type.');
+  return found.slice(0, IDEAS_COUNT);
+};
+
+/** Searches the web for what is trending or coming up in a type, and has the model turn the results into topics that cite them. */
+export const askForFound = async (ask: AskStructured, search: SearchFn, nicheName: string, typeName: string, kind: 'trending' | 'upcoming', existing: string[], now: Date = new Date()): Promise<FoundTopic[]> => {
+  const { query, kind: searchKind } = searchQueryFor(nicheName, typeName, kind, now);
+  const result = await search(query, searchKind);
+  if (!result.ok) throw new Error(result.error || 'The search did not work.');
+  const hits = result.hits.filter((hit) => hit.url && hit.title).slice(0, 10);
+  if (!hits.length) throw new Error('The search found nothing. Try another type.');
+  const schema = { type: 'OBJECT', properties: { topics: { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, sourceNumber: { type: 'NUMBER' }, note: { type: 'STRING' } }, required: ['topic', 'sourceNumber'] } } }, required: ['topics'] };
+  return readFound(await ask(foundPrompt(nicheName, typeName, kind, hits, existing, now), schema), hits, existing);
+};

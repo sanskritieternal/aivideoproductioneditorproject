@@ -41,6 +41,7 @@ export type Workspace =
   | 'PLUGINS'
   | 'LOCAL_AI'
   | 'SCRIPT_GEN_RUNS'
+  | 'SCRIPT_GEN_TOPICS'
   | 'SCRIPT_GEN_WIZARD'
   | 'SCRIPT_GEN_LIBRARY'
   | 'SCRIPT_GEN_SETTINGS'

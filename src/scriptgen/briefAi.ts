@@ -20,6 +20,8 @@ export type BriefAiContext = {
   structure: Pick<Structure, 'name' | 'beats'> | null;
   styles: Array<Pick<VisualStyle, 'id' | 'name' | 'group' | 'variationIds' | 'suitsNiches'>>;
   variations: StyleVariation[];
+  /** The topic type the film was started from on the Topics page ("Animal Stories"), when it was. */
+  topicType?: string;
 };
 
 const bullets = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((item) => `- ${item}`).join('\n')}\n` : '');
@@ -35,6 +37,7 @@ export const buildBriefPrompt = (brief: Brief, keys: string[], context: BriefAiC
       bullets('Stop and ask the user first in these cases', niche.sections.stopAndAsk),
     ].filter(Boolean).join('\n')
     : 'Niche: General (there are no niche rules).';
+  const typeText = context.topicType ? `Topic type: ${context.topicType}. Keep the film inside this type.` : '';
   const structureText = context.structure ? `Structure: ${context.structure.name}, ${context.structure.beats.length} beats: ${context.structure.beats.map((beat) => beat.name).join(', ')}.` : 'Structure: none chosen yet.';
   const styleList = context.styles
     .map((style) => `${style.id} ${style.name} (${style.group}${style.suitsNiches.length ? `; suits ${style.suitsNiches.join(', ')}` : ''})`)
@@ -47,6 +50,7 @@ export const buildBriefPrompt = (brief: Brief, keys: string[], context: BriefAiC
     'Return only the JSON asked for. Be specific to this topic. Do not invent facts about the topic; the research step comes later.',
     '',
     `Topic: ${brief.topic}`,
+    typeText,
     nicheText,
     structureText,
     '',

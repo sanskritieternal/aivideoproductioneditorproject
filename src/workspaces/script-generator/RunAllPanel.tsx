@@ -64,7 +64,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
           {running && <button type="button" className="app-button app-secondary" onClick={() => { stopped.current = true; setProgress('Stopping after this step…'); }}>Stop</button>}
         </div>
       </div>
-      <p className="sg-hint">The model ({describePipelineTextSelection()}) drafts each step that is empty and approves each step that is ready, the same checks as your own Approve button. It stops at the research sources (you open and tick each one), at an approval the app refuses (a shot prompt over 40 words and the like are repaired first, as Fix all does), if the model fails, and before step 7, the import into a project. Every step is saved as it finishes.</p>
+      <p className="sg-hint">The model ({describePipelineTextSelection()}) drafts each step that is empty and approves each step that is ready, the same checks as your own Approve button. In full research it stops at the research sources (you open and tick each one); with light or no research it does not, at an approval the app refuses (a shot prompt over 40 words and the like are repaired first, as Fix all does), if the model fails, and before step 7, the import into a project. Every step is saved as it finishes.</p>
       {reason && <p className="sg-warning" role="alert">{reason}</p>}
       {running && <p className="sg-notice" role="status">{progress}</p>}
       {result && <p className={result.kind === 'done' || result.kind === 'cancelled' ? 'sg-notice' : 'sg-warning'} role={result.kind === 'done' || result.kind === 'cancelled' ? 'status' : 'alert'}>{result.text}</p>}

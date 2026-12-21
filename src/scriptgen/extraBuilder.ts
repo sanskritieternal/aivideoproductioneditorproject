@@ -8,7 +8,7 @@ import type { CheckContext } from './checker/index.ts';
 import { approveExtras, chapterLines, type ExtraIssue } from './extras.ts';
 import { extraFileName, isYoutubeId, wantedExtraIds } from './extraIds.ts';
 import { staleLimitsText } from './extraLimits.ts';
-import { researchOf } from './research.ts';
+import { researchModeOf, researchOf } from './research.ts';
 import { bibleOf } from './bible.ts';
 import type { CustomExtra, ExtraCheck, ExtraDefinition, ExtraKind, ExtraSection, Niche, Run } from './types.ts';
 
@@ -140,7 +140,7 @@ export const customIssues = (run: Run, definition: ExtraDefinition, today: Date 
   const issues: ExtraIssue[] = [];
   const error = (text: string) => issues.push({ level: 'error', text: `${file}: ${text}` });
   const chapters = chapterLines(run);
-  const known = new Set(sourcesForBible(researchOf(run)).map((source) => source.url.trim()).filter(Boolean));
+  const known = new Set(sourcesForBible(researchOf(run), researchModeOf(run)).map((source) => source.url.trim()).filter(Boolean));
   for (const section of formSections(definition)) {
     const name = section.name.trim() || 'A section';
     const checks = new Set(section.checks ?? []);
