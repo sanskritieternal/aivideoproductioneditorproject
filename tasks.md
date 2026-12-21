@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 117 |
-| Plans in future-improvements/ | 8 of 83 |
+| Tracker rows (APP, GEN) | 37 |
+| Owner list (O-, L-) | 119 |
+| Plans in future-improvements/ | 9 of 84 |
 | Completed or closed tracker rows | 802 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -50,6 +50,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
+| APP-968 | App | Suggestion | Add features inspired by taruma's ScriptFlow, SceneFlow, StageFlow and the unbuilt "ShotFlow" (its namesake predecessor is `shotbase`) | Pending | Plan: future-improvements/101-taruma-tools-gap-analysis.md |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -104,6 +105,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
 | O-296 | Open | Look at the corner setting on a clip that shows the "Veo" mark | In 3.2.287 open Export, Effects, "Hide corner mark". When one of your Veo 3.1 Lite clips shows the "Veo" mark in the bo… |
+| O-316 | Open | Plan 101 (taruma's AI-filmmaking tools): answer the four open questions before Stage 1 starts | Read `future-improvements/101-taruma-tools-gap-analysis.md`. It found that two of the three requested ideas (camera-blo… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -114,6 +116,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-22 | Later | Let more providers be the default for images and video (Runway, Higgsfield, Luma, MiniMax and the other Models-tab providers), and more engines for the Sound page's voice and music defaults | Needs the pages first: Make Image and Make Video run only Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI and cu… |
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
 | O-62 | Open | Library Upload files button | Done in an unpacked 3.2.226 build run from a scratch copy with its own profile (2026-12-09): button present, an image,… |
+| L-37 | Later | Re-check taruma's ScriptFlow, SceneFlow, StageFlow and shotbase repos for new ideas worth porting natively | None of the four publish a package or API, so there is nothing to version-bump; "keeping in sync" means re-reading each… |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -211,6 +214,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-060). |
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
 | [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
+| [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: taruma's AI-filmmaking tools — what we already have, and what is wort… | Open | plan only, nothing built. Date: 2026-12-22. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
