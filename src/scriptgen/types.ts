@@ -485,7 +485,19 @@ export type CustomExtra = { values: Record<string, string[]>; picks: Record<stri
 export type Extras = { youtube: YoutubeExtra | null; custom?: Record<string, CustomExtra> };
 
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
+/** How one film uses the niche's rules (the Rules card on the first wizard page). `off` holds the exact text of the rules that are turned off, `added` the rules written for this film only. */
+export type RunRules = {
+  /** niche: the niche's rules as they are (default). choose: the niche's rules minus `off` plus `added`. none: no niche rules. */
+  mode: 'niche' | 'choose' | 'none';
+  off: Partial<Record<NicheSectionKey, string[]>>;
+  added: Partial<Record<NicheSectionKey, string[]>>;
+};
+
 export type Run = Stamped & {
+  /** The folder of this film (inside the master folder), made when its first step is approved. Empty on the web build and for runs made before it. */
+  folder?: string;
+  /** The rules of this film (Rules card). Runs made before it have none, which means the niche's own rules. */
+  rules?: RunRules;
   topic: string;
   /** The brief, one text value per key (the keys of 1_Brief.md). */
   brief: Record<string, string>;
@@ -557,6 +569,8 @@ export type ScriptGenSettings = {
   variationLinesFilled?: boolean;
   /** True once the cinematic-genre niches and structures (horror, thriller ... anime, C-035) were added to a Library that was seeded before them. Older saves have none. */
   cinematicGenresAdded?: boolean;
+  /** The master folder: every film gets its own folder inside it (script files, and the editor project after the import). Asked once, desktop only. */
+  masterFolder?: string;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

@@ -575,6 +575,48 @@
     "docs/reference/PRODUCTION_BIBLE_MASTER.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-20_190945",
+   "time": "2026-12-20T13:39:45.010Z",
+   "version": "3.2.294",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "e1122932",
+   "counts": {
+    "new": 2,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/BIBLE_TEMPLATE.md",
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCRIPT_FORMAT_RULES.md",
+    "docs/reference/02-script-generator.md",
+    "docs/reference/AREAS_INDEX.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-21_060434",
+   "time": "2026-12-21T00:34:34.616Z",
+   "version": "3.2.294",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "7fcaa47e",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/reference/01-project-work.md",
+    "docs/reference/21-set-design.md",
+    "docs/reference/23-world.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

@@ -56,7 +56,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `rotation` | SetDesignTransform |  |
 | `scale` | SetDesignTransform |  |
 | `attribution?` | { author: string; license: string; url?: string; } |  |
-| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; } | How many times the pattern repeats across the surface, 1..32. |
+| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; maps?: Partial<Record<'baseColor' \| 'normal' \| 'roughness' \| 'metalness' \| 'ao' \| 'displacement' \| 'emissive', string>>; mapRepeat?: [number, number]; displacementScale?: number; mapsName?: string; mapsAttribution?: { author: string; license: string; url?: string }; } | Credit for the maps, when the library requires it. |
 
 #### `WorldGenerationEntry`
 

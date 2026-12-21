@@ -9,6 +9,7 @@ import {
 } from './bibleFields.ts';
 import { FILM_LOOKS } from '../data/filmLookData.ts';
 import { resolveFilmLookId } from '../services/filmLook.ts';
+import { languageForName } from '../services/narratorSuggestion.ts';
 import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
@@ -73,6 +74,10 @@ export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   // The Script page's length type follows the production format, and the project is filed under the niche; both can be changed (APP-274).
   bible.basics.projectType = LENGTH_OF_FORMAT[run.brief.productionFormat ?? ''] ?? '';
   bible.basics.projectGroup = run.brief.niche || '';
+  // The language of the film starts from the narration language of the brief (Project Setup's language, plan 100); empty when the brief names one the app does not know.
+  bible.basics.projectLanguage = languageForName(run.brief.narrationLanguage)?.code ?? '';
+  // The video size of the Setup lines (step 0) is also the project size of the bible.
+  bible.basics.videoResolution = run.brief.videoResolution || '';
   // A brief that names one complete look by its id or name starts the film look block with it; a longer wish is for the AI draft or the form.
   const wantedLook = resolveFilmLookId(run.brief.filmLook, 'complete');
   if (wantedLook) bible.look.filmLook = FILM_LOOKS.find((look) => look.id === wantedLook)?.label ?? wantedLook;
@@ -315,7 +320,7 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
       '- One character per person: when the research or the story shows the same person in different clothes or at different ages, write ONE character and give them outfits (and age variants); never two characters for one person.',
       '- outfits: only when the script gives a character more than one distinct costume (a festival day, a disguise, work clothes): "Name = what is worn | when: why or when" separated by semicolons, the clothes only (colours, fabric, details), at most 3, and leave it empty for a character who wears one look. ageVariants: only when the film shows the character at another age: "Label = age" separated by semicolons, such as "Child = 8; Elder = 72"; empty otherwise.',
       '- baseReferenceMode: neutral for a person who changes costumes (the base picture is a plain base layer), outfit for a creature, a uniform or armour (the look as described), otherwise auto. characterPerspective: one of auto, close_up, full_body, side, profile_full, back (auto unless the character needs one view). characterBackground: one of auto, white, black, green, natural (auto unless the look needs a studio colour). scaleReferenceNote: only when size matters to the story ("a head taller than the door frame"), otherwise empty. Leave useNotesInPrompts empty.',
-      '- designNotes, consistencyNotes, consistencyLocks (short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"), lockStates (leave empty unless a lock is not strict: "lock = flexible" or "lock = scene-dependent", semicolon-separated, only locks from consistencyLocks), recognitionSignature (one short line: what makes the character recognisable at a glance), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
+      '- designNotes, consistencyNotes, consistencyLocks (three or four short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"; about 12 words in total at most, because every shot repeats them inside a picture prompt of 40 words and a longer list cannot fit), lockStates (leave empty unless a lock is not strict: "lock = flexible" or "lock = scene-dependent", semicolon-separated, only locks from consistencyLocks), recognitionSignature (one short line: what makes the character recognisable at a glance), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
     ].join('\n');
   }
   return [...head,

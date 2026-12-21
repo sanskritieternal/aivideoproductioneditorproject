@@ -1,10 +1,12 @@
 // Step 1 of a run, the brief: its fields, defaults, the text of 1_Brief.md, and the warnings the form shows. Plain functions only
 // (they run under node's test runner). The fields and defaults are those of workflow/1_Brief.md in the generator folder.
 
+import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
 import { kvDict } from './checker/text.ts';
 import { wantedExtraIds } from './extraIds.ts';
 import { combineLookLine } from './beatChecks.ts';
-import type { ExtraDefinition, FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
+import { applyRunRules } from './runRules.ts';
+import type { ExtraDefinition, FrameRules, Niche, Run, RunRules, Structure, VisualStyle, StyleVariation } from './types.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
 
 export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional'];
@@ -49,7 +51,18 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'cardNarration', label: 'Spoken cards', kind: 'select', options: ['on', 'off'], help: 'Whether the title card and chapter banners are spoken. The end card is always silent.' },
   { key: 'approvalMode', label: 'Approval', kind: 'select', options: ['step-by-step', 'run-all'], help: 'Stop after each step, or run all the steps without stopping.' },
   { key: 'extras', label: 'Extras', kind: 'extras', help: 'Optional step 6: none, or the extras of the Library to write (YouTube metadata and any extra you built).' },
+  // Setup (step 0): the film choices that Project Setup in the editor holds. Empty means "follow the editor's own setting". Written in 1_Brief.md, read by the importer and by the Setup upload.
+  { key: 'videoResolution', label: 'Video size', kind: 'select', options: ['', ...VIDEO_RESOLUTION_LADDER], help: 'The size every clip is filmed at (480p to 2160p). Empty: each video model uses its own size.' },
+  { key: 'imageSize', label: 'Picture size', kind: 'select', options: ['', '1K', '2K', '4K'], help: 'The size of the pictures (1K, 2K or 4K). Empty: the setting in the editor.' },
+  { key: 'chainLongShots', label: 'Chain long shots', kind: 'select', options: ['', 'yes', 'no'], help: 'yes: a shot wanted longer than the longest clip the video model makes is filmed as chained clips and joined into one. no: it films at the longest length the model makes. Empty: the setting in the editor.' },
+  { key: 'musicVolume', label: 'Music level (%)', kind: 'number', help: 'How loud the music is under the narration, 0 to 100. Empty: the setting in the editor.' },
+  { key: 'musicDuck', label: 'Music dips under narration', kind: 'select', options: ['', 'yes', 'no'], help: 'yes: the music goes down while the narrator speaks. Empty: the setting in the editor.' },
+  { key: 'musicFadeIn', label: 'Music fade in (s)', kind: 'number', help: 'Seconds, 0 to 30. Empty: the setting in the editor.' },
+  { key: 'musicFadeOut', label: 'Music fade out (s)', kind: 'number', help: 'Seconds, 0 to 30. Empty: the setting in the editor.' },
 ];
+
+/** The fields of the Setup card (step 0 of the wizard), in the order the card shows them. The others belong to the Brief card. Their order in 1_Brief.md is the order of BRIEF_FIELDS. */
+export const SETUP_BRIEF_KEYS: string[] = ['secondsPerShot', 'aspectRatio', 'videoResolution', 'imageSize', 'chainLongShots', 'narrationLanguage', 'narratorVoice', 'musicVolume', 'musicDuck', 'musicFadeIn', 'musicFadeOut'];
 
 export const REQUIRED_KEYS = BRIEF_FIELDS.filter((field) => field.required).map((field) => field.key);
 export const BRIEF_KEYS = BRIEF_FIELDS.map((field) => field.key);
@@ -139,6 +152,15 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   for (const key of ['titleCardSeconds', 'bannerSeconds', 'endCardSeconds']) {
     if (brief[key] && parseNumber(brief[key]) === null) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be a number of seconds.`);
   }
+  if (brief.videoResolution && !(VIDEO_RESOLUTION_LADDER as readonly string[]).includes(brief.videoResolution)) err('videoResolution', `Video size must be one of ${VIDEO_RESOLUTION_LADDER.join(', ')}.`);
+  if (brief.imageSize && !['1K', '2K', '4K'].includes(brief.imageSize)) err('imageSize', 'Picture size must be 1K, 2K or 4K.');
+  for (const key of ['chainLongShots', 'musicDuck']) if (brief[key] && !['yes', 'no'].includes(brief[key])) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be yes or no.`);
+  const level = parseNumber(brief.musicVolume ?? '');
+  if (brief.musicVolume && (level === null || level > 100)) err('musicVolume', 'Music level must be a number from 0 to 100.');
+  for (const key of ['musicFadeIn', 'musicFadeOut']) {
+    const seconds = parseNumber(brief[key] ?? '');
+    if (brief[key] && (seconds === null || seconds > 30)) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be a number from 0 to 30.`);
+  }
   const end = parseNumber(brief.endCardSeconds ?? '');
   if (end !== null && (end < 5 || end > 20)) err('endCardSeconds', 'The end card must be 5 to 20 seconds.');
   const niche = (brief.niche ?? '').trim();
@@ -181,9 +203,11 @@ export const lookLineFor = (style: Pick<VisualStyle, 'line' | 'variationLines'> 
 export type RunLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; frameRules: FrameRules };
 
 /** The Library items a brief points at, as they are now. */
-export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary, now: string = new Date().toISOString()): Run['snapshots'] => {
-  const niche = library.niches.find((n) => n.id.toLowerCase() === (brief.niche ?? '').trim().toLowerCase()) ?? null;
-  const wanted = (brief.structure ?? '').trim() || niche?.defaultStructureId || '';
+export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary, now: string = new Date().toISOString(), rules?: RunRules): Run['snapshots'] => {
+  const libraryNiche = library.niches.find((n) => n.id.toLowerCase() === (brief.niche ?? '').trim().toLowerCase()) ?? null;
+  // The film's own rules choice (Rules card) is applied here, the one place a run takes its niche, so every step reads the adjusted rules.
+  const niche = applyRunRules(libraryNiche, rules, now);
+  const wanted = (brief.structure ?? '').trim() || libraryNiche?.defaultStructureId || '';
   const structure = wanted ? library.structures.find((s) => s.id.toLowerCase() === wanted.toLowerCase()) ?? null : null;
   const style = styleId ? library.styles.find((s) => s.id === styleId) ?? null : null;
   return { niche, structure, style, frameRules: library.frameRules ?? DEFAULT_FRAME_RULES, takenAt: now };
@@ -223,7 +247,7 @@ export const approveBrief = (run: Run, library: RunLibrary, now: string = new Da
   approved: [...new Set([...run.approved, 1])].sort((a, b) => a - b),
   frozen: true,
   step: Math.max(run.step, 1),
-  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now, run.rules),
   updatedAt: now,
 });
 
@@ -242,7 +266,14 @@ export const withBrief = (run: Run, change: { brief?: Brief; defaulted?: string[
     approvalMode: brief.approvalMode === 'run-all' ? 'run-all' : 'step-by-step',
     updatedAt: now,
   };
-  if (!run.frozen) next.snapshots = takeSnapshots(brief, styleId, library, now);
+  if (!run.frozen) next.snapshots = takeSnapshots(brief, styleId, library, now, run.rules);
+  return next;
+};
+
+/** Sets the film's rules (the Rules card). While the brief is open the snapshots follow at once; an approved brief keeps its snapshots until it is reopened. */
+export const setRunRules = (run: Run, rules: RunRules, library: RunLibrary, now: string = new Date().toISOString()): Run => {
+  const next: Run = { ...run, rules, updatedAt: now };
+  if (!run.frozen) next.snapshots = takeSnapshots(run.brief, run.styleId, library, now, rules);
   return next;
 };
 
@@ -253,6 +284,6 @@ export const reopenBrief = (run: Run, library: RunLibrary, now: string = new Dat
   approved: [],
   script: run.script ? { ...run.script, approved: false } : run.script,
   frozen: false,
-  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now, run.rules),
   updatedAt: now,
 });

@@ -14,6 +14,7 @@ export const contextFromLibrary = (library: { niches: Pick<Niche, 'id'>[]; struc
   frameMinSeconds: library.settings.frameRules.minSeconds,
   presetAliases: library.settings.presetAliases ?? {},
   cameraGrammar: true,
+  lockWordLimit: 14,
   youtubeLimits: youtubeLimitsOf(library.extras),
   youtubeLimitsCheckedOn: youtubeDefinitionOf(library.extras)?.checkedOn ?? '',
 });

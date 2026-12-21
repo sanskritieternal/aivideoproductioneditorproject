@@ -34,6 +34,8 @@ export type CheckContext = {
   youtubeLimitsCheckedOn?: string;
   /** Also warn about camera grammar in the shots (opposite moves in a row, a flipped screen side, a jump cut; audit B-038). The frozen Python answers have none of these lines, so it is off unless set. */
   cameraGrammar?: boolean;
+  /** Warn when a character's consistencyLocks have more words than this: every shot repeats them in a prompt of 40 words at most, so two characters with long locks leave no room for the scene (GEN-061). Off unless set; the frozen Python answers have no such line. */
+  lockWordLimit?: number;
 };
 
 export type CheckResult = { errors: string[]; warnings: string[]; shots: number; scenes: number };
@@ -369,7 +371,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       const u = urlOf(line);
       if (u && bibUrls.size && !bibUrls.has(u)) err(s, `cites ${u.slice(0, 60)}, which is not in bible §14`);
     }
-    if (get(f, 'voiceoverText') && withUrl.length && !sawCanon && !s.sources.length) W.push(`${s.label}: has narration but cites no source`);
+    if (get(f, 'voiceoverText') && withUrl.length && !sawCanon && !s.sources.length && !s.noFactualClaim) W.push(`${s.label}: has narration but cites no source`);
     const tt = get(f, 'transitionOut.type');
     if (tt && !TRANSITIONS.has(tt)) err(s, `transitionOut.type '${tt}' is not a real transition`);
     const filmWarning = filmOverrideWarning(s.label, get(f, 'filmLookOverride'));
@@ -401,6 +403,10 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     const rawLocks = get(d, 'consistencyLocks');
     if (rawLocks.includes(',') && !rawLocks.includes(';')) {
       W.push(`3_Production_Bible.md §7: ${cid} consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)`);
+    }
+    const lockWords = rawLocks.split(/\s+/).filter(Boolean).length;
+    if (ctx.lockWordLimit && lockWords > ctx.lockWordLimit) {
+      W.push(`3_Production_Bible.md §7: ${cid} consistencyLocks has ${lockWords} words; keep it to ${ctx.lockWordLimit} or fewer (3 or 4 short details), because every shot repeats it in a prompt of 40 words at most`);
     }
   }
   // Relationships name characters of this bible ("Bolt: best friend (note); Ana: student"); a name that is not one is a warning.

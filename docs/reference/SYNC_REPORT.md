@@ -4,23 +4,23 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
 
-## New
+## Changed
 
-- `tool:project_render_final_video`
+- `type:SetDesignAsset.material`
 
 ## Counts
 
 | Item | Count |
 |---|---|
-| Script-package bible fields | 124 |
+| Script-package bible fields | 125 |
 | Record shapes | 154 |
 | Enumerations | 65 |
-| Catalog entries | 1365 |
+| Catalog entries | 1366 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3161 |
+| Snapshot items | 3163 |

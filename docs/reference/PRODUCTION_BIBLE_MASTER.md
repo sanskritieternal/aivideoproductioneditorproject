@@ -6,10 +6,10 @@
 
 | Part | Count |
 |---|---|
-| Script-package bible fields | 124 |
+| Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 154 |
 | Enumerations (src/types.ts) | 65 |
-| Catalogs (presets and libraries) | 1365 |
+| Catalogs (presets and libraries) | 1366 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -44,6 +44,7 @@ Source: `src/scriptgen/bibleFields.ts`. The keys are the keys of `3_Production_B
 | projectType | Script length type | select |  | teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot, social-short | The Script page's length setting. Starts from the production format; change it when the film is another kind. |
 | commercialSubject | Commercial subject | select |  | product, fashion, food, sports, automotive, real-estate | Only for a commercial: adds one camera guide line to the Director. Empty for any other film. |
 | videoResolution | Video resolution | select |  | (all of VIDEO_RESOLUTION_LADDER) | Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest. |
+| projectLanguage | Project language | select |  | (all of SCRIPT_LANGUAGES.map((language) => language.code)) | The language of the film as a short code (en, hi, bn, pa, gu, ta, te, kn, ml). Starts from the narration language of the brief. The narrator voice suggestion starts from it. Empty: the app reads it from the narrated lines. |
 | audienceAnalysis | Audience analysis | long |  |  | Optional. Who watches, what they already know, what they want, in a few lines. |
 | plotBeats | Plot beats | long |  |  | Optional. Filled from the chapters of the script unless you write it here. |
 | projectGroup | Project group | text |  |  | Where the project is filed in the app. Starts from the niche. |
@@ -391,7 +392,7 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `rotation` | SetDesignTransform |  | field |
 | `scale` | SetDesignTransform |  | field |
 | `attribution?` | { author: string; license: string; url?: string; } |  | field |
-| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; } | How many times the pattern repeats across the surface, 1..32. | field |
+| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; maps?: Partial<Record<'baseColor' \| 'normal' \| 'roughness' \| 'metalness' \| 'ao' \| 'displacement' \| 'emissive', string>>; mapRepeat?: [number, number]; displacementScale?: number; mapsName?: string; mapsAttribution?: { author: string; license: string; url?: string }; } | Credit for the maps, when the library requires it. | field |
 
 #### `SetDesignLight`
 
@@ -3734,12 +3735,12 @@ Files the importer reads, and the numbered sections of `3_Production_Bible.md`.
 
 | File | Mentions in source | Found in |
 |---|---|---|
-| `1_Brief.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/WizardWorkspace.tsx` |
-| `2_Research.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/ResearchStep.tsx` |
-| `3_Production_Bible.md` | 78 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
-| `5_Shots.md` | 57 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
-| `Extras/Instagram_caption.md` | 3 | `src/scriptgen/extraIds.ts`, `src/services/extraDocuments.ts` |
-| `Extras/YouTube_Metadata.md` | 5 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
+| `1_Brief.md` | 6 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/kit.ts`, `src/scriptgen/package.ts` |
+| `2_Research.md` | 6 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/kit.ts`, `src/scriptgen/package.ts` |
+| `3_Production_Bible.md` | 80 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `5_Shots.md` | 58 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `Extras/Instagram_caption.md` | 4 | `src/scriptgen/extraIds.ts`, `src/scriptgen/kit/kit.ts`, `src/services/extraDocuments.ts` |
+| `Extras/YouTube_Metadata.md` | 6 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
 
 
 Sections (checker):

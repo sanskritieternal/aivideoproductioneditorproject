@@ -24,6 +24,8 @@ const ENGLISH: ScriptLanguage = { code: 'en', label: 'English', locale: 'en-US' 
 /** The languages a film can be set to on Project Setup (the ones the free Edge voice suggestion knows). */
 export const SCRIPT_LANGUAGES: ScriptLanguage[] = [ENGLISH, ...RANGES.map((entry) => entry.language)];
 export const languageForCode = (code: string | null | undefined): ScriptLanguage | null => SCRIPT_LANGUAGES.find((entry) => entry.code === code) || null;
+/** The language a plain wish names, for example "Hindi in Devanagari" is Hindi; null when it starts with no language the app knows. */
+export const languageForName = (name: string | null | undefined): ScriptLanguage | null => { const first = (name || '').trim().split(/[\s(,]/)[0].toLowerCase(); return SCRIPT_LANGUAGES.find((entry) => entry.label.toLowerCase() === first) || null; };
 
 /**
  * The language the lines are written in: the script with the most letters when it holds at least a third of all the letters, else

@@ -8,6 +8,7 @@ These settings apply to the Script Generator. You choose the AI route, handle ba
 - Choose "App model" or "MCP agent" under "Where the AI runs".
 - Test the model or the MCP bridge.
 - Use "Export everything" or "Import a backup".
+- Choose the master folder for your films (each film gets its own folder inside it; desktop app only).
 - Export one run as a folder.
 - Import the old generator folder.
 - Check a project folder against the generator's rules.

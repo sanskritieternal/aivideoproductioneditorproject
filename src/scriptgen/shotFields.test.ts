@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyProjectPackage, parseProjectPackage } from '../services/projectPackage.ts';
-import { bibleOf, withBible } from './bible.ts';
+import { bibleOf, defaultBible, withBible } from './bible.ts';
 import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
 import { DIRECTOR_PERSONA_IDS } from './shotIds.ts';
@@ -216,7 +216,8 @@ test('a shot length goes into 5_Shots.md, is read back as a number, and a bad on
   assert.equal(checkProject(packageOf(run), ctx).errors.some((e) => /clipSeconds/.test(e)), false);
   assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: '99' })), ctx).errors.some((e) => e.includes("clipSeconds '99'")));
   assert.ok(checkProject(packageOf(fill(scriptedRun(), { clipSeconds: 'long' })), ctx).errors.some((e) => e.includes("clipSeconds 'long'")));
-  assert.equal(/clipSeconds/.test(shotsToText(fill(scriptedRun())).replace(/^.*optional.*$/gm, '')), false, 'a shot with no length writes no line');
+  const plain = shotsToText(fill(scriptedRun()));
+  assert.equal((plain.match(/^clipSeconds:/gm) || []).length, (plain.match(/^ *CARD:/gm) || []).length, 'a narrated shot with no length writes no line; a card writes its planned seconds');
 });
 
 test("the model's answer for a shot length: a number from 1 to 60 is kept, anything else is left out and said", () => {
@@ -252,4 +253,39 @@ test('a shot whose spoken line does not fit its planned seconds says so in the p
   assert.ok(ordinary.length >= 2);
   for (const l of ordinary) assert.equal(/spoken line needs/.test(l), false, 'a line that fits adds nothing');
   assert.match(prompt, /Set it when a shot line above says its spoken line needs more seconds than planned/);
+});
+
+test('the project language starts from the brief, is written in the bible, read back onto the project, and a bad one is said (plan 100 follow-up)', () => {
+  const base = scriptedRun();
+  const hindi = { ...base, brief: { ...base.brief, narrationLanguage: 'Hindi in Devanagari' } };
+  assert.equal(defaultBible(hindi).basics.projectLanguage, 'hi');
+  assert.equal(defaultBible({ ...base, brief: { ...base.brief, narrationLanguage: 'English' } }).basics.projectLanguage, 'en');
+  assert.equal(defaultBible({ ...base, brief: { ...base.brief, narrationLanguage: 'Klingon' } }).basics.projectLanguage, '', 'a language the app does not know leaves it empty');
+  const files = packageOf(withBible(hindi, defaultBible(hindi)));
+  assert.match(files.bible, /projectLanguage: hi/);
+  const parsed = parseProjectPackage([{ name: '3_Production_Bible.md', text: files.bible }]);
+  assert.equal(parsed.story.projectLanguage, 'hi');
+  const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1 });
+  assert.equal((result.state as unknown as { storyBible: { projectLanguage?: string } }).storyBible.projectLanguage, 'hi', 'the language reaches the story');
+  const bible = bibleOf(base);
+  bible.basics.projectLanguage = 'xx';
+  const bad = parseProjectPackage([{ name: '3_Production_Bible.md', text: packageOf(withBible(base, bible)).bible }]);
+  assert.equal(bad.story.projectLanguage, undefined);
+  assert.ok(bad.warnings.some((w) => /projectLanguage "xx"/.test(w)));
+});
+
+test('applying a package keeps the sound policy of each shot, and a wrong one is said (APP-964)', () => {
+  const run = fill(scriptedRun(), { audioPolicy: 'dialogue-only' });
+  const files = packageOf(run);
+  const parsed = parseProjectPackage([
+    { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },
+    { name: '4_Script.txt', text: files.script }, { name: '5_Shots.md', text: files.shots },
+  ]);
+  const blank = { storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never;
+  const state = applyProjectPackage(blank, parsed, { now: () => 1 }).state as unknown as { shotPrompts: Array<{ shot: number; audioPolicy?: string }> };
+  assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.audioPolicy, 'dialogue-only', 'the sound policy reaches the shot');
+  const wrong = JSON.parse(JSON.stringify(parsed)) as typeof parsed;
+  (wrong.shots[0] as Record<string, unknown>).audioPolicy = 'loud';
+  const said = applyProjectPackage(blank, wrong, { now: () => 1 });
+  assert.equal((said.state as unknown as { shotPrompts: Array<{ shot: number; audioPolicy?: string }> }).shotPrompts.find((shot) => shot.shot === 1)?.audioPolicy, undefined);
 });

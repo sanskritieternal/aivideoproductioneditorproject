@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  BRIEF_FIELDS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
+  BRIEF_FIELDS, SETUP_BRIEF_KEYS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
 } from '../../scriptgen/brief.ts';
 import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
 import { hasForm } from '../../scriptgen/extraBuilder.ts';
@@ -24,12 +24,20 @@ import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
+import RulesCard from './RulesCard';
+import { useFilmFolder } from './useFilmFolder';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
 import '../calmBodiesH.css';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
+
+/** Which part of the Setup card a brief field sits in (the parts of the Project Setup page). */
+const SETUP_GROUP: Record<string, 'Clips' | 'Pictures' | 'Voice' | 'Music'> = {
+  secondsPerShot: 'Clips', aspectRatio: 'Clips', videoResolution: 'Clips', chainLongShots: 'Clips', imageSize: 'Pictures', narrationLanguage: 'Voice', narratorVoice: 'Voice',
+  musicVolume: 'Music', musicDuck: 'Music', musicFadeIn: 'Music', musicFadeOut: 'Music',
+};
 
 const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras', 'Import'];
 
@@ -82,6 +90,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   const text = draft ? briefToText(draft.brief, draft.defaulted) : '';
   const approved = Boolean(draft?.approved.includes(1));
 
+  useFilmFolder(draft, library, commit);
   if (!runId || (library.loaded && !saved && !draft)) {
     return (
       <div className="sg-page">
@@ -260,6 +269,17 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
       {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} aliases={library.settings.presetAliases} extras={library.extras} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} project={project} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
+          <section className="sg-card" aria-label="Step 0: Setup">
+            <div className="sg-editor__head"><h2>Step 0: Setup</h2></div>
+            <p className="sg-hint">The film choices that Project Setup in the editor holds. Set them first; they are written in 1_Brief.md, and the editor fills its Project Setup from them when you import the package. Leave a box empty to follow the setting in the editor. Models, spending limits and generation speed stay in the editor.</p>
+            {(['Clips', 'Pictures', 'Voice', 'Music'] as const).map((group) => (
+              <div key={group}>
+                <h3>{group}</h3>
+                <div className="sg-grid">{SETUP_BRIEF_KEYS.filter((key) => SETUP_GROUP[key] === group).map((key) => BRIEF_FIELDS.find((field) => field.key === key)).filter((field): field is BriefField => Boolean(field)).map(renderField)}</div>
+              </div>
+            ))}
+          </section>
+          <RulesCard run={draft} library={library} locked={locked} commit={(next) => commit(next)} />
           <section className="sg-card">
             <div className="sg-editor__head">
               <h2>Step 1: Brief</h2>
@@ -270,7 +290,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
             </div>
             <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. Change it in Settings; the wizard uses the same text model as the rest of the app.</p>
             {locked && <p className="sg-notice" role="status">The brief is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
-            <div className="sg-grid">{BRIEF_FIELDS.map(renderField)}</div>
+            <div className="sg-grid">{BRIEF_FIELDS.filter((field) => !SETUP_BRIEF_KEYS.includes(field.key)).map(renderField)}</div>
           </section>
         </div>
         <aside className="sg-wizard__side">
