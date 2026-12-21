@@ -39,7 +39,7 @@ const PAGES: Record<string, { file: string; bar: string; controls: string[] }> =
   },
   scriptflow: {
     file: 'src/workspaces/ScriptFlowWorkspace.tsx',
-    bar: 'title="ScriptFlow"',
+    bar: 'title="ScriptFlow Gen"',
     controls: ['Film all scenes', 'Put filmed clips on the Timeline', 'Assemble rough cut', 'Write prompts', 'Rewrite all from script', 'Vary wording', 'Prompt template', 'Keep the same in every scene', 'Split into', 'Import file', 'Export mine'],
   },
   bulk: {

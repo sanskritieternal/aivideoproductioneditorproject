@@ -1,8 +1,10 @@
-# Plan 101: taruma's AI-filmmaking tools — what we already have, and what is worth adding natively
+# Plan 101: three new pages inspired by taruma's AI-filmmaking tools
 
-Status: plan only, nothing built. Date: 2026-12-22.
+Status: plan only, nothing built. Date: 2026-12-22. Owner answered all four open questions 2026-12-22 (see "Result" at the bottom).
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-968. Source: owner request 2026-12-22, asking whether to add features from four repos by GitHub user `taruma` (ScriptFlow, SceneFlow, StageFlow, and the planned "ShotFlow").
+
+**Name collision fixed 2026-12-22:** this app already had a sidebar page named "ScriptFlow" (our own script-to-scenes-and-prompts page, page id `SCRIPTFLOW`), which the owner pointed out would be confusing next to taruma's actual `ScriptFlow` repo and the new pages below. The existing page is renamed to **"ScriptFlow Gen"** (page id unchanged, so nothing that reads the id breaks); see `CHANGELOG.md` [Unreleased]. Nothing in this plan is named "ScriptFlow".
 
 ## What was researched
 
@@ -13,66 +15,88 @@ Tracker: APP-968. Source: owner request 2026-12-22, asking whether to add featur
 
 All four are solo-maintainer, pre-1.0, "vibe-coded" (their own word) standalone React/Vite web apps (or, for shotbase, a local Python+JS app). None publish an npm package, expose an API, or offer an embeddable widget — there is nothing to install. Their only portable part is a pure-TypeScript `core/` layer (parsers, math, schemas) with zero UI. **Owner decided (2026-12-22): build natively, inspired by the ideas, rather than vendor their code.**
 
-## What this app already has (read 2026-12-22, nothing run)
+## Why three new pages, not gap-fill on existing ones
+
+This app's own history (`tracker/APP.md`, plans 82–95, `OWNER_TODO.md` L-13, L-20, L-22) is built on top of upstream `github.com/LudwigKienle/ai-video-production-editor`, and periodically ports upstream commits ("Upstream ___" plans). Two of the three taruma-inspired ideas have a natural home in files that upstream already touches and will keep touching: camera-blocking previs overlaps Scene Map and 3D Previs, and shot/take management overlaps the Library. Building taruma-inspired features *into* those files would put our own code and a future upstream merge on the same lines, which is exactly the kind of conflict this project has repeatedly had to resolve by hand (see plan 85's cherry-pick conflicts).
+
+**Owner decision (2026-12-22): keep every taruma-inspired feature in its own new page and its own new files, so a future upstream merge to Scene Map, 3D Previs or the Library never touches taruma-inspired code.** The only shared files a new page must still touch are the small, low-conflict registration points — `src/config/workspaceNav.ts` (sidebar entry), `src/config/uiModes.ts` (which modes show it), `src/config/pageHues.ts` (colour) and the `App.tsx` routing switch — each a short, additive line per page, the same four files every existing page already registers in.
+
+## What this app already has (for context, read 2026-12-22, nothing run)
 
 | Idea | Taruma's repo | What it adds there | What this app already has |
 |---|---|---|---|
 | Script → scenes → prompts | ScriptFlow | Auteur Script grammar (staging blocks + execution moments), Graph/Timeline/Export/Eval views | [PAGE_SCRIPTFLOW.md](../docs/pages/PAGE_SCRIPTFLOW.md): splits a script into scenes, writes/varies a video prompt per scene, templates, then film/voice/storyboard/export. No staging-block grammar and no graph/timeline pacing view. |
-| Script-to-video sync & evaluation | SceneFlow | Manual time-coded cues linking script lines to a reference/YouTube video; scores how well AI video followed the script | [PAGE_REVIEW.md](../docs/pages/PAGE_REVIEW.md) (Director): scores concept/storyboard/video 1-10 with notes and change requests. [PAGE_PROJECT.md](../docs/pages/PAGE_PROJECT.md) "Review all takes": Gemini watches each filmed clip with sound and scores it (image, animation, camera, consistency, lip sync, audio), and picks the best take when there are several. **Gap:** no scrubbing cue timeline synced to an externally hosted or uploaded finished video, with the matching script line highlighted as it plays. |
-| Camera-blocking previs | StageFlow | YAML "choreography as code", 3D diorama with camera rig, film-gate frustum and depth-of-field, synced to a reference video; headless CLI recorder | [PAGE_SCENE_MAP.md](../docs/pages/PAGE_SCENE_MAP.md): 2D/3D blockout, camera plan, blocking timeline, shot list, export to PDF/PNG/SVG/Excel/CSV/JSON. [PAGE_PREVIS.md](../docs/pages/PAGE_PREVIS.md): builds the storyboard into 3D scenes with a camera per shot, plays them as an animatic, records the animatic as a video. **Gap:** no plain-text/YAML authoring mode, no depth-of-field/film-gate frustum visualization, no reference-video overlay sync. |
-| Shot/asset/take manager | shotbase (ShotFlow's unbuilt namesake) | Shot-keyed folders with versioned takes, drag-reorder grid, archiving, audio assets | [PAGE_ASSET_LIBRARY.md](../docs/pages/PAGE_ASSET_LIBRARY.md): browse/filter/search all media, references, shots and generated assets, by project. "Review all takes" (above) already versions and scores takes per shot on `ShotPrompt`. **Gap:** no drag-to-reorder "by shot" grid and no explicit version badge (v1, v2, …) exposed in the Library. |
+| Script-to-video sync & evaluation | SceneFlow | Manual time-coded cues linking script lines to a reference/YouTube video; scores how well AI video followed the script | [PAGE_REVIEW.md](../docs/pages/PAGE_REVIEW.md) (Director): scores concept/storyboard/video 1-10 with notes and change requests. [PAGE_PROJECT.md](../docs/pages/PAGE_PROJECT.md) "Review all takes": Gemini watches each filmed clip with sound and scores it, and picks the best take when there are several. **Gap this plan fills:** no scrubbing cue timeline synced to a finished video, with the matching script line highlighted as it plays. |
+| Camera-blocking previs | StageFlow | YAML "choreography as code", 3D diorama with camera rig, film-gate frustum and depth-of-field, synced to a reference video; headless CLI recorder | [PAGE_SCENE_MAP.md](../docs/pages/PAGE_SCENE_MAP.md): 2D/3D blockout, camera plan, blocking timeline, shot list, export. [PAGE_PREVIS.md](../docs/pages/PAGE_PREVIS.md): storyboard to 3D scenes, animatic. These stay as they are (upstream-merged territory); the new page below is a separate, text-first sketchbook, not a replacement. |
+| Shot/asset/take manager | shotbase (ShotFlow's unbuilt namesake) | Shot-keyed folders with versioned takes, drag-reorder grid, archiving, audio assets | [PAGE_ASSET_LIBRARY.md](../docs/pages/PAGE_ASSET_LIBRARY.md): browse/filter/search all media. "Review all takes" already versions and scores takes per shot on `ShotPrompt`. These stay as they are too; the new page below is a dedicated by-shot take browser, not a replacement. |
 
-**Bottom line: two of the three ideas (camera-blocking previs, shot/take management) are already substantially built here, under different names.** Building whole new sidebar pages for them would duplicate Scene Map, 3D Previs, the Library and "Review all takes" rather than add anything. The clearest real gap is the script-to-cue-timeline evaluation idea (ScriptFlow's Eval view / SceneFlow): nothing here lets a person scrub a cue-level timeline against a finished video and see which script line or scene it is on.
+## The three new pages
 
-## Proposal
+### 1. Script Cue Timeline (new sidebar page)
 
-Given the overlap, this plan proposes gap-fill work on the existing pages, not three new duplicate sidebar pages. **Owner: confirm or override in the open questions below before Stage 1 starts.**
+Script-to-video sync and evaluation, inspired by SceneFlow. Load a reference or final-render video (local file or URL, same CORS caveat SceneFlow has for a remote URL), place or import time-coded cues against script lines or scenes, scrub the video with the matching line highlighted. Unlike SceneFlow, it can use the existing "Review all takes" Gemini score as an optional auto-fill for cues instead of being manual-only.
 
-1. **Script Cue Timeline** (genuinely new) — a cue-timeline mode, most likely a new tab on the Director (Review) page, since that is already where scoring and notes live: load a reference or final-render video (local file or URL), place or import time-coded cues against script lines or scenes, and scrub the video with the matching line highlighted. Unlike SceneFlow, this can use the existing per-take Gemini score as an optional auto-fill for cues instead of being manual-only.
-2. **Scene Map / 3D Previs gap-fill** (small additions, not a new page) — a plain-text/YAML authoring mode as an alternative to the visual editor, and a depth-of-field/film-gate visualization on the camera in 3D Previs and/or Scene Map's 3D blockout.
-3. **Library take-manager gap-fill** (small additions, not a new page) — an optional "by shot" grid view in the Asset Library with drag-to-reorder and an explicit version badge per take.
+- Page id/guide: `docs/pages/PAGE_CUE_TIMELINE.md`.
+- Data: a new `cues` array on the project (script line id or scene id, start time, end time, optional note); JSON import/export in the same spirit as SceneFlow's cue schema, shaped to fit `ShotPrompt`/`StoryBible` rather than copied.
+- Any new `ShotPrompt`/`StoryBible` field gets a `src/scriptgen/fieldGuide.ts` entry and values in `cartoonFixture.ts`/`sampleFilms.ts`, per `CLAUDE.md`.
 
-## Open questions for the owner
+### 2. Choreography Sketchbook (new sidebar page)
 
-1. Do you agree with the overlap finding, or do you still want three separate new sidebar pages even where Scene Map, 3D Previs and the Library already cover the ground?
-2. For item 1 (cue timeline): should it live as a new tab on Director (Review), inside ScriptFlow, or as its own new sidebar page?
-3. For item 2: is a YAML/text authoring mode worth having alongside the visual Scene Map/3D Previs editors, or is visual-only fine as it is?
-4. For item 3: is the drag-reorder "by shot" grid worth adding to the Library, or does Storyboard/Filming's existing shot ordering and take review already cover it well enough?
+Camera-blocking previs, inspired by StageFlow. A text-first, "choreography as code" sketchbook: type a YAML-like score for entities, shots, camera lens and rig, see it played on a simple 3D stage with a camera rig, film-gate frustum and depth-of-field, optionally synced to a reference video. This is a sketchbook for studying blocking quickly in text, separate from Scene Map's visual floor-plan editor and 3D Previs's storyboard-driven animatic — it does not replace either, and it does not edit their files.
 
-## Stages (once the owner answers Stage 0)
+- Page id/guide: `docs/pages/PAGE_CHOREOGRAPHY.md`.
+- It may *read* Scene Map/3D Previs/storyboard data to start a sketch from (a one-way import), but never writes back into their files or data shapes, to keep the isolation this plan is for.
+- Data: its own score format and its own saved-project section, not a `ShotPrompt`/`StoryBible` field, since it is a sketchbook rather than production data — confirm this with the owner at Stage 0 of its stage below if that changes.
 
-### Stage 0: confirm scope
+### 3. Shot & Take Manager (new sidebar page)
 
-Owner answers the four questions above. Gate: written answers here before any code.
+Shot/asset/take management, inspired by shotbase. A dedicated by-shot grid: one row or card per shot, its takes as a strip with drag-to-reorder and a version badge (v1, v2, …), archiving. A focused view on top of the take data "Review all takes" already creates on `ShotPrompt`, not a new data model.
+
+- Page id/guide: `docs/pages/PAGE_SHOT_MANAGER.md`.
+- Reads and writes the existing per-shot take/version fields; no new `ShotPrompt` fields expected, but check at Stage 0 of its stage below and add a `fieldGuide.ts` entry if one turns out to be needed.
+
+## Open questions — answered 2026-12-22
+
+1. ~~Do you agree with the overlap finding, or do you still want three separate new sidebar pages~~ — **Owner: build three new, isolated pages**, specifically to avoid future conflicts with upstream LudwigKienle merges to Scene Map, 3D Previs and the Library.
+2. ~~Where should the cue timeline live~~ — **Owner: its own new sidebar page** (Script Cue Timeline).
+3. ~~Is a YAML/text authoring mode worth adding~~ — **Owner: yes, inside the new standalone Choreography Sketchbook page**, not bolted onto Scene Map/3D Previs.
+4. ~~Is the drag-reorder "by shot" grid worth adding~~ — **Owner: yes, inside the new standalone Shot & Take Manager page**, not added to the Library.
+
+## Stages
+
+### Stage 0: name and scope check
+
+- Confirm the three page ids/names above with the owner before building (working names; final copy can change).
+- For each page, re-read the current `src/config/workspaceNav.ts`, `uiModes.ts`, `pageHues.ts` and the `App.tsx` routing switch to confirm the four registration points are still additive-only (no logic change) as assumed above.
+
+Gate: the three names confirmed, the registration points re-checked.
 
 ### Stage 1: Script Cue Timeline
 
-- Data model: a cue (script line id or scene id, start time, end time, optional note) stored on the project. JSON import/export in the same spirit as SceneFlow's cue schema, but shaped to fit `ShotPrompt`/`StoryBible` rather than copied.
-- UI: video loader (local file and URL, with the same CORS caveat SceneFlow has for a remote URL), cue list, a scrubbing playhead that highlights the matching line or scene.
-- Wire the existing "Review all takes" Gemini scores in as an optional auto-fill for cues, instead of manual-only like SceneFlow.
-- Any new `ShotPrompt`/`StoryBible` field gets a `src/scriptgen/fieldGuide.ts` entry and values in `cartoonFixture.ts`/`sampleFilms.ts`, per `CLAUDE.md`.
-- Page guide: a new section in `docs/pages/PAGE_REVIEW.md`, or a new `docs/pages/PAGE_<ID>.md` if Stage 0 instead puts this on its own page.
+- Data model and cue list UI, video loader, scrubbing playhead, optional auto-fill from "Review all takes" scores.
+- `fieldGuide.ts` entry + fixture values for the new `cues` field.
+- `docs/pages/PAGE_CUE_TIMELINE.md`.
 
 Gate: unit tests for the cue data model and import/export; seen in the dev server, dark and light, 1600 and 1024 wide.
 
-### Stage 2: Scene Map / 3D Previs gap-fill
+### Stage 2: Choreography Sketchbook
 
-- Text/YAML view of a Scene Map scene that round-trips with the existing visual editor's data.
-- Depth-of-field/film-gate camera visualization in 3D Previs and/or Scene Map's 3D blockout.
-- Page guide updates for `PAGE_SCENE_MAP.md` and `PAGE_PREVIS.md`.
+- Text/YAML score parser and a simple 3D stage (camera rig, film-gate frustum, depth-of-field), optional reference-video sync.
+- One-way import from Scene Map/3D Previs/storyboard to start a sketch (read-only; never writes back).
+- `docs/pages/PAGE_CHOREOGRAPHY.md`.
 
-Gate: unit tests for the YAML round-trip; seen in the dev server.
+Gate: unit tests for the score parser; seen in the dev server, dark and light, 1600 and 1024 wide.
 
-### Stage 3: Library take-manager gap-fill
+### Stage 3: Shot & Take Manager
 
-- "By shot" grid view in the Asset Library: one row or card per shot, its takes as a strip, drag-to-reorder within a take set, a version badge.
-- Page guide update for `PAGE_ASSET_LIBRARY.md`.
+- By-shot grid, drag-to-reorder, version badges, archiving, reading/writing the existing take/version fields on `ShotPrompt`.
+- `docs/pages/PAGE_SHOT_MANAGER.md`.
 
 Gate: seen in the dev server, dark and light, 1600 and 1024 wide.
 
 ### Stage 4: live check and release
 
-- Each stage's feature seen in the dev server (and the packaged app where it touches Electron-only paths), dark and light, 1600 and 1024 wide, per `CLAUDE.md`.
+- Each page seen in the dev server (and the packaged app where it touches Electron-only paths), dark and light, 1600 and 1024 wide, per `CLAUDE.md`.
 - Tracker row set to Completed with the version and whether it was checked live or only unit-tested.
 
 ## Out of scope
@@ -80,7 +104,19 @@ Gate: seen in the dev server, dark and light, 1600 and 1024 wide.
 - Vendoring any of taruma's actual code (the owner chose a native rewrite).
 - A dedicated headless-CLI viewport recorder (StageFlow's `scripts/record/`) — no clear use for it here beyond the existing Record animatic / Export pipeline.
 - Rebuilding shotbase's Python/Flask local server; this app already has its own Electron-based media pipeline.
+- Any change to Scene Map, 3D Previs or the Library themselves — that is exactly what this plan avoids.
 
 ## Tracking upstream changes
 
 These four repos are not dependencies (no package to pin or bump), so "keeping in sync" means periodically re-reading their changelogs and deciding whether a new idea is worth porting natively. See `tracker/OWNER_TODO.md` L-37.
+
+## Result (2026-12-22)
+
+Owner answered all four open questions in one pass:
+
+- **Q1 — overlap/conflict risk.** Raised a concrete concern this plan's first draft had missed: this app periodically merges upstream commits from `LudwigKienle/ai-video-production-editor` into Scene Map, 3D Previs and the Library. Taruma-inspired code living in those same files would collide with that merge path. **Decision: three new, isolated pages**, not gap-fill.
+- **Q2 — cue timeline placement.** Its own new sidebar page (Script Cue Timeline).
+- **Q3 — YAML/text mode.** Build it, inside the new Choreography Sketchbook page.
+- **Q4 — by-shot grid.** Build it, inside the new Shot & Take Manager page.
+
+Stage 0 (name/scope confirmation with the owner) is next.

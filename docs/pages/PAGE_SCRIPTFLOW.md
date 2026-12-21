@@ -1,8 +1,8 @@
-<!-- guide: pages | title: ScriptFlow | page: SCRIPTFLOW | summary: Turn a script into scenes, write one video prompt per scene, then film, voice or storyboard them. -->
+<!-- guide: pages | title: ScriptFlow Gen | page: SCRIPTFLOW | summary: Turn a script into scenes, write one video prompt per scene, then film, voice or storyboard them. -->
 
-# ScriptFlow
+# ScriptFlow Gen
 
-ScriptFlow splits a script into scenes, each with its own video prompt, ready to film, voice or send on.
+ScriptFlow Gen splits a script into scenes, each with its own video prompt, ready to film, voice or send on. (Renamed from "ScriptFlow" 2026-12-22, to avoid confusion with the unrelated, separate "ScriptFlow" idea in plan 101's new Script Cue Timeline page.)
 
 ## What you can do here
 - Paste a script or load one with **Import file**.

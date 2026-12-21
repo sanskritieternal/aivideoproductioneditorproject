@@ -2,6 +2,12 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [Unreleased]
+
+### Changed
+
+- The sidebar page that splits a script into scenes and writes one video prompt per scene is renamed from "ScriptFlow" to **"ScriptFlow Gen"**, to avoid confusion with the separate, unrelated "ScriptFlow" idea now planned for the new Script Cue Timeline page (see future-improvements/101-taruma-tools-gap-analysis.md). No change to what the page does.
+
 ## [3.2.296] - 2026-12-22
 
 ### Added

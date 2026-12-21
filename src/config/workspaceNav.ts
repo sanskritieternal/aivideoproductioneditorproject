@@ -94,7 +94,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Generate and import media',
     icon: SparklesIcon,
     items: [
-      { id: 'SCRIPTFLOW', name: 'ScriptFlow', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
+      { id: 'SCRIPTFLOW', name: 'ScriptFlow Gen', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
       { id: 'BULK_QUEUE', name: 'Bulk queue', description: 'Many prompts to many videos or images', icon: ListIcon },
       { id: 'IMPORT', name: 'Import', description: 'Bring footage and audio in', icon: UploadIcon },
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },

@@ -437,7 +437,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
   return (
     <div className="studio-workspace scriptflow-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="scriptflow-workspace">
       <div className="gn-bar-wrap px-3 pt-3">
-      <ActionBar title="ScriptFlow" hint="Script → scenes → one video prompt per scene → film, voice or storyboard.">
+      <ActionBar title="ScriptFlow Gen" hint="Script → scenes → one video prompt per scene → film, voice or storyboard.">
         <span className="text-[11px] text-fg-subtle" title="Change it in Settings → Text model">Text model: {describePipelineTextSelection()}</span>
         {busy && (
           <span className="flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs text-accent" role="status">
