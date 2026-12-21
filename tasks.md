@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 118 |
+| Owner list (O-, L-) | 117 |
 | Plans in future-improvements/ | 8 of 83 |
 | Completed or closed tracker rows | 799 (listed at the end) |
 
@@ -193,7 +193,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-307 | Open | Try the Generator kit and bring D: in step with the app | (1) Open Script Generator → Library → Generator kit: press Download skill file and Download Claude skill; give the .md… |
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
-| O-314 | Open | Look at the new Script Format kit folder and try it with a chat tool and an agent: open F:i-video-production-editor-Script-Format, give the skill file to ChatGPT, Gemini or Claude with a topic, and… | GEN-075 (branch claude/script-format-kit, unreleased). Also decide what to do with the old D: folder; it is untouched.… |
 
 ## 3. Plans in future-improvements/
 
