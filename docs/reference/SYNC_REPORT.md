@@ -4,15 +4,14 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 2 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
 
-## New
+## Changed
 
-- `bible:BASICS_FIELDS:projectLanguage`
-- `catalog:src/scriptgen/bibleFields.ts:BASICS_FIELDS:projectLanguage`
+- `type:SetDesignAsset.material`
 
 ## Counts
 

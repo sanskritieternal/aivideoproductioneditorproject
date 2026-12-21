@@ -4,7 +4,7 @@
 export type PublishAccountStatus = {
   platform: string;
   name: string;
-  kind: 'oauth' | 'token' | null;
+  kind: 'oauth' | 'token' | 'client-credentials' | null;
   idLabel: string;
   idHint: string;
   supported: boolean;

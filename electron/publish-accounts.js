@@ -1,9 +1,12 @@
 // Publishing accounts (plan 51, O-40): the sign-in to each platform that has a public API, kept in the main process.
 //
-// Two kinds of sign-in:
-//   'oauth' - a browser sign-in with a loopback redirect (PKCE where the platform supports it). The client ID (and, where the platform
-//             needs one, the client secret) is typed in Settings. The token is kept encrypted with the operating system.
-//   'token' - Telegram: a bot token, checked with the bot's own getMe call before it is kept.
+// Three kinds of sign-in:
+//   'oauth'              - a browser sign-in with a loopback redirect (PKCE where the platform supports it). The client ID (and,
+//                          where the platform needs one, the client secret) is typed in Settings. The token is kept encrypted
+//                          with the operating system.
+//   'token'              - Telegram: a bot token, checked with the bot's own getMe call before it is kept.
+//   'client-credentials' - Dailymotion (O-303, APP-541): the app itself signs in with its client ID and secret, by a direct
+//                          POST (grant_type=client_credentials); there is no browser step and no per-user account.
 // Platforms that have no public posting route (Snapchat, WhatsApp, WeChat, Bilibili, Rumble) are not in this file: they are export only.
 //
 // The screen only ever sees whether an account is connected, never a token or a secret.
@@ -111,13 +114,15 @@ const PROVIDERS = {
     fixedPort: true,
   },
   dailymotion: {
-    name: 'Dailymotion', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
-    idLabel: 'Dailymotion API key', idHint: 'from the Dailymotion developer portal',
-    authUrl: 'https://www.dailymotion.com/oauth/authorize', tokenUrl: 'https://api.dailymotion.com/oauth/token',
-    // UNCONFIRMED: these are the older API's URLs and scope. The newer docs list video.upload, video.write and video.manage and show no
-    // user sign-in, so whether this flow still works must be tried with a real key (tracker APP-541).
-    scope: 'manage_videos',
-    fixedPort: true,
+    name: 'Dailymotion', kind: 'client-credentials', secret: true,
+    idLabel: 'Dailymotion API key', idHint: 'Dailymotion Studio, Settings > Account > API keys',
+    tokenUrl: 'https://oauth2.dailymotion.com/v2/token',
+    // Checked against developers.dailymotion.com/v2/docs/authenticate and /reference/api-scopes.md on 2026-12-20 (APP-541):
+    // there is no browser authorize/redirect step; a channel owner's private API key is exchanged with
+    // grant_type=client_credentials for a Bearer token good for 1800 s (30 minutes), with no refresh token. The stored token
+    // will go stale between sign-ins; re-run Connect to get a fresh one before a real publish call needs it (direct posting
+    // is not built yet, so nothing here depends on the token staying valid today).
+    scope: 'video.manage',
   },
   telegram: {
     name: 'Telegram (channel)', kind: 'token', idLabel: 'Bot token', idHint: 'from @BotFather',
@@ -317,6 +322,33 @@ const checkBotToken = async ({ fetchImpl, token }) => {
 };
 
 /**
+ * The app's own sign-in, no browser and no per-user account: the saved client ID and secret are exchanged directly for a token
+ * (grant_type=client_credentials). Resolves to the saved status; rejects with a plain reason.
+ */
+const runClientCredentials = async ({ store, platform, fetchImpl }) => {
+  const provider = PROVIDERS[platform];
+  if (!provider || provider.kind !== 'client-credentials') throw new Error('This platform does not sign in this way.');
+  const { clientId, clientSecret } = await store.credentials(platform);
+  if (!clientId) throw new Error(`Paste the ${provider.idLabel.toLowerCase()} first and save it.`);
+  if (provider.secret && !clientSecret) throw new Error(`Paste the ${provider.name} client secret first and save it.`);
+  const params = new URLSearchParams({
+    grant_type: 'client_credentials',
+    client_id: clientId,
+    client_secret: clientSecret || '',
+    ...(provider.scope ? { scope: provider.scope } : {}),
+  });
+  const response = await fetchImpl(provider.tokenUrl, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+  const data = await response.json().catch(() => ({}));
+  const token = tokenFrom(data);
+  if (!response.ok || !token) {
+    const reason = data.error_description || (data.error && data.error.message) || data.error_message || data.error || 'no token came back';
+    throw new Error(`${provider.name} did not give a sign-in to keep (${reason}). Check the client ID and secret.`);
+  }
+  await store.saveAccount(platform, { token, channelTitle: '' });
+  return statusOf(await store.read(), platform);
+};
+
+/**
  * One OAuth sign-in: a loopback server on a free port receives the redirect, the browser opens the platform's page, and the code is
  * exchanged. Resolves to the saved status; rejects with a plain reason.
  */
@@ -420,6 +452,9 @@ const register = ({ ipcMain, app, shell, safeStorage, http, fetchImpl }) => {
     if (PROVIDERS[platform].kind === 'token') {
       return saveBotToken({ store: store(), platform, token: payload && payload.token, fetchImpl: fetchFn });
     }
+    if (PROVIDERS[platform].kind === 'client-credentials') {
+      return runClientCredentials({ store: store(), platform, fetchImpl: fetchFn });
+    }
     return runSignIn({ store: store(), platform, openExternal: (url) => shell.openExternal(url), fetchImpl: fetchFn, http });
   });
   ipcMain.handle('publishAccounts:disconnect', async (_event, payload) => {
@@ -445,4 +480,5 @@ module.exports = {
   runSignIn,
   saveBotToken,
   checkBotToken,
+  runClientCredentials,
 };

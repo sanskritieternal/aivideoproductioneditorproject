@@ -5,7 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { PROVIDERS, SUPPORTED, makePkce, authUrlFor, parseCallback, createStore, statusOf, exchangeCode, runSignIn, saveBotToken, CALLBACK_PATH, FIXED_PORTS, redirectUrisFor } = require('./publish-accounts');
+const { PROVIDERS, SUPPORTED, makePkce, authUrlFor, parseCallback, createStore, statusOf, exchangeCode, runSignIn, saveBotToken, runClientCredentials, CALLBACK_PATH, FIXED_PORTS, redirectUrisFor } = require('./publish-accounts');
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), 'publish-accounts-test-'));
 // A stand-in for the operating system's keychain: reversible, and the stored text is not the secret.
@@ -175,13 +175,50 @@ test('export-only and unknown platforms are not available', async () => {
 });
 
 test('platforms that need an exactly registered redirect use the fixed ports; Google and TikTok take any port', () => {
-  for (const id of ['x', 'vimeo', 'pinterest', 'instagram', 'facebook', 'threads', 'linkedin', 'dailymotion']) {
+  for (const id of ['x', 'vimeo', 'pinterest', 'instagram', 'facebook', 'threads', 'linkedin']) {
     assert.equal(PROVIDERS[id].fixedPort, true, id);
     assert.deepEqual(redirectUrisFor(id), FIXED_PORTS.map((port) => `http://127.0.0.1:${port}/callback`), id);
   }
   assert.deepEqual(redirectUrisFor('youtube'), ['http://127.0.0.1:*/callback']);
   assert.deepEqual(redirectUrisFor('tiktok'), ['http://127.0.0.1:*/callback/']);
   assert.deepEqual(redirectUrisFor('telegram'), []);
+  assert.deepEqual(redirectUrisFor('dailymotion'), [], 'no browser step, so nothing to register');
+});
+
+test('Dailymotion signs in with its own client ID and secret, not a browser; a missing ID or secret is refused first', async () => {
+  const store = createStore({ root: scratch(), ...fakeSafe });
+  assert.equal(PROVIDERS.dailymotion.kind, 'client-credentials');
+  await assert.rejects(runClientCredentials({ store, platform: 'dailymotion', fetchImpl: async () => ({}) }), /Paste the dailymotion api key/i);
+  await store.setCredentials('dailymotion', { clientId: 'KEY' });
+  await assert.rejects(runClientCredentials({ store, platform: 'dailymotion', fetchImpl: async () => ({}) }), /Paste the Dailymotion client secret/);
+  await store.setCredentials('dailymotion', { clientSecret: 'SEC' });
+
+  let body;
+  const fetchImpl = async (url, options) => {
+    assert.equal(url, 'https://oauth2.dailymotion.com/v2/token');
+    body = new URLSearchParams(options.body);
+    return { ok: true, json: async () => ({ access_token: 'AT' }) };
+  };
+  const status = await runClientCredentials({ store, platform: 'dailymotion', fetchImpl });
+  assert.equal(body.get('grant_type'), 'client_credentials');
+  assert.equal(body.get('client_id'), 'KEY');
+  assert.equal(body.get('client_secret'), 'SEC');
+  assert.equal(body.get('scope'), 'video.manage');
+  assert.equal(status.connected, true);
+  assert.equal(status.channelTitle, '', 'the app signs in, not a channel');
+  assert.equal(await store.token('dailymotion'), 'AT');
+});
+
+test('Dailymotion refusing the exchange keeps nothing', async () => {
+  const store = createStore({ root: scratch(), ...fakeSafe });
+  await store.setCredentials('dailymotion', { clientId: 'KEY', clientSecret: 'WRONG' });
+  const fetchImpl = async () => ({ ok: false, json: async () => ({ error: 'invalid_client', error_description: 'bad secret' }) });
+  await assert.rejects(runClientCredentials({ store, platform: 'dailymotion', fetchImpl }), /bad secret/);
+  assert.equal(await store.token('dailymotion'), null);
+});
+
+test('publishAccounts:connect runs Dailymotion\'s client-credentials path, not the OAuth browser sign-in', async () => {
+  await assert.rejects(runSignIn({ store: createStore({ root: scratch(), ...fakeSafe }), platform: 'dailymotion', openExternal: async () => {}, fetchImpl: async () => ({}), http }), /signs in with a token, not a browser sign-in/);
 });
 
 test('a callback with or without the trailing slash is the sign-in page', () => {

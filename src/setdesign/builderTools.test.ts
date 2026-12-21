@@ -208,6 +208,48 @@ test('a texture goes on meshes, is validated, and can be taken off', async () =>
   assert.equal(scene().assets[0].material!.texture!.preset, 'checker');
 });
 
+test('material.set applies real picture maps, clears a texture pattern, and validates its arguments', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'plane', name: 'Floor', color: '#c0a080' });
+  const floor = scene().assets[0];
+  await call('setdesign_set_texture', { objects: [floor.id], preset: 'planks' });
+  assert.ok(scene().assets[0].material!.texture, 'has the procedural pattern before material.set');
+
+  const done = await call('setdesign_set_material', {
+    objects: [floor.id],
+    maps: { baseColor: 'file:///wood/color.jpg', normal: 'file:///wood/normal.jpg', ao: 'file:///wood/ao.jpg' },
+    repeat: [4, 4],
+    name: 'Wood Floor 051',
+    attribution: { author: 'ambientCG', license: 'CC0' },
+  });
+  assert.deepEqual(done, { objects: 1, maps: ['baseColor', 'normal', 'ao'] });
+  const material = scene().assets[0].material!;
+  assert.equal(material.texture, undefined, 'the procedural pattern is cleared');
+  assert.deepEqual(material.maps, { baseColor: 'file:///wood/color.jpg', normal: 'file:///wood/normal.jpg', ao: 'file:///wood/ao.jpg' });
+  assert.deepEqual(material.mapRepeat, [4, 4]);
+  assert.equal(material.mapsName, 'Wood Floor 051');
+  assert.deepEqual(material.mapsAttribution, { author: 'ambientCG', license: 'CC0' });
+  assert.equal(material.color, '#c0a080', 'color stays unless given: pass color:#ffffff for a plain, untinted map');
+
+  await assert.rejects(call('setdesign_set_material', { objects: [floor.id], maps: { normal: 'file:///wood/normal.jpg' } }), /baseColor is required/);
+  await assert.rejects(call('setdesign_set_material', { objects: [floor.id], maps: { baseColor: 'file:///c.jpg' }, color: 'red' }), /#rrggbb/);
+  await assert.rejects(call('setdesign_set_material', { objects: [floor.id], maps: { baseColor: 'file:///c.jpg' }, displacementScale: 0.02 }), /needs maps\.displacement/);
+  await assert.rejects(call('setdesign_set_material', { objects: ['camera-main'], maps: { baseColor: 'file:///c.jpg' } }), /only meshes/);
+  await call('setdesign_select_objects', { objects: [] });
+  await assert.rejects(call('setdesign_set_material', { maps: { baseColor: 'file:///c.jpg' } }), /Nothing to apply/);
+
+  await call('setdesign_set_material', { objects: [floor.id], maps: { baseColor: 'file:///tile.jpg' }, color: '#8899aa', roughness: 0.3, metalness: 0.1 });
+  const next = scene().assets[0].material!;
+  assert.deepEqual(next.maps, { baseColor: 'file:///tile.jpg' }, 'clearMaps defaults to true: the normal/ao maps from before are gone');
+  assert.equal(next.mapsName, undefined, 'clearMaps also drops the previous label');
+  assert.equal(next.color, '#8899aa');
+  assert.equal(next.roughness, 0.3);
+  assert.equal(next.metalness, 0.1);
+
+  await call('setdesign_history', { action: 'undo' });
+  assert.deepEqual(scene().assets[0].material!.maps, { baseColor: 'file:///wood/color.jpg', normal: 'file:///wood/normal.jpg', ao: 'file:///wood/ao.jpg' });
+});
+
 test('a group goes inside another group and out again, in the group list', async () => {
   const { call, scene } = setup();
   await call('setdesign_build_furniture', { type: 'chair', name: 'Chair' });

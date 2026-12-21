@@ -18,6 +18,7 @@ const PlatformCard: React.FC<{ status: PublishAccountStatus; onChanged: (next: P
   const [error, setError] = useState('');
   const state = accountState(status);
   const isToken = status.kind === 'token';
+  const isAppSignIn = status.kind === 'client-credentials';
   const isYouTube = status.platform === 'youtube';
 
   const run = async (kind: Exclude<Busy, null>, action: () => Promise<PublishAccountStatus>, failure: string) => {
@@ -81,6 +82,12 @@ const PlatformCard: React.FC<{ status: PublishAccountStatus; onChanged: (next: P
         </p>
       )}
 
+      {state !== 'connected' && isAppSignIn && (
+        <p className="text-xs text-fg-subtle" style={{ marginTop: 8 }}>
+          {status.name} connects as this app, not as a personal account: no browser window opens.
+        </p>
+      )}
+
       {state !== 'connected' && !isToken && (
         <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 8 }}>
           <input
@@ -108,7 +115,7 @@ const PlatformCard: React.FC<{ status: PublishAccountStatus; onChanged: (next: P
             {busy === 'save' ? 'Saving…' : 'Save'}
           </button>
           <button type="button" className="app-button app-secondary" disabled={busy !== null || !status.clientIdSet || (status.needsSecret && !status.secretSet)} onClick={connect}>
-            {busy === 'connect' ? 'Waiting for the browser…' : 'Connect'}
+            {busy === 'connect' ? (isAppSignIn ? 'Connecting…' : 'Waiting for the browser…') : 'Connect'}
           </button>
         </div>
       )}
