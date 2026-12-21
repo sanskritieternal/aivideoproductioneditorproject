@@ -4,6 +4,22 @@ Goal: everything the script will state as fact, each item tied to a
 source, before a single line of narration is written.
 Output: `Projects/<NN_Short_Title>/2_Research.md`.
 
+## When to skip it
+
+If the film is wholly invented (a cartoon, a horror story, a comedy, a
+music film) and touches nothing real, research is optional. The app skips
+step 2 for those niches. Write a short `2_Research.md` that says so: the
+question "No outside research: this is an invented story.", source `S0`
+(Invented for this story), one fact `F1` that cites `S0` and says nothing
+in the film is offered as a fact about the real world, and one "Do not
+claim" line. Then go straight to step 3. If the film does touch a real
+thing (a craft, an animal, a place, a festival), do the research.
+
+For a quick film you may do light research: the same file, but a source
+you could not open may stay unchecked. List it with its link, say in
+"Open items" that it is unchecked, and do not rate any fact that rests
+only on it as `high`.
+
 ## How to do it
 
 1. Turn the brief's `topic` and `promise` into one research question.

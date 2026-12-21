@@ -16,6 +16,7 @@
 - `src/scriptgen/bibleFields.ts`
 - `src/scriptgen/brief.ts`
 - `src/scriptgen/briefAi.ts`
+- `src/scriptgen/briefExamples.ts`
 - `src/scriptgen/cartoonFixture.ts`
 - `src/scriptgen/checker/appQa.ts`
 - `src/scriptgen/checker/cameraGrammar.ts`
@@ -27,6 +28,7 @@
 - `src/scriptgen/checker/structure.ts`
 - `src/scriptgen/checker/text.ts`
 - `src/scriptgen/checker/youtube.ts`
+- `src/scriptgen/describeFilm.ts`
 - `src/scriptgen/extraAge.ts`
 - `src/scriptgen/extraBuilder.ts`
 - `src/scriptgen/extraIds.ts`
@@ -70,11 +72,14 @@
 - `src/scriptgen/shotIds.ts`
 - `src/scriptgen/shots.ts`
 - `src/scriptgen/sidePanel.ts`
+- `src/scriptgen/socialExtras.ts`
 - `src/scriptgen/statusLine.ts`
 - `src/scriptgen/store.ts`
 - `src/scriptgen/styleLooks.ts`
 - `src/scriptgen/stylePictures.ts`
 - `src/scriptgen/testRun.ts`
+- `src/scriptgen/topicSeed.ts`
+- `src/scriptgen/topics.ts`
 - `src/scriptgen/types.ts`
 - `src/workspaces/script-generator/AgentRouteNotice.tsx`
 - `src/workspaces/script-generator/BibleRulesBox.tsx`
@@ -85,6 +90,7 @@
 - `src/workspaces/script-generator/ExtraSectionEditor.tsx`
 - `src/workspaces/script-generator/ExtrasStep.tsx`
 - `src/workspaces/script-generator/ExtrasTab.tsx`
+- `src/workspaces/script-generator/FromDescriptionCard.tsx`
 - `src/workspaces/script-generator/ImportStep.tsx`
 - `src/workspaces/script-generator/KitTab.tsx`
 - `src/workspaces/script-generator/LibraryWorkspace.tsx`
@@ -93,6 +99,7 @@
 - `src/workspaces/script-generator/NichesTab.tsx`
 - `src/workspaces/script-generator/PresetsTab.tsx`
 - `src/workspaces/script-generator/ReimportCard.tsx`
+- `src/workspaces/script-generator/ResearchModeCard.tsx`
 - `src/workspaces/script-generator/ResearchStep.tsx`
 - `src/workspaces/script-generator/RulesCard.tsx`
 - `src/workspaces/script-generator/RunAllPanel.tsx`
@@ -106,6 +113,7 @@
 - `src/workspaces/script-generator/StructuresTab.tsx`
 - `src/workspaces/script-generator/StylePicture.tsx`
 - `src/workspaces/script-generator/StylesTab.tsx`
+- `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/projectLink.ts`

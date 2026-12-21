@@ -139,6 +139,7 @@ import StudioToolHost from './workspaces/StudioToolHost';
 import { findStudioTool } from './workspaces/studioToolsRegistry';
 import ScriptGeneratorLibraryWorkspace from './workspaces/script-generator/LibraryWorkspace';
 import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWorkspace';
+import ScriptGeneratorTopicsWorkspace from './workspaces/script-generator/TopicsWorkspace';
 import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import { applyDesignStyle, readDesignStyle, useDesignLayout } from './services/designStyle';
@@ -10185,6 +10186,7 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
+            case 'SCRIPT_GEN_TOPICS': return <ScriptGeneratorTopicsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
             case 'SCRIPT_GEN_WIZARD': return (
                 <ScriptGeneratorWizardWorkspace
                     onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')}

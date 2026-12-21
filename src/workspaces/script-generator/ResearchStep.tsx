@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, acceptedCitationCount, addSourcesFromHits, approveResearch, citationText, hasAcceptedCitation, sameLinkKey, draftResearchWithAi, keepNotes, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
+  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, acceptedCitationCount, addSourcesFromHits, approveResearch, researchModeOf, isSkippedResearch, skipResearch, turnResearchOn, citationText, hasAcceptedCitation, sameLinkKey, draftResearchWithAi, keepNotes, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
 } from '../../scriptgen/research.ts';
 import { NOTE_MAX_CHARS, describeImport, importFromProject, offerFromProject } from '../../scriptgen/researchImport.ts';
 import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
@@ -34,8 +34,9 @@ type Props = {
   project?: ProjectLink | null;
 };
 
-export const ResearchStep: React.FC<Props> = ({ run, library, commit, project }) => {
+const ResearchEditor: React.FC<Props> = ({ run, library, commit, project }) => {
   const research = researchOf(run);
+  const mode = researchModeOf(run);
   const locked = run.approved.includes(2);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
@@ -54,7 +55,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
   const availability = agent.availability(getPipelineTextAvailability());
   const projectResearch = project?.state.storyBible;
   const offer = useMemo(() => offerFromProject(research, { reports: projectResearch?.researchReports, sources: projectResearch?.researchSources }), [research, projectResearch?.researchReports, projectResearch?.researchSources]);
-  const issues = useMemo(() => researchIssues(research, run.brief), [research, run.brief]);
+  const issues = useMemo(() => researchIssues(research, run.brief, mode), [research, run.brief, mode]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
   const text = researchToText(research, run.name);
@@ -127,6 +128,10 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
   };
   const approve = () => { if (!errors.length) { commit(approveResearch(run), true); setMessage({ tone: 'info', text: 'The research is approved.' }); } };
   const reopen = () => { commit(reopenResearch(run), true); setMessage(null); };
+  const skip = async () => {
+    if ((research.sources.length || research.facts.length) && !await confirmAction('Skip the research? The sources and facts on this page are replaced by a short file that says the story is invented.', { title: 'Skip the research', confirmLabel: 'Skip research' })) return;
+    commit(skipResearch(run), true);
+  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); notify('Copied the research text.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); }
   };
@@ -140,10 +145,20 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
           <section className="sg-card">
             <div className="sg-editor__head">
               <h2>Step 2: Research</h2>
-              <button type="button" className="app-button app-secondary" disabled={locked || busy || !availability.available} title={availability.available ? 'Draft sources and facts' : availability.reason} onClick={() => { void draft(); }}>{busy ? 'Asking…' : 'Draft research with AI'}</button>
+              <div className="sg-actions">
+                <button type="button" className="app-button app-secondary" disabled={locked || busy} title="Skip step 2 for an invented story: the app writes a short research file and opens the bible" onClick={() => { void skip(); }}>Skip research</button>
+                <button type="button" className="app-button app-secondary" disabled={locked || busy || !availability.available} title={availability.available ? 'Draft sources and facts' : availability.reason} onClick={() => { void draft(); }}>{busy ? 'Asking…' : 'Draft research with AI'}</button>
+              </div>
             </div>
             <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. A model cannot browse the web here, so every link it gives is unchecked until you open it and tick it. A fact can rest only on a source you checked.</p>
             {locked && <p className="sg-notice" role="status">The research is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
+            <label className="sg-field"><span className="sg-field__label">Research mode</span>
+              <select className="sg-input" aria-label="Research mode" disabled={locked} value={mode} onChange={(event) => commit({ ...run, researchMode: event.target.value as 'full' | 'light', updatedAt: new Date().toISOString() })}>
+                <option value="full">Full research: every link opened and ticked</option>
+                <option value="light">Light research: links may stay unchecked</option>
+              </select>
+              <span className="sg-hint">{mode === 'light' ? 'Light: an unopened link is kept and listed as unchecked in the bible; you get a warning instead of an error.' : 'Full: a fact can rest only on a link you opened and ticked.'}</span>
+            </label>
             <label className="sg-field sg-field--wide"><span className="sg-field__label">Research question</span>
               <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={research.question} onChange={(event) => update({ question: event.target.value })} />
               <span className="sg-hint">One or two sentences made from the topic and the promise.</span>
@@ -400,6 +415,20 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
         </aside>
       </div>
     </>
+  );
+};
+
+/** A film that skipped its research shows a short card with a way back; the rest of the page is the editor. */
+export const ResearchStep: React.FC<Props> = (props) => {
+  const { run, commit } = props;
+  if (!isSkippedResearch(run.research) || !run.approved.includes(2)) return <ResearchEditor {...props} />;
+  return (
+    <section className="sg-card" aria-label="Step 2: Research">
+      <div className="sg-editor__head"><h2>Step 2: Research (skipped)</h2></div>
+      <p className="sg-notice" role="status">Research was skipped for this film because it is an invented story. The app wrote a short 2_Research.md that says so, and the bible (step 3) is open.</p>
+      <p className="sg-hint">If the film does touch real things (a craft, an animal, a place), turn research on. The short file is removed, step 2 opens empty, and the steps after it need approving again.</p>
+      <div className="sg-actions"><button type="button" className="app-button app-secondary" onClick={() => commit(turnResearchOn(run), true)}>Research this film</button></div>
+    </section>
   );
 };
 

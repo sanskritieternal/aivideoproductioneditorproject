@@ -396,7 +396,8 @@ export const mergeAiChapter = (run: Run, script: Script, chapterIndex: number, a
   const places = new Set(bible.places.map((p) => p.id));
   const codes = new Set([...bible.characters.map((c) => c.id), ...bible.props.map((p) => p.id)]);
   const factIds = new Set(research.facts.map((f) => f.id));
-  const names = new Map(bible.characters.map((c) => [(c.fields.name || '').toUpperCase(), (c.fields.name || '').toUpperCase()]));
+  // A speaker may come back as the character's code (CH-BEE) instead of the name; the code is turned into the name.
+  const names = new Map(bible.characters.flatMap((c) => [[(c.fields.name || '').toUpperCase(), (c.fields.name || '').toUpperCase()], [c.id.toUpperCase(), (c.fields.name || '').toUpperCase()]] as Array<[string, string]>));
   const scenes: ScriptScene[] = [];
   (Array.isArray(data.scenes) ? data.scenes : []).slice(0, 150).forEach((raw: any, index: number) => {
     const slug = normalizeSlugline(text(raw?.slugline, 200));

@@ -8439,6 +8439,13 @@ body[data-theme="light"] :is(
 .sg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem; }
 .sg-field { display: grid; gap: 0.25rem; font-size: var(--fs-xs); color: var(--app-muted); min-width: 0; }
 .sg-field--wide { grid-column: 1 / -1; }
+.sg-example { font-size: var(--fs-xs); line-height: 1.5; color: var(--app-muted); font-style: italic; }
+/* The brief and setup boxes sit on one even grid: three to a row, the same width, and every one-line box the same height. Long text boxes take the whole row and share one height. */
+.sg-grid--brief { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.sg-grid--brief .sg-input:not(textarea) { min-height: 2.5rem; box-sizing: border-box; }
+.sg-grid--brief .sg-textarea { min-height: 5.5rem; box-sizing: border-box; }
+@media (max-width: 1180px) { .sg-grid--brief { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .sg-grid--brief { grid-template-columns: minmax(0, 1fr); } }
 .sg-field__label { font-weight: 650; }
 .sg-input { padding: 0.4rem 0.55rem; border: 1px solid var(--app-border-strong); border-radius: 0.45rem; background: var(--app-bg); color: var(--app-text); font-size: var(--fs-sm); min-width: 0; width: 100%; }
 .sg-textarea { resize: vertical; line-height: 1.45; }
@@ -8451,6 +8458,13 @@ body[data-theme="light"] :is(
 .sg-table td { padding: 0.2rem 0.3rem; vertical-align: top; }
 .sg-row-actions { white-space: nowrap; }
 .sg-row-actions .app-button { padding: 0.2rem 0.45rem; }
+.sg-row-actions > * + * { margin-left: 0.6rem; }
+.sg-state { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--app-border-strong); font-size: var(--fs-xs); color: var(--app-muted); }
+.sg-state--progress { color: var(--app-text); border-color: var(--app-accent); }
+.sg-state--done { color: var(--app-text); background: var(--app-inset); }
+.sg-icon-btn { width: 2rem; height: 2rem; padding: 0; }
+.sg-icon-btn__icon { width: 1rem; height: 1rem; }
+.sg-icon-btn--danger:hover:not(:disabled) { color: var(--app-danger, #c0392b); border-color: var(--app-danger, #c0392b); }
 .sg-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; font-size: var(--fs-xs); }
 .sg-checks .is-ok { color: var(--app-muted); }
 .sg-checks .is-bad { color: #c2410c; font-weight: 650; }

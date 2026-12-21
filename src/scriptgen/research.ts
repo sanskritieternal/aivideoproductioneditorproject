@@ -106,7 +106,7 @@ export const isRealLookingUrl = validUrl;
 export type ResearchIssue = { level: 'error' | 'warning'; text: string };
 
 /** What the screen tells you about the research. Errors stop the approval (an unopened source among them); warnings do not. */
-export const researchIssues = (research: Research, brief: Brief): ResearchIssue[] => {
+export const researchIssues = (research: Research, brief: Brief, mode: ResearchMode = 'full'): ResearchIssue[] => {
   const issues: ResearchIssue[] = [];
   const err = (text: string) => issues.push({ level: 'error', text });
   const warn = (text: string) => issues.push({ level: 'warning', text });
@@ -127,7 +127,10 @@ export const researchIssues = (research: Research, brief: Brief): ResearchIssue[
       else warn(`${source.id} has no link. Find one, or remove the source (the bible only accepts sources with a link).`);
     }
     if (source.url.trim() && !source.checked) {
-      if (used.has(source.id)) err(`Open ${source.id} and tick "I opened it": ${(used.get(source.id) || []).join(', ')} rest${used.get(source.id)!.length === 1 ? 's' : ''} on it.`);
+      if (used.has(source.id)) {
+        if (mode === 'light') warn(`${source.id} is not opened. Light research keeps it and lists it as unchecked; open it and tick it when you can.`);
+        else err(`Open ${source.id} and tick "I opened it": ${(used.get(source.id) || []).join(', ')} rest${used.get(source.id)!.length === 1 ? 's' : ''} on it.`);
+      }
       else warn(`${source.id} is not used by any fact and is not checked. Remove it or use it.`);
     }
     if (source.url.trim() && source.checked && !used.has(source.id)) warn(`${source.id} is not used by any fact.`);
@@ -380,3 +383,49 @@ export const approveResearch = (run: Run, now: string = new Date().toISOString()
 
 /** Opens the research again; the steps after it need approving again. */
 export const reopenResearch = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 2), script: run.script ? { ...run.script, approved: false } : run.script, updatedAt: now });
+
+// ---- research mode (full or none) ------------------------------------------------------------------------------------------
+
+export type ResearchMode = 'full' | 'light' | 'none';
+
+/** Niches of invented stories: the research step is skipped for them unless the film asks for it. */
+const INVENTED_NICHES = new Set(['cartoon', 'anime', 'horror', 'thriller', 'romance', 'comedy', 'action', 'mystery', 'music_video']);
+
+export const defaultResearchMode = (niche: string): ResearchMode => (INVENTED_NICHES.has(niche.trim().toLowerCase()) ? 'none' : 'full');
+
+export const RESEARCH_MODE_LABELS: Record<ResearchMode, string> = { full: 'Research the topic', light: 'Light research (links may stay unchecked)', none: 'No research (an invented story)' };
+
+export const SKIPPED_QUESTION = 'No outside research: this is an invented story.';
+
+/** True for the short research the app writes when research is skipped. */
+export const isSkippedResearch = (research: Research | null | undefined): boolean => Boolean(research && research.question === SKIPPED_QUESTION);
+
+/** The research mode of a film. A film that already has research keeps it; a new one follows its niche. */
+export const researchModeOf = (run: Run): ResearchMode => {
+  if (run.researchMode) return run.researchMode;
+  if (run.research && (run.research.sources.length || run.research.facts.length)) return isSkippedResearch(run.research) ? 'none' : 'full';
+  return defaultResearchMode(run.brief.niche ?? '');
+};
+
+/** The research file of a film without research: one source (the story itself) and one fact that says so, so the checker and the bible have what they read. */
+export const skippedResearch = (): Research => ({
+  question: SKIPPED_QUESTION,
+  sources: [CANON_SOURCE],
+  facts: [{ id: 'F1', fact: 'This film is an invented story; nothing in it is offered as a fact about the real world.', sources: ['S0'], confidence: 'medium', notes: 'Research skipped for this film.' }],
+  disputed: [], doNotClaim: ['Presenting the invented events as real.'], terms: [], show: [], openItems: [],
+});
+
+/** Skips step 2: writes the short research file and approves the step. The brief must be approved. */
+export const skipResearch = (run: Run, now: string = new Date().toISOString()): Run => approveResearch({ ...run, researchMode: 'none', research: skippedResearch(), updatedAt: now }, now);
+
+/** Turns research on again for a film that skipped it: the short file goes, step 2 opens empty, the steps after it need approving again. */
+export const turnResearchOn = (run: Run, now: string = new Date().toISOString()): Run => ({
+  ...reopenResearch(run, now), researchMode: 'full', research: isSkippedResearch(run.research) ? null : run.research,
+});
+
+/** Runs after the brief is approved: a film whose mode is none goes straight past step 2. */
+export const applyResearchMode = (run: Run, now: string = new Date().toISOString()): Run => {
+  const mode = researchModeOf(run);
+  if (!run.approved.includes(1) || run.approved.includes(2)) return { ...run, researchMode: mode };
+  return mode === 'none' ? skipResearch(run, now) : { ...run, researchMode: mode };
+};

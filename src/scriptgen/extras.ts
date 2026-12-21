@@ -7,7 +7,7 @@ import { wantedExtraIds } from './extraIds.ts';
 import { checkProject, type CheckContext, type ProjectFiles } from './checker/index.ts';
 import { parseNumber } from './brief.ts';
 import { numberWord, staleLimitsText } from './extraLimits.ts';
-import { researchOf } from './research.ts';
+import { researchModeOf, researchOf } from './research.ts';
 import { scriptOf } from './script.ts';
 import { marketingRows, packageOf, shotPlan, thumbnailShotOf } from './shots.ts';
 import { DEFAULT_YOUTUBE_LIMITS, type Niche, type Run, type YoutubeExtra, type YoutubeLimits } from './types.ts';
@@ -50,7 +50,7 @@ export const chapterLines = (run: Run): Array<{ start: number; time: string; tit
   return out;
 };
 
-export const sourceUrls = (run: Run): string[] => sourcesForBible(researchOf(run)).map((s) => s.url.trim()).filter(Boolean).slice(0, 10);
+export const sourceUrls = (run: Run): string[] => sourcesForBible(researchOf(run), researchModeOf(run)).map((s) => s.url.trim()).filter(Boolean).slice(0, 10);
 
 const hashtagLine = (tags: string[]): string => tags.join(' ');
 

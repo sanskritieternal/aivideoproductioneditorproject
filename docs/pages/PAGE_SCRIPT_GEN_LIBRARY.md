@@ -6,7 +6,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 
 ## What you can do here
 - Browse and edit "Niches", "Structures" and "Visual styles".
-- Create new niches, structures, styles, music styles and extras.
+- Create new niches, structures, styles, music styles and extras. The Library comes with ready-made extras for TikTok, Instagram Reels, YouTube Shorts, Facebook, X, LinkedIn, Threads, Pinterest, a blog article, a newsletter, WhatsApp and Telegram. You can change or delete them like any extra. Their limits are the ones the app had on record and are not re-checked, so look at the platform before you post.
 - Start from the built-in cinematic genres: Horror, Thriller, Romance, Comedy, Action, Mystery, Music Video and Anime. Each has its rules, camera notes and a default structure of its own.
 - Manage "Frame rules" under Structures and "Variation types" under Visual styles.
 - Look up app preset ids under "Shot presets" and copy them with "Copy all ids as text".

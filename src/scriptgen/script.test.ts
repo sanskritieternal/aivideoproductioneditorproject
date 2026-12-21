@@ -187,6 +187,13 @@ test('the plan answer fills the chapter slots, never adds chapters, and drops "C
   assert.equal(short.script.chapters[1].title, '');
 });
 
+test('a speaker written as the character code is turned into the character name', () => {
+  const run = readyRun('120');
+  const base: Script = { ...startScript(run), scenes: [scene(0, 'EXT. ROOFTOP - DAWN')] };
+  const { script } = mergeAiChapter(run, base, 0, { scenes: [{ slugline: 'EXT. ROOFTOP - DAY', action: 'x', environment: 'ENV-ROOFTOP', shots: 1, lines: [{ speaker: 'CH-MEERA', text: 'Hello' }, { speaker: 'ch-meera', text: 'Again' }] }] });
+  assert.deepEqual(script.scenes.flatMap((s) => s.lines.map((l) => l.speaker)), ['MEERA', 'MEERA']);
+});
+
 test('a chapter answer is read strictly and replaces only that chapter\'s scenes', () => {
   const run = readyRun('120');
   const base: Script = { ...startScript(run), scenes: [scene(0, 'EXT. ROOFTOP - DAWN'), scene(1, 'EXT. ROOFTOP - DAY'), scene(1, 'EXT. GHAT - DAY'), scene(2, 'EXT. GHAT - SUNSET')] };

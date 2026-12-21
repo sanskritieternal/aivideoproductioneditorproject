@@ -4,14 +4,14 @@
 // The agent never writes a file or the run itself. Plain functions (they run under node's test runner).
 
 import { approveBible, bibleIssues, bibleOf, draftBibleSection, withBible, type BibleSection } from './bible.ts';
-import { approveBrief, briefIssues, briefToText, withBrief, type RunLibrary } from './brief.ts';
+import { REQUIRED_KEYS, approveBrief, briefIssues, briefToText, withBrief, type RunLibrary } from './brief.ts';
 import { fillBriefWithAi, keysToAsk, type AiMode } from './briefAi.ts';
 import { contextForRun, type CheckContext } from './checker/index.ts';
 import { approveAllExtras, customHasText, customIssues, customOf, customWanted, draftCustomWithAi, withCustom } from './extraBuilder.ts';
 import { draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
 import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
-import { acceptedCitationCount, approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
+import { acceptedCitationCount, applyResearchMode, researchModeOf, approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
 import { approveShots, chapterShots, draftShotsWithAi, isWritten, remapForChapterReplace, remapSceneDrafts, shotsApproved, shotsIssues, shotsOf, withShots } from './shots.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
@@ -71,7 +71,7 @@ const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const briefContext = (run: Run, library: AgentLibrary) => {
   const niche = library.niches.find((entry) => sameId(entry.id, (run.brief.niche ?? '').trim())) ?? null;
   const structure = library.structures.find((entry) => sameId(entry.id, run.brief.structure || niche?.defaultStructureId || '')) ?? null;
-  return { context: { niche, structure, styles: library.styles, variations: library.settings.variations }, lib: { styles: library.styles, variations: library.settings.variations } };
+  return { context: { niche, structure, styles: library.styles, variations: library.settings.variations, topicType: run.topicType }, lib: { styles: library.styles, variations: library.settings.variations } };
 };
 
 // ---- the prompt the app would send ------------------------------------------------------------------------------------------
@@ -180,7 +180,7 @@ const issuesFor = (run: Run, ref: StepRef, library: AgentLibrary): Issue[] => {
   const ctx = ctxOf(run, library);
   switch (ref.kind) {
     case 'brief': return briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules, extras: library.extras }).map(({ level, text }) => ({ level, text }));
-    case 'research': return researchIssues(researchOf(run), run.brief);
+    case 'research': return researchIssues(researchOf(run), run.brief, researchModeOf(run));
     case 'bible': return bibleIssues(run, ctx);
     case 'plan': case 'chapter': return scriptIssues(run);
     case 'shots': return shotsIssues(run, ctx);
@@ -212,7 +212,7 @@ export const runStepWithModel = async (ask: (prompt: string, schema: Record<stri
 };
 
 /** How many research sources have a link that the user has not opened and ticked yet (the one thing Run all cannot do for them). */
-export const unverifiedSourceCount = (run: Run): number => researchOf(run).sources.filter((source) => source.url.trim() && !source.checked).length;
+export const unverifiedSourceCount = (run: Run): number => researchModeOf(run) === 'light' ? 0 : researchOf(run).sources.filter((source) => source.url.trim() && !source.checked).length;
 
 /** How many research sources are accepted by edition and page instead of a link (C-016). Run all does not wait on them. */
 export const citedSourceCount = (run: Run): number => acceptedCitationCount(researchOf(run));
@@ -232,10 +232,10 @@ export const approveStep = (run: Run, target: string, library: AgentLibrary, now
     case 'brief': {
       const issues = briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules, extras: library.extras });
       refuse('The brief', errorsText(issues));
-      return { run: approveBrief(run, runLibraryOf(library), now), warnings: issues.filter((i) => i.level === 'warning').map((i) => i.text) };
+      return { run: applyResearchMode(approveBrief(run, runLibraryOf(library), now), now), warnings: issues.filter((i) => i.level === 'warning').map((i) => i.text) };
     }
     case 'research': {
-      const issues = researchIssues(researchOf(run), run.brief);
+      const issues = researchIssues(researchOf(run), run.brief, researchModeOf(run));
       refuse('The research', errorsText(issues));
       return { run: approveResearch(run, now), warnings: issues.filter((i) => i.level === 'warning').map((i) => i.text) };
     }
@@ -287,8 +287,11 @@ const bibleSectionEmpty = (run: Run, section: BibleSection): boolean => {
 };
 
 /** The next thing to do for a run, in the wizard's order. A step with content is offered for approval rather than redrafted. */
+/** Whether the brief still needs the model: a required field is empty, or a field is still a default. An optional box the model left empty on purpose (sources for an invented story) does not count, or Run all would ask for it for ever. */
+const briefNeedsModel = (run: Run): boolean => keysToAsk(run.brief, run.defaulted, 'fill').some((key) => run.defaulted.includes(key) || REQUIRED_KEYS.includes(key));
+
 export const nextAction = (run: Run, extras: readonly ExtraDefinition[] = []): NextAction => {
-  if (!run.approved.includes(1)) return keysToAsk(run.brief, run.defaulted, 'fill').length ? { action: 'draft', step: 'brief', why: 'Some brief fields are empty or still a default.' } : { action: 'approve', target: 'brief', why: 'Every brief field is filled.' };
+  if (!run.approved.includes(1)) return briefNeedsModel(run) ? { action: 'draft', step: 'brief', why: 'Some brief fields are empty or still a default.' } : { action: 'approve', target: 'brief', why: 'Every brief field is filled.' };
   if (!run.approved.includes(2)) return researchOf(run).facts.length ? { action: 'approve', target: 'research', why: 'The research has facts.' } : { action: 'draft', step: 'research', why: 'The research is empty.' };
   if (!run.approved.includes(3)) {
     const section = BIBLE_SECTIONS.find((entry) => bibleSectionEmpty(run, entry));
