@@ -587,6 +587,12 @@ export type ScriptGenSettings = {
   topicAutoRefill?: boolean;
   /** True once the ready-made social extras (TikTok, Instagram Reels ... Telegram) were added to a Library that was made before them, so deleting one later is not undone. Older saves have none. */
   socialExtrasAdded?: boolean;
+  /** The Script Format kit folder the app writes (Library, Generator kit). Empty until you choose one. */
+  kitFolder?: string;
+  /** What the app wrote into the kit folder last time: the app version, the kit fingerprint, when, and a checksum for each file, so it can tell what you edited and when the kit is out of date. */
+  kitWritten?: { appVersion: string; hash: string; at: string; files: Record<string, string> };
+  /** Write the kit again by itself when the app or the Library changed (needs the desktop app and a kit folder). Older saves have none, which means on. */
+  kitAutoWrite?: boolean;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

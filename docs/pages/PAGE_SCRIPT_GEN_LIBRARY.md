@@ -12,7 +12,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 - Look up app preset ids under "Shot presets" and copy them with "Copy all ids as text".
 - Choose a stand-in for a preset id the app does not have.
 - See the "Built-in checks" under Extras.
-- Make the generator kit under "Generator kit": a skill file you can give to ChatGPT, Claude or Gemini, a Claude skill (.zip), and the files of the generator folder.
+- Make the Script Format kit under "Generator kit": the app writes one clean folder with the rules and workflow, the Library (niches, structures, styles, presets and every extra), three finished example films, a checklist for each step, a ready-to-run checker (`node tools/check.mjs <project folder>`) and the skill files. You can also download the skill file for ChatGPT, Claude or Gemini and the Claude skill (.zip).
 
 ## Steps
 1. If the Library is empty, open Generator settings and import the old generator folder, or add items by hand.
@@ -22,8 +22,9 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 5. Press "Save".
 
 ## Good to know
-- The app is the master copy of the generator rules. The skill file, the Claude skill and the generator folder files are made from it, so they say the same. Make them again after you change a niche, a structure or a style.
-- "Write generator folder files" puts the files in a new folder called **generated** inside the folder you pick. Nothing that is already in your generator folder is changed.
+- The app is the master copy of the generator rules. The kit folder, the skill file and the Claude skill are made from it, so they say the same. Make them again after you change a niche, a structure or a style.
+- Press "Choose the kit folder" once (for example F:i-video-production-editor-Script-Format) and "Write the kit now". The kit is written straight into that folder, only files that changed are written, and a file you edited there is kept as you left it. The old generator folder is not used or changed.
+- The page says whether the kit is up to date. Tick "Write the kit again by itself when the app or the Library changes" and the app keeps the folder current after an app update or a Library change (desktop app only).
 - In the skill file you can leave out niches you do not need, to make it smaller.
 - The tabs and **Import from D:** are in the bar at the top.
 - A Library made before the cinematic genres gets them once, the next time it opens. Your own items with the same name are never replaced.

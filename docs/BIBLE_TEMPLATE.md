@@ -1067,12 +1067,12 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 <!-- BEGIN GENERATED: package -->
 | File | Mentions in source | Found in |
 |---|---|---|
-| `1_Brief.md` | 6 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/kit.ts`, `src/scriptgen/package.ts` |
-| `2_Research.md` | 6 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/kit.ts`, `src/scriptgen/package.ts` |
-| `3_Production_Bible.md` | 80 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
-| `5_Shots.md` | 58 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `1_Brief.md` | 7 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/checkCli.ts`, `src/scriptgen/kit/kit.ts` |
+| `2_Research.md` | 7 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/kit/checkCli.ts`, `src/scriptgen/kit/kit.ts` |
+| `3_Production_Bible.md` | 81 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `5_Shots.md` | 59 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
 | `Extras/Instagram_caption.md` | 4 | `src/scriptgen/extraIds.ts`, `src/scriptgen/kit/kit.ts`, `src/services/extraDocuments.ts` |
-| `Extras/YouTube_Metadata.md` | 6 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
+| `Extras/YouTube_Metadata.md` | 7 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
 <!-- END GENERATED: package -->
 
 ### ui-only

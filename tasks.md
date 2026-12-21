@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 119 |
+| Owner list (O-, L-) | 120 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 797 (listed at the end) |
+| Completed or closed tracker rows | 798 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -195,6 +195,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-311 | Open | Look at the Script Generator wizard on your machine: the Research for this film card, a Cartoon run that skips straight to the bible, the grey examples under the brief boxes and the even grid at 1600… | GEN-065, GEN-066, GEN-067 (branch claude/gen-brief-polish, unreleased). Also look at Light research (a link may stay un… |
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
+| O-314 | Open | Look at the new Script Format kit folder and try it with a chat tool and an agent: open F:i-video-production-editor-Script-Format, give the skill file to ChatGPT, Gemini or Claude with a topic, and… | GEN-075 (branch claude/script-format-kit, unreleased). Also decide what to do with the old D: folder; it is untouched.… |
 
 ## 3. Plans in future-improvements/
 
@@ -288,7 +289,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>797 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>798 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1089,5 +1090,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-072 | Completed | A run could only start from a topic box and the Setup fields; there was no way to say the whole film in words |
 | GEN-073 | Completed | Extras offered only YouTube metadata |
 | GEN-074 | Completed | Find trending and Find upcoming searched only Brave |
+| GEN-075 | Completed | The generator kit was a copy of the old D: generator folder's layout, written into a `generated` subfolder, with no examples, checklists or… |
 
 </details>
