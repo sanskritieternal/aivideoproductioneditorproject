@@ -2,6 +2,24 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [3.2.295] - 2026-12-21
+
+### Added
+
+- Script Generator, new page **Topics**: pick a niche, a type and a topic and start a film with that niche's default setup. All 34 niches come with types and sample topics (for Cartoon: Adventure & Fantasy, Animal Stories, Funny & Comedy, Moral & Life Lesson, Magical & Educational, Mystery & Treasure, Space Adventures). You can add, edit and delete topics and types, give a topic its own audience, length, episodes (one run for each), cast size, moral and must-include and must-avoid lists, and see which topics already have a film (Unused, In progress, Done). The page warns when a type runs low on topics and can ask the model for more by itself (switch it off on the page).
+- Script Generator, **Describe your film**: on the Runs page, write the whole film in your own words (topic, niche, length, shot length, aspect ratio, sizes, voice, look, cards, extras, no niche rules, Run all). The model fills the brief; what you leave out comes from the niche's default setup; the brief opens with a card that says what was understood.
+- Script Generator, **research for this film**: full research, light research (a link may stay unopened) or no research for an invented story. The niche sets the first choice; Cartoon, Anime, Horror, Thriller, Mystery, Action, Romance, Comedy and Music Video start with none, and Run all no longer stops at the research sources then.
+- Settings, new section **Trend sources**: Brave Search, GDELT, YouTube Data API, NewsAPI, Reddit, Tavily, SerpAPI and Google Trends (through SerpAPI), each with a key box, an on/off switch and a Test button. On the Topics page, Find trending and Find upcoming search every source that is on and ready and turn the pages into topics that link back to them. Checked with a Brave Search key and with GDELT; the other sources are covered by tests only.
+- Script Generator extras: ready-made extras for TikTok, Instagram Reels, YouTube Shorts, Facebook, X, LinkedIn, Threads, Pinterest, a blog article, a newsletter, WhatsApp and Telegram, with their limits as the app has them on record (not re-checked).
+- Script Generator, **Script Format kit**: Library, Generator kit writes one clean folder for agents and chat tools (rules, the steps, the Library, three finished example films, a checklist for every step, a ready-to-run checker `node tools/check.mjs <project folder>` and the skill files). The app keeps the folder current after an app update or a Library change, and keeps a file you edited by hand. Tried with Claude Code, Gemini and the Codex CLI: each wrote a project that passes the checker.
+- Script Generator brief: a grey example under each free-text box that follows the niche, and an even three-column grid for the brief and Setup boxes.
+- Script Generator, Runs page: Duplicate and Delete are spaced icon buttons.
+
+### Fixed
+
+- Script Generator, Run all stopped at the brief for ever when the model left an optional box (such as Preferred sources) empty for an invented story.
+- Script Generator: a script line spoken as a character code (such as CH-BEE) was refused as an unknown speaker; it now becomes the character's name.
+
 ## [3.2.294] - 2026-12-20
 
 ### Fixed
