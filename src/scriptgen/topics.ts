@@ -63,6 +63,17 @@ const idOf = (niche: string, name: string): string => `${niche}:${name.toLowerCa
 export const seedTopicTypes = (): TopicType[] =>
   Object.entries(TOPIC_SEED).flatMap(([niche, types]) => types.map(([name, topics]) => ({ id: idOf(niche, name), niche, name, topics: [...topics] })));
 
+/** Goes up when the built-in list gains types (2: about thirty types a niche). A saved list below it gets the new types added once. */
+export const TOPIC_SEED_VERSION = 2;
+
+/** The saved list plus every built-in type it does not have yet (same niche and name). Nothing the person wrote or edited is changed. */
+export const addNewBuiltIns = (list: TopicType[]): TopicType[] => {
+  const have = new Set(list.map((type) => `${type.niche.toLowerCase()}|${type.name.toLowerCase()}`));
+  const ids = new Set(list.map((type) => type.id));
+  const fresh = seedTopicTypes().filter((type) => !have.has(`${type.niche.toLowerCase()}|${type.name.toLowerCase()}`) && !ids.has(type.id));
+  return fresh.length ? [...list, ...fresh] : list;
+};
+
 /** The saved list, or the built-in one when nothing has been saved. */
 export const topicTypesOf = (settings: Pick<ScriptGenSettings, 'topicTypes'>): TopicType[] => settings.topicTypes ?? seedTopicTypes();
 

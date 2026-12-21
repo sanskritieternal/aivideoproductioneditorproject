@@ -4,9 +4,16 @@
  * edited, deleted or added to; "Reset to built-in" brings a niche back to this list.
  */
 
+import { PART_1 } from './topicSeedParts/part1.ts';
+import { PART_2 } from './topicSeedParts/part2.ts';
+import { PART_3 } from './topicSeedParts/part3.ts';
+import { PART_4 } from './topicSeedParts/part4.ts';
+import { PART_5 } from './topicSeedParts/part5.ts';
+import { PART_6 } from './topicSeedParts/part6.ts';
+
 export type TopicSeed = Array<[type: string, topics: string[]]>;
 
-export const TOPIC_SEED: Record<string, TopicSeed> = {
+const BASE_SEED: Record<string, TopicSeed> = {
   Cartoon: [
     ['Adventure & Fantasy', ['A young fox and a robot bird race to light the village Moon Lantern', 'A dragon who is afraid of fire joins a band of tiny knights', 'Three friends sail a teacup boat to the edge of the rainbow', 'A little witch loses her broom and finds a better way to fly']],
     ['Animal Stories', ['A shy hedgehog learns to host the forest party', 'A lost penguin chick finds its way home with help from a desert fox', 'A bee and a butterfly argue about who works harder', 'The farm animals build a boat to save the barn from the flood']],
@@ -281,3 +288,10 @@ export const TOPIC_SEED: Record<string, TopicSeed> = {
     ['Wonders of the World', ['The story of a great wall', 'A cave that is a cathedral', 'The world\'s largest river island']],
   ],
 };
+
+/** The first types of each niche (above) plus the longer list in topicSeedParts: about thirty types a niche, three topics each. */
+const PARTS: Array<Record<string, TopicSeed>> = [PART_1, PART_2, PART_3, PART_4, PART_5, PART_6];
+
+export const TOPIC_SEED: Record<string, TopicSeed> = Object.fromEntries(
+  Object.entries(BASE_SEED).map(([niche, types]) => [niche, [...types, ...PARTS.flatMap((part) => part[niche] ?? [])]]),
+);

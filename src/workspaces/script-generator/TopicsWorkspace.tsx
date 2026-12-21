@@ -4,10 +4,11 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import { PRODUCTION_FORMATS, ASPECT_RATIOS, NARRATOR_VOICES, type RunLibrary } from '../../scriptgen/brief.ts';
 import { RESEARCH_MODE_LABELS } from '../../scriptgen/research.ts';
 import {
-  LENGTH_PRESETS, LOW_TOPICS, MAX_EPISODES, addTopic, addType, askForFound, askForIdeas, defaultNicheSetup, editTopic, findTopics, isRunningLow, nicheSetupOf, removeTopic, removeType, renameType, resetNicheTopics, runsFromTopic,
+  LENGTH_PRESETS, LOW_TOPICS, MAX_EPISODES, TOPIC_SEED_VERSION, addNewBuiltIns, addTopic, addType, askForFound, askForIdeas, defaultNicheSetup, editTopic, findTopics, isRunningLow, nicheSetupOf, removeTopic, removeType, renameType, resetNicheTopics, runsFromTopic,
   setTopicDetails, topicState, topicTypesOf, typesForNiche, unusedCount,
   type LengthPreset, type NicheSetup, type TopicDetails, type TopicRow, type TopicState, type TopicType,
 } from '../../scriptgen/topics.ts';
+import { askAboutWords, askForTypes, type AboutResult, type SuggestedType } from '../../scriptgen/topicsAbout.ts';
 import type { ResearchMode } from '../../scriptgen/research.ts';
 import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
@@ -51,6 +52,8 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [newTopicType, setNewTopicType] = useState('');
   const [editing, setEditing] = useState<{ typeId: string; topic: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [about, setAbout] = useState<{ phrase: string; result: AboutResult; chosen: boolean[]; typeId: string } | null>(null);
+  const [suggested, setSuggested] = useState<{ types: SuggestedType[]; chosen: boolean[] } | null>(null);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   const list = useMemo(() => topicTypesOf(library.settings), [library.settings]);
@@ -65,7 +68,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const runLibrary: RunLibrary = { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules };
 
   const saveList = async (next: TopicType[]) => {
-    await getScriptGenStore().saveSettings({ ...library.settings, topicTypes: next });
+    await getScriptGenStore().saveSettings({ ...library.settings, topicTypes: next, topicSeedVersion: TOPIC_SEED_VERSION });
     notifyLibraryChanged();
   };
   const saveSetup = async (next: NicheSetup | null) => {
@@ -123,6 +126,72 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally { setBusy(false); }
   };
+  /** The search found no topic: look for topics about the words themselves (trend sources when ready, then the model). */
+  const findAbout = async () => {
+    const phrase = query.trim();
+    if (!phrase) return;
+    setBusy(true); setMessage(null); setAbout(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const { searchTrends } = await import('../../services/trendRuntime');
+      const existing = nicheTypes.flatMap((type) => type.topics);
+      const result = await askAboutWords(askStructuredJson, async (words, kind) => {
+        const merged = await searchTrends(words, kind);
+        return { ok: true, hits: merged.hits.map((hit) => ({ url: hit.url, title: hit.title, snippet: hit.snippet, from: merged.report.find((line) => line.id === hit.source)?.label })) };
+      }, phrase, nicheName(niche), existing);
+      setAbout({ phrase, result, chosen: result.topics.map(() => true), typeId: '__new__' });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally { setBusy(false); }
+  };
+  const saveAbout = async () => {
+    if (!about) return;
+    let next = list;
+    let target = about.typeId;
+    if (target === '__new__') {
+      next = addType(next, niche, about.result.typeName);
+      target = next.find((type) => type.niche === niche && type.name.toLowerCase() === about.result.typeName.toLowerCase())?.id ?? '';
+    }
+    if (!target) { setMessage({ tone: 'error', text: 'Could not make the type. Choose an existing one.' }); return; }
+    let count = 0;
+    about.result.topics.forEach((entry, index) => {
+      if (!about.chosen[index]) return;
+      next = addTopic(next, target, entry.topic, { kind: 'idea', source: entry.source, note: entry.note });
+      count += 1;
+    });
+    await saveList(next);
+    setAbout(null); setQuery(''); setTypeId(target);
+    setMessage({ tone: 'info', text: `Added ${count} topic${count === 1 ? '' : 's'}.` });
+  };
+
+  /** More types for this niche, chosen from a list the model writes. */
+  const suggestTypes = async () => {
+    setBusy(true); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const types = await askForTypes(askStructuredJson, nicheName(niche), nicheTypes.map((type) => type.name));
+      setSuggested({ types, chosen: types.map(() => true) });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally { setBusy(false); }
+  };
+  const saveSuggested = async () => {
+    if (!suggested) return;
+    let next = list;
+    let count = 0;
+    suggested.types.forEach((entry, index) => {
+      if (!suggested.chosen[index]) return;
+      const before = next.length;
+      next = addType(next, niche, entry.name);
+      if (next.length === before) return;
+      const id = next[next.length - 1].id;
+      for (const topic of entry.topics) next = addTopic(next, id, topic);
+      count += 1;
+    });
+    await saveList(next);
+    setSuggested(null);
+    setMessage({ tone: 'info', text: `Added ${count} type${count === 1 ? '' : 's'}.` });
+  };
   const chosenType = typeId !== 'all' ? nicheTypes.find((entry) => entry.id === typeId) : nicheTypes[0];
   const askAbout = (how: 'ideas' | 'trending' | 'upcoming') => {
     if (!chosenType) { setMessage({ tone: 'error', text: 'Choose a type first, or add one.' }); return; }
@@ -132,6 +201,12 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const availability = getPipelineTextAvailability();
   const defaults = defaultNicheSetup(niche);
   const customised = Boolean(library.settings.nicheSetups?.[niche]);
+
+  // A list saved before the longer built-in list gets the new types once, and nothing it already has is changed.
+  useEffect(() => {
+    if (!library.loaded || !library.settings.topicTypes || (library.settings.topicSeedVersion ?? 1) >= TOPIC_SEED_VERSION) return;
+    void saveList(addNewBuiltIns(library.settings.topicTypes));
+  }, [library.loaded, library.settings.topicTypes, library.settings.topicSeedVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A type that runs low is refilled by itself, once for each type in this window, when the page is on and a model is ready.
   useEffect(() => {
@@ -266,7 +341,41 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
             </tbody>
           </table>
         </div>
-        {rows.length === 0 && <p className="sg-hint">No topics here. Add one below, or press "Ideas from AI".</p>}
+        {rows.length === 0 && !query.trim() && <p className="sg-hint">No topics here. Add one below, or press "Ideas from AI".</p>}
+        {rows.length === 0 && query.trim() && (
+          <div className="sg-card sg-card--note" aria-label="Find topics about these words">
+            <p className="sg-hint">No topic has "{query.trim()}" in it. Find topics about it? This searches the trend sources you switched on, then asks your text model for topics, and shows them here for you to choose.</p>
+            <div className="sg-actions">
+              <button type="button" className="app-button app-primary" disabled={busy || !availability.available} onClick={() => { void findAbout(); }}>{busy ? 'Searching...' : `Find topics about "${query.trim().slice(0, 40)}"`}</button>
+              {!availability.available && <span className="sg-hint">Choose a text model first (Settings).</span>}
+            </div>
+          </div>
+        )}
+        {about && (
+          <div className="sg-card sg-card--note" aria-label="Topics found about the words">
+            <h3>Topics about "{about.phrase}"</h3>
+            <p className="sg-hint">{about.result.pages > 0 ? `Based on ${about.result.pages} web page${about.result.pages === 1 ? '' : 's'} and the model.` : 'From the model only: no web pages were found, so check the facts before you film.'}</p>
+            <ul className="sg-list">
+              {about.result.topics.map((entry, index) => (
+                <li key={entry.topic}>
+                  <label className="sg-chip"><input type="checkbox" checked={about.chosen[index]} onChange={(event) => setAbout({ ...about, chosen: about.chosen.map((on, at) => (at === index ? event.target.checked : on)) })} /> {entry.topic}</label>
+                  {entry.note && <span className="sg-hint"> {entry.note}</span>}
+                  {entry.source && <a className="sg-hint" href={entry.source} target="_blank" rel="noreferrer"> source</a>}
+                </li>
+              ))}
+            </ul>
+            <label className="sg-field"><span className="sg-field__label">Save under</span>
+              <select className="sg-input" aria-label="Type to save the topics under" value={about.typeId} onChange={(event) => setAbout({ ...about, typeId: event.target.value })}>
+                <option value="__new__">New type: {about.result.typeName}</option>
+                {nicheTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+              </select>
+            </label>
+            <div className="sg-actions">
+              <button type="button" className="app-button app-primary" disabled={!about.chosen.some(Boolean)} onClick={() => { void saveAbout(); }}>Add the chosen topics</button>
+              <button type="button" className="app-button app-secondary" onClick={() => setAbout(null)}>Close</button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="sg-card" aria-label="Add a topic">
@@ -285,7 +394,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       </section>
 
       <section className="sg-card" aria-label="Types of this niche">
-        <h3>Types of {nicheName(niche)}</h3>
+        <h3>Types of {nicheName(niche)} ({nicheTypes.length})</h3>
         <ul className="sg-chips">
           {nicheTypes.map((type) => (
             <li key={type.id} className="sg-chip">
@@ -294,9 +403,27 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
             </li>
           ))}
         </ul>
+        {suggested && (
+          <div className="sg-card sg-card--note" aria-label="Suggested types">
+            <h3>Suggested types</h3>
+            <ul className="sg-list">
+              {suggested.types.map((entry, index) => (
+                <li key={entry.name}>
+                  <label className="sg-chip"><input type="checkbox" checked={suggested.chosen[index]} onChange={(event) => setSuggested({ ...suggested, chosen: suggested.chosen.map((on, at) => (at === index ? event.target.checked : on)) })} /> <strong>{entry.name}</strong></label>
+                  <span className="sg-hint"> {entry.topics.join(' / ')}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="sg-actions">
+              <button type="button" className="app-button app-primary" disabled={!suggested.chosen.some(Boolean)} onClick={() => { void saveSuggested(); }}>Add the chosen types</button>
+              <button type="button" className="app-button app-secondary" onClick={() => setSuggested(null)}>Close</button>
+            </div>
+          </div>
+        )}
         <div className="sg-actions">
-          <input className="sg-input" aria-label="New type" placeholder="A new type, for example Festival Stories" value={newType} onChange={(event) => setNewType(event.target.value)} />
+          <input className="sg-input" aria-label="New type" placeholder="A new type, for example Bedtime Lullabies" value={newType} onChange={(event) => setNewType(event.target.value)} />
           <button type="button" className="app-button app-secondary" disabled={!newType.trim()} onClick={() => { void saveList(addType(list, niche, newType)); setNewType(''); }}>Add type</button>
+          <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title={availability.available ? 'Ask the text model for fifteen more types of this niche' : 'Choose a text model first'} onClick={() => { void suggestTypes(); }}>Suggest more types</button>
           <button type="button" className="app-button app-secondary" onClick={async () => { if (await confirmAction(`Bring the types and topics of ${nicheName(niche)} back to the built-in list? Your changes to this niche are lost.`, { title: 'Reset the topics', confirmLabel: 'Reset' })) { await saveList(resetNicheTopics(list, niche)); notify('Topics reset to the built-in list.', { tone: 'info' }); } }}>Reset to built-in</button>
         </div>
       </section>
