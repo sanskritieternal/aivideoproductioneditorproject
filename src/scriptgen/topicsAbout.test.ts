@@ -49,11 +49,17 @@ test('the type name falls back to the words, and at most eight topics are kept',
 test('a failed search is not an error: the model answers on its own', async () => {
   let prompt = '';
   const ask = async (text: string) => { prompt = text; return JSON.stringify({ typeName: 'Heroes', topics: [{ topic: 'A one-sentence film idea', sourceNumber: 0 }] }); };
-  const result = await askAboutWords(ask, async () => { throw new Error('offline'); }, 'Maharana Pratap', 'History', []);
+  const result = await askAboutWords(ask, async () => { throw new Error('GDELT: fetch failed'); }, 'Maharana Pratap', 'History', []);
   assert.equal(result.pages, 0);
+  assert.equal(result.searchNote, 'GDELT: fetch failed', 'the card can say why there were no pages');
+  const empty = await askAboutWords(ask, async () => ({ ok: true, hits: [] }), 'Maharana Pratap', 'History', []);
+  assert.equal(empty.searchNote, 'the search found nothing');
+  const refused = await askAboutWords(ask, async () => ({ ok: false, hits: [], error: 'No trend source is ready.' }), 'Maharana Pratap', 'History', []);
+  assert.equal(refused.searchNote, 'No trend source is ready.');
   assert.match(prompt, /no web results/);
   const noSearch = await askAboutWords(ask, null, 'Maharana Pratap', 'History', []);
   assert.equal(noSearch.topics.length, 1);
+  assert.equal(noSearch.searchNote, '');
   await assert.rejects(() => askAboutWords(ask, null, '   ', 'History', []), /Type some words/);
 });
 
