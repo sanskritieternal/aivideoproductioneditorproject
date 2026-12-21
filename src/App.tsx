@@ -130,6 +130,8 @@ import { setWorkspaceGate } from './mcp/liveCommands';
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
 import { makeUpscaleBatchSeed, makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
 import type { PrevisState } from './previs/types.ts';
+import { EMPTY_CUE_TIMELINE_STATE, type CueTimelineState } from './cueTimeline/types.ts';
+import { EMPTY_CHOREOGRAPHY_STATE, type ChoreographyState } from './choreography/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -321,6 +323,9 @@ const MoodboardWorkspace = lazy(() => import('./workspaces/MoodboardWorkspace'))
 const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
 const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
 const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
+const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
+const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
+const ShotTakeManagerWorkspace = lazy(() => import('./workspaces/ShotTakeManagerWorkspace'));
 const VoiceStudioWorkspace = lazy(() => import('./workspaces/VoiceStudioWorkspace'));
 const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'));
 const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
@@ -1045,6 +1050,8 @@ function App() {
     const [setDesignState, setSetDesignState] = useState<SetDesignState | null>(null);
     const [sceneMapState, setSceneMapState] = useState<SceneMapState | null>(null);
     const [previsState, setPrevisState] = useState<PrevisState | null>(null);
+    const [cueTimelineState, setCueTimelineState] = useState<CueTimelineState>(EMPTY_CUE_TIMELINE_STATE);
+    const [choreographyState, setChoreographyState] = useState<ChoreographyState>(EMPTY_CHOREOGRAPHY_STATE);
     const [sceneWallState, setSceneWallState] = useState<SceneWallState | null>(null);
     const [worldGenState, setWorldGenState] = useState<WorldGenerationState | null>(null);
     const [analysisVideoFile, setAnalysisVideoFile] = useState<File | null>(null);
@@ -3515,6 +3522,8 @@ ${recoveredPath}`, {
             setPrevisState(project.previs || null);
             setSceneWallState(project.sceneWall ? normalizeSceneWallState(project.sceneWall) : null);
             setWorldGenState(project.worldGen || null);
+            setCueTimelineState(project.cueTimeline || EMPTY_CUE_TIMELINE_STATE);
+            setChoreographyState(project.choreography || EMPTY_CHOREOGRAPHY_STATE);
             setVideoGenSeed(null);
             setLastAgentApplyBatch(null);
             setSelectedClipId(null);
@@ -3608,6 +3617,8 @@ ${recoveredPath}`, {
             setPrevisState(null);
             setSceneWallState(null);
             setWorldGenState(null);
+            setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
+            setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
             setVideoGenSeed(null);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -3907,6 +3918,8 @@ It may have been moved or deleted.`);
                     previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
+                    cueTimeline: cueTimelineState,
+                    choreography: choreographyState,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -4040,6 +4053,8 @@ It may have been moved or deleted.`);
         setPrevisState(null);
         setSceneWallState(null);
         setWorldGenState(null);
+        setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
+        setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
         setVideoGenSeed(null);
         projectFileMtimeRef.current = null;
         // The "Close Project" menu item calls this directly with no project to load afterward
@@ -4099,6 +4114,8 @@ It may have been moved or deleted.`);
                     previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
+                    cueTimeline: cueTimelineState,
+                    choreography: choreographyState,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -4176,6 +4193,8 @@ It may have been moved or deleted.`);
         previsState,
         sceneWallState,
         worldGenState,
+        cueTimelineState,
+        choreographyState,
         projectName,
         isProjectSaving,
         isProjectLoading,
@@ -4238,6 +4257,8 @@ It may have been moved or deleted.`);
         previsState,
         sceneWallState,
         worldGenState,
+        cueTimelineState,
+        choreographyState,
         autosaveSettings.enabled,
         scheduleAutoSave,
     ]);
@@ -9861,6 +9882,12 @@ Or add the new clips after the last one?`,
                     onAddMedia={handleAddMedia}
                 />
             );
+            case 'SHOT_MANAGER': return (
+                <ShotTakeManagerWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                />
+            );
             case 'IMPORT': return (
                 <ImportWorkspace
                     mediaItems={mediaItems}
@@ -10030,6 +10057,13 @@ Or add the new clips after the last one?`,
                     projectName={projectName || storyBible.title}
                 />
             );
+            case 'CHOREOGRAPHY': return (
+                <ChoreographySketchbookWorkspace
+                    state={choreographyState}
+                    onChange={setChoreographyState}
+                    shotPrompts={shotPrompts}
+                />
+            );
             case 'WORLD_GEN': return (
                 <WorldGenerationWorkspace
                     worldGen={worldGenState}
@@ -10164,6 +10198,13 @@ Or add the new clips after the last one?`,
                     namingTemplates={namingTemplates}
                     setNamingTemplates={setNamingTemplates}
                     collaborativeLocks={activeCollaborativeLocks}
+                />
+            );
+            case 'SCRIPT_CUE_TIMELINE': return (
+                <ScriptCueTimelineWorkspace
+                    state={cueTimelineState}
+                    onChange={setCueTimelineState}
+                    shotPrompts={shotPrompts}
                 />
             );
             case 'REQUESTS': return (

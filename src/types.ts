@@ -54,6 +54,9 @@ export type Workspace =
   | 'SCRIPTFLOW'
   | 'VOICE'
   | 'BULK_QUEUE'
+  | 'SCRIPT_CUE_TIMELINE'
+  | 'CHOREOGRAPHY'
+  | 'SHOT_MANAGER'
   // Ids of the Studio Tools added in src/workspaces/studioToolsRegistry.ts (never edit this line).
   | StudioToolId;
 
@@ -1924,6 +1927,8 @@ export type ShotPrompt = {
   imageUrl?: string;
   imageVersions?: string[];
   selectedVersionIndex?: number;
+  /** Pictures archived off the Shot & Take Manager's take grid; not shown with imageVersions, never deleted (plan 101). */
+  archivedImageVersions?: string[];
   generatedBy?: string;
   relightSettings?: RelightSettings;
   relightModel?: 'gemini' | 'replicate' | 'veo-studio';
@@ -1944,6 +1949,8 @@ export type ShotPrompt = {
   cinematographyCritique?: CinematographyCritique;
   videoUrl?: string;
   videoVersions?: string[];
+  /** Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). */
+  archivedVideoVersions?: string[];
   selectedVideoIndex?: number;
   isFilming?: boolean;
   cameraPresetId?: string;

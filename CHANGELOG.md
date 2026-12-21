@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Three new pages: **Script Cue Timeline** (Review) loads a reference or final-render video, lets you mark time-coded cues against the script and can auto-fill cues from a shot's existing take reviews. **Choreography Sketchbook** (Create) is a text-first camera-blocking sketchpad: type a short score and watch it play on a simple 3D stage with a camera frustum and depth-of-field planes, with a one-way import from your storyboard. **Shot & Take Manager** (Project) is a by-shot grid of every picture and clip take, with drag-to-reorder and Archive/Restore (archiving never deletes a take, only sets it aside).
+
 ### Changed
 
 - The sidebar page that splits a script into scenes and writes one video prompt per scene is renamed from "ScriptFlow" to **"ScriptFlow Gen"**, to avoid confusion with the separate, unrelated "ScriptFlow" idea now planned for the new Script Cue Timeline page (see future-improvements/101-taruma-tools-gap-analysis.md). No change to what the page does.

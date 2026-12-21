@@ -1,6 +1,6 @@
 # Plan 101: three new pages inspired by taruma's AI-filmmaking tools
 
-Status: plan only, nothing built. Date: 2026-12-22. Owner answered all four open questions 2026-12-22 (see "Result" at the bottom).
+Status: Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet packaged. Date: 2026-12-22. Owner answered all four open questions 2026-12-22 (see "Result" at the bottom); build result is in the new "Result 2: built 2026-12-22" section below.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-968. Source: owner request 2026-12-22, asking whether to add features from four repos by GitHub user `taruma` (ScriptFlow, SceneFlow, StageFlow, and the planned "ShotFlow").
 
@@ -120,3 +120,25 @@ Owner answered all four open questions in one pass:
 - **Q4 — by-shot grid.** Build it, inside the new Shot & Take Manager page.
 
 Stage 0 (name/scope confirmation with the owner) is next.
+
+## Result 2: built 2026-12-22
+
+All of Stages 0-4 were built in one pass, using three parallel agents (one per page), each confined to its own new files only, plus the orchestrator's own sequential pass over the shared registration files. This kept the isolation guarantee intact even during the build: no two agents touched the same file, and the shared files (`src/types.ts`, `src/scriptgen/fieldGuide.ts`, `src/services/projectService.ts`, `src/config/workspaceNav.ts`, `src/config/uiModes.ts`, `src/config/pageHues.ts`, `src/App.tsx`) were edited only by the orchestrator, once, after settling the exact prop contracts the agents would build against.
+
+**Stage 0.** Final names: Script Cue Timeline (`SCRIPT_CUE_TIMELINE`, Review group), Choreography Sketchbook (`CHOREOGRAPHY`, Create group, next to 3D Previs), Shot & Take Manager (`SHOT_MANAGER`, Project group, next to Library). Confirmed the four registration points (nav, UI modes, hues, App.tsx routing) are additive-only.
+
+**New ShotPrompt fields:** `archivedImageVersions?: string[]` and `archivedVideoVersions?: string[]` (Shot & Take Manager's archive feature, siblings of the existing `imageVersions`/`videoVersions`). Added to `src/types.ts`, classified `S('media')` (skipped, editor-made media) in `fieldGuide.ts` — not a generator-written field, so no `cartoonFixture.ts`/`sampleFilms.ts` change was needed. `npx tsc -p tsconfig.build.json --noEmit` and the generator field-guide tests (`fieldRoundtrip.test.ts`, `kit.test.ts`, `fieldFiles.test.ts`) all pass. Script Cue Timeline and Choreography Sketchbook introduced no new `ShotPrompt`/`StoryBible` fields at all — their own state (`cueTimeline`, `choreography`) is a top-level project-save slice, the same pattern `previs`/`sceneMap`/`worldGen` already use, wired into `projectService.ts`'s three project interfaces and the save/load/reset paths in `App.tsx`.
+
+**Stage 1 — Script Cue Timeline.** `src/cueTimeline/{types,cueTimelineService}.ts` (+18 unit tests, all pass) and `src/workspaces/ScriptCueTimelineWorkspace.tsx`. Live-checked: loaded a real test video by URL, scrubbed it, added a cue, saw the active-cue indicator update immediately; "Auto-fill from Review all takes" handled an empty project gracefully ("No shots with take reviews were found").
+
+**Stage 2 — Choreography Sketchbook.** `src/choreography/{types,scoreParser,choreographyStage}.ts` (+9 unit tests, all pass) and `src/workspaces/ChoreographySketchbookWorkspace.tsx`. Its own line-based score DSL (not real YAML, documented in the page guide and in-code), a plain-`three` renderer (camera frustum via `CameraHelper`, two translucent depth-of-field planes from a documented feel-only approximation, hand-rolled orbit/zoom to avoid any `OrbitControls` import-resolution risk), hard-cut camera timing per shot (smooth interpolation left for later, the pure `lerpPoint` helper is already exported). Live-checked: the shipped example score (2 entities, 2 shots) rendered a real 3D scene with a visible frustum and DoF planes, Play advanced the clock correctly, "Import from Storyboard" showed its confirm-before-replace dialog and handled an empty project without erroring.
+
+**Stage 3 — Shot & Take Manager.** `src/takeManager/takeManagerService.ts` (+20 unit tests, all pass, including explicit non-mutation checks) and `src/workspaces/ShotTakeManagerWorkspace.tsx`. The hard part — keeping `selectedVersionIndex`/`selectedVideoIndex` pointed at the same take through a drag-reorder or an archive, in every direction and edge case (selected item moved, non-selected item crossing the selected one, archiving the selected item, archiving the last item) — is covered by dedicated tests, not just exercised by hand. Live-checked: renders its filter bar and a correct "No shots yet" empty state with no project open.
+
+**Stage 4 — integration.** `npm run guide:bundle` regenerated (the app itself flagged the generated guide pages as out of sync on first load after adding the 3 new `docs/pages/*.md` files — expected, not a bug). `node scripts/audit-ui-pages.mjs` run scoped to the 3 new pages (`AUDIT_ONLY=script_cue_timeline,choreography,shot_manager`): 12/12 combinations (3 pages × 2 themes × 2 widths) clean — zero unreachable controls, clipping, low contrast, small touch targets, unnamed controls or sideways scroll. Full `npm test`: 6550 pass, 0 fail, 5 skipped (the pre-existing key-gated skips, unrelated to this work). `npx tsc -p tsconfig.build.json --noEmit`: clean.
+
+**Not done / left for later:**
+- Not seen in the packaged (Electron) app, only the dev server — these pages touch no Electron-only API, so this is a lower-risk gap than usual, but still unverified.
+- Not seen with a real project that has shots with multiple takes/reviews (checked only against an empty project, which exercises every empty-state path but not the populated by-shot grid, drag-reorder, auto-fill-from-reviews, or Import-from-Storyboard's actual output). See `tracker/OWNER_TODO.md` for a follow-up row.
+- Choreography Sketchbook's camera interpolation is a hard cut per shot, not smoothed — documented as the v1 choice.
+- No smooth drag-and-drop was exercised live in the browser pane (HTML5 drag events are awkward to script there); the reorder logic itself is thoroughly unit-tested instead.

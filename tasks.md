@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 117 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 118 |
 | Plans in future-improvements/ | 9 of 84 |
-| Completed or closed tracker rows | 803 (listed at the end) |
+| Completed or closed tracker rows | 804 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,7 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
-| APP-968 | App | Suggestion | Add three new pages inspired by taruma's ScriptFlow, SceneFlow, StageFlow and the unbuilt "ShotFlow" (its namesake predecessor is `shotbase`) | Pending | Plan: future-improvements/101-taruma-tools-gap-analysis.md |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -105,6 +104,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
 | O-296 | Open | Look at the corner setting on a clip that shows the "Veo" mark | In 3.2.287 open Export, Effects, "Hide corner mark". When one of your Veo 3.1 Lite clips shows the "Veo" mark in the bo… |
+| O-317 | Open | Plan 101's three new pages: try them with real project data, and in the packaged app | Built and checked live in the dev server 2026-12-22, but only against an empty project (every empty state, plus a real… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -212,7 +212,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-060). |
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
 | [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
-| [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | plan only, nothing built. Date: 2026-12-22. Owner answered all four open questions 2026-12-22 (see "Result" at the bottom). |
+| [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet pack… |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -288,7 +288,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>803 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>804 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1020,6 +1020,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-964 | Completed | A package's per-shot sound policy (`audioPolicy`) was read by the importer but dropped when the shots were saved, so every imported shot lo… |
 | APP-965 | Completed | The Setup step's "Upload and auto-fill" did not read the generator brief's `secondsPerShot`, so a package with 8 seconds per shot did not s… |
 | APP-967 | Completed | Long dropdowns (eight choices or more) had no search, so a list of 30 or 50 had to be scrolled |
+| APP-968 | Completed | Add three new pages inspired by taruma's ScriptFlow, SceneFlow, StageFlow and the unbuilt "ShotFlow" (its namesake predecessor is `shotbase… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

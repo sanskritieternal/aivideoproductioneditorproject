@@ -11,6 +11,8 @@ import { migrateCharacterVoices, sanitizeProfile } from './characterVoice.ts';
 import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
 import type { PrevisState } from '../previs/types.ts';
+import type { CueTimelineState } from '../cueTimeline/types.ts';
+import type { ChoreographyState } from '../choreography/types.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -71,6 +73,8 @@ type ProjectSnapshot = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  cueTimeline?: CueTimelineState | null;
+  choreography?: ChoreographyState | null;
 };
 
 type ProjectAsset = {
@@ -174,6 +178,8 @@ type ProjectFile = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  cueTimeline?: CueTimelineState | null;
+  choreography?: ChoreographyState | null;
 };
 
 type ProjectLoadResult = {
@@ -206,6 +212,8 @@ type ProjectLoadResult = {
   previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
+  cueTimeline?: CueTimelineState | null;
+  choreography?: ChoreographyState | null;
 };
 
 export type ProjectRecoveryInfo = {
@@ -1617,6 +1625,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     previs: snapshot.previs,
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
+    cueTimeline: snapshot.cueTimeline,
+    choreography: snapshot.choreography,
   };
   // Keys this build does not know (added by a newer build) are written back unchanged instead of being dropped.
   const passthrough = recalledPassthrough(folderPath) ?? (carryUnknownKeysFrom ? recalledPassthrough(carryUnknownKeysFrom) : undefined);
@@ -1877,6 +1887,8 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     previs: project.previs,
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
+    cueTimeline: project.cueTimeline,
+    choreography: project.choreography,
     recovery: recovery || null,
     schemaStatus,
   };
