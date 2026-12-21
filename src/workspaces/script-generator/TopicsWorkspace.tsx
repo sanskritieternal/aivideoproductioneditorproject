@@ -354,7 +354,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
         {about && (
           <div className="sg-card sg-card--note" aria-label="Topics found about the words">
             <h3>Topics about "{about.phrase}"</h3>
-            <p className="sg-hint">{about.result.pages > 0 ? `Based on ${about.result.pages} web page${about.result.pages === 1 ? '' : 's'} and the model.` : 'From the model only: no web pages were found, so check the facts before you film.'}</p>
+            <p className="sg-hint">{about.result.pages > 0 ? `Based on ${about.result.pages} web page${about.result.pages === 1 ? '' : 's'} and the model.` : `From the model only: no web pages were found${about.result.searchNote ? ` (${about.result.searchNote})` : ''}, so check the facts before you film.`}</p>
             <ul className="sg-list">
               {about.result.topics.map((entry, index) => (
                 <li key={entry.topic}>

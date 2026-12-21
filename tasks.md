@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 117 |
+| Owner list (O-, L-) | 116 |
 | Plans in future-improvements/ | 8 of 83 |
-| Completed or closed tracker rows | 802 (listed at the end) |
+| Completed or closed tracker rows | 803 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -192,7 +192,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
-| O-315 | Open | After the next release, try on your machine: on the Topics page type words no topic has (for example maharana pratap) and press "Find topics about ..." (Brave key and a text model set), press "Sugges… | Built and unit-tested; the AI parts were not run against a real model yet. |
 
 ## 3. Plans in future-improvements/
 
@@ -286,7 +285,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>802 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>803 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1092,5 +1091,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-076 | Completed | The kit's master documents still told an agent or a chat tool to run the old Python checker (`python tools/check_project.py`, `tools/run_ch… |
 | GEN-077 | Completed | Each niche of the Topics page had only six to eight types with three or four topics each, too few to browse |
 | GEN-078 | Completed | A search on the Topics page that matched no topic only said "No topics here", and the only way to get more types was to type each name by h… |
+| GEN-079 | Completed | The "Find topics about ..." card said only "From the model only: no web pages were found" when the search failed, so a GDELT failure or rat… |
 
 </details>
