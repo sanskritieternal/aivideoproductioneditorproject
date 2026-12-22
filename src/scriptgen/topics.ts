@@ -12,12 +12,16 @@ import type { Run, ScriptGenSettings } from './types.ts';
 export type TopicDetails = {
   /** Who the film is for; replaces the niche's audience. */
   audience?: string;
-  /** short (a 60 second film), standard (the niche's length) or long (20 minutes). */
+  /** short (a 60 second film), standard (the niche's length), long (20 minutes) or custom (your own seconds, in `lengthSeconds`). */
   length?: LengthPreset;
   /** More than one: the topic is a series, and starting it makes one run for each episode. */
   episodes?: number;
-  /** How many main characters the film has. */
+  /** How many main characters the film has. When `characters` is filled in, the count is the length of that list. */
   cast?: number;
+  /** The main characters, one line each (a name and a short role). The AI proposes them from the topic; you can change them. */
+  characters?: string[];
+  /** The length in seconds when `length` is custom. */
+  lengthSeconds?: number;
   /** The lesson or takeaway; it becomes the promise of the brief. */
   moral?: string;
   mustInclude?: string;
@@ -32,12 +36,15 @@ export type TopicDetails = {
   addedAt?: string;
 };
 
-export type LengthPreset = 'short' | 'standard' | 'long';
+export type LengthPreset = 'short' | 'standard' | 'long' | 'custom';
 export const LENGTH_PRESETS: Array<{ id: LengthPreset; label: string }> = [
   { id: 'short', label: 'Short (60 seconds)' },
   { id: 'standard', label: "Standard (the niche's length)" },
   { id: 'long', label: 'Long (20 minutes)' },
+  { id: 'custom', label: 'Custom (your own seconds)' },
 ];
+export const MIN_CUSTOM_SECONDS = 10;
+export const MAX_CUSTOM_SECONDS = 3600;
 export const MAX_EPISODES = 12;
 
 export type TopicType = { id: string; niche: string; name: string; topics: string[]; /** Details by topic sentence. Older saves have none. */ details?: Record<string, TopicDetails> };
@@ -120,7 +127,12 @@ const cleanDetails = (details: TopicDetails | undefined): TopicDetails | undefin
   if (!details) return undefined;
   const out: TopicDetails = {};
   for (const key of ['audience', 'moral', 'mustInclude', 'mustAvoid', 'source', 'note'] as const) { const value = (details[key] ?? '').trim(); if (value) out[key] = value; }
-  if (details.length && details.length !== 'standard') out.length = details.length;
+  if (details.length === 'custom') {
+    const seconds = Math.round(Number(details.lengthSeconds));
+    if (seconds >= MIN_CUSTOM_SECONDS) { out.length = 'custom'; out.lengthSeconds = Math.min(MAX_CUSTOM_SECONDS, seconds); }
+  } else if (details.length && details.length !== 'standard') out.length = details.length;
+  const characters = (details.characters ?? []).map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 12);
+  if (characters.length) out.characters = characters;
   if (details.episodes && details.episodes > 1) out.episodes = Math.min(MAX_EPISODES, Math.floor(details.episodes));
   if (details.cast && details.cast > 0) out.cast = Math.min(12, Math.floor(details.cast));
   if (details.kind && details.kind !== 'idea') out.kind = details.kind;
@@ -140,11 +152,18 @@ export const addTopic = (list: TopicType[], typeId: string, topic: string, detai
   return clean ? list.map((type) => (type.id === typeId && !type.topics.includes(clean) ? withDetails({ ...type, topics: [...type.topics, clean] }, clean, stamped) : type)) : list;
 };
 
-/** The date a topic was added, as text for the table; a topic that came with the app has none. */
+/** The date the built-in topics came with the app (the release that gave the list its types). Topics you added carry their own date and time. */
+export const BUILT_IN_ADDED_AT = '2026-12-22T00:00:00.000Z';
+
+/** The date and time a topic was added, as text for the table; a topic that came with the app has none (use builtInLabel). */
 export const addedLabel = (addedAt: string | undefined, locale?: string): string => {
   const time = addedAt ? Date.parse(addedAt) : NaN;
-  return Number.isNaN(time) ? '' : new Date(time).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(time) ? '' : new Date(time).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 };
+/** The date a built-in topic came with the app (a date only: the time of day is not known). */
+export const builtInLabel = (locale?: string): string => new Date(BUILT_IN_ADDED_AT).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** The moment a topic counts as added, for sorting: its own, or the built-in date. */
+export const addedAtOf = (details: TopicDetails | undefined): string => (details?.addedAt && !Number.isNaN(Date.parse(details.addedAt)) ? details.addedAt : BUILT_IN_ADDED_AT);
 export const editTopic = (list: TopicType[], typeId: string, from: string, to: string): TopicType[] => {
   const clean = to.trim();
   return clean ? list.map((type) => {
@@ -224,11 +243,13 @@ export type StartOptions = {
   approvalMode: Run['approvalMode'];
 };
 
-const LENGTH_SECONDS: Record<Exclude<LengthPreset, 'standard'>, string> = { short: '60', long: '1200' };
+const LENGTH_SECONDS: Record<'short' | 'long', string> = { short: '60', long: '1200' };
 
 /** The words that go into the brief's must-include box: the cast, the topic's own list and, for a series, the episode. */
 const mustIncludeFor = (details: TopicDetails, episode: { n: number; of: number } | null): string => [
-  details.cast ? `${details.cast} main character${details.cast === 1 ? '' : 's'}.` : '',
+  details.characters?.length
+    ? `${details.characters.length} main character${details.characters.length === 1 ? '' : 's'}: ${details.characters.join('; ')}.`
+    : details.cast ? `${details.cast} main character${details.cast === 1 ? '' : 's'}.` : '',
   (details.mustInclude ?? '').trim(),
   episode ? `Episode ${episode.n} of ${episode.of} of a series: the episodes share their characters, and each ends with a hook for the next${episode.n === episode.of ? ' (the last one ends the story)' : ''}.` : '',
 ].filter(Boolean).join(' ');
@@ -250,7 +271,8 @@ export const runFromTopic = (
   // What the topic itself asks for replaces the niche's choice, and is no longer a default.
   const own = (key: string, value: string) => { brief[key] = value; defaulted.delete(key); };
   if (details.audience?.trim()) own('audience', details.audience.trim());
-  if (details.length && details.length !== 'standard') own('lengthSeconds', LENGTH_SECONDS[details.length]);
+  if (details.length === 'custom' && details.lengthSeconds) own('lengthSeconds', String(details.lengthSeconds));
+  else if (details.length === 'short' || details.length === 'long') own('lengthSeconds', LENGTH_SECONDS[details.length]);
   if (details.moral?.trim()) own('promise', `Viewers take away this lesson: ${details.moral.trim()}`);
   const include = mustIncludeFor(details, episode);
   if (include) own('mustInclude', include);
@@ -352,4 +374,36 @@ export const askForFound = async (ask: AskStructured, search: SearchFn, nicheNam
   if (!hits.length) throw new Error('The search found nothing. Try another type.');
   const schema = { type: 'OBJECT', properties: { topics: { type: 'ARRAY', items: { type: 'OBJECT', properties: { topic: { type: 'STRING' }, sourceNumber: { type: 'NUMBER' }, note: { type: 'STRING' } }, required: ['topic', 'sourceNumber'] } } }, required: ['topics'] };
   return readFound(await ask(foundPrompt(nicheName, typeName, kind, hits, existing, now), schema), hits, existing);
+};
+
+// ---- the details of one topic, proposed by the model --------------------------------------------------------------------------
+
+export type ProposedDetails = { characters: string[]; moral: string; mustInclude: string; mustAvoid: string; episodes: number };
+
+export const detailsPrompt = (nicheName: string, typeName: string, topic: string, setup: NicheSetup): string => [
+  `A film starts from this topic. Niche: "${nicheName}". Type: "${typeName}". Topic: "${topic}".`,
+  `The film is about ${Math.round(Number(setup.lengthSeconds) / 60 * 10) / 10 || 'a few'} minutes long, tone: ${setup.tone}. Audience: ${setup.audience}`,
+  'Propose the details the person would otherwise have to write:',
+  '- characters: the main characters the story needs, as short lines "Name, role" (none for an explainer or documentary that has only a narrator; at most 5).',
+  '- moral: the lesson or takeaway in one sentence.',
+  '- mustInclude: one or two things the film must show or say, as plain words.',
+  '- mustAvoid: one or two things to keep out.',
+  `- episodes: 1 for a single film. More than 1 (up to ${MAX_EPISODES}) only when the topic is clearly a series.`,
+  'Answer with JSON: {"characters": ["..."], "moral": "...", "mustInclude": "...", "mustAvoid": "...", "episodes": 1}.',
+].join('\n');
+
+/** Reads the model's answer. Anything missing is left empty; nothing here throws except an answer that is not JSON. */
+export const readDetails = (answer: string): ProposedDetails => {
+  let raw: unknown;
+  try { raw = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('The model did not answer with details. Try again.'); }
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const characters = (Array.isArray(o.characters) ? o.characters : []).map((line) => text(line, 120)).filter(Boolean).slice(0, 12);
+  const episodes = Math.max(1, Math.min(MAX_EPISODES, Math.floor(Number(o.episodes)) || 1));
+  return { characters, moral: text(o.moral, 200), mustInclude: text(o.mustInclude, 300), mustAvoid: text(o.mustAvoid, 300), episodes };
+};
+
+export const askForDetails = async (ask: AskStructured, nicheName: string, typeName: string, topic: string, setup: NicheSetup): Promise<ProposedDetails> => {
+  const schema = { type: 'OBJECT', properties: { characters: { type: 'ARRAY', items: { type: 'STRING' } }, moral: { type: 'STRING' }, mustInclude: { type: 'STRING' }, mustAvoid: { type: 'STRING' }, episodes: { type: 'NUMBER' } }, required: ['characters', 'moral'] };
+  return readDetails(await ask(detailsPrompt(nicheName, typeName, topic, setup), schema));
 };

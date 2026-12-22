@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ASPECT_RATIOS, NARRATOR_VOICES, PRODUCTION_FORMATS, briefIssues } from './brief.ts';
 import { TOPIC_SEED } from './topicSeed.ts';
 import {
-  LOW_TOPICS, addTopic, addedLabel, addType, askForFound, defaultNicheSetup, detailsOf, editTopic, findTopics, isRunningLow, nicheSetupOf, readFound, readIdeas, removeTopic, removeType, renameType, resetNicheTopics, runFromTopic, runsFromTopic,
+  BUILT_IN_ADDED_AT, LOW_TOPICS, addTopic, addedAtOf, addedLabel, addType, askForDetails, askForFound, builtInLabel, readDetails, defaultNicheSetup, detailsOf, editTopic, findTopics, isRunningLow, nicheSetupOf, readFound, readIdeas, removeTopic, removeType, renameType, resetNicheTopics, runFromTopic, runsFromTopic,
   searchQueryFor, seedTopicTypes, setTopicDetails, topicState, topicTypesOf, typesForNiche, unusedCount,
 } from './topics.ts';
 import { lib } from './testRun.ts';
@@ -254,4 +254,50 @@ test('a topic you add notes the day it was added, and keeps it when edited', () 
   assert.equal(addedLabel(undefined), '');
   assert.equal(addedLabel('soon'), '');
   assert.match(addedLabel(when.toISOString(), 'en-GB'), /22 Dec 2026/);
+});
+
+test('the date column: a topic you add shows date and time, a built-in topic shows the release date', () => {
+  const when = new Date('2026-12-22T15:40:00.000Z');
+  assert.match(addedLabel(when.toISOString(), 'en-GB'), /22 Dec 2026/);
+  assert.match(addedLabel(when.toISOString(), 'en-GB'), /\d{1,2}:\d{2}/);
+  assert.match(builtInLabel('en-GB'), /22 Dec 2026/);
+  assert.equal(addedAtOf(undefined), BUILT_IN_ADDED_AT);
+  assert.equal(addedAtOf({ addedAt: 'soon' }), BUILT_IN_ADDED_AT);
+  assert.equal(addedAtOf({ addedAt: when.toISOString() }), when.toISOString());
+  // sorted newest first, an added topic is above every built-in one
+  assert.ok(addedAtOf({ addedAt: when.toISOString() }).localeCompare(addedAtOf({})) > 0);
+});
+
+test('a custom length keeps its seconds, and a bad one is dropped', () => {
+  const type = 'Cartoon:animal-stories';
+  const topic = seedTopicTypes().find((entry) => entry.id === type)!.topics[0];
+  const set = (details: object) => detailsOf(setTopicDetails(seedTopicTypes(), type, topic, details), type, topic);
+  assert.deepEqual([set({ length: 'custom', lengthSeconds: 95 }).length, set({ length: 'custom', lengthSeconds: 95 }).lengthSeconds], ['custom', 95]);
+  assert.equal(set({ length: 'custom', lengthSeconds: 5 }).length, undefined);
+  assert.equal(set({ length: 'custom' }).length, undefined);
+  assert.equal(set({ length: 'custom', lengthSeconds: 99999 }).lengthSeconds, 3600);
+  assert.equal(set({ length: 'short', lengthSeconds: 95 }).lengthSeconds, undefined);
+  const run = runFromTopic(topic, 'Animal stories', 'Cartoon', nicheSetupOf({}, 'Cartoon'), { rules: 'follow', researchMode: 'light', approvalMode: 'run-all' }, lib, new Date('2026-12-22T10:00:00.000Z'), { length: 'custom', lengthSeconds: 95 });
+  assert.equal(run.brief.lengthSeconds, '95');
+});
+
+test('the main characters go into the brief, and the count follows the list', () => {
+  const type = 'Cartoon:animal-stories';
+  const topic = seedTopicTypes().find((entry) => entry.id === type)!.topics[0];
+  const kept = detailsOf(setTopicDetails(seedTopicTypes(), type, topic, { characters: ['  Pip,   a shy hedgehog ', '', 'Moss, a kind owl'] }), type, topic);
+  assert.deepEqual(kept.characters, ['Pip, a shy hedgehog', 'Moss, a kind owl']);
+  const run = runFromTopic(topic, 'Animal stories', 'Cartoon', nicheSetupOf({}, 'Cartoon'), { rules: 'follow', researchMode: 'light', approvalMode: 'run-all' }, lib, new Date('2026-12-22T10:00:00.000Z'), kept);
+  assert.match(run.brief.mustInclude, /2 main characters: Pip, a shy hedgehog; Moss, a kind owl\./);
+});
+
+test('details proposed by the model are read safely ', async () => {
+  const asked: string[] = [];
+  const found = await askForDetails(async (prompt) => { asked.push(prompt); return '{"characters":["Pip, a hedgehog","","Moss, an owl"],"moral":"Share.","mustInclude":"a lantern","mustAvoid":"","episodes":40}'; }, 'Cartoon', 'Animal stories', 'A shy hedgehog hosts the party', defaultNicheSetup('Cartoon'));
+  assert.deepEqual(found.characters, ['Pip, a hedgehog', 'Moss, an owl']);
+  assert.equal(found.moral, 'Share.');
+  assert.equal(found.episodes, 12);
+  assert.match(asked[0], /A shy hedgehog hosts the party/);
+  assert.equal(readDetails('{"moral":5}').episodes, 1);
+  assert.deepEqual(readDetails('{}').characters, []);
+  assert.throws(() => readDetails('not json'), /did not answer/);
 });

@@ -7,6 +7,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Changed
 
 - Auteur Script Studio, Choreography Sketchbook, Script Cue Timeline and Shot & Take Manager — previously scattered across Create, Review and Project — now sit together in one new **Scene Tools** sidebar group, right after Script Generator. (APP-974)
+- Script Generator, **Topics**: the **Added** column now shows date and time for a topic you added, and the release date for the topics that came with the app. "Add a topic" is now the first card. **Default setup** and **Types** are buttons at the top that open their own pages, with a Back button.
+- Script Generator, **Topics**: pressing **Use** on a topic now opens a full page, filled in for you: audience and length from the niche's setup, episodes as 1 (a single film), and, when a text model is ready, the main characters, moral, must include and must avoid for that topic. Length has a **Custom** choice with your own seconds. Main characters are a list, one a line. You only check it and change what you want, then press "Start the brief".
 
 ## [4.0.0] - 2026-12-22
 
