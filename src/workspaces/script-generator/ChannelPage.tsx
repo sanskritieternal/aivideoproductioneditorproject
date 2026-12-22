@@ -28,14 +28,14 @@ export const ChannelStartPage: React.FC<{ onBack: () => void; onStart: (start: C
     </ActionBar>
     <div className="sg-grid">
       {CHANNEL_STARTS.map((start) => (
-        <section key={start.id} className="sg-card" aria-label={start.title}>
+        <section key={start.id} className="sg-card" style={{ alignContent: 'start' }} aria-label={start.title}>
           <h3>{start.title}</h3>
           <p>{start.summary}</p>
           {start.note && <p className="sg-hint">{start.note}</p>}
           <div className="sg-actions"><button type="button" className="app-button app-primary" aria-label={`Start from ${start.title}`} onClick={() => onStart(start)}>Start from this</button></div>
         </section>
       ))}
-      <section className="sg-card" aria-label="Empty channel">
+      <section className="sg-card" style={{ alignContent: 'start' }} aria-label="Empty channel">
         <h3>Empty channel</h3>
         <p>Fill in everything yourself. What you leave empty follows the niche.</p>
         <div className="sg-actions"><button type="button" className="app-button app-secondary" onClick={() => onStart(null)}>Start empty</button></div>

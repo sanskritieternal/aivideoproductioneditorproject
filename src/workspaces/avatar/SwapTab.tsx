@@ -161,7 +161,7 @@ const SwapTab: React.FC<Props> = ({ mediaItems, references, avatars, onAddGenera
               );
             })}
           </div>
-        ) : <p className="text-xs text-fg-muted">No characters with a picture yet. Make one in Project, World, or add an avatar on the first tab.</p>}
+        ) : <p className="text-xs text-fg-muted">No characters with a picture yet. Make one in Project work, Concept, or add an avatar on the first tab.</p>}
         {model.people > 1 && people.length > 0 && (
           <div className="flex flex-col gap-2">
             {chosen.map((entry, index) => { const item = characters.find((found) => found.id === entry.id); return item ? (

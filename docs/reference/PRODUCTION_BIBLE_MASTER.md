@@ -9,7 +9,7 @@
 | Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 155 |
 | Enumerations (src/types.ts) | 66 |
-| Catalogs (presets and libraries) | 1417 |
+| Catalogs (presets and libraries) | 1420 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -3092,6 +3092,9 @@ Source: `src/data/productionLibraries.ts`
 | fal-veed-lipsync | fal | veed/lipsync | video | withMargin(0.4) | minute | VEED Lipsync |  |
 | fal-heygen-lipsync | fal | fal-ai/heygen/v3/lipsync/precision | video | withMargin(0.1) | second | HeyGen Precision lip sync |  |
 | fal-sync-3 | fal | fal-ai/sync-lipsync/v3 | video | withMargin(8) | minute | sync-3 lip sync |  |
+| fal-h3-recast | fal | minimax/h3-max/recast | video | withMargin(0.2335) | second | H3 Max Recast character swap (768p) |  |
+| fal-kling3-motion-pro | fal | fal-ai/kling-video/v3/pro/motion-control | video | withMargin(0.168) | second | Kling 3 Motion Control Pro |  |
+| fal-kling3-motion-standard | fal | fal-ai/kling-video/v3/standard/motion-control | video | withMargin(0.126) | second | Kling 3 Motion Control Standard |  |
 | fal-h3-reframe | fal | minimax/h3-max/reframe-video | video | withMargin(0.08) | second | MiniMax H3 Max Reframe (768p) |  |
 | fal-mirelo-sfx-2 | fal | mirelo-ai/sfx2.0/video-to-audio | audio | withMargin(0.015) | second | Mirelo SFX 2.0 (each variant) |  |
 | fal-grok-image-t2i | fal | xai/grok-imagine-image | image | withMargin(0.02) | image | FAL Grok Imagine Image T2I |  |
