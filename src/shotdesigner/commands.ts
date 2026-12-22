@@ -40,6 +40,7 @@ import {
   type StageHost,
 } from './planModel.ts';
 import { PLAN_EXTRA_COMMANDS } from './planCommands.ts';
+import { LIGHTING_COMMANDS } from './lightingCommands.ts';
 import { addShotVersion, moveShotInOrder, syncShots } from './shotList.ts';
 
 export type ParamType = 'number' | 'string' | 'boolean' | 'array' | 'object';
@@ -51,7 +52,7 @@ export type CommandOutput = { host: StageHost; result?: Record<string, unknown>;
 export type BlockingCommand = {
   id: string;
   label: string;
-  group: 'Floor plan' | 'Character' | 'Camera' | 'Object' | 'Time' | 'Shots' | 'Scene';
+  group: 'Floor plan' | 'Character' | 'Camera' | 'Object' | 'Time' | 'Shots' | 'Scene' | 'Lighting';
   shortcut?: string;
   description: string;
   params: Record<string, ParamSpec>;
@@ -844,6 +845,7 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
   },
   // Roads, measuring, focus and sun
   ...PLAN_EXTRA_COMMANDS,
+  ...LIGHTING_COMMANDS,
 ];
 
 const findShot = (stage: StageState, key: unknown) => {

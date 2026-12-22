@@ -6,7 +6,7 @@ Scene Map is for planning where people and cameras are in a scene and how they m
 
 ## What you can do here
 - Keep several scenes and add one with **+ New Scene**.
-- Switch between **Camera plan**, **2D plan** and **3D blockout**.
+- Switch between **Camera plan**, **2D plan**, **3D blockout** and **Lighting**.
 - Draw walls, place set elements, characters and cameras.
 - Start from a **Template**, or load a floor plan drawing with **Background**.
 - Measure with **Measure** (M), in metres or in feet and inches.
@@ -16,6 +16,7 @@ Scene Map is for planning where people and cameras are in a scene and how they m
 - See what is sharp with **Focus Lines**, and read **Checks** for camera problems.
 - Key movement on the **Blocking timeline** and play it.
 - Edit shot size, movement, timing and description in the **Shot List**.
+- Plan the light in **Lighting**: real lights, shapers, light meters, power and the light for AI shots.
 - Export as PDF, PNG, SVG, Excel, CSV or JSON.
 
 ## Steps
@@ -25,6 +26,22 @@ Scene Map is for planning where people and cameras are in a scene and how they m
 4. Move the playhead, drag a character or camera, and press K to save the position.
 5. Open **Shot List** and check each shot.
 6. Press **Send all to storyboard**, or use **Export**.
+
+## Plan the light
+1. Open **Lighting**. Choose a light and press **Add light**. It points at the first person.
+2. Drag the light on the plan, or press Tab to reach it and move it with the arrow keys. Set its height, reflector, shaper and brightness on the left.
+3. Read **Reading on the face**: the contrast between the bright and the dark side, the brightness and the f-stop. Put a **light meter** anywhere else.
+4. If shots need different lights, press **New setup for this shot**. In a setup you switch lights off or dim them.
+5. Look at **Power**. Set the volts and the breaker of your location. It is only an estimate: an electrician must check it.
+6. Press **Use light in AI shots**. You see the words for each Storyboard shot first. **Put into Storyboard** adds them, and the reference frame as the sketch if you want. No AI picture is made and nothing is paid.
+7. **Export plan and gear list** makes a PDF. **Gear list for Excel** makes a CSV file.
+
+- The lights are the lights of Set Design. A light you add in Set Design shows here too; choose its real lamp to get a reading.
+- The brightness comes from the makers' own tables. The name of the source is under each light. Between two distances of the table the app works it out. Beam angles, shapers and two of the lights are partly estimates, and the app says so. Light that bounces from walls is not counted, so a real room is often a little brighter.
+- The sun counts for the words and the reference frame when you have set its place and time in Camera plan, or when the plan has no real lamp. It is never in the light meter.
+- The key light is named from the person's side, so all shots of one plan get the same light direction, also when the camera goes to the other side.
+- **Send all to storyboard** in Camera plan replaces the sketch again. Use the light after that.
+- The PDF can not show Hindi letters. The CSV file can.
 
 ## Good to know
 - The camera plan uses the same set as 3D Set Design.

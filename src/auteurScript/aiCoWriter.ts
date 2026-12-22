@@ -54,20 +54,25 @@ const callSafely = async (callTextModel: CallTextModel, prompt: string, schema: 
 
 // ---- propose a patch to the current script -------------------------------------------------------------------------------------
 
-export type ProposeScriptPatchResult = AiCoWriterResult<{ patchedText: string; summary: string }>;
+export type ProposeScriptPatchResult = AiCoWriterResult<{ patchedText: string; summary: string; questions?: string[] }>;
+
+/** An answer the writer gave to a question of the model. */
+export type AnsweredQuestion = { question: string; answer: string };
+export const MAX_QUESTIONS = 3;
 
 const PATCH_SCHEMA = {
   type: 'OBJECT',
-  properties: { patchedText: { type: 'STRING' }, summary: { type: 'STRING' } },
-  required: ['patchedText', 'summary'],
+  properties: { patchedText: { type: 'STRING' }, summary: { type: 'STRING' }, questions: { type: 'ARRAY', items: { type: 'STRING' } } },
 };
 
-const buildPatchPrompt = (scriptText: string, instruction: string): string => [
+const buildPatchPrompt = (scriptText: string, instruction: string, answers: AnsweredQuestion[]): string => [
   'You are co-writing a script in the "Auteur Script" plain-text grammar (macro-blocks like [INTENT], [EXECUTION] with S1/S2/... macro-states and "->" sub-states, and inline tags such as [CAM 01], Name says (tone) {line}, <sound>, (music cue)).',
   `Current script:\n---\n${scriptText}\n---`,
   `Instruction: ${instruction}`,
-  'Rewrite the WHOLE script to follow the instruction, keeping the grammar valid and keeping everything the instruction does not ask you to change.',
+  ...(answers.length ? [`The writer answered your questions:\n${answers.map((entry) => `- ${entry.question}\n  ${entry.answer}`).join('\n')}`] : []),
+  'Rewrite the WHOLE script to follow the instruction, keeping the grammar valid and keeping everything the instruction does not ask you to change. Copy unchanged lines letter by letter, in their own language and script.',
   'Answer with JSON: {"patchedText": "...the full new script text...", "summary": "one line describing what changed"}.',
+  answers.length ? 'Do not ask more questions.' : `Only when the instruction can be read in two very different ways, answer {"questions": ["..."]} in place of a script: at most ${MAX_QUESTIONS} short questions.`,
 ].join('\n\n');
 
 /** Rejects a patch that is empty or wildly shorter than the original (a truncated/garbage answer),
@@ -79,13 +84,15 @@ const looksTruncated = (original: string, patched: string): boolean => {
   return patched.trim().length < originalLen * 0.2;
 };
 
-export const proposeScriptPatch = async (scriptText: string, instruction: string, callTextModel: CallTextModel): Promise<ProposeScriptPatchResult> => {
+export const proposeScriptPatch = async (scriptText: string, instruction: string, callTextModel: CallTextModel, answers: AnsweredQuestion[] = []): Promise<ProposeScriptPatchResult> => {
   if (!isReady()) return { ok: false, error: NOT_CONFIGURED() };
-  const call = await callSafely(callTextModel, buildPatchPrompt(scriptText, instruction), PATCH_SCHEMA);
+  const call = await callSafely(callTextModel, buildPatchPrompt(scriptText, instruction, answers), PATCH_SCHEMA);
   if ('error' in call) return { ok: false, error: call.error };
   const data = parseObject(call.answer);
   if (!data) return { ok: false, error: 'The model did not answer with a script patch. Try again.' };
   const patchedText = asString(data.patchedText);
+  const questions = (Array.isArray(data.questions) ? data.questions : []).map((entry) => asString(entry).trim()).filter(Boolean).slice(0, MAX_QUESTIONS);
+  if (!patchedText.trim() && questions.length && !answers.length) return { ok: true, patchedText: '', summary: '', questions };
   if (looksTruncated(scriptText, patchedText)) return { ok: false, error: 'The model\'s answer looked cut short or empty. Try again.' };
   return { ok: true, patchedText, summary: asString(data.summary) };
 };

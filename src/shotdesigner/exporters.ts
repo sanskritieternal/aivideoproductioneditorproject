@@ -52,7 +52,7 @@ export const shotListTable = (stage: StageState): Array<Array<string | number>> 
   return [head, ...body];
 };
 
-const csvCell = (v: string | number) => {
+export const csvCell = (v: string | number) => {
   const s = String(v);
   // Neutralise spreadsheet formulas from untrusted text.
   const safe = /^[=+\-@\t\r]/.test(s) && typeof v === 'string' ? `'${s}` : s;

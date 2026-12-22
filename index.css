@@ -774,6 +774,12 @@ body[data-theme="light"] .app-toolbar {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 0 0 1px var(--shell-hairline);
 }
 
+/* On the Scene Map the switch lies on a card of the same colour, so the open view needs an accent. */
+[data-automation-id^="scene-map-view-"][aria-checked="true"] {
+  background: rgb(var(--app-accent-rgb) / 0.22);
+  box-shadow: 0 0 0 1px rgb(var(--app-accent-rgb) / 0.6);
+}
+
 body[data-theme="light"] .toolbar-segmented__item--active {
   background: var(--app-overlay);
 }

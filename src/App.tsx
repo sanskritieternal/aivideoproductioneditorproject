@@ -10175,6 +10175,7 @@ Or add the new clips after the last one?`,
                     state={choreographyState}
                     onChange={setChoreographyState}
                     shotPrompts={shotPrompts}
+                    onShotPromptsChange={(next) => setShotPrompts(next)}
                 />
             );
             case 'WORLD_GEN': return (

@@ -31,6 +31,7 @@ Set Design is a 3D space for planning a set. Place objects, cameras and lights, 
 - AI features need the matching API keys in Settings and can use provider credits.
 - The set is shared with the camera plan on the Scene Map page.
 - **Sun**: select the sun light to set it by place, date and local time. Scene Map shows the same sun, and the **Classic** tab takes it over too.
+- **Real lamps**: Scene Map, view **Lighting**, uses the same lights. There you choose the real lamp, read the brightness on a face and see the power.
 - An AI agent connected through MCP can also build in the set: rooms with doors and windows, stairs, furniture, groups, copies in a line or circle, patterns on shapes, and keyframe animation of objects, cameras and lights. It can check what touches or cuts into what, and what a camera sees. What an agent builds shows up here like anything else, and keys you set in the Timeline are seen by the agent.
 - Moving the playhead puts every animated object where its keys say. That replaces the place you moved it to, so set a key first if you want to keep it. Moving the playhead is not an undo step.
 - A pattern shows in **Material Preview** and **Rendered** and in reference frames. It does not show in **Solid** or in the clay and depth passes.

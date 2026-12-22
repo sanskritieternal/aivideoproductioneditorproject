@@ -5,18 +5,12 @@ import {
   EMPTY_AUTEUR_SCRIPT_STATE,
   type AuteurScriptState,
   type InlineTag,
-  type MacroBlock,
   type MacroState,
 } from '../auteurScript/types.ts';
 import { parseAuteurScript } from '../auteurScript/grammarParser.ts';
 import { lintAuteurScript, type LintIssue } from '../auteurScript/linter.ts';
 import { auditAuteurScript, type AuditFinding } from '../auteurScript/audit.ts';
-import {
-  proposeScriptDraft,
-  proposeScriptPatch,
-  reviewScriptIssues,
-  type ReviewSuggestion,
-} from '../auteurScript/aiCoWriter.ts';
+import { reviewScriptIssues, type ReviewSuggestion } from '../auteurScript/aiCoWriter.ts';
 import {
   diffSnapshots,
   listSnapshots,
@@ -33,24 +27,23 @@ import {
   searchDocuments,
   type SavedDocumentSummary,
 } from '../auteurScript/scriptLibrary.ts';
-import { exportAuteurScript, type ExportRecipe } from '../auteurScript/exportRecipes.ts';
-import { evaluateClipAgainstScript, type EvalResult, type EvalScorecard } from '../auteurScript/evalReview.ts';
-import { askStructuredJson, reviewShotVideoWithGemini } from '../services/geminiService';
-import { getPipelineTextAvailability } from '../services/pipelineTextService.ts';
-import { triggerDownload } from '../utils/helpers.ts';
+import { activeBranchId, listBranches } from '../auteurScript/branches.ts';
+import { openCards } from '../auteurScript/changeCards.ts';
+import { BranchPanel } from '../auteurScript/ui/BranchPanel';
+import { ChangeCardList, CoWriterPanel } from '../auteurScript/ui/ChangeCards';
+import { EVAL_MODELS, EvalView } from '../auteurScript/ui/EvalView';
+import { ExportView } from '../auteurScript/ui/ExportView';
+import { LiveView } from '../auteurScript/ui/LiveView';
+import { TextModelButton, when as formatDateTime } from '../auteurScript/ui/parts';
+import { useAuteurAgent } from '../auteurScript/ui/useAuteurAgent';
+import { useAuteurStudio, type AuteurStudio } from '../auteurScript/ui/useAuteurStudio';
 
 /**
- * Auteur Script Studio — a text-first screenwriting page for the "Auteur Script" plain-text
- * grammar (macro-blocks, macro-states, inline tags; see `src/auteurScript/types.ts`). Six views
- * (Live / Graph / Timeline / Source / Export / Eval), a Library panel, a Version History panel and
- * an AI co-writing panel in the Source view. Entirely self-contained: every real rule lives in
- * `src/auteurScript/*`; this file is UI only.
+ * Auteur Script Studio — a text-first screenwriting page for the "Auteur Script" plain-text grammar (see
+ * `src/auteurScript/types.ts`). The rules live in `src/auteurScript/*`, the larger views in `src/auteurScript/ui/*`.
  *
- * Editing model: the Staging side of the Live view is READ-ONLY, with an "Edit in Source" hint.
- * Full free-text editing happens only in the Source view's single textarea. This was the safer of
- * the two options offered — re-serializing per-block edits back into one `scriptText` while leaving
- * the EXECUTION block byte-for-byte unchanged is easy to get subtly wrong (block ordering, blank
- * lines, trailing whitespace); a single textarea bound straight to `scriptText` cannot drift.
+ * The script text is the only copy of the script. Live edits lines of that text (`liveEdit.ts`, with round-trip tests), Source shows
+ * the same text, and AI answers are change cards that touch it only after a yes (`changeCards.ts`).
  */
 
 interface AuteurScriptStudioWorkspaceProps {
@@ -60,7 +53,7 @@ interface AuteurScriptStudioWorkspaceProps {
   storyBibleScript: string;
 }
 
-type ViewTab = 'live' | 'graph' | 'timeline' | 'source' | 'export' | 'eval';
+type ViewTab = 'live' | 'graph' | 'timeline' | 'source' | 'export' | 'eval' | 'branches';
 
 const VIEW_TABS: { id: ViewTab; label: string }[] = [
   { id: 'live', label: 'Live' },
@@ -69,36 +62,17 @@ const VIEW_TABS: { id: ViewTab; label: string }[] = [
   { id: 'source', label: 'Source' },
   { id: 'export', label: 'Export' },
   { id: 'eval', label: 'Eval' },
+  { id: 'branches', label: 'Branches' },
 ];
 
-// Hand-picked dark shades (not the app's own accent/success/danger tokens, which are too light
-// against white badge text for WCAG AA contrast at this badge size): each gives at least a 7:1
-// contrast ratio against white.
-const TAG_COLORS: Record<InlineTag['kind'], string> = {
-  camera: '#3730a3',
-  dialogue: '#065f46',
-  foley: '#92400e',
-  music: '#6b21a8',
-  onScreenText: '#991b1b',
-};
-
-const TAG_LABELS: Record<InlineTag['kind'], string> = {
-  camera: 'CAM',
-  dialogue: 'VOICE',
-  foley: 'SFX',
-  music: 'MUSIC',
-  onScreenText: 'TEXT',
-};
-
-const BLOCK_LABELS: Record<MacroBlock['kind'], string> = {
-  INTENT: 'Intent',
-  LOGIC: 'Logic',
-  AESTHETIC: 'Aesthetic',
-  OPENING: 'Opening',
-  EXECUTION: 'Execution',
-  CONTINUITY_PROTOCOL: 'Continuity Protocol',
-  PROP: 'Prop',
-  CUSTOM: 'Custom',
+type SegmentKind = 'dialogue' | 'camera' | 'foley' | 'music' | 'plain';
+/** Fill colours that carry white text in dark and light; music and lines without a tag use the plain text colour. */
+const SEGMENT_CLASS: Record<SegmentKind, string> = {
+  dialogue: 'bg-success-fill text-white',
+  camera: 'bg-accent-fill text-white',
+  foley: 'bg-warn-fill text-white',
+  music: 'bg-raised text-fg',
+  plain: 'bg-card text-fg-muted',
 };
 
 const boxStyle: React.CSSProperties = {
@@ -121,83 +95,6 @@ const monoTextareaStyle: React.CSSProperties = {
   resize: 'vertical',
 };
 
-const TagBadge: React.FC<{ tag: InlineTag }> = ({ tag }) => (
-  <span
-    title={tag.raw}
-    style={{
-      display: 'inline-block',
-      fontSize: '0.68rem',
-      fontWeight: 700,
-      padding: '0.1rem 0.4rem',
-      borderRadius: '999px',
-      marginRight: '0.3rem',
-      marginBottom: '0.2rem',
-      color: '#fff',
-      background: TAG_COLORS[tag.kind],
-    }}
-  >
-    {TAG_LABELS[tag.kind]}
-    {tag.kind === 'camera' && tag.cameraSlot ? ` ${tag.cameraSlot}` : ''}
-    {tag.text ? `: ${tag.text.length > 24 ? `${tag.text.slice(0, 24)}…` : tag.text}` : ''}
-  </span>
-);
-
-const formatDateTime = (iso: string): string => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
-};
-
-// ---- Live view ----------------------------------------------------------------------------------------------------------------
-
-const StagingPanel: React.FC<{ blocks: MacroBlock[]; onEditInSource: () => void }> = ({ blocks, onEditInSource }) => {
-  const stagingBlocks = blocks.filter((b) => b.kind !== 'EXECUTION');
-  return (
-    <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <label style={{ fontWeight: 600 }}>Staging</label>
-        <button type="button" className="app-button" onClick={onEditInSource}>Edit in Source</button>
-      </div>
-      {stagingBlocks.length === 0 ? (
-        <p>No non-Execution blocks yet. Write one in Source, e.g. <code>[INTENT]</code>.</p>
-      ) : stagingBlocks.map((block, i) => (
-        <div key={`${block.kind}-${block.startIndex}-${i}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-          <span style={{ fontWeight: 600, fontSize: '0.8rem' }}>
-            [{block.kind === 'CUSTOM' ? (block.customName || '?') : BLOCK_LABELS[block.kind]}]
-          </span>
-          <textarea
-            readOnly
-            value={block.bodyText}
-            rows={3}
-            aria-label={`${block.kind === 'CUSTOM' ? (block.customName || 'Custom') : BLOCK_LABELS[block.kind]} block text`}
-            style={{ ...monoTextareaStyle, resize: 'none' }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const ExecutionPanel: React.FC<{ states: MacroState[] }> = ({ states }) => (
-  <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-    <label style={{ fontWeight: 600 }}>Execution</label>
-    {states.length === 0 ? (
-      <p>No macro-states yet. Write an <code>[EXECUTION]</code> block with lines like <code>S1 ...</code> in Source.</p>
-    ) : states.map((state) => (
-      <div key={state.index} style={{ ...boxStyle }}>
-        <div style={{ fontWeight: 600, marginBottom: '0.2rem' }}>S{state.index}</div>
-        <div>{state.firstLine.rawLine}</div>
-        <div>{state.firstLine.tags.map((tag, i) => <TagBadge key={i} tag={tag} />)}</div>
-        {state.subStates.map((sub, i) => (
-          <div key={i} style={{ marginTop: '0.3rem', paddingLeft: '0.8rem', borderLeft: '2px solid var(--apple-hairline)' }}>
-            <div>-&gt; {sub.rawLine}</div>
-            <div>{sub.tags.map((tag, j) => <TagBadge key={j} tag={tag} />)}</div>
-          </div>
-        ))}
-      </div>
-    ))}
-  </div>
-);
-
 // ---- Graph view -----------------------------------------------------------------------------------------------------------------
 
 const GraphView: React.FC<{ states: MacroState[] }> = ({ states }) => {
@@ -218,7 +115,7 @@ const GraphView: React.FC<{ states: MacroState[] }> = ({ states }) => {
                 {uniqueSlots.length === 0 ? (
                   <span style={{ fontSize: '0.7rem', color: 'var(--app-text-muted, inherit)' }}>No camera cue</span>
                 ) : uniqueSlots.map((slot) => (
-                  <span key={slot} style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '999px', marginRight: '0.25rem', color: '#fff', background: TAG_COLORS.camera }}>
+                  <span key={slot} className={SEGMENT_CLASS.camera} style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '999px', marginRight: '0.25rem' }}>
                     CAM {slot}
                   </span>
                 ))}
@@ -234,16 +131,6 @@ const GraphView: React.FC<{ states: MacroState[] }> = ({ states }) => {
 
 // ---- Timeline view ----------------------------------------------------------------------------------------------------------------
 
-type SegmentKind = 'dialogue' | 'camera' | 'foley' | 'music' | 'plain';
-
-const SEGMENT_COLORS: Record<SegmentKind, string> = {
-  dialogue: TAG_COLORS.dialogue,
-  camera: TAG_COLORS.camera,
-  foley: TAG_COLORS.foley,
-  music: TAG_COLORS.music,
-  plain: 'var(--apple-hairline)',
-};
-
 const segmentKindOf = (state: MacroState): SegmentKind => {
   const tags = [state.firstLine, ...state.subStates].flatMap((line) => line.tags);
   if (tags.some((t) => t.kind === 'dialogue')) return 'dialogue';
@@ -258,9 +145,9 @@ const TimelineView: React.FC<{ states: MacroState[] }> = ({ states }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <div style={{ display: 'flex', gap: '1rem', fontSize: '0.78rem', flexWrap: 'wrap' }}>
-        {(Object.keys(SEGMENT_COLORS) as SegmentKind[]).map((kind) => (
+        {(Object.keys(SEGMENT_CLASS) as SegmentKind[]).map((kind) => (
           <span key={kind} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: SEGMENT_COLORS[kind], display: 'inline-block' }} />
+            <span className={SEGMENT_CLASS[kind]} style={{ width: '10px', height: '10px', borderRadius: '2px', border: '1px solid var(--app-border-strong)', display: 'inline-block' }} />
             {kind === 'plain' ? 'No tag' : kind}
           </span>
         ))}
@@ -273,15 +160,13 @@ const TimelineView: React.FC<{ states: MacroState[] }> = ({ states }) => {
             <div
               key={state.index}
               title={`S${state.index}: ${state.firstLine.rawLine}`}
+              className={SEGMENT_CLASS[kind]}
               style={{
                 flex: `${weight} 1 0`,
-                background: SEGMENT_COLORS[kind],
-                opacity: kind === 'plain' ? 0.5 : 0.85,
-                borderRight: '1px solid var(--app-card, #0003)',
+                borderRight: '1px solid var(--app-border-strong)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#fff',
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 overflow: 'hidden',
@@ -333,7 +218,7 @@ const LibraryPanel: React.FC<{
   const confirmLoad = () => {
     if (pendingLoadId) {
       const text = getDocumentText(state, pendingLoadId);
-      if (text !== null) onChange(takeSnapshot({ ...state, scriptText: text }, 'pre-restore'));
+      if (text !== null) onChange({ ...takeSnapshot(state, 'pre-restore'), scriptText: text });
     }
     setPendingLoadId(null);
   };
@@ -471,7 +356,8 @@ const SourceView: React.FC<{
   parsed: ReturnType<typeof parseAuteurScript>;
   lintIssues: LintIssue[];
   auditFindings: AuditFinding[];
-}> = ({ state, onChange, parsed, lintIssues, auditFindings }) => {
+  studio: AuteurStudio;
+}> = ({ state, onChange, parsed, lintIssues, auditFindings, studio }) => {
   const [draft, setDraft] = useState(state.scriptText);
   useEffect(() => setDraft(state.scriptText), [state.scriptText]);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -479,21 +365,7 @@ const SourceView: React.FC<{
   const [search, setSearch] = useState('');
   const [replace, setReplace] = useState('');
 
-  const textAvailability = getPipelineTextAvailability();
-
-  const [instruction, setInstruction] = useState('');
-  const [patchBusy, setPatchBusy] = useState(false);
-  const [patchPreview, setPatchPreview] = useState<{ patchedText: string; summary: string } | null>(null);
-  const [patchError, setPatchError] = useState('');
-
-  const [briefText, setBriefText] = useState('');
-  const [draftBusy, setDraftBusy] = useState(false);
-  const [draftPreview, setDraftPreview] = useState<{ scriptText: string } | null>(null);
-  const [draftError, setDraftError] = useState('');
-
-  const [suggestBusy, setSuggestBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<ReviewSuggestion[] | null>(null);
-  const [suggestError, setSuggestError] = useState('');
 
   const commit = (text: string) => {
     if (text === state.scriptText) return;
@@ -529,52 +401,12 @@ const SourceView: React.FC<{
     commit(next);
   };
 
-  const handleAskPatch = async () => {
-    if (!instruction.trim() || !textAvailability.available) return;
-    setPatchBusy(true);
-    setPatchError('');
-    setPatchPreview(null);
-    const result = await proposeScriptPatch(state.scriptText, instruction.trim(), askStructuredJson);
-    setPatchBusy(false);
-    if ('error' in result) setPatchError(result.error);
-    else setPatchPreview({ patchedText: result.patchedText, summary: result.summary });
-  };
-
-  const applyPatch = () => {
-    if (!patchPreview) return;
-    onChange({ ...takeSnapshot(state, 'manual', 'before AI patch'), scriptText: patchPreview.patchedText });
-    setPatchPreview(null);
-    setInstruction('');
-  };
-
-  const handleAskDraft = async () => {
-    if (!briefText.trim() || !textAvailability.available) return;
-    setDraftBusy(true);
-    setDraftError('');
-    setDraftPreview(null);
-    const result = await proposeScriptDraft(briefText.trim(), askStructuredJson);
-    setDraftBusy(false);
-    if ('error' in result) setDraftError(result.error);
-    else setDraftPreview({ scriptText: result.scriptText });
-  };
-
-  const applyDraft = () => {
-    if (!draftPreview) return;
-    onChange({ ...takeSnapshot(state, 'manual', 'before AI draft'), scriptText: draftPreview.scriptText });
-    setDraftPreview(null);
-    setBriefText('');
-  };
-
-  const handleAskSuggestions = async () => {
-    if (!textAvailability.available) return;
-    setSuggestBusy(true);
-    setSuggestError('');
+  const handleAskSuggestions = () => studio.say(async () => {
     setSuggestions(null);
-    const result = await reviewScriptIssues(state.scriptText, lintIssues, auditFindings, askStructuredJson);
-    setSuggestBusy(false);
-    if ('error' in result) setSuggestError(result.error);
-    else setSuggestions(result.suggestions);
-  };
+    const result = await studio.askText('Get suggestions', (ask) => reviewScriptIssues(state.scriptText, lintIssues, auditFindings, ask));
+    if ('error' in result) throw new Error(result.error);
+    setSuggestions(result.suggestions);
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -638,11 +470,7 @@ const SourceView: React.FC<{
               ))}
             </ul>
           )}
-          <button type="button" className="app-button" onClick={() => { void handleAskSuggestions(); }} disabled={suggestBusy || !textAvailability.available} title={textAvailability.available ? undefined : textAvailability.reason}>
-            {suggestBusy ? 'Asking…' : 'Get AI suggestions'}
-          </button>
-          {!textAvailability.available ? <p role="alert">{textAvailability.reason}</p> : null}
-          {suggestError ? <p role="alert">{suggestError}</p> : null}
+          <TextModelButton label="Get suggestions" busy={studio.busy} onClick={handleAskSuggestions} />
           {suggestions ? (
             suggestions.length === 0 ? <p>No suggestions.</p> : (
               <ul>
@@ -655,50 +483,7 @@ const SourceView: React.FC<{
         </div>
       </div>
 
-      <div className="app-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <h3 style={{ margin: 0 }}>AI co-writer</h3>
-        {!textAvailability.available ? <p role="alert">{textAvailability.reason}</p> : null}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-          <label htmlFor="auteur-ai-instruction">Instruction</label>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <input id="auteur-ai-instruction" type="text" className="app-input" value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="e.g. Add a reaction beat after S2" style={{ flex: '1 1 auto' }} />
-            <button type="button" className="app-button" disabled={patchBusy || !instruction.trim() || !textAvailability.available} onClick={() => { void handleAskPatch(); }}>
-              {patchBusy ? 'Asking…' : 'Ask AI to patch the script'}
-            </button>
-          </div>
-          {patchError ? <p role="alert">{patchError}</p> : null}
-          {patchPreview ? (
-            <div style={{ ...boxStyle }}>
-              <p>Old length {state.scriptText.length} → new length {patchPreview.patchedText.length}. Summary: {patchPreview.summary}</p>
-              <textarea readOnly value={patchPreview.patchedText} rows={8} style={monoTextareaStyle} />
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
-                <button type="button" className="app-button app-primary" onClick={applyPatch}>Apply</button>
-                <button type="button" className="app-button" onClick={() => setPatchPreview(null)}>Discard</button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-          <label htmlFor="auteur-ai-brief">One-paragraph brief</label>
-          <textarea id="auteur-ai-brief" value={briefText} onChange={(e) => setBriefText(e.target.value)} rows={3} style={monoTextareaStyle} placeholder="Describe the scene you want drafted…" />
-          <button type="button" className="app-button" disabled={draftBusy || !briefText.trim() || !textAvailability.available} onClick={() => { void handleAskDraft(); }} style={{ alignSelf: 'flex-start' }}>
-            {draftBusy ? 'Drafting…' : 'Draft a new script from this brief'}
-          </button>
-          {draftError ? <p role="alert">{draftError}</p> : null}
-          {draftPreview ? (
-            <div style={{ ...boxStyle }}>
-              <p>This will REPLACE your current script ({state.scriptText.length} characters) with a new draft ({draftPreview.scriptText.length} characters).</p>
-              <textarea readOnly value={draftPreview.scriptText} rows={8} style={monoTextareaStyle} />
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
-                <button type="button" className="app-button app-primary" onClick={applyDraft}>Apply (replace script)</button>
-                <button type="button" className="app-button" onClick={() => setDraftPreview(null)}>Discard</button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <CoWriterPanel studio={studio} />
 
       {parsed.errors.length > 0 ? (
         <div role="alert">
@@ -707,166 +492,6 @@ const SourceView: React.FC<{
             {parsed.errors.map((err, i) => <li key={i}>Line {err.line}: {err.message}</li>)}
           </ul>
         </div>
-      ) : null}
-    </div>
-  );
-};
-
-// ---- Export view ----------------------------------------------------------------------------------------------------------------
-
-const RECIPES: { id: ExportRecipe; label: string }[] = [
-  { id: 'split-by-type', label: 'Split by type' },
-  { id: 'shot-list', label: 'Shot list' },
-  { id: 'chronological', label: 'Chronological' },
-];
-
-const ExportView: React.FC<{ parsed: ReturnType<typeof parseAuteurScript>; scriptText: string }> = ({ parsed, scriptText }) => {
-  const [recipe, setRecipe] = useState<ExportRecipe>('shot-list');
-  const [result, setResult] = useState('');
-  const [copied, setCopied] = useState(false);
-
-  const handleGenerate = () => setResult(exportAuteurScript(parsed, scriptText, recipe));
-
-  const handleCopy = () => {
-    if (!result) return;
-    void navigator.clipboard?.writeText(result);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  };
-
-  const handleDownload = () => {
-    if (!result) return;
-    const blob = new Blob([result], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    triggerDownload(url, 'auteur-script-export.txt');
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      <div role="group" aria-label="Export recipe" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-        {RECIPES.map((r) => (
-          <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-            <input type="radio" name="auteur-export-recipe" checked={recipe === r.id} onChange={() => setRecipe(r.id)} />
-            {r.label}
-          </label>
-        ))}
-      </div>
-      <button type="button" className="app-button app-primary" onClick={handleGenerate} style={{ alignSelf: 'flex-start' }}>Generate</button>
-      <textarea readOnly value={result} placeholder="Press Generate to see the export here." rows={14} style={monoTextareaStyle} />
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        <button type="button" className="app-button" onClick={handleCopy} disabled={!result}>{copied ? 'Copied' : 'Copy'}</button>
-        <button type="button" className="app-button" onClick={handleDownload} disabled={!result}>Download .txt</button>
-      </div>
-    </div>
-  );
-};
-
-// ---- Eval view ----------------------------------------------------------------------------------------------------------------
-
-const EvalView: React.FC<{ scriptText: string }> = ({ scriptText }) => {
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [videoIsObjectUrl, setVideoIsObjectUrl] = useState(false);
-  const [urlDraft, setUrlDraft] = useState('');
-  const [excerpt, setExcerpt] = useState(scriptText);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<EvalResult | null>(null);
-
-  useEffect(() => () => {
-    if (videoIsObjectUrl && videoUrl) URL.revokeObjectURL(videoUrl);
-  }, [videoIsObjectUrl, videoUrl]);
-
-  const geminiAvailability = getPipelineTextAvailability({ providerId: 'gemini-api' });
-
-  const handleFileChosen = (file: File | null) => {
-    if (!file) return;
-    if (videoIsObjectUrl && videoUrl) URL.revokeObjectURL(videoUrl);
-    setVideoUrl(URL.createObjectURL(file));
-    setVideoIsObjectUrl(true);
-  };
-
-  const handleLoadUrl = () => {
-    const trimmed = urlDraft.trim();
-    if (!trimmed) return;
-    if (videoIsObjectUrl && videoUrl) URL.revokeObjectURL(videoUrl);
-    setVideoUrl(trimmed);
-    setVideoIsObjectUrl(false);
-  };
-
-  /**
-   * Adapter from `evalReview.ts`'s `CallVideoReview` payload shape to the real
-   * `reviewShotVideoWithGemini` in `src/services/geminiService.ts`. The two shapes are
-   * deliberately close but not identical: `CallVideoReview` has no `references`/`usage`, and its
-   * `video` field is typed as a plain string (a URL) rather than `File | string`. Since this view
-   * always has a URL (an object URL for a local file, or a typed-in remote URL — never a raw
-   * `File`), `payload.video` and `payload.videoUrl` are passed straight through unchanged.
-   */
-  const callVideoReview = async (payload: { video: string; videoUrl: string; prompt: string; fps?: number }): Promise<unknown> => reviewShotVideoWithGemini({
-    video: payload.video,
-    videoUrl: payload.videoUrl,
-    prompt: payload.prompt,
-    fps: payload.fps,
-  });
-
-  const handleRunEval = async () => {
-    if (!videoUrl || !geminiAvailability.available) return;
-    setBusy(true);
-    setResult(null);
-    const outcome = await evaluateClipAgainstScript(videoUrl, excerpt, callVideoReview);
-    setBusy(false);
-    setResult(outcome);
-  };
-
-  const disabledReason = !videoUrl ? 'Load a reference video first.' : !geminiAvailability.available ? geminiAvailability.reason : undefined;
-
-  const overallColor = (match: string): string => (
-    match === 'strong' ? 'var(--app-success)' : match === 'partial' ? 'var(--app-accent-strong)' : match === 'weak' ? '#b8860b' : 'var(--app-danger)'
-  );
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      <div className="app-card">
-        <h3 style={{ marginTop: 0 }}>Reference video</h3>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label className="app-button app-input-file">
-            Choose video file
-            <input type="file" accept="video/*" onChange={(e) => handleFileChosen(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
-          </label>
-          <input type="text" className="app-input" placeholder="https://example.com/clip.mp4" value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} style={{ flex: '1 1 220px' }} />
-          <button type="button" className="app-button" onClick={handleLoadUrl}>Load URL</button>
-        </div>
-        {videoUrl ? <video src={videoUrl} controls style={{ width: '100%', maxHeight: '320px', marginTop: '0.5rem', borderRadius: 'var(--radius-md)' }} /> : <p>No video loaded yet.</p>}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-        <label htmlFor="auteur-eval-excerpt">Relevant script excerpt</label>
-        <textarea id="auteur-eval-excerpt" value={excerpt} onChange={(e) => setExcerpt(e.target.value)} rows={8} style={monoTextareaStyle} />
-      </div>
-
-      <button type="button" className="app-button app-primary" disabled={busy || Boolean(disabledReason)} title={disabledReason} onClick={() => { void handleRunEval(); }} style={{ alignSelf: 'flex-start' }}>
-        {busy ? 'Running…' : 'Run Eval'}
-      </button>
-      {disabledReason ? <p>{disabledReason}</p> : null}
-
-      {result ? (
-        !('error' in result) ? (
-          <div className="app-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span style={{ alignSelf: 'flex-start', padding: '0.2rem 0.6rem', borderRadius: '999px', color: '#fff', fontWeight: 700, background: overallColor(result.overallMatch) }}>
-              {result.overallMatch}
-            </span>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {result.scorecards.map((card: EvalScorecard, i: number) => (
-                <li key={i} style={{ marginBottom: '0.3rem' }}>
-                  <strong>{card.label}</strong>: {'★'.repeat(Math.round(card.score))}{'☆'.repeat(3 - Math.round(card.score))} ({card.score.toFixed(1)}/3)
-                  {card.note ? <div style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)' }}>{card.note}</div> : null}
-                </li>
-              ))}
-            </ul>
-            {result.primaryIssue ? <p><strong>Primary issue:</strong> {result.primaryIssue}</p> : null}
-          </div>
-        ) : (
-          <p role="alert">{result.error}</p>
-        )
       ) : null}
     </div>
   );
@@ -881,25 +506,23 @@ const AuteurScriptStudioWorkspace: React.FC<AuteurScriptStudioWorkspaceProps> = 
   const safeState: AuteurScriptState = state && typeof state.scriptText === 'string' ? state : EMPTY_AUTEUR_SCRIPT_STATE;
 
   const [activeTab, setActiveTab] = useState<ViewTab>('live');
-  const [title, setTitle] = useState('Auteur Script Studio');
   const [showLibrary, setShowLibrary] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
-  const parsed = useMemo(() => parseAuteurScript(safeState.scriptText), [safeState.scriptText]);
+  const [evalModel, setEvalModel] = useState<string>(EVAL_MODELS[0].id);
+
+  const studio = useAuteurStudio(safeState, onChange);
+  useAuteurAgent(studio, { evalModel, setEvalModel, models: EVAL_MODELS.map((entry) => entry.id) });
+  const { parsed } = studio;
+  const waiting = openCards(safeState.proposal).length;
+  const branchName = listBranches(safeState).find((branch) => branch.id === activeBranchId(safeState))?.name ?? 'Main';
   const lintIssues = useMemo(() => lintAuteurScript(parsed, safeState.scriptText), [parsed, safeState.scriptText]);
   const auditFindings = useMemo(() => auditAuteurScript(parsed, safeState.scriptText), [parsed, safeState.scriptText]);
 
   return (
-    <div className="app-page-scroll" style={{ padding: '1rem' }}>
-      <ActionBar title={title} hint="Write, review and export a script in the Auteur Script grammar.">
-        <input
-          type="text"
-          className="app-input"
-          value={title}
-          onChange={(e) => setTitle(e.target.value || 'Auteur Script Studio')}
-          aria-label="Scene title"
-          style={{ maxWidth: '220px', marginRight: '0.5rem' }}
-        />
+    <div className="app-page-scroll" style={{ padding: '1rem 1rem 5rem' }}>
+      <ActionBar title="Auteur Script Studio" hint="Write, review and export a script in the Auteur Script grammar.">
+        <span className="text-xs text-fg-muted">Branch: {branchName}</span>
         <button type="button" className="app-button" onClick={() => setShowLibrary(true)}>Library</button>
         <button type="button" className="app-button" onClick={() => setShowHistory(true)}>Version History</button>
       </ActionBar>
@@ -914,10 +537,16 @@ const AuteurScriptStudioWorkspace: React.FC<AuteurScriptStudioWorkspaceProps> = 
             className={`app-button${activeTab === tab.id ? ' app-primary' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            {tab.label}
+            {tab.label}{tab.id === 'source' && waiting ? ` (${waiting})` : ''}
           </button>
         ))}
       </div>
+
+      <div aria-live="polite">
+        {studio.busy ? <p className="my-2 text-sm text-fg-muted">{studio.busy}... please wait.</p> : null}
+        {studio.message ? <p role={studio.message.bad ? 'alert' : undefined} className={`my-2 text-sm ${studio.message.bad ? 'text-danger' : 'text-fg'}`}>{studio.message.text}</p> : null}
+      </div>
+      <ChangeCardList studio={studio} />
 
       {parsed.errors.length > 0 && activeTab !== 'source' ? (
         <div role="alert" style={{ marginBottom: '0.75rem' }}>
@@ -928,24 +557,21 @@ const AuteurScriptStudioWorkspace: React.FC<AuteurScriptStudioWorkspaceProps> = 
         </div>
       ) : null}
 
-      {activeTab === 'live' ? (
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-          <StagingPanel blocks={parsed.blocks} onEditInSource={() => setActiveTab('source')} />
-          <ExecutionPanel states={parsed.executionStates} />
-        </div>
-      ) : null}
+      {activeTab === 'live' ? <LiveView studio={studio} /> : null}
 
       {activeTab === 'graph' ? <GraphView states={parsed.executionStates} /> : null}
 
       {activeTab === 'timeline' ? <TimelineView states={parsed.executionStates} /> : null}
 
       {activeTab === 'source' ? (
-        <SourceView state={safeState} onChange={onChange} parsed={parsed} lintIssues={lintIssues} auditFindings={auditFindings} />
+        <SourceView state={safeState} onChange={onChange} parsed={parsed} lintIssues={lintIssues} auditFindings={auditFindings} studio={studio} />
       ) : null}
 
-      {activeTab === 'export' ? <ExportView parsed={parsed} scriptText={safeState.scriptText} /> : null}
+      {activeTab === 'export' ? <ExportView studio={studio} /> : null}
 
-      {activeTab === 'eval' ? <EvalView scriptText={safeState.scriptText} /> : null}
+      {activeTab === 'eval' ? <EvalView studio={studio} model={evalModel} onModel={setEvalModel} /> : null}
+
+      {activeTab === 'branches' ? <BranchPanel studio={studio} /> : null}
 
       {showLibrary ? <LibraryPanel state={safeState} onChange={onChange} onClose={() => setShowLibrary(false)} /> : null}
       {showHistory ? <VersionHistoryPanel state={safeState} onChange={onChange} onClose={() => setShowHistory(false)} /> : null}

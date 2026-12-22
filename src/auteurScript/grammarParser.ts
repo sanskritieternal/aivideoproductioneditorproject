@@ -26,6 +26,9 @@ const BLOCK_NAME_MAP: Record<string, MacroBlockKind> = {
 /** A line that is exactly `[WORD]` or `[WORD WORD2]` — letters and spaces only inside the brackets. */
 const BLOCK_LINE_RE = /^\[([A-Za-z]+(?:\s+[A-Za-z]+)*)\]$/;
 
+/** True when this line starts a new section, such as `[INTENT]`. */
+export const isBlockLine = (line: string): boolean => BLOCK_LINE_RE.test(line.trim());
+
 /**
  * Parses the inline tags out of a single macro-state line (its first line, or a "->" sub-state
  * line, with the "->" already stripped). Never requires any tag to be present — a plain line with
@@ -46,9 +49,11 @@ export function parseInlineTags(line: string): InlineTag[] {
       tags.push({ kind: 'camera', raw: m[0], cameraSlot: m[1] });
     }
 
-    // "Name says (tone) {the line}" — dialogue, anchored at the start of the line.
-    const dialogueRe = /^(\w[\w\s]*)\s+says\s+\(([^)]*)\)\s+\{([^}]*)\}/;
-    const dialogueMatch = dialogueRe.exec(trimmed);
+    // "Name says (tone) {the line}" — dialogue at the start of the line, after an optional "S2" label and camera tag.
+    // Letters, marks and digits of every script count, so a name in Hindi is a name too.
+    const lead = /^(?:S\d+[.:]?\s+)?(?:\[CAM\s*\d+\]\s*)*/i.exec(trimmed)![0].length;
+    const dialogueRe = /^([\p{L}\p{N}_][\p{L}\p{M}\p{N}_\s.'’-]*?)\s+says\s+\(([^)]*)\)\s+\{([^}]*)\}/u;
+    const dialogueMatch = dialogueRe.exec(trimmed.slice(lead));
     let maskedForMusic = trimmed;
     if (dialogueMatch) {
       tags.push({
@@ -60,7 +65,7 @@ export function parseInlineTags(line: string): InlineTag[] {
       });
       // Blank out the matched span so its tone parenthetical is not also picked up as a
       // music cue below.
-      const start = dialogueMatch.index;
+      const start = lead;
       const end = start + dialogueMatch[0].length;
       maskedForMusic = trimmed.slice(0, start) + ' '.repeat(end - start) + trimmed.slice(end);
     }

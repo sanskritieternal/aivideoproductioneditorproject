@@ -1,7 +1,6 @@
 /**
  * Choreography Sketchbook (plan: see tasks.md) — self-contained types for the "choreography as code"
- * text score. Deliberately independent of Scene Map / 3D Previs: no imports from those pages, and no
- * imports from src/previs/*. Only plain data shapes live here.
+ * text score. Only plain data shapes live here.
  */
 
 /** What an entity is meant to represent, used by the renderer to choose a mesh shape. */
@@ -20,6 +19,21 @@ export interface ChoreographyEntity {
   style?: string;
   /** Optional hex color, e.g. '#4da6ff'. Absent = today's default blue. */
   color?: string;
+  /** Optional 3D model of this project (`ChoreographyModel.id`), drawn in place of the simple shape. */
+  model?: string;
+  /** Height of the model in metres. Absent = as large as the file says. */
+  sizeM?: number;
+  /** Turn of the model around the upright axis, in degrees. */
+  turnDeg?: number;
+}
+
+/** A GLB file the user picked. It is kept inside the project. */
+export interface ChoreographyModel {
+  /** The word used in the score, `model=<id>`. */
+  id: string;
+  fileName: string;
+  bytes: number;
+  dataBase64: string;
 }
 
 /** How the camera moves through a shot. Absent = 'cut' (today's hard-pose-for-the-whole-shot behavior). */
@@ -59,6 +73,8 @@ export interface ChoreographyObserverCamera {
   lookAt: { x: number; y: number; z: number };
   focalLengthMm: number;
   apertureStop: number;
+  focusM?: number;
+  focusToM?: number;
 }
 
 /** One shot of the score: a camera position, where it looks, its lens, and when it plays. */
@@ -71,6 +87,10 @@ export interface ChoreographyShotScore {
   apertureStop: number;
   startSec: number;
   durationSec: number;
+  /** Distance to the sharp point, in metres. Absent = the look-at point is sharp. */
+  focusM?: number;
+  /** The focus moves to this distance during the shot. */
+  focusToM?: number;
   /** Camera maneuver for motion within the shot. Absent = 'cut' (today's exact behavior). */
   maneuver?: ChoreographyManeuver;
   /** Easing curve for progress within the shot. Absent = 'smooth'. */
@@ -108,6 +128,7 @@ export interface SavedChoreographyScore {
 export interface ChoreographyState {
   scoreText: string;
   savedScores?: SavedChoreographyScore[];
+  models?: ChoreographyModel[];
 }
 
 /** A short, valid example score shown the first time someone opens the page. */

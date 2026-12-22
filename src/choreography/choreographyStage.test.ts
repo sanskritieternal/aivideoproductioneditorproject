@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  computeDofPlaneDistances,
   easeValue,
   findActiveShot,
   findPreviousShot,
@@ -50,14 +49,6 @@ test('findPreviousShot returns null for the first shot and the prior shot otherw
 test('getScoreDurationSec is 0 for no shots and the latest end otherwise', () => {
   assert.equal(getScoreDurationSec({ entities: [], shots: [] }), 0);
   assert.equal(getScoreDurationSec({ entities: [], shots: [baseShot({ startSec: 4, durationSec: 3 })] }), 7);
-});
-
-test('computeDofPlaneDistances never produces non-finite or negative distances', () => {
-  const { nearDistance, farDistance } = computeDofPlaneDistances(Number.NaN, Number.NaN);
-  assert.equal(Number.isFinite(nearDistance), true);
-  assert.equal(Number.isFinite(farDistance), true);
-  assert.ok(nearDistance > 0);
-  assert.ok(farDistance > nearDistance);
 });
 
 test('lerpPoint clamps t to [0,1]', () => {

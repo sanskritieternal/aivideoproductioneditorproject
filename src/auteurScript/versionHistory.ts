@@ -26,12 +26,14 @@ const nextId = (): string => {
  */
 export function takeSnapshot(state: AuteurScriptState, kind: AuteurSnapshot['kind'], label?: string): AuteurScriptState {
   const existing = state.snapshots ?? [];
+  const branchName = state.activeBranchId ? state.branches?.find((entry) => entry.id === state.activeBranchId)?.name : undefined;
   const snapshot: AuteurSnapshot = {
     id: nextId(),
     scriptText: state.scriptText,
     createdAt: new Date().toISOString(),
     kind,
     ...(label ? { label } : {}),
+    ...(branchName ? { branchName } : {}),
   };
 
   let next = existing;
@@ -101,6 +103,13 @@ export interface SnapshotListEntry {
   createdAt: string;
   label?: string;
   kind: AuteurSnapshot['kind'];
+  branchName?: string;
+}
+
+/** An automatic snapshot, but not more than one in `everyMs`: small edits in a row would push the older ones out. */
+export function takeAutoSnapshot(state: AuteurScriptState, everyMs = 60_000, now = Date.now()): AuteurScriptState {
+  const last = (state.snapshots ?? []).filter((entry) => entry.kind === 'auto').pop();
+  return last && now - new Date(last.createdAt).getTime() < everyMs ? state : takeSnapshot(state, 'auto');
 }
 
 /** The saved snapshots' id/createdAt/label/kind only (no script text, for a lightweight list view),
@@ -112,6 +121,6 @@ export function listSnapshots(state: AuteurScriptState): SnapshotListEntry[] {
   // snapshots share one millisecond (e.g. a tight loop adding many auto snapshots in a test).
   return [...existing]
     .reverse()
-    .map(({ id, createdAt, label, kind }) => (label ? { id, createdAt, label, kind } : { id, createdAt, kind }))
+    .map(({ id, createdAt, label, kind, branchName }) => ({ id, createdAt, ...(label ? { label } : {}), kind, ...(branchName ? { branchName } : {}) }))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
