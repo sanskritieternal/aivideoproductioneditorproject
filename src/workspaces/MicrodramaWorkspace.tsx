@@ -4,6 +4,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { ActionBar } from '../components/calm/CalmParts';
 import { BeatBar, PhonePreview } from './MicrodramaParts';
 import { buildMicrodramaShot } from './microdramaBeats';
+import { hasText, pageParts, partsToScript, replacesOtherScript, putAsProjectScript, wordCount, type MicrodramaParts } from './microdramaScript';
 import './calmPages.css';
 
 interface MicrodramaWorkspaceProps {
@@ -202,35 +203,18 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
     const [activeTab, setActiveTab] = useState<'script' | 'video' | 'audio'>('script');
 
     // 1. Script Tab State (Detonation Formula)
-    const [hookText, setHookText] = useState('');
-    const [escalationText, setEscalationText] = useState('');
-    const [freezeText, setFreezeText] = useState('');
+    // The three parts are saved with the project as they are typed, apart from the project script.
+    const parts = pageParts(storyBible);
+    const { hook: hookText, escalation: escalationText, freeze: freezeText } = parts;
+    const setParts = (change: Partial<MicrodramaParts>) => setStoryBible((prev) => ({ ...prev, microdrama: { ...pageParts(prev), ...change } }));
     const [selectedCliffhanger, setSelectedCliffhanger] = useState('decision');
+    const [comparing, setComparing] = useState(false);
 
-    // Load initial text if exists in storyBible
-    useEffect(() => {
-        if (storyBible.script && !hookText && !escalationText && !freezeText) {
-            const parts = storyBible.script.split('\n=== PHASE');
-            if (parts.length >= 3) {
-                setHookText(parts[0].replace('=== PHASE 1: THE HOOK (0-15s) ===\n', '').trim());
-                setEscalationText(parts[1].replace(' 2: THE ESCALATION (15-60s) ===\n', '').trim());
-                setFreezeText(parts[2].replace(' 3: THE FREEZE (60-90s) ===\n', '').trim());
-            } else {
-                setHookText(storyBible.script.substring(0, 300));
-                setEscalationText(storyBible.script.substring(300, 1000));
-                setFreezeText(storyBible.script.substring(1000));
-            }
-        }
-    }, [storyBible.script]);
-
-    const handleSaveScriptToBible = () => {
-        const fullScript = `=== PHASE 1: THE HOOK (0-15s) ===\n${hookText}\n\n=== PHASE 2: THE ESCALATION (15-60s) ===\n${escalationText}\n\n=== PHASE 3: THE FREEZE (60-90s) ===\n${freezeText}`;
-        setStoryBible(prev => ({
-            ...prev,
-            script: fullScript,
-            projectType: 'micro-drama' // Set custom project type to indicate vertical mobile drama
-        }));
-        notify('Detonation screenplay successfully saved to the active Story Bible!', { tone: 'success' });
+    const saveAsProjectScript = () => {
+        const kept = replacesOtherScript(storyBible.script, parts);
+        setStoryBible((prev) => putAsProjectScript(prev, parts));
+        setComparing(false);
+        notify(kept ? 'The Microdrama text is now the project script. The old script is kept in the script versions in Project Space.' : 'The Microdrama text is now the project script.', { tone: 'success' });
     };
 
     // AI Helper to draft high-tension screenplay drafts
@@ -256,9 +240,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             fr = `The brother raises a key. "Choose right now: follow me, or the bomb in the basement detonate in 10 seconds."\n\n[FREEZE FRAME ON LUCAS FACING THE ULTIMATUM]`;
         }
 
-        setHookText(h);
-        setEscalationText(esc);
-        setFreezeText(fr);
+        setParts({ hook: h, escalation: esc, freeze: fr });
     };
 
     // 2. Video Tab State (Video Prompt Formula Engine)
@@ -415,7 +397,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 <textarea
                                     id="microdrama-beat-hook"
                                     value={hookText}
-                                    onChange={(e) => setHookText(e.target.value)}
+                                    onChange={(e) => setParts({ hook: e.target.value })}
                                     placeholder="Enter mid-crisis (in media res). No setup. e.g., SLAP! 'You betrayed our contract marriage!'"
                                     className="w-full h-32 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
@@ -427,7 +409,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 <textarea
                                     id="microdrama-beat-escalation"
                                     value={escalationText}
-                                    onChange={(e) => setEscalationText(e.target.value)}
+                                    onChange={(e) => setParts({ escalation: e.target.value })}
                                     placeholder="Layer intense mini-conflicts. REMEMBER to specify a major climax twist/reversal at precisely the 40-second mark!"
                                     className="w-full h-40 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
@@ -450,18 +432,39 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 <textarea
                                     id="microdrama-beat-freeze"
                                     value={freezeText}
-                                    onChange={(e) => setFreezeText(e.target.value)}
+                                    onChange={(e) => setParts({ freeze: e.target.value })}
                                     placeholder="Withhold resolution completely. Freeze characters at a devastating decision point, reveal, or sudden physical threat!"
                                     className="w-full h-32 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
                             </div>
 
-                            <button
-                                onClick={handleSaveScriptToBible}
-                                className="w-full bg-action hover:brightness-110 py-2.5 rounded-lg text-sm font-semibold text-white transition flex justify-center items-center gap-2 mt-4 shadow-lg shadow-accent/20"
-                            >
-                                <ScriptIcon /> Save Screenplay to Project Bible
-                            </button>
+                            {comparing ? (
+                                <div className="space-y-3 border border-line rounded-lg p-3" role="group" aria-label="Replace the project script?">
+                                    <p className="text-sm text-fg">This project already has a script. Compare the two, then choose. The old script is kept as a version.</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {[{ title: 'Project script now', text: storyBible.script }, { title: 'Microdrama text', text: partsToScript(parts) }].map(({ title, text }) => (
+                                            <div key={title} className="min-w-0">
+                                                <p className="text-xs font-semibold text-fg-muted mb-1">{title} ({wordCount(text)} words)</p>
+                                                <pre tabIndex={0} aria-label={title} className="h-48 overflow-auto whitespace-pre-wrap break-words bg-surface border border-line rounded-lg p-2 text-xs text-fg">{text}</pre>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 justify-end">
+                                        <button type="button" onClick={() => setComparing(false)} className="px-4 py-2 rounded-lg text-sm border border-line text-fg hover:bg-panel">Keep the project script</button>
+                                        <button type="button" onClick={saveAsProjectScript} className="px-4 py-2 rounded-lg text-sm font-semibold bg-action text-white hover:brightness-110">Replace it</button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    disabled={!hasText(parts)}
+                                    onClick={() => (replacesOtherScript(storyBible.script, parts) ? setComparing(true) : saveAsProjectScript())}
+                                    className="w-full bg-action hover:brightness-110 disabled:opacity-50 py-2.5 rounded-lg text-sm font-semibold text-white transition flex justify-center items-center gap-2 mt-4 shadow-lg shadow-accent/20"
+                                >
+                                    <ScriptIcon /> Use as the Project Script
+                                </button>
+                            )}
+                            <p className="text-xs text-fg-muted">What you write here is saved with the project. The project script changes only when you press this button.</p>
                         </div>
 
                         {/* Real-time Detonation Assessment Sidebar */}

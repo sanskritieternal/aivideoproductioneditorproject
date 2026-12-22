@@ -9,16 +9,23 @@ test('recognises the API "model not found" error', () => {
 });
 
 test('picks the next listed model of the same family', () => {
-  const available = new Set(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-image']);
-  assert.equal(pickFallbackModel('gemini-3.1-flash-preview', available), 'gemini-2.5-flash');
-  assert.equal(pickFallbackModel('gemini-3.1-pro-preview', available), 'gemini-2.5-pro');
-  assert.equal(pickFallbackModel('gemini-3.1-flash-image-preview', available), 'gemini-2.5-flash-image');
+  const available = new Set(['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-flash-image']);
+  assert.equal(pickFallbackModel('gemini-3.8-flash', available), 'gemini-3.6-flash');
+  assert.equal(pickFallbackModel('gemini-3.1-pro-preview', available), 'gemini-3.8-flash');
+  assert.equal(pickFallbackModel('gemini-3.1-flash-image', available), 'gemini-2.5-flash-image');
 });
 
 test('falls back to the chain when the list is unknown, and never to the same model', () => {
-  assert.equal(pickFallbackModel('gemini-3.1-flash-preview', null), 'gemini-3-flash-preview');
+  assert.equal(pickFallbackModel('gemini-3.8-flash', null), 'gemini-3.6-flash');
   assert.equal(pickFallbackModel('unknown-model', null), null);
-  assert.equal(pickFallbackModel('gemini-3.1-flash-preview', new Set(['gemini-3.1-flash-preview'])), null);
+  assert.equal(pickFallbackModel('gemini-3.8-flash', new Set(['gemini-3.8-flash'])), null);
+});
+
+test('a model Google has stopped is swapped before the call, so an old project makes one request, not two', async () => {
+  const sent: string[] = [];
+  const client = withModelFallback({ models: { generateContent: async (p: { model: string }) => { sent.push(p.model); return {}; } } } as never) as unknown as { models: { generateContent: (p: { model: string }) => Promise<unknown> } };
+  for (const model of ['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview', 'gemini-2.5-flash', 'gemini-3.8-flash']) await client.models.generateContent({ model });
+  assert.deepEqual(sent, ['gemini-3-pro-image', 'gemini-3.1-flash-image', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']);
 });
 
 test('a 402 from Google names the key that was used (its last four characters) and keeps the original text', async () => {

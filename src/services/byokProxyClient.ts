@@ -136,7 +136,7 @@ export const byokProxyRequest = async <T = unknown>(
 
   const payload = (await response.json().catch(() => ({}))) as ByokProxyPayload<T>;
   if (!response.ok) {
-    throw new Error(parseProxyError(payload, `BYOK proxy failed with status ${response.status}`));
+    throw Object.assign(new Error(parseProxyError(payload, `BYOK proxy failed with status ${response.status}`)), { status: response.status });
   }
   return payload;
 };

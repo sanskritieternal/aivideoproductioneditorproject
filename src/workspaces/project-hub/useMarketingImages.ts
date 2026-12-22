@@ -4,7 +4,7 @@ import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointImageInput } from '../../services/endpointPages';
 import { generateImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalWanV27Pro, editImageWithFalNanoBanana2, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalSeedreamV5Lite, editImageWithFalGptImage2, generateImageWithFalGptImage2, editImageWithFalSeedreamV5Pro, generateImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, editImageWithFalKrea3, generateImageWithFalKrea3, editImageWithFalFlux3, toFlux3Options, generateImageWithFalFlux3 } from '../../services/falAiService';
-import { generateImageWithImagen, generateImageWithReferences, generateImageWithGemini3Pro, GEMINI_NANO_BANANA_21_IMAGE_MODEL, generateImageWithNano } from '../../services/geminiService';
+import { generateImageWithNanoBanana3, generateImageWithReferences, generateImageWithGemini3Pro, GEMINI_NANO_BANANA_21_IMAGE_MODEL, generateImageWithNano } from '../../services/geminiService';
 import { isReplicateGoogleProvider } from '../../services/googleModelProvider';
 import { marketingShape, isOffShape, COMMON_MODEL_RATIOS } from '../../services/marketingShape';
 import { generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithQwenImage, editImageWithQwen, generateImageWithZTurbo, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithGptImage15, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
@@ -131,7 +131,7 @@ export function useMarketingImages({ references, shotPrompts, storyBible, market
         }
 
         if (marketingImageModel === 'imagen') {
-            return generateImageWithImagen(enrichedPrompt, modelAspectRatio);
+            return generateImageWithNanoBanana3(enrichedPrompt, modelAspectRatio);
         }
 
         if (marketingImageModel === 'gemini-pro') {
@@ -143,7 +143,7 @@ export function useMarketingImages({ references, shotPrompts, storyBible, market
                     enrichedPrompt,
                     refs,
                     undefined,
-                    'gemini-3-pro-image-preview',
+                    'gemini-3-pro-image',
                     { aspectRatio: modelAspectRatio, imageSize }
                 );
             }
@@ -230,7 +230,7 @@ export function useMarketingImages({ references, shotPrompts, storyBible, market
         }
 
         if (marketingImageModel === 'gemini-flash' || marketingImageModel === 'nano-21') {
-            const nanoModel = marketingImageModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
+            const nanoModel = marketingImageModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image';
             if (refs.length > 0) {
                 return generateImageWithReferences(
                     enrichedPrompt,

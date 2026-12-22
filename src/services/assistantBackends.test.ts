@@ -19,7 +19,7 @@ test('every provider is listed, and the ones that cannot run say why', () => {
 });
 
 test('models: fixed lists first, replaced by what an agent reports', () => {
-  assert.deepEqual(listAssistantModels('gemini').map((model) => model.id), ['', 'gemini-3.1-pro-preview', 'gemini-3.1-flash-preview']);
+  assert.deepEqual(listAssistantModels('gemini').map((model) => model.id), ['', 'gemini-3.1-pro-preview', 'gemini-3.8-flash']);
   assert.deepEqual(listAssistantModels('local', { localModel: 'qwen3:8b' }), [{ id: '', label: 'Default (qwen3:8b)' }]);
   assert.deepEqual(listAssistantModels('claude-code').map((model) => model.id), ['', 'opus', 'sonnet', 'haiku']);
   assert.deepEqual(listAssistantModels('codex').map((model) => model.id), ['']);
@@ -33,7 +33,7 @@ test('a conversation keeps its own choice; an untouched one follows the last cho
   const withKey = listAssistantProviders({ geminiReady: true, localReady: false, agents });
 
   // Picked in this conversation: kept, even if that provider cannot run right now.
-  assert.deepEqual(resolveAssistantBackend({ provider: 'gemini', providerChosen: true, model: 'gemini-3.1-flash-preview' }, null, noKey, agents), { provider: 'gemini', model: 'gemini-3.1-flash-preview' });
+  assert.deepEqual(resolveAssistantBackend({ provider: 'gemini', providerChosen: true, model: 'gemini-3.8-flash' }, null, noKey, agents), { provider: 'gemini', model: 'gemini-3.8-flash' });
   assert.deepEqual(resolveAssistantBackend({ provider: 'codex' }, null, withKey, agents), { provider: 'codex', model: '' });
 
   // Untouched (older conversations all say "gemini"): no key means an agent, signed-in first.

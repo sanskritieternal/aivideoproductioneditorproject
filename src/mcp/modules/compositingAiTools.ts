@@ -1,7 +1,7 @@
 /**
  * MCP tools: Compositing page tools mode (compositing_ai_*, compositing_relight_*,
  * compositing_nodes_*). Complements the fusion_, ae_ and nuke_ tools (the comp editor):
- * Merge, CorridorKey keyer, OpenPose, Wan Animate Replace, Luma Ray2 Reframe,
+ * Merge, CorridorKey keyer, OpenPose, Wan Animate Replace, MiniMax H3 Max Reframe,
  * Kling O3 Bridge, Relight with depth/normal guides and the legacy Node Studio.
  * Runs through useCompositingAiLiveCommands / useRelightLiveCommands /
  * useNodeStudioLiveCommands.
@@ -30,7 +30,7 @@ export const COMPOSITING_AI_TOOL_MODULE = createLivePageModule({
   workspace: 'COMPOSITING',
   pageName: 'Compositing',
   settingsHelp:
-    'Keys: blendMode, overlayOpacity 0-100 (Merge); corridorKeyRepoPath, corridorKeyOptions {device auto|mps|cuda|cpu, backend auto|torch|mlx, inputColorSpace srgb|linear, imageSize 512|1024|2048, despill 0-10, refiner 0-4, despeckleSize, autoDespeckle, generateComp, gpuPost, tiledInference}, corridorKeyMaxFrames; openPoseOptions {includeFace, includeHands, useOpenpose}; animateSettings {resolution 480|720, fps, refertNum 1|5, mergeAudio, goFast}; reframePrompt, reframeAspect, reframeGuideFrame none|background|overlay, reframeUseManualWindow, reframeWindow {gridPositionX, gridPositionY, xStart, xEnd, yStart, yEnd}; klingBridgePrompt, klingBridgeDuration 3-15, klingBridgeAspect.',
+    'Keys: blendMode, overlayOpacity 0-100 (Merge); corridorKeyRepoPath, corridorKeyOptions {device auto|mps|cuda|cpu, backend auto|torch|mlx, inputColorSpace srgb|linear, imageSize 512|1024|2048, despill 0-10, refiner 0-4, despeckleSize, autoDespeckle, generateComp, gpuPost, tiledInference}, corridorKeyMaxFrames; openPoseOptions {includeFace, includeHands, useOpenpose}; animateSettings {resolution 480|720, fps, refertNum 1|5, mergeAudio, goFast}; reframePrompt, reframeAspect, reframeResolution 480p|768p|1080p; klingBridgePrompt, klingBridgeDuration 3-15, klingBridgeAspect.',
   actions: [
     { name: 'open_tool', description: `Switch the Compositing page to tools mode and open a tool: ${TOOLS.join(', ')} (nodes = Node Studio).`, parameters: { tool: { type: 'string', enum: TOOLS } }, required: ['tool'] },
     {
@@ -48,7 +48,7 @@ export const COMPOSITING_AI_TOOL_MODULE = createLivePageModule({
     { name: 'corridorkey_run', description: 'Keyer: run CorridorKey on key_source (+ optional key_alpha) with corridorKeyOptions; writes keyed media/EXRs into the project and adds them to the media bin (local, no credits).' },
     { name: 'openpose', description: 'Pose: extract an OpenPose skeleton image from the openpose input (Replicate).', cost: 'paid', producesMedia: true },
     { name: 'animate_replace', description: 'Pose & Replace: Wan 2.2 Animate Replace puts the character image into the motion video (Replicate, per second).', cost: 'paid', producesMedia: true },
-    { name: 'reframe', description: 'Reframe: Luma Ray2 reframes the reframe video to reframeAspect, optional prompt, guide frame and manual window (FAL).', cost: 'paid', producesMedia: true },
+    { name: 'reframe', description: 'Reframe: MiniMax H3 Max turns the reframe video (up to 300 s) into reframeAspect at reframeResolution, optional prompt (FAL, per second).', cost: 'paid', producesMedia: true },
     { name: 'kling_bridge', description: 'Kling Bridge: Kling O3 Pro video from start frame (background) to end frame (overlay), optional reference video (motion), klingBridgePrompt/Duration/Aspect (FAL, per second).', cost: 'paid', producesMedia: true },
     { name: 'add_result_to_timeline', description: 'Put a tool result on the timeline at the playhead ("Add to timeline").', parameters: { result: { type: 'string', enum: ['layer', 'pose', 'animate', 'reframe', 'kling'] } }, required: ['result'] },
   ],

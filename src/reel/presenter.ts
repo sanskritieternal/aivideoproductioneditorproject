@@ -9,13 +9,18 @@ import type { ReelVoiceTrack } from './reelVoice.ts';
  * is refused before it costs anything.
  */
 
-export type PresenterMode = 'aurora-fal' | 'omni-human';
+export type PresenterMode = 'aurora-fal' | 'h3-lipsync-fal' | 'omni-human';
+
+/** Creatify Aurora stops on 3 January 2027, so new reels start with the model that stays. */
+export const DEFAULT_PRESENTER_MODE: PresenterMode = 'h3-lipsync-fal';
 
 export type PresenterModeInfo = {
   id: PresenterMode;
   label: string;
   /** Provider price per second of audio, before the app's own 2 % margin (the same figures as the cost table in App.tsx). */
   dollarsPerSecond: number;
+  /** A shorter voice is refused by the provider. */
+  minSeconds?: number;
   /** Past this many seconds the provider says quality drops: the user is warned. */
   warnAfterSeconds: number;
   /** Past this many seconds the reel is refused for this mode. */
@@ -25,6 +30,11 @@ export type PresenterModeInfo = {
 };
 
 export const PRESENTER_MODES: PresenterModeInfo[] = [
+  {
+    // 480p, the size this page asks for: $0.05 a second.
+    id: 'h3-lipsync-fal', label: 'MiniMax H3 Max Lip Sync (fal)', dollarsPerSecond: 0.05, minSeconds: 5, warnAfterSeconds: 300, maxSeconds: 900,
+    limitNote: 'fal documents 5 seconds to 15 minutes of audio. The picture must not be narrower than 2:5 or wider than 5:2.',
+  },
   {
     id: 'aurora-fal', label: 'Creatify Aurora (fal)', dollarsPerSecond: 0.14, warnAfterSeconds: 45, maxSeconds: 59,
     limitNote: 'Creatify documents up to about 60 seconds of audio for Aurora. fal may differ: check on a short reel first.',
@@ -67,6 +77,9 @@ export const checkPresenter = (input: { track: Pick<ReelVoiceTrack, 'clips'> | n
   const cost = presenterCost(seconds, input.mode);
   if (!input.track || !input.track.clips.length) return { ok: false, seconds, cost, refusal: 'Record the voice first: the presenter speaks the reel’s own voice.' };
   if (!input.hasImage) return { ok: false, seconds, cost, refusal: 'Choose a picture of the presenter first.' };
+  if (info.minSeconds && seconds < info.minSeconds) {
+    return { ok: false, seconds, cost, refusal: `This reel has ${Math.round(seconds)} seconds of speech and ${info.label} needs at least ${info.minSeconds}. Make the script longer, or use another mode.` };
+  }
   if (seconds > info.maxSeconds) {
     return { ok: false, seconds, cost, refusal: `This reel has ${Math.round(seconds)} seconds of speech and ${info.label} takes at most ${info.maxSeconds}. Make the script shorter, or use a mode that takes longer.` };
   }
@@ -121,7 +134,7 @@ export type PresenterRequestInput = {
   mode: PresenterMode;
   image: Payload;
   audio: Payload;
-  /** Aurora only. 480p is the smaller file; the picture is a small corner of the reel, so 480p is the default. */
+  /** The fal models only. 480p is the smaller file; the picture is a small corner of the reel, so 480p is the default. */
   resolution?: '720p' | '480p';
 };
 
@@ -130,6 +143,7 @@ export const buildPresenterRequest = (input: PresenterRequestInput): Omit<Avatar
   const request: Omit<AvatarVideoInput, 'onStatus'> = {
     mode: input.mode, avatarImage: input.image, audio: input.audio,
     ...(input.mode === 'aurora-fal' ? { settings: { auroraResolution: input.resolution ?? '480p' } } : {}),
+    ...(input.mode === 'h3-lipsync-fal' ? { settings: { h3Resolution: input.resolution ?? '480p' } } : {}),
   };
   const problem = checkAvatarVideoInput(request);
   if (problem) throw new Error(problem);

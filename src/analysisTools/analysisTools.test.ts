@@ -161,7 +161,7 @@ test('the cost note names the pictures, the requests and who bills them, and ask
   assert.match(small, /8 pictures in 6 requests to Claude Code/);
   assert.match(small, /Claude Code sign-in/);
   assert.doesNotMatch(small, /confirm/);
-  const big = describeCost({ requests: 60, pictures: 60, routeLabel: 'Gemini · gemini-3.1-flash-preview', routeKind: 'gemini' });
+  const big = describeCost({ requests: 60, pictures: 60, routeLabel: 'Gemini · gemini-3.8-flash', routeKind: 'gemini' });
   assert.match(big, /more than 20 requests, so you will be asked to confirm/);
   assert.match(big, /Gemini key/);
   assert.equal(needsConfirmation(LIMITS.confirmAboveRequests), false);
@@ -501,7 +501,7 @@ test('Picture checks set to Claude Code: ready in the desktop app with no Gemini
 test('Picture checks set to Gemini: Gemini with a key, a local vision model when that is the image route, otherwise a plain refusal that names the fix', () => {
   const gemini = planImageRoute({ provider: 'gemini', state: state({ hasGeminiKey: true }), hasClaudeBridge: true });
   assert.deepEqual([gemini.ready, gemini.kind], [true, 'gemini']);
-  assert.match(gemini.label, /gemini-3\.1-flash-preview/);
+  assert.match(gemini.label, /gemini-3\.8-flash/);
   const local = planImageRoute({ provider: 'gemini', state: state({ local: { ready: true, model: 'qwen3.5', textProvider: 'local', vision: 'yes' } }), hasClaudeBridge: true });
   assert.deepEqual([local.ready, local.kind], [true, 'local']);
   const none = planImageRoute({ provider: 'gemini', state: state(), hasClaudeBridge: true });

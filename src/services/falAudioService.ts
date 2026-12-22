@@ -8,8 +8,8 @@ import { directProviderUrl } from './browserDirectCall.ts';
  *   music, the sound effects or the dialogue of a Seedance/Veo clip. The
  *   endpoint takes audio only (WAV, MP3, FLAC); for a video the audio track is
  *   decoded in the browser and sent as a WAV.
- * - Mirelo SFX 1.5 (`mirelo-ai/sfx-v1.5/video-to-audio`): sound effects that
- *   follow the picture of a video, 2–8 candidates, up to 10 s each.
+ * - Mirelo SFX 2.0 (`mirelo-ai/sfx2.0/video-to-audio`): sound effects that
+ *   follow the picture of a video, 1–4 candidates, up to 10 s each.
  *
  * Local files (blob:, file:, media URLs, base64 payloads) are uploaded to fal
  * storage first when a fal key is set; without one (team BYOK proxy) they go
@@ -269,16 +269,32 @@ export type MireloSfxGenerateOptions = MireloSfxOptions & {
 
 const videoExtension = (video: FalMediaSource) => (typeof video === 'string' ? (video.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? 'mp4') : extFromMime(video.mimeType));
 
+/**
+ * The part of the video that starts at `startOffset`. Mirelo 2.0 has no start time of its own, so the desktop app cuts the part out
+ * before the upload. The cut gives the same bytes every time, so a running job is found again.
+ */
+const mireloPart = async (video: FalMediaSource, opts: MireloSfxOptions): Promise<FalMediaSource> => {
+  const start = opts.startOffset ?? 0;
+  if (!(start > 0.05)) return video;
+  const cut = typeof window === 'undefined' ? undefined : window.electron?.media?.cutVideoData;
+  if (!cut) throw new Error('This clip starts later in its video, and only the desktop app can cut that part out for Mirelo. Nothing was sent.');
+  const blob = await sourceToBlob(video);
+  const result = await cut({ data: (await blobToDataUri(blob)).replace(/^[^,]*,/, ''), mimeType: blob.type, start, seconds: opts.duration ?? 10 });
+  if (!result.ok || !result.data) throw new Error(`The part of the video could not be cut out: ${result.error || 'unknown error'}`);
+  return { base64: result.data, mimeType: 'video/mp4' };
+};
+
 /** True when this very Mirelo request is already running at fal (APP-412). */
 export const hasPendingMireloRun = async (video: FalMediaSource, opts: MireloSfxGenerateOptions = {}): Promise<boolean> => {
   if (!hasJobFor(MIRELO_SFX_MODEL)) return false;
-  const url = await toFalInputUrl(video, { fileName: `look.${videoExtension(video)}`, allowDataUri: false, lookOnly: true });
+  const part = await mireloPart(video, opts);
+  const url = await toFalInputUrl(part, { fileName: `look.${videoExtension(part)}`, allowDataUri: false, lookOnly: true });
   return Boolean(url) && isRunning(MIRELO_SFX_MODEL, buildMireloSfxInput(url, opts));
 };
 
 /**
- * Generates sound effects for a video with Mirelo SFX 1.5 (video-to-audio).
- * Returns one MediaItem per candidate (2–8). The audio covers
+ * Generates sound effects for a video with Mirelo SFX 2.0 (video-to-audio).
+ * Returns one MediaItem per candidate (1–4). The audio covers
  * [startOffset, startOffset + duration] of the video, duration ≤ 10 s.
  */
 export const generateSfxWithMirelo = async (
@@ -287,8 +303,9 @@ export const generateSfxWithMirelo = async (
 ): Promise<MediaItem[]> => {
   if (typeof video !== 'string' && !isVideoSource(video.mimeType)) throw new Error('Mirelo SFX needs a video as the source.');
   opts.onStatus?.('Uploading video…');
-  const ext = videoExtension(video);
-  const videoUrl = await toFalInputUrl(video, { fileName: `mirelo-source-${Date.now()}.${ext}`, allowDataUri: false });
+  const part = await mireloPart(video, opts);
+  const ext = videoExtension(part);
+  const videoUrl = await toFalInputUrl(part, { fileName: `mirelo-source-${Date.now()}.${ext}`, allowDataUri: false });
   const input = buildMireloSfxInput(videoUrl, opts);
   opts.onStatus?.(`Generating ${input.num_samples} SFX candidates with Mirelo…`);
   const output = await runWithUpload(MIRELO_SFX_MODEL, input, videoUrl, { pollIntervalMs: 3000, maxChecks: 200 });
@@ -302,7 +319,7 @@ export const generateSfxWithMirelo = async (
     kind: 'audio',
     units: duration * files.length,
     unitLabel: 'second',
-    note: `Mirelo SFX 1.5 video-to-audio (${files.length} samples)`,
+    note: `Mirelo SFX 2.0 video-to-audio (${files.length} samples)`,
     ...usageFields(opts.usage),
   });
 
@@ -315,7 +332,7 @@ export const generateSfxWithMirelo = async (
     type: 'audio' as const,
     url: file.url,
     source: 'generated' as const,
-    generatedBy: 'Mirelo SFX 1.5',
+    generatedBy: 'Mirelo SFX 2.0',
     prompt,
     duration,
   }));

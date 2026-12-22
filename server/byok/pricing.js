@@ -12,12 +12,14 @@ const normalizeModelForLookup = (model) => {
 const MODEL_PROVIDER_RATES = {
   // Gemini (Google AI)
   'gemini:gemini-2.5-flash-image:image': { unitCost: 0.039 },
-  'gemini:gemini-3.1-flash-image-preview:image': { unitCost: 0.039 },
-  'gemini:gemini-3-pro-image-preview:image': { unitCost: 0.134 },
-  'gemini:imagen-4.0-generate-001:image': { unitCost: 0.04 },
+  'gemini:gemini-3.1-flash-image:image': { unitCost: 0.067 },
+  'gemini:gemini-3-pro-image:image': { unitCost: 0.134 },
+  'gemini:gemini-nano-banana-3:image': { unitCost: 0.0336 },
   'gemini:veo-3.1-fast-generate-preview:video': { unitCost: 0.15 },
   'gemini:veo-3.1-generate-preview:video': { unitCost: 0.4 },
-  'gemini:gemini-2.5-flash-preview-tts:audio': { unitCost: 0.02 },
+  'gemini:gemini-3.8-flash-tts:audio': { unitCost: 0.027 },
+  'gemini:gemini-live-1:audio': { unitCost: 0.023 },
+  'gemini:gemini-omni-1.2-flash:video': { unitCost: 0.07 },
 
   // xAI
   'xai:grok-2-image:image': { unitCost: 0.07 },
@@ -58,6 +60,9 @@ const MODEL_PROVIDER_RATES = {
   'fal:fal-ai/kling-video/v3/pro/text-to-video:video': { unitCost: 0.336 },
   'fal:fal-ai/pixverse/c1/reference-to-video:video': { unitCost: 0.05 },
   'fal:fal-ai/creatify/aurora:video': { unitCost: 0.14 },
+  'fal:minimax/h3-max/lip-sync/image-to-video:video': { unitCost: 0.08 },
+  'fal:minimax/h3-max/reframe-video:video': { unitCost: 0.08 },
+  'fal:mirelo-ai/sfx2.0/video-to-audio:audio': { unitCost: 0.015 },
   'fal:xai/grok-imagine-video/image-to-video:video': { unitCost: 0.05, fixedCost: 0.002 },
 
   // LTX

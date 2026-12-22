@@ -22,7 +22,7 @@ const model = (kind: NodeModelKind, provider: string, id: string, label: string,
 /** In picker order. An id must never change or be reused once released. */
 export const NODE_MODELS: readonly NodeModel[] = [
   model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image'),
-  model('image', 'gemini', 'imagen', 'Imagen'),
+  model('image', 'gemini', 'imagen', 'Nano Banana 3'),
   model('image', 'gemini', 'gemini-pro', 'Gemini 3 Pro'),
   model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)'),
   model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)'),
@@ -99,6 +99,8 @@ export const NODE_TYPE_MODEL_KINDS: Readonly<Record<string, readonly NodeModelKi
 
 const byId = new Map(NODE_MODELS.map((entry) => [entry.id, entry]));
 const byLabel = new Map(NODE_MODELS.map((entry) => [entry.label, entry]));
+// Labels that were reworded after graphs had been saved with them.
+byLabel.set('Imagen', byId.get('imagen')!);
 
 /** The model a stored value means: an id, or the label an older graph holds. */
 export const findNodeModel = (value: string | null | undefined): NodeModel | undefined => {

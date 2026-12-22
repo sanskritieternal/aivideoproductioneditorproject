@@ -1,3 +1,4 @@
+import { PriceLine } from './PriceLine';
 import React, { useState } from 'react';
 import { MediaItem, TimelineClip } from '../types';
 import { generateMusicPromptForTimeline } from '../services/geminiService';
@@ -151,6 +152,7 @@ const MusicAssistantPanel: React.FC<MusicAssistantPanelProps> = ({ timelineClips
                 <MusicNoteIcon className="w-3.5 h-3.5" />
                 {isGenerating === 'music' ? 'Composing…' : 'Generate music · Lyria 2'}
               </button>
+              <PriceLine ask={{ provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 }} />
               <details className="pk-details">
                 <summary>Read the brief as a voiceover<small>ElevenLabs</small></summary>
                 <div className="pk-details__body">

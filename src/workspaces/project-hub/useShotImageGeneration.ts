@@ -366,7 +366,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 : '';
             // A title or chapter card is painted as an empty background; the app draws its words afterwards.
             const basePrompt = framePromptForShot(shot, shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '');
-            const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image-preview' : 'gemini-3.1-flash-image-preview';
+            const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image' : 'gemini-3.1-flash-image';
             // The style frame takes the second slot: the first identity image stays first (several models
             // rework or weight it most), and models with only a few slots still receive the frame.
             const styleFrame = styleFrameUrl

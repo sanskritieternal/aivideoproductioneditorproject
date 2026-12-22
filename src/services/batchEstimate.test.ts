@@ -67,12 +67,12 @@ test('sizes and times read as plain words', () => {
 test('the price list fills in a cost when the user typed no price (D-014)', () => {
   const rates = [
     { id: 'a', provider: 'gemini', kind: 'video', unitCost: 0.4, unitLabel: 'second', label: 'Veo 3.1 HQ' },
-    { id: 'b', provider: 'gemini', kind: 'image', unitCost: 0.04, unitLabel: 'image', label: 'Imagen 4' },
+    { id: 'b', provider: 'gemini', kind: 'image', unitCost: 0.04, unitLabel: 'image', label: 'Nano Banana 3' },
   ] as Parameters<typeof listedPricePerItem>[2];
   assert.equal(listedPricePerItem('Veo 3.1 HQ', 'video', rates, 6), 2.4);
   assert.equal(listedPricePerItem('veo 3.1 hq', 'video', rates), 2);
-  assert.equal(listedPricePerItem('Imagen 4', 'image', rates), 0.04);
-  assert.equal(listedPricePerItem('Imagen 4', 'video', rates), null, 'the kind must match');
+  assert.equal(listedPricePerItem('Nano Banana 3', 'image', rates), 0.04);
+  assert.equal(listedPricePerItem('Nano Banana 3', 'video', rates), null, 'the kind must match');
   assert.equal(listedPricePerItem('Some unknown model', 'image', rates), null);
   assert.equal(listedPricePerItem('', 'image', rates), null);
   assert.equal(listedPricePerItem('Veo 3.1 HQ', 'audio', rates), null);
@@ -81,12 +81,12 @@ test('the price list fills in a cost when the user typed no price (D-014)', () =
 test('estimateBatch: a saved price wins over the list; the list is used without one and says so', () => {
   const values = new Map<string, string>();
   const store = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
-  const none = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Imagen 4', store });
+  const none = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Nano Banana 3', store });
   assert.equal(none.costSource, 'listed');
   assert.ok(none.cost !== null && none.cost > 0);
   assert.match(describeEstimate(none), /price list/);
-  setPricePerItem('Imagen 4', 2, store);
-  const saved = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Imagen 4', store });
+  setPricePerItem('Nano Banana 3', 2, store);
+  const saved = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Nano Banana 3', store });
   assert.deepEqual([saved.cost, saved.costSource], [6, 'saved']);
   const unknown = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'No such model 9000', store });
   assert.deepEqual([unknown.cost, unknown.costSource], [null, null]);
@@ -96,7 +96,7 @@ test('listedBatchCost adds up listed prices and counts the rows it cannot price 
   const none = listedBatchCost([{ label: 'No such model 9000', kind: 'video', seconds: 8 }]);
   assert.deepEqual(none, { total: 0, priced: 0, unpriced: 1 });
   const mixed = listedBatchCost([
-    { label: 'Imagen 4 (Gemini)', kind: 'image' }, { label: 'Imagen 4 (Gemini)', kind: 'image' }, { label: 'No such model 9000', kind: 'image' },
+    { label: 'Nano Banana 3 (Gemini)', kind: 'image' }, { label: 'Nano Banana 3 (Gemini)', kind: 'image' }, { label: 'No such model 9000', kind: 'image' },
   ]);
   assert.equal(mixed.priced, 2);
   assert.equal(mixed.unpriced, 1);
@@ -106,7 +106,7 @@ test('listedBatchCost adds up listed prices and counts the rows it cannot price 
 test('estimateBatch reports the price of one item behind the cost, so an estimate can be saved per shot (APP-822)', () => {
   const values = new Map<string, string>();
   const store = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
-  const listed = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'Imagen 4', store });
+  const listed = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'Nano Banana 3', store });
   assert.ok(listed.itemPrice !== null && listed.itemPrice > 0);
   assert.equal(listed.cost, Math.round((listed.itemPrice as number) * 4 * 100) / 100);
   const unknown = estimateBatch({ page: 'x', kind: 'image', items: 4, provider: 'No such model 9000', store });

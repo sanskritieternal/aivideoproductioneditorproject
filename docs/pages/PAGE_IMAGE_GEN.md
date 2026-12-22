@@ -31,6 +31,6 @@ Use the Images page to make stills and reference pictures with AI models. Result
 - Director Mode needs a Gemini API key.
 - Some engines are marked **Output not yet verified**.
 - The **Soul** engines need a Higgsfield key, work from text only, and show no cost estimate because Higgsfield publishes no price.
-- Imagen sets its own picture size, so **Output Size** is greyed out for it and only the aspect ratio can be chosen.
+- Nano Banana 3 makes 1K pictures, so **Output Size** is greyed out for it and only the aspect ratio can be chosen.
 - Under each finished picture, **Upscale to 8K** opens the Upscale page with that picture and the 8K UHD size (7680 x 4320) set. No picture engine makes 8K itself. It runs on the Upscale page and has its own cost. The button is not shown in Simple mode, which has no Upscale page.
 - Under each finished picture, **Convert to SVG** turns it into a vector picture with your fal.ai key. A small window asks **Standard** (Recraft, $0.01 a picture) or **Detailed** (Unlimited-SVG, billed by length). For Detailed you pick the most it may write (4,000, 10,000 or 30,720 tokens) and the window shows the most that can cost ($0.40, $1.00 or $3.07). When it is done it shows the real cost, and says so if the drawing may be cut off. The SVG is saved as a new picture in your library, named like the original, and the original is not changed. An SVG picture does not get the Convert or Upscale buttons. Without a fal.ai key the window says so. Prices are from fal's pages and have not been checked with a real conversion yet.

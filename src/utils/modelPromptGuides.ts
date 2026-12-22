@@ -26,7 +26,7 @@
  * - Flux 1.1 / 2: precise nouns and adjectives, lighting and lens, no negatives.
  * - Nano Banana 2 / Gemini image: conversational, scene description with
  *   reasoning-friendly detail; edits phrased as instructions.
- * - Imagen 4: photography vocabulary (lens, aperture, film), subject, context.
+ * - Nano Banana 3 (id imagen): photography vocabulary (lens, aperture, film), subject, context.
  * - Grok Imagine: playful natural language, supports style references.
  */
 
@@ -216,7 +216,7 @@ export const PROMPT_GUIDES: PromptGuide[] = [
   {
     id: 'imagen',
     match: /imagen/i,
-    label: 'Imagen',
+    label: 'Nano Banana 3',
     kind: 'image',
     order: ['subject', 'scene', 'camera', 'lighting', 'style'],
     join: 'comma',
@@ -224,7 +224,7 @@ export const PROMPT_GUIDES: PromptGuide[] = [
     supportsNegative: false,
     supportsAudioCues: false,
     maxWords: 90,
-    tips: ['Photography vocabulary (lens, aperture, film) steers Imagen best.'],
+    tips: ['Photography vocabulary (lens, aperture, film) steers Nano Banana 3 best.'],
   },
   {
     id: 'qwen',

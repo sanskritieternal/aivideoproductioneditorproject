@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REEL_FORMATS } from './reelTypes.ts';
-import { buildPresenterRequest, checkPresenter, getPresenterMode, presenterAudioPlan, presenterAudioSeconds, presenterBox, presenterCost, PRESENTER_MODES, PRESENTER_NOTICE } from './presenter.ts';
+import { buildPresenterRequest, checkPresenter, getPresenterMode, presenterAudioPlan, presenterAudioSeconds, presenterBox, presenterCost, PRESENTER_MODES, PRESENTER_NOTICE, DEFAULT_PRESENTER_MODE } from './presenter.ts';
 
 const clip = (index: number, offset: number, duration: number) => ({ index, url: '', offset, duration, timing: 'voice' as const });
 const track = (...ends: number[]) => ({ clips: ends.map((end, i) => clip(i, i === 0 ? 0.35 : ends[i - 1] + 0.2, end - (i === 0 ? 0.35 : ends[i - 1] + 0.2))) });
@@ -19,7 +19,9 @@ test('the cost is the provider rate plus the app margin, rounded up to the cent,
   assert.equal(presenterCost(30, 'omni-human').dollars, 4.9); // 30 * 0.16 * 1.02 = 4.896
   assert.equal(presenterCost(10, 'aurora-fal').label, 'about $1.43 for 10 s of presenter video');
   assert.equal(presenterCost(0, 'aurora-fal').dollars, 0);
-  assert.equal(getPresenterMode('nonsense').id, 'aurora-fal');
+  assert.equal(presenterCost(30, 'h3-lipsync-fal').dollars, 1.53); // 30 * 0.05 * 1.02
+  assert.equal(DEFAULT_PRESENTER_MODE, 'h3-lipsync-fal', 'Aurora stops on 3 January 2027');
+  assert.equal(getPresenterMode('nonsense').id, DEFAULT_PRESENTER_MODE);
 });
 
 test('nothing is sent without a voice track, a picture, or a length the mode accepts', () => {
@@ -31,6 +33,14 @@ test('nothing is sent without a voice track, a picture, or a length the mode acc
   assert.equal(good.ok, true);
   assert.equal(good.warning, undefined);
   assert.equal(good.cost.dollars, presenterCost(10, 'aurora-fal').dollars);
+});
+
+test('a voice that is shorter than the mode takes is refused before anything is sent', () => {
+  const short = checkPresenter({ track: track(4), hasImage: true, mode: 'h3-lipsync-fal' });
+  assert.equal(short.ok, false);
+  assert.match(short.refusal ?? '', /4 seconds of speech and MiniMax H3 Max Lip Sync \(fal\) needs at least 5/);
+  assert.equal(checkPresenter({ track: track(5), hasImage: true, mode: 'h3-lipsync-fal' }).ok, true);
+  assert.equal(checkPresenter({ track: track(4), hasImage: true, mode: 'omni-human' }).ok, true);
 });
 
 test('a long reel is refused for a mode that cannot take it, and warned about where quality drops', () => {
@@ -82,8 +92,8 @@ test('the request uses the mode’s own input check and smaller Aurora video by 
   assert.throws(() => buildPresenterRequest({ mode: 'omni-human', image, audio: null as never }), /audio/i);
 });
 
-test('both modes are talking-avatar modes the avatar workspace already has, and the notice names rights and labelling', () => {
-  assert.deepEqual(PRESENTER_MODES.map((m) => m.id), ['aurora-fal', 'omni-human']);
+test('the modes are talking-avatar modes the avatar workspace already has, and the notice names rights and labelling', () => {
+  assert.deepEqual(PRESENTER_MODES.map((m) => m.id), ['h3-lipsync-fal', 'aurora-fal', 'omni-human']);
   assert.ok(PRESENTER_MODES.every((m) => m.warnAfterSeconds < m.maxSeconds && m.dollarsPerSecond > 0 && m.limitNote));
   assert.match(PRESENTER_NOTICE, /right to use/);
   assert.match(PRESENTER_NOTICE, /label/);

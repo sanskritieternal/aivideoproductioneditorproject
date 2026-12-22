@@ -238,7 +238,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'sound_generate_sfx',
-    description: 'Generates sound effects, adds them to the Media Bin and places them on an available audio track with the Effects role. model lyria2: from a description (prompt). model mirelo (Mirelo SFX 1.5, video to audio): sound that follows the picture of a video (clipId, mediaId, videoUrl or videoPath), 1-10 s, several variants. Uses credits and requires confirm: true.',
+    description: 'Generates sound effects, adds them to the Media Bin and places them on an available audio track with the Effects role. model lyria2: from a description (prompt). model mirelo (Mirelo SFX 2.0, video to audio): sound that follows the picture of a video (clipId, mediaId, videoUrl or videoPath), 1-10 s, several variants. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
     parameters: {
@@ -252,7 +252,7 @@ const tools: StudioTool[] = [
         videoUrl: { type: 'string', description: 'mirelo: https, file or data URL of the video' },
         videoPath: { type: 'string', description: 'mirelo: local video path' },
         startOffset: { type: 'number', minimum: 0, description: 'mirelo: start inside the video in seconds (with clipId: the clip in point)' },
-        numSamples: { type: 'number', minimum: 2, maximum: 8, description: 'mirelo: number of variants (default 2)' },
+        numSamples: { type: 'number', minimum: 1, maximum: 4, description: 'mirelo: number of variants (default 2)' },
         seed: { type: 'number', minimum: 1, description: 'mirelo: optional seed' },
         placeAllCandidates: { type: 'boolean', description: 'mirelo: put every variant on its own track (default: only the first; the others go to the Media Bin)' },
         ...PLACE_PROPS,
@@ -275,11 +275,11 @@ const tools: StudioTool[] = [
       const startOffset = clampNumber(args.startOffset, 0, Number.MAX_SAFE_INTEGER) ?? video.startOffset ?? 0;
       const items = await getSoundAudioServices().mireloSfx(video.url, {
         textPrompt: typeof args.prompt === 'string' ? args.prompt : undefined,
-        startOffset, duration, numSamples: clampNumber(args.numSamples, 2, 8), seed: clampNumber(args.seed, 1, Number.MAX_SAFE_INTEGER), sourceName: video.name,
+        startOffset, duration, numSamples: clampNumber(args.numSamples, 1, 4), seed: clampNumber(args.seed, 1, Number.MAX_SAFE_INTEGER), sourceName: video.name,
       });
       if (!items.length) throw new Error('Mirelo SFX did not return any audio.');
       const at = { ...args, start: typeof args.start === 'number' ? args.start : video.startAt };
-      const label = 'Mirelo SFX 1.5';
+      const label = 'Mirelo SFX 2.0';
       if (args.placeAllCandidates === true) return { provider: 'mirelo', source: video.name, startOffset, duration, ...(await deliver(ctx, items, at, 'effects', label)) };
       const first = await deliver(ctx, [items[0]], at, 'effects', label);
       const rest = items.length > 1 ? await deliver(ctx, items.slice(1), { ...at, placeOnTimeline: false }, 'effects', label) : { media: [], placed: [] };

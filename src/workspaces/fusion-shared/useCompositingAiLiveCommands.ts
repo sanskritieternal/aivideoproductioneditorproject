@@ -1,6 +1,6 @@
 /**
  * MCP (compositing_ai_* tools): the Compositing page's tools mode — Merge,
- * Keyer (CorridorKey), Pose (OpenPose, Wan Animate Replace), Reframe (Luma
+ * Keyer (CorridorKey), Pose (OpenPose, Wan Animate Replace), Reframe (MiniMax
  * Ray2), Kling Bridge (Kling O3), switching tools, timeline clips as sources
  * and "add result to timeline". CompositingWorkspace calls this hook once
  * (above its comp-mode early return); actions run the page's own handlers.
@@ -42,10 +42,8 @@ export type CompositingAiLiveProps = {
   // Reframe
   setReframeVideoMediaId: Setter<string>; setReframeVideoSource: Setter<never>; setReframeVideoUrl: Setter<string | null>; setReframeVideoFile: Setter<File | null>;
   reframePrompt: string; setReframePrompt: Setter<string>; reframeAspect: string; setReframeAspect: Setter<never>;
-  reframeGuideFrame: string; setReframeGuideFrame: Setter<never>;
-  reframeUseManualWindow: boolean; setReframeUseManualWindow: Setter<boolean>;
-  reframeWindow: Record<string, string>; setReframeWindow: Setter<never>;
-  reframeStatus: string | null; reframeResult: MediaItem | null; handleLumaReframe: () => Promise<void>;
+  reframeResolution: string; setReframeResolution: Setter<never>;
+  reframeStatus: string | null; reframeResult: MediaItem | null; handleReframe: () => Promise<void>;
   // Kling Bridge
   klingBridgePrompt: string; setKlingBridgePrompt: Setter<string>;
   klingBridgeDuration: number; setKlingBridgeDuration: Setter<number>;
@@ -113,9 +111,7 @@ export function useCompositingAiLiveCommands(props: CompositingAiLiveProps): voi
     animateSettings: { value: props.animateSettings, set: ((value: Record<string, unknown>) => props.setAnimateSettings({ ...latest.current.animateSettings, ...value } as never)) as never, type: 'json' },
     reframePrompt: { value: props.reframePrompt, set: props.setReframePrompt as never, type: 'string' },
     reframeAspect: { value: props.reframeAspect, set: props.setReframeAspect as never, type: 'string', options: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9', '9:21'] },
-    reframeGuideFrame: { value: props.reframeGuideFrame, set: props.setReframeGuideFrame as never, type: 'string', options: ['none', 'background', 'overlay'] },
-    reframeUseManualWindow: { value: props.reframeUseManualWindow, set: props.setReframeUseManualWindow as never, type: 'boolean' },
-    reframeWindow: { value: props.reframeWindow, set: ((value: Record<string, unknown>) => props.setReframeWindow({ ...latest.current.reframeWindow, ...Object.fromEntries(Object.entries(value).map(([k, v]) => [k, String(v)])) } as never)) as never, type: 'json' },
+    reframeResolution: { value: props.reframeResolution, set: props.setReframeResolution as never, type: 'string', options: ['480p', '768p', '1080p'] },
     klingBridgePrompt: { value: props.klingBridgePrompt, set: props.setKlingBridgePrompt as never, type: 'string' },
     klingBridgeDuration: { value: props.klingBridgeDuration, set: props.setKlingBridgeDuration as never, type: 'number', options: [3, 5, 8, 10, 12, 15] },
     klingBridgeAspect: { value: props.klingBridgeAspect, set: props.setKlingBridgeAspect as never, type: 'string', options: ['16:9', '9:16', '1:1'] },
@@ -210,7 +206,7 @@ export function useCompositingAiLiveCommands(props: CompositingAiLiveProps): voi
       reframe: async (_args, { waitForCommit }) => {
         needsKeys();
         await openTool('reframe', waitForCommit);
-        return run(() => p().reframeStatus, () => p().reframeResult, () => p().handleLumaReframe(), waitForCommit);
+        return run(() => p().reframeStatus, () => p().reframeResult, () => p().handleReframe(), waitForCommit);
       },
       kling_bridge: async (_args, { waitForCommit }) => {
         needsKeys();

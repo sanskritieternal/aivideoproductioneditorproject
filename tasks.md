@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 118 |
-| Plans in future-improvements/ | 9 of 85 |
-| Completed or closed tracker rows | 819 (listed at the end) |
+| Plans in future-improvements/ | 10 of 86 |
+| Completed or closed tracker rows | 828 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -55,7 +55,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Blocked (key) | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Blocked (key) | Needs keys (O-44); packaged in 3.2.222 |
 | APP-913 | App | Issue | Seedance 1.5 Pro on Replicate: bytedance/seedance-1.5-pro answers 404 on replicate.com, so the Make Video route may fail at run time | Blocked (key) | Needs a Replicate key (O-30) to confirm |
-| APP-914 | App | Issue | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, and the Make Video pa… | Blocked (key) | Needs a Google key to verify |
 | APP-915 | App | Issue | Grok video: the app sends grok-imagine-video, the xAI docs name grok-imagine-video-1.5 ("up to 15 s", no list of lengths) | Blocked (key) | Needs an xAI key to verify |
 | GEN-006 | Script generator | Issue | ElevenLabs voice id, model and format for the Narrator | Blocked (key) | ElevenLabs key |
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
@@ -213,6 +212,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
 | [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet pack… |
 | [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Built or merged (check the file for leftovers) | all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22. |
+| [103-full-audit-build-plan.md](future-improvements/103-full-audit-build-plan.md) Plan 103: full audit repairs and new features | Open | Approved by the owner 2026-12-23; stage 1 in progress. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -288,7 +288,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>819 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>828 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -971,6 +971,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-910 | Completed | Export page at 1024x700: the preview was squashed to about 100 px and the transport row was overlapped by the Range and Scaling labels when… |
 | APP-911 | Completed | Dashboard: the Recent projects tile said 8 while the section heading said 6 |
 | APP-912 | Completed | The design styles other than Calm (Vivid, Clean, Cinema, Blocks, Playful, Studio) still load their fonts from Google Fonts when chosen |
+| APP-914 | Completed | Gemini Omni: the app calls gemini-omni-1.1-flash and sends no length; Google's docs now name gemini-omni-1.2-flash with 3 to 15 s videos, a… |
 | APP-916 | Completed | Video routes could pass the chosen length to the provider: P-Video up to 20 s (the app clamps to 10), Veo 4, 6 or 8 s (always 8 now), Kling… |
 | APP-917 | Completed | Make proxies leaves old long key-frame proxies as they are; there is no way to remake them with the new short interval |
 | APP-918 | Completed | The MCP setting key ltxAudioResolution is still in the Make Video settings map but does nothing now |
@@ -1028,6 +1029,14 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-972 | Completed | A custom endpoint's edit form (Settings > AI providers > Custom endpoints) had no way to pick which of its models is the default; the model… |
 | APP-973 | Completed | The hosted VEO Studio online API's own third image model id was wrong: the app's built-in catalog (for a Custom endpoint on the VEO Studio… |
 | APP-974 | Completed | Plan 102's four new pages (Auteur Script Studio, Choreography Sketchbook, Script Cue Timeline, Shot & Take Manager) were scattered across t… |
+| APP-975 | Completed | A Replicate request that lost its answer was sent again, so one picture or clip could be paid for twice |
+| APP-976 | Completed | A Replicate job that was still running when the app closed was started again instead of being picked up |
+| APP-977 | Completed | Models that Google, fal and ElevenLabs have stopped were still offered and called: Gemini Omni 1.1, Imagen 4, Gemini 2.5 text, speech and E… |
+| APP-978 | Completed | The app had no list of stop dates, so a stopped model was noticed only when a paid call failed |
+| APP-979 | Completed | Avatar, Compositing, Sound, Nodes and the project pages had paid buttons without a price |
+| APP-980 | Completed | A project kept the price list it was saved with, so newer models had no price and changed prices stayed old |
+| APP-981 | Completed | The Microdrama page cut any script at 300 and 1,000 characters and wrote the pieces back over the project script |
+| APP-982 | Completed | Live Director Mode never found the saved Gemini key, named a stopped model, and left the microphone on after an error |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

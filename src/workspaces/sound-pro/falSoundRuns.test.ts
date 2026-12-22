@@ -15,8 +15,8 @@ test('the Mirelo range follows the clip trim and stays within 1-10 s', () => {
   assert.deepEqual(mireloRangeForClip({ start: 4, end: 10, sourceIn: 2, sourceOut: 8 }), { startOffset: 2, clipSeconds: 6, duration: 6 });
   assert.deepEqual(mireloRangeForClip({ start: 0, end: 30 }), { startOffset: 0, clipSeconds: 30, duration: 10 });
   assert.equal(mireloRangeForClip({ start: 0, end: 0.4 }).duration, 1);
-  assert.equal(clampMireloVariants(1), 2);
-  assert.equal(clampMireloVariants(99), 8);
+  assert.equal(clampMireloVariants(0), 1);
+  assert.equal(clampMireloVariants(99), 4);
   assert.equal(clampMireloVariants(Number.NaN), 2);
 });
 

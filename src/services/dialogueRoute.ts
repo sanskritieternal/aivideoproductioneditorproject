@@ -6,14 +6,14 @@ import { modelSpeaksFromPrompt, resolveVoiceSource, type SpeakingModelOptions, t
 
 /**
  * What a model does with a character's line:
- * recording-required  it only works from a recorded voice (Aurora, LTX Audio-to-Video)
+ * recording-required  it only works from a recorded voice (Aurora, H3 Lip Sync, LTX Audio-to-Video)
  * recording-optional  it can use a recorded voice and also works without one
  * speaks              it says the line from the prompt, in a voice of its own
  * silent              it makes no sound at all, or its sound is switched off
  */
 export type DialogueCapability = 'recording-required' | 'recording-optional' | 'speaks' | 'silent';
 
-const RECORDING_REQUIRED = new Set(['aurora-fal', 'ltx-audio']);
+const RECORDING_REQUIRED = new Set(['aurora-fal', 'h3-lipsync-fal', 'ltx-audio']);
 const RECORDING_OPTIONAL = new Set([
   'ltx-23-pro', 'p-video', 'wan-v27-t2v-fal', 'wan-v27-i2v-fal', 'seedance-2-omni-fal', 'seedance-25-ref-fal',
 ]);

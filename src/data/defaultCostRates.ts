@@ -28,13 +28,14 @@ const falCatalogRateId = (entryId: string, path: string, endsLikeFirst: boolean)
 
 export const DEFAULT_MODEL_RATES: CostRate[] = [
     // Gemini
-    { id: 'gemini-flash-image', provider: 'gemini', model: 'gemini-3.1-flash-image-preview', kind: 'image', unitCost: withMargin(0.039), unitLabel: 'image', label: 'Nano Banana 2 (Gemini API)' },
+    { id: 'gemini-flash-image', provider: 'gemini', model: 'gemini-3.1-flash-image', kind: 'image', unitCost: withMargin(0.067), unitLabel: 'image', label: 'Nano Banana 2 (Gemini API, 1K)' },
     { id: 'gemini-nano-banana-21', provider: 'gemini', model: 'gemini-nano-banana-2.1', kind: 'image', unitCost: withMargin(0.059), unitLabel: 'image', label: 'Nano Banana 2.1 (Gemini API)' },
-    { id: 'gemini-pro-image', provider: 'gemini', model: 'gemini-3-pro-image-preview', kind: 'image', unitCost: withMargin(0.134), unitLabel: 'image', label: 'Gemini 3 Pro Image Preview' },
-    { id: 'gemini-imagen', provider: 'gemini', model: 'imagen-4.0-generate-001', kind: 'image', unitCost: withMargin(0.04), unitLabel: 'image', label: 'Imagen 4' },
-    { id: 'gemini-omni-flash', provider: 'gemini', model: 'gemini-omni-1.1-flash', kind: 'video', unitCost: withMargin(0.10), unitLabel: 'second', label: 'Gemini Omni Flash' },
+    { id: 'gemini-pro-image', provider: 'gemini', model: 'gemini-3-pro-image', kind: 'image', unitCost: withMargin(0.134), unitLabel: 'image', label: 'Gemini 3 Pro Image' },
+    { id: 'gemini-imagen', provider: 'gemini', model: 'gemini-nano-banana-3', kind: 'image', unitCost: withMargin(0.0336), unitLabel: 'image', label: 'Nano Banana 3' },
+    { id: 'gemini-omni-flash', provider: 'gemini', model: 'gemini-omni-1.2-flash', kind: 'video', unitCost: withMargin(0.07), unitLabel: 'second', label: 'Gemini Omni Flash (720p)' },
     { id: 'gemini-veo-hq', provider: 'gemini', model: 'veo-3.1-generate-preview', kind: 'video', unitCost: withMargin(0.4), unitLabel: 'second', label: 'Veo 3.1 HQ' },
-    { id: 'gemini-tts', provider: 'gemini', model: 'gemini-2.5-flash-preview-tts', kind: 'audio', unitCost: withMargin(0.02), unitLabel: 'minute', label: 'Gemini TTS (estimated/min)' },
+    { id: 'gemini-tts', provider: 'gemini', model: 'gemini-3.8-flash-tts', kind: 'audio', unitCost: withMargin(0.027), unitLabel: 'minute', label: 'Gemini 3.8 Flash TTS' },
+    { id: 'gemini-live', provider: 'gemini', model: 'gemini-live-1', kind: 'audio', unitCost: withMargin(0.023), unitLabel: 'minute', label: 'Gemini Live (listening and speaking)' },
 
     // xAI
     { id: 'xai-grok-image', provider: 'xai', model: 'grok-2-image', kind: 'image', unitCost: withMargin(0.07), unitLabel: 'image', label: 'Grok 2 Image' },
@@ -115,6 +116,9 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-kling-v3-t2v', provider: 'fal', model: 'fal-ai/kling-video/v3/pro/text-to-video', kind: 'video', unitCost: withMargin(0.336), unitLabel: 'second', label: 'FAL Kling v3 Pro T2V' },
     { id: 'fal-pixverse-c1-ref', provider: 'fal', model: 'fal-ai/pixverse/c1/reference-to-video', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'FAL PixVerse C1 Reference-to-Video (720p base)' },
     { id: 'fal-aurora', provider: 'fal', model: 'fal-ai/creatify/aurora', kind: 'video', unitCost: withMargin(0.14), unitLabel: 'second', label: 'FAL Creatify Aurora (720p)' },
+    { id: 'fal-h3-lip-sync', provider: 'fal', model: 'minimax/h3-max/lip-sync/image-to-video', kind: 'video', unitCost: withMargin(0.08), unitLabel: 'second', label: 'MiniMax H3 Max Lip Sync (768p)' },
+    { id: 'fal-h3-reframe', provider: 'fal', model: 'minimax/h3-max/reframe-video', kind: 'video', unitCost: withMargin(0.08), unitLabel: 'second', label: 'MiniMax H3 Max Reframe (768p)' },
+    { id: 'fal-mirelo-sfx-2', provider: 'fal', model: 'mirelo-ai/sfx2.0/video-to-audio', kind: 'audio', unitCost: withMargin(0.015), unitLabel: 'second', label: 'Mirelo SFX 2.0 (each variant)' },
     // Grok Imagine Image on fal.ai is listed at $0.02 per image (fal.ai model page and xAI's own docs, Dec 2026).
     { id: 'fal-grok-image-t2i', provider: 'fal', model: 'xai/grok-imagine-image', kind: 'image', unitCost: withMargin(0.02), unitLabel: 'image', label: 'FAL Grok Imagine Image T2I' },
     { id: 'fal-grok-i2v', provider: 'fal', model: 'xai/grok-imagine-video/image-to-video', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'FAL Grok Imagine I2V' },
@@ -192,3 +196,23 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     // Sonauto audio
     { id: 'sonauto-v3', provider: 'sonauto', model: 'v3-preview', kind: 'audio', unitCost: withMargin(0.06), unitLabel: 'clip', label: 'Sonauto v3 (estimated/track)' },
 ];
+
+/** Provider prices that were in this list before and have changed: a project saved with one of them never had it typed in by hand. */
+const OLD_PRICES: Record<string, number> = { 'gemini-flash-image': 0.039, 'gemini-imagen': 0.04, 'gemini-omni-flash': 0.10, 'gemini-tts': 0.02 };
+
+/**
+ * A project keeps the whole price list it was saved with. Opened later it takes the prices of models added since, and the new price or model of
+ * an entry the user never changed; a price the user typed stays.
+ */
+export const mergeSavedRates = (saved: CostRate[] | undefined, current: CostRate[]): CostRate[] => {
+  if (!saved?.length) return current;
+  const now = new Map(current.map((rate) => [rate.id, rate]));
+  const known = new Set(saved.map((rate) => rate.id));
+  const kept = saved.map((rate) => {
+    const fresh = now.get(rate.id);
+    if (!fresh) return rate;
+    const untouched = OLD_PRICES[rate.id] !== undefined && Math.abs(rate.unitCost - withMargin(OLD_PRICES[rate.id])) < 0.000001;
+    return untouched ? fresh : rate.model === fresh.model ? rate : { ...rate, model: fresh.model, label: fresh.label };
+  });
+  return [...kept, ...current.filter((rate) => !known.has(rate.id))];
+};

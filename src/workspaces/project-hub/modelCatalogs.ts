@@ -1,7 +1,9 @@
 // The Project Hub image, video and 3D model lists. They stay in one file so they register in the model capability registry in a fixed order.
 
+import type { PriceAsk } from '../../services/priceLine';
 import type { EndpointModelId } from '../../services/aiProviderDefaults';
 import { endpointLabel, endpointOptions } from '../../services/endpointPages';
+import { isTalkingPictureModel } from '../../data/talkingPictures';
 import { defineModelCatalog } from '../../services/modelCapabilityRegistry';
 import { FAL_VIDEO_CATALOG } from '../../services/falVideoCatalog';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS } from '../../services/higgsfieldService';
@@ -163,6 +165,7 @@ export type FilmingVideoModel =
     | 'pixverse-c1-ref-fal'
     | 'grok-imagine-i2v-fal'
     | 'aurora-fal'
+    | 'h3-lipsync-fal'
     | 'grok-video'
     | 'kling-v3-std-fal'
     | 'kling-v3-4k-fal'
@@ -189,7 +192,7 @@ export type FilmingVideoModel =
 export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'veo-studio-image': 'VEO Studio Nano Banana Pro',
     auto: 'Auto (best for the shot)',
-    imagen: 'Imagen 4',
+    imagen: 'Nano Banana 3',
     'gemini-pro': 'Gemini 3 Pro',
     'gemini-flash': 'Nano Banana 2 (fast)',
     'grok-image': 'Grok Image',
@@ -264,7 +267,7 @@ export const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
 export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'image', [
     { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Picks Nano Banana / GPT Image 2 for people, Krea 2 for creatures and stylised art, Seedream 5 Pro for environments, Ideogram for typography', badge: '✨ Auto' },
-    { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
+    { id: 'imagen', label: 'Nano Banana 3', provider: 'Google', icon: logoNanabanana, goodFor: 'Cinematic quality and stylized artistic renders' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
     { id: 'nano-21', label: 'Nano Banana 2.1', provider: 'Google', icon: logoNanabanana, goodFor: 'Newest Nano Banana: conversational editing, up to 14 references, up to 4K', badge: '🆕 New' },
     { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Banana', icon: logoNanabanana, goodFor: 'Speed, photorealism and detailed context', badge: '⭐ Recommended' },
@@ -378,6 +381,7 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'pixverse-c1-ref-fal',
     'grok-imagine-i2v-fal',
     'aurora-fal',
+    'h3-lipsync-fal',
     'grok-video',
     ...(FAL_VIDEO_CATALOG.map((entry) => entry.id) as FilmingVideoModel[]),
     'happy-horse-t2v-fal',
@@ -419,6 +423,7 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'kling-v3-pro-i2v-fal', label: 'Kling v3 Pro (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier image-to-video quality', badge: '⭐ Recommended' },
     { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier text-to-video quality' },
     { id: 'aurora-fal', label: 'Creatify Aurora (FAL)', provider: 'FAL', goodFor: 'Voice-driven avatar video generation' },
+    { id: 'h3-lipsync-fal', label: 'MiniMax H3 Max Lip Sync (FAL)', provider: 'FAL', goodFor: 'A picture that speaks a recording of 5 seconds to 15 minutes' },
     { id: 'ltx', label: 'LTX 2 Fast', provider: 'Replicate', goodFor: 'Ultra-fast experimental video generation', badge: '⚡ Fast' },
     { id: 'ltx-23-fast', label: 'LTX 2.3 Fast', provider: 'Replicate', goodFor: 'Fast 2.3 generation with end-frame guidance', badge: '⚡ Fast' },
     { id: 'ltx-23-pro', label: 'LTX 2.3 Pro', provider: 'Replicate', goodFor: 'Higher quality multimodal generation with optional audio', badge: '⭐ Recommended' },
@@ -438,9 +443,9 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'higgsfield-dop-lite' as FilmingVideoModel, label: DOP_ENTRY.label, provider: 'Higgsfield', goodFor: DOP_ENTRY.goodFor },
 ], (option) => {
     const id = option.id;
-    const imageRequired = id.includes('i2v') || id.includes('reference') || id === 'aurora-fal';
+    const imageRequired = id.includes('i2v') || id.includes('reference') || isTalkingPictureModel(id);
     const textOnly = id.includes('t2v') || id === 'grok-video';
-    const audioRequired = id === 'ltx-audio' || id === 'aurora-fal';
+    const audioRequired = id === 'ltx-audio' || isTalkingPictureModel(id);
     return {
         tasks: audioRequired ? ['audio-to-video'] : imageRequired ? ['image-to-video'] : textOnly ? ['text-to-video'] : ['text-to-video', 'image-to-video'],
         inputs: {
@@ -493,3 +498,12 @@ export const referenceModelOptions = (): typeof REFERENCE_MODEL_OPTIONS => [...R
 export const filmingModelOptions = (): typeof FILMING_VIDEO_MODEL_OPTIONS => [...FILMING_VIDEO_MODEL_OPTIONS, ...endpointOptions('video')];
 export const referenceModelName = (id: string): string => (REFERENCE_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
 export const marketingModelName = (id: string): string => (MARKETING_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
+
+const OWN_ENDPOINT: PriceAsk = { free: 'Your own endpoint: the app does not know its price' };
+const VEO_STUDIO: PriceAsk = { free: 'Counts against your VEO Studio plan' };
+/** What one picture of a project page costs (the line beside the picker). */
+export const picturePrice = (id: string): PriceAsk => (id.startsWith('ep-') ? OWN_ENDPOINT : id === 'veo-studio-image' ? VEO_STUDIO
+  : isLocalImageModel(id) ? { free: 'Runs on this computer: no cost' } : { label: referenceModelName(id) === id ? marketingModelName(id) : referenceModelName(id), kind: 'image' });
+/** What one clip of the Filming page costs at this length. */
+export const filmingPrice = (id: string, seconds: number): PriceAsk => (id.startsWith('ep-') || id === 'custom-video' ? OWN_ENDPOINT
+  : id.endsWith('-local') ? { free: 'Runs on this computer: no cost' } : { label: filmingModelOptions().find((option) => option.id === id)?.label ?? id, kind: 'video', seconds });

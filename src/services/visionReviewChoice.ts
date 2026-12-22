@@ -4,6 +4,7 @@
  * per-project UI prefs, not in the project file). "Inherit" follows the default; "embeddings" keeps the current
  * Gemini embedding check only. Nothing here calls a provider.
  */
+import { currentModelId } from '../data/modelLifecycle.ts';
 import type { VisionProviderId } from './visionReview.ts';
 
 export type VisionReviewModelOption = { provider: VisionProviderId; model: string; label: string };
@@ -13,8 +14,8 @@ export type VisionReviewModelOption = { provider: VisionProviderId; model: strin
  * needs one live review before it is called verified (stage 1d). Only models that accept pictures belong here.
  */
 export const VISION_REVIEW_MODELS: readonly VisionReviewModelOption[] = [
-  { provider: 'gemini', model: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-  { provider: 'gemini', model: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  { provider: 'gemini', model: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
+  { provider: 'gemini', model: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
   { provider: 'openai', model: 'gpt-5-nano', label: 'OpenAI gpt-5-nano' },
   { provider: 'anthropic', model: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
@@ -40,7 +41,9 @@ export const parseVisionReviewSelection = (raw: unknown): VisionReviewSelection 
   if (raw === 'embeddings' || raw === 'inherit') return raw;
   if (raw && typeof raw === 'object') {
     const provider = (raw as { provider?: unknown }).provider;
-    const model = (raw as { model?: unknown }).model;
+    const saved = (raw as { model?: unknown }).model;
+    // A choice saved for a model that has stopped follows it to its replacement (data/modelLifecycle.ts).
+    const model = provider === 'gemini' && typeof saved === 'string' ? currentModelId(saved) : saved;
     if (typeof provider === 'string' && typeof model === 'string' && isOfferedVisionModel(provider, model)) {
       return { provider: provider as VisionProviderId, model };
     }

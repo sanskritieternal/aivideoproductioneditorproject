@@ -27,7 +27,7 @@ test('every node model has a unique id and label, and no id is another model\'s 
 
 test('ids released in graph file version 2 stay as they are', () => {
   const pairs: Array<[string, string]> = [
-    ['imagen', 'Imagen'], ['veo-3.1-fast', 'Veo 3.1 Fast'], ['veo-studio-video-8s', 'VEO Studio Video (8s)'],
+    ['imagen', 'Nano Banana 3'], ['veo-3.1-fast', 'Veo 3.1 Fast'], ['veo-studio-video-8s', 'VEO Studio Video (8s)'],
     ['crystal-upscaler', 'Crystal Upscaler'], ['sonilo-video-to-music', 'Sonilo Video-to-Music'], ['sonilo-video-to-sfx', 'Sonilo Video-to-SFX'],
   ];
   for (const [id, label] of pairs) assert.equal(nodeModelLabel(id), label);

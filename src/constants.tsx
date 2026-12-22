@@ -10,9 +10,9 @@ export const EFFECTS: Effect[] = [
   },
   {
     id: EffectType.IMAGEN_GEN,
-    name: 'Generate Image (Imagen)',
+    name: 'Generate Image (Nano Banana 3)',
     type: 'ai',
-    description: "Use Imagen 4 for high-quality, photorealistic image generation."
+    description: "Use Nano Banana 3 for high-quality, photorealistic image generation."
   },
   {
     id: EffectType.GEMINI_3_PRO_IMAGE,

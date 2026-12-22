@@ -50,7 +50,7 @@ test('localOnlyInputs puts the whitelist before every -i and leaves the rest alo
 });
 
 test('every place that launches ffmpeg with its own argument list goes through localOnlyInputs', () => {
-  const files = ['analysis-tools.js', 'audio-mastering-runtime.js', 'audio-remaster-runtime.js', 'audio-stats.js', 'export-guard.js', 'fx-bake.js', 'nodes-finishing.js',
+  const files = ['analysis-tools.js', 'audio-mastering-runtime.js', 'audio-remaster-runtime.js', 'audio-stats.js', 'cut-video.js', 'export-guard.js', 'fx-bake.js', 'nodes-finishing.js',
     'reel-presenter.js', 'sound/mixdown.js', 'stabilize-video.js', 'stickman-render.js', 'strip-audio.js', 'studio-render.js'];
   for (const file of files) {
     const text = fs.readFileSync(path.join(__dirname, file), 'utf8');

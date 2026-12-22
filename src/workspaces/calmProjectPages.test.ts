@@ -56,7 +56,7 @@ const PAGES: Record<string, { file: string; parts: string[]; controls: string[] 
   Microdrama: {
     file: 'src/workspaces/MicrodramaWorkspace.tsx',
     parts: ['ActionBar', 'BeatBar', 'PhonePreview'],
-    controls: ['Screenplay (Hook Formula)', 'Video Prompt Formula', 'Mobile EQ & Audio', 'Billionaire Drama Presets', 'Intense Enemies Presets', 'Save Screenplay to Project Bible', 'Inject into Storyboard / Shot List', 'Peak-Moment Pacing Checklist', 'Generated Model-Calibrated Prompt', 'handleSaveAudioSpec', 'iPhone Pro Portrait Lens Crop'],
+    controls: ['Screenplay (Hook Formula)', 'Video Prompt Formula', 'Mobile EQ & Audio', 'Billionaire Drama Presets', 'Intense Enemies Presets', 'Use as the Project Script', 'Inject into Storyboard / Shot List', 'Peak-Moment Pacing Checklist', 'Generated Model-Calibrated Prompt', 'handleSaveAudioSpec', 'iPhone Pro Portrait Lens Crop'],
   },
 };
 

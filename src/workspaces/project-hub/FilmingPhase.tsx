@@ -1,4 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { priceChip } from '../../services/priceLine';
+import { PriceLine } from '../../components/PriceLine';
+import { filmingPrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
 import { ShotRunControls } from '../../components/ShotRunControls';
 import RankingWeightsPanel from './RankingWeightsPanel';
@@ -10,6 +13,8 @@ import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelec
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { isVeoModel } from '../../services/veoModelNames';
 import { useModelPrefs } from '../../components/ModelPicker';
+import { isTalkingPictureModel } from '../../data/talkingPictures';
+import { ModelStopNote } from '../../components/ModelStopNote';
 import { isModelOptionVisible } from '../../services/modelPrefs';
 import { ModelDropdownBody } from '../../components/ModelDropdownBody';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
@@ -75,7 +80,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
@@ -740,6 +745,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     const setupChips: SetupChip[] = [
         { id: 'model', label: 'Model', value: modelLabel, on: drawerOpen && setupTab === 'model' },
         { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(videoModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
+        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(videoModel, resolvedSeconds)) },
         { id: 'resolution', label: 'Resolution', value: storyBible.videoResolution ? String(storyBible.videoResolution) : 'engine default' },
         { id: 'frames', label: 'Frame mode', value: frameModeLabel },
         { id: 'voice', label: 'Voice', value: voiceSourceLabel, on: drawerOpen && setupTab === 'voice' },
@@ -841,13 +847,15 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
+                                            <ModelStopNote id={videoModel} className="px-2" />
+                                            <PriceLine className="px-2" ask={filmingPrice(videoModel, resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5))} />
                                             {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}
                                             {videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3 && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">O3 ref video enabled</span>
                                             )}
-                                            {videoModel === 'aurora-fal' && (
+                                            {isTalkingPictureModel(videoModel) && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
                                             {videoModel === 'ltx-audio' && (

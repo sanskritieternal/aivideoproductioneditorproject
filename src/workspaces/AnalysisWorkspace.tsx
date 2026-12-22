@@ -12,7 +12,7 @@ import VideoBreakdownTool from '../analysisTools/VideoBreakdownTool';
 import type { ProjectLink } from '../analysisTools/projectLink';
 
 const ANALYSIS_MODEL_PRO = 'gemini-3.1-pro-preview';
-const ANALYSIS_MODEL_FLASH = 'gemini-3.1-flash-preview';
+const ANALYSIS_MODEL_FLASH = 'gemini-3.8-flash';
 const LEGACY_ANALYSIS_MODEL_MAP: Record<string, string> = {
     'gemini-2.0-pro-exp': ANALYSIS_MODEL_PRO,
     'gemini-2.5-pro': ANALYSIS_MODEL_PRO,
@@ -20,6 +20,7 @@ const LEGACY_ANALYSIS_MODEL_MAP: Record<string, string> = {
     'gemini-2.0-flash-exp': ANALYSIS_MODEL_FLASH,
     'gemini-2.5-flash': ANALYSIS_MODEL_FLASH,
     'gemini-3-flash': ANALYSIS_MODEL_FLASH,
+    'gemini-3.1-flash-preview': ANALYSIS_MODEL_FLASH,
 };
 
 interface AnalysisWorkspaceProps {
@@ -703,7 +704,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
                                         disabled={routes.quick.provider === 'local' || routes.quick.provider === 'claude-code'}
                                         title={routes.quick.provider === 'local' ? 'Quick Scan uses the model chosen in Local AI.' : routes.quick.provider === 'claude-code' ? 'Quick Scan uses Claude Code, as chosen under Settings, Agents, Picture checks.' : undefined}
                                         className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg disabled:opacity-60"
-                                        placeholder="gemini-3.1-flash-preview"
+                                        placeholder="gemini-3.8-flash"
                                     />
                                     {routeLine(routes.quick)}
                                 </div>
@@ -723,7 +724,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
                                         value={audioModelId}
                                         onChange={(e) => setAudioModelId(e.target.value)}
                                         className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg"
-                                        placeholder="gemini-3.1-flash-preview"
+                                        placeholder="gemini-3.8-flash"
                                     />
                                     {routeLine(routes.audio)}
                                 </div>

@@ -6,7 +6,7 @@ import { loadVoiceEndpoint, saveVoiceEndpoint, subscribeVoiceEndpoint } from './
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
-import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
+import { audioTagsText, usesAudioTags } from './voiceMood';
 import { effectiveTuning } from './elevenLabsSettings';
 import { DEFAULT_VOICES } from './voiceDefaults';
 import { registerBlobUrl } from '../utils/blobRegistry';
@@ -400,7 +400,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows' || settings.engine === 'local') return synthesizeDesktop(settings.engine, clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
-  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
+  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(clean, voice || 'Kore', undefined, settings.style);
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
   else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, outputFormat: settings.outputFormat || undefined, expression: settings.expression, tuning: effectiveTuning(settings) });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };

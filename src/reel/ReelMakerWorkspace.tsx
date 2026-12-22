@@ -13,7 +13,9 @@ import { parseCatalogue, productToAdInput, type Product } from './catalogue';
 import { productFileName, runCatalogueBatch, type ProductResult } from './catalogueBatch';
 import { alternativesNeeded, buildVariantsPrompt, combineVariants, parseVariantsReply, plannedCost, shortfallNote, splitScriptParts, variantClaims, variantCost, variantFileName, VARIANT_COUNTS, type ScriptVariant, type VariantCount } from './variants';
 import { runVariants, type VariantResult } from './variantRun';
-import { PRESENTER_CORNERS, PRESENTER_MODES, PRESENTER_NOTICE, PRESENTER_SHAPES, PRESENTER_SIZES, checkPresenter, getPresenterMode, presenterBox, type PresenterCorner, type PresenterMode, type PresenterShape, type PresenterSize } from './presenter';
+import { offeredModels } from '../data/modelLifecycle';
+import { ModelStopNote } from '../components/ModelStopNote';
+import { DEFAULT_PRESENTER_MODE, PRESENTER_CORNERS, PRESENTER_MODES, PRESENTER_NOTICE, PRESENTER_SHAPES, PRESENTER_SIZES, checkPresenter, getPresenterMode, presenterBox, type PresenterCorner, type PresenterMode, type PresenterShape, type PresenterSize } from './presenter';
 import { bytesToBase64, makePresenterVideo } from './presenterFlow';
 import { estimateWordTimings } from '../services/voiceTiming';
 import { factsForPrompt, keepOwnFacts, ownFact, type SiteFact, type SiteRead } from './siteFacts';
@@ -72,7 +74,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [batchFolder, setBatchFolder] = useState('');
   const stopRef = useRef(false);
   const [presenterFile, setPresenterFile] = useState<{ name: string; base64: string; mimeType: string; url: string } | null>(null);
-  const [presenterMode, setPresenterMode] = useState<PresenterMode>('aurora-fal');
+  const [presenterMode, setPresenterMode] = useState<PresenterMode>(DEFAULT_PRESENTER_MODE);
   const [presenterSize, setPresenterSize] = useState<PresenterSize>('medium');
   const [presenterCorner, setPresenterCorner] = useState<PresenterCorner>('top-right');
   const [presenterShape, setPresenterShape] = useState<PresenterShape>('circle');
@@ -697,7 +699,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1">Provider
               <select className="app-select" value={presenterMode} onChange={(e) => setPresenterMode(e.target.value as PresenterMode)} data-testid="reel-presenter-mode">
-                {PRESENTER_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                {offeredModels(PRESENTER_MODES, presenterMode).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
             </label>
             <label className="flex items-center gap-1">Size
@@ -711,6 +713,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             </label>
           </div>
           <p>{getPresenterMode(presenterMode).limitNote}</p>
+          <ModelStopNote id={presenterMode} />
           {track && presenterFile && <p data-testid="reel-presenter-cost">Cost: {presenterCheck.cost.label}.</p>}
           {track && presenterFile && presenterCheck.refusal && <p className="text-danger dark:text-red-400" role="alert" data-testid="reel-presenter-refusal">{presenterCheck.refusal}</p>}
           {presenterCheck.warning && <p className="text-warn dark:text-amber-400" data-testid="reel-presenter-warning">{presenterCheck.warning}</p>}

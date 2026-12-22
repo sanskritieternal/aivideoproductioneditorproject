@@ -37,7 +37,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Setup',
     tags: ['ui guide', 'screenshots', 'script to filming', 'render', 'export', 'gpt image', 'nano banana', 'seedance', 'kling', 'happy horse', 'image generation', 'workflow'],
     content:
-      'For an end-to-end project, use the studio in this order: 1) Project Hub to create/open the project and confirm provider keys. 2) Script phase to write or import the script and analyze it for characters, environments, props, and shot opportunities. 3) Concept, Moodboard, and Image Gen to lock references and run genre/look passes with models such as GPT Image, Nano Banana, Seedream, Qwen, Flux, or Imagen. 4) Storyboard to create approved start frames and shot prompts. 5) Video Gen or Filming to render motion clips; choose Seedance 2.0 for FAL image/reference-to-video control, Kling 3.0 / v3 Pro for high-quality FAL T2V/I2V shots with advanced controls, Happy Horse 1.0 Text-to-Video for prompt-only FAL generation, or Happy Horse 1.0 Image-to-Video when a storyboard frame should anchor the first frame. 6) Edit to assemble, trim, add sound and titles. 7) Review/Requests to mark fixes. 8) Export to choose platform preset, codec, bitrate, filename, and render.',
+      'For an end-to-end project, use the studio in this order: 1) Project Hub to create/open the project and confirm provider keys. 2) Script phase to write or import the script and analyze it for characters, environments, props, and shot opportunities. 3) Concept, Moodboard, and Image Gen to lock references and run genre/look passes with models such as GPT Image, Nano Banana, Seedream, Qwen, Flux, or Nano Banana 3. 4) Storyboard to create approved start frames and shot prompts. 5) Video Gen or Filming to render motion clips; choose Seedance 2.0 for FAL image/reference-to-video control, Kling 3.0 / v3 Pro for high-quality FAL T2V/I2V shots with advanced controls, Happy Horse 1.0 Text-to-Video for prompt-only FAL generation, or Happy Horse 1.0 Image-to-Video when a storyboard frame should anchor the first frame. 6) Edit to assemble, trim, add sound and titles. 7) Review/Requests to mark fixes. 8) Export to choose platform preset, codec, bitrate, filename, and render.',
   },
   {
     id: 'script-phase-editor-and-ai-writer',
@@ -133,7 +133,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Project Workspace',
     tags: ['voiceover', 'elevenlabs', 'voice character', 'voice changer', 'audio'],
     content:
-      'Each shot supports voiceover text, voice assignment, and voice generation. If multiple cast matches appear, select the correct voice character manually; for Aurora filming, voiceover audio is required before clip generation.',
+      'Each shot supports voiceover text, voice assignment, and voice generation. If multiple cast matches appear, select the correct voice character manually; for H3 Lip Sync or Aurora filming, voiceover audio is required before clip generation.',
   },
   {
     id: 'storyboard-openpose-control',
@@ -157,7 +157,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Project Workspace',
     tags: ['start frame', 'end frame', 'motion reference', 'aurora', 'requirements'],
     content:
-      'Text-only models can run without frames, while most image-to-video models need a start frame. Kling motion-control requires a motion reference video, and Creatify Aurora requires voiceover/audio before filming.',
+      'Text-only models can run without frames, while most image-to-video models need a start frame. Kling motion-control requires a motion reference video, and MiniMax H3 Max Lip Sync and Creatify Aurora require voiceover/audio before filming.',
   },
   {
     id: 'filming-shot-controls',
@@ -277,7 +277,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Video Workspace',
     tags: ['requires image', 'supports image', 'motion reference', 'audio track', 'model limits'],
     content:
-      'Each model has different requirements: some require start images, some accept optional frames, and some ignore frame guides entirely. Aurora needs audio; motion-control modes require both a start image and motion reference video.',
+      'Each model has different requirements: some require start images, some accept optional frames, and some ignore frame guides entirely. H3 Lip Sync and Aurora need audio; motion-control modes require both a start image and motion reference video.',
   },
   {
     id: 'video-frame-guides',
@@ -387,9 +387,9 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     id: 'compositing-workspace-workflow',
     title: 'Compositing Workspace Workflow',
     section: 'Compositing Workspace',
-    tags: ['video compositing', 'reframe tools', 'luma reframe', 'openpose extract', 'animate replace', 'layer composite', 'blend mode', 'opacity'],
+    tags: ['video compositing', 'reframe tools', 'reframe video', 'openpose extract', 'animate replace', 'layer composite', 'blend mode', 'opacity'],
     content:
-      'Compositing workspace has four practical flows: OpenPose Extract for pose maps, Reframe Tools with Luma Ray 2 for alternate aspect ratios, Animate Replace for motion+character swaps, and Layer Composite for background/overlay blending. Use blend mode plus opacity controls to build quick composites before final polish.',
+      'Compositing workspace has four practical flows: OpenPose Extract for pose maps, Reframe Tools with MiniMax H3 Max for alternate aspect ratios, Animate Replace for motion+character swaps, and Layer Composite for background/overlay blending. Use blend mode plus opacity controls to build quick composites before final polish.',
   },
   {
     id: 'analysis-workspace-modes',
@@ -549,7 +549,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Setup',
     tags: ['api keys', 'providers', 'gemini', 'replicate', 'fal', 'ltx', 'gpt image', 'nano banana', 'seedance', 'happy horse', 'xai', 'world labs', 'sketchfab', 'comfyui'],
     content:
-      'Provider setup in Settings should map to workspace actions: Gemini key for Gemini 2.5 Flash, Nano Banana, Gemini 2.5 Pro, Gemini 3 Pro Image Preview, Imagen 4, and Veo 3.1 generation; Replicate key for Flux, Seedream, Qwen, Z-Image, GPT Image 1.5, Wan, Kling 2.6, LTX 2 Fast, and resolution upscalers; LTX key for Upscale > Color Science Upscale (SDR video to ACES HDR EXR frames); FAL key for GPT Image 2 routes, Nano Banana 2 routes, Seedance 2.0, Kling 3.0 / v3 Pro, Happy Horse 1.0, Kling O3, Qwen multi-angle, Grok image-to-video, and Creatify Aurora; xAI key for Grok image and Grok video; World Labs key for Marble world generation; Sketchfab token for 3D model download URLs; ComfyUI local URL for local image generation. If one model fails, verify that specific provider key first.',
+      'Provider setup in Settings should map to workspace actions: Gemini key for Gemini 3.8 Flash, Gemini 3.1 Pro, Nano Banana 2 and 3, Gemini 3 Pro Image and Gemini Omni video; Replicate key for Flux, Seedream, Qwen, Z-Image, GPT Image 1.5, Wan, Kling 2.6, LTX 2 Fast, and resolution upscalers; LTX key for Upscale > Color Science Upscale (SDR video to ACES HDR EXR frames); FAL key for GPT Image 2 routes, Nano Banana 2 routes, Seedance 2.0, Kling 3.0 / v3 Pro, Happy Horse 1.0, Kling O3, Qwen multi-angle, Grok image-to-video, and Creatify Aurora; xAI key for Grok image and Grok video; World Labs key for Marble world generation; Sketchfab token for 3D model download URLs; ComfyUI local URL for local image generation. If one model fails, verify that specific provider key first.',
   },
   {
     id: 'image-model-catalog-customer',
@@ -557,7 +557,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Image Workspace',
     tags: ['image models', 'gemini', 'imagen', 'grok image', 'flux', 'seedream', 'qwen', 'gpt image', 'z-image', 'nano banana', 'comfyui'],
     content:
-      'Integrated image model families include: Gemini 2.5 Flash Image and Nano Banana (fast ideation), Nano Banana 2 via FAL for fast photoreal generation/editing, Gemini 3 Pro Image Preview (higher prompt adherence), Imagen 4 (high fidelity rendering), GPT Image 2 via FAL for high-end text rendering and prompt adherence, GPT Image 1.5, Grok 2 Image, Runway Gen-4 Image Turbo, Flux 1.1 Pro, Flux Schnell, Flux 2 Pro, Flux 2 Klein 9B Base, Flux 2 Turbo, Flux Fill (edit/inpaint), Z-Image, Z-Image Turbo, Z-Image Turbo Img2Img, Z-Image Turbo Inpaint, Seedream 4.5, Qwen Image 2512, Qwen Image Edit 2511, Qwen multi-angle edit, plus ComfyUI local pipelines. For customers, recommend: use Nano Banana or fast Flux/Z-Image for drafts, GPT Image/Gemini/Imagen/Seedream/Flux Pro for finals, and edit-specific models for controlled revisions.',
+      'Integrated image model families include: Nano Banana 2 (fast ideation), Nano Banana 2 via FAL for fast photoreal generation/editing, Gemini 3 Pro Image (higher prompt adherence), Nano Banana 3 (high fidelity rendering), GPT Image 2 via FAL for high-end text rendering and prompt adherence, GPT Image 1.5, Grok 2 Image, Runway Gen-4 Image Turbo, Flux 1.1 Pro, Flux Schnell, Flux 2 Pro, Flux 2 Klein 9B Base, Flux 2 Turbo, Flux Fill (edit/inpaint), Z-Image, Z-Image Turbo, Z-Image Turbo Img2Img, Z-Image Turbo Inpaint, Seedream 4.5, Qwen Image 2512, Qwen Image Edit 2511, Qwen multi-angle edit, plus ComfyUI local pipelines. For customers, recommend: use Nano Banana or fast Flux/Z-Image for drafts, GPT Image/Gemini/Seedream/Flux Pro for finals, and edit-specific models for controlled revisions.',
   },
   {
     id: 'video-model-catalog-customer',
@@ -597,7 +597,7 @@ export const DOCS_KNOWLEDGE_BASE: DocsChunk[] = [
     section: 'Best Practice',
     tags: ['model selection', 'which model', 'customer guidance', 'quality', 'speed', 'cost'],
     content:
-      'Quick model selection for customers: 1) Need fastest draft images -> Nano Banana, Gemini 2.5 Flash Image, Flux Schnell, or Z-Image Turbo. 2) Need premium still quality or text-aware images -> GPT Image 2, Imagen 4, Gemini 3 Pro Image, Flux 1.1 Pro, Seedream 4.5. 3) Need prompt-based edit with reference image -> GPT Image 2 Edit, Nano Banana 2 Edit, Qwen edit models, Flux Fill, GPT Image 1.5, or Z-Image Img2Img. 4) Need cinematic video from text -> Veo 3.1, Kling 3.0 / v3 Pro text-to-video, or Happy Horse 1.0 Text-to-Video. 5) Need controlled movement from a specific frame -> Seedance 2.0 I2V, Kling 3.0 / v3 Pro I2V, Happy Horse I2V, Wan I2V, Kling image-to-video, or Grok Imagine I2V. 6) Need multiple references or an optional video reference -> Seedance 2.0 Omni/reference-to-video or Kling O3 reference mode. 7) Need motion style transfer -> Kling Motion Control with motion reference clip. 8) Need avatar or talking figure -> OmniHuman or Aurora flow with audio. 9) Need 3D world/set ideation -> World Labs Marble + Set Design + Sketchfab asset import.',
+      'Quick model selection for customers: 1) Need fastest draft images -> Nano Banana 2, Flux Schnell, or Z-Image Turbo. 2) Need premium still quality or text-aware images -> GPT Image 2, Nano Banana 3, Gemini 3 Pro Image, Flux 1.1 Pro, Seedream 4.5. 3) Need prompt-based edit with reference image -> GPT Image 2 Edit, Nano Banana 2 Edit, Qwen edit models, Flux Fill, GPT Image 1.5, or Z-Image Img2Img. 4) Need cinematic video from text -> Veo 3.1, Kling 3.0 / v3 Pro text-to-video, or Happy Horse 1.0 Text-to-Video. 5) Need controlled movement from a specific frame -> Seedance 2.0 I2V, Kling 3.0 / v3 Pro I2V, Happy Horse I2V, Wan I2V, Kling image-to-video, or Grok Imagine I2V. 6) Need multiple references or an optional video reference -> Seedance 2.0 Omni/reference-to-video or Kling O3 reference mode. 7) Need motion style transfer -> Kling Motion Control with motion reference clip. 8) Need avatar or talking figure -> OmniHuman or Aurora flow with audio. 9) Need 3D world/set ideation -> World Labs Marble + Set Design + Sketchfab asset import.',
   },
   {
     id: 'support-playbook-top-questions',

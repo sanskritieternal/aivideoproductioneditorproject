@@ -26,6 +26,8 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 - Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. SFX uses Lyria 2.
 - **Separate stems** uses Demucs and needs connected API keys.
 - Generation and stem separation can use provider credits.
+- A line under each button shows what it costs, from the price list.
+- **Mirelo** makes 1 to 4 variants. When the clip starts later in its video, the desktop app cuts that part out first and sends only that.
 - **SAM Audio** (under **Stems**) and **Mirelo** run on fal with your fal key and ask before spending. If a run stops while fal is still working, run the same request again within a few hours: the result is fetched without a new charge or a second count against your spending limit.
 - In Studio view, **Polish dialogue** cleans up speech on your computer, for free. Give a track the role **Dialogue**, pick a preset such as Cinema or Rescue, and press **Put on dialogue tracks**. **A: Original / B: Polished** lets you compare before and after.
 - **Edit page** takes you to the editing timeline.

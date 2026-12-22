@@ -1,4 +1,7 @@
 
+import { setPriceRates } from './services/priceLine';
+import { GEMINI_MODEL } from './data/modelLifecycle';
+import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
 import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import { isSvgPicture } from './services/convertToSvg';
@@ -172,7 +175,7 @@ import { estimateGenerationCost, formatUnitSummary } from './utils/generationPri
 import {
     generateVideoWithVeo,
     generateSpeechWithTTS,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
     analyzeVideoWithNeurocinematics,
@@ -289,7 +292,7 @@ import {
     saveStudioAgentHandoffRecord,
     transferStudioAgentHandoffs,
 } from './services/studioAgentHandoffStore';
-import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from './data/defaultCostRates';
+import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES, mergeSavedRates } from './data/defaultCostRates';
 import { noteWorkspace } from './services/healthProbe';
 
 // Audit A-023: each page is its own chunk, loaded the first time it is opened. Only the open page is mounted (see renderWorkspace), so nothing needs the page code before then.
@@ -629,7 +632,7 @@ const normalizeCostSettings = (value?: CostSettings | null): CostSettings => ({
         ...DEFAULT_COST_SETTINGS.visibility,
         ...(value?.visibility || {}),
     },
-    rates: value?.rates && value.rates.length > 0 ? value.rates : DEFAULT_COST_SETTINGS.rates,
+    rates: mergeSavedRates(value?.rates, DEFAULT_COST_SETTINGS.rates),
     extraLineItems: value?.extraLineItems ?? [],
     invoiceNotes: value?.invoiceNotes ?? '',
 });
@@ -5408,7 +5411,7 @@ It may have been moved or deleted.`);
     };
 
     const handleGenerateDesignImage = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '3:4') =>
-        generateImageWithImagen(prompt, aspectRatio);
+        generateImageWithNanoBanana3(prompt, aspectRatio);
 
     const handleImportLibraryAsset = async (asset: LibraryAsset, options: LibraryImportOptions = {}) => {
         if (!asset.url) {
@@ -5677,9 +5680,9 @@ It may have been moved or deleted.`);
                     label: 'Model',
                     type: 'select',
                     options: [
-                        { value: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash' },
+                        { value: GEMINI_MODEL.video, label: 'Gemini Omni Flash' },
                     ],
-                    defaultValue: 'gemini-omni-1.1-flash',
+                    defaultValue: GEMINI_MODEL.video,
                     required: true,
                 },
                 {
@@ -5721,12 +5724,12 @@ It may have been moved or deleted.`);
                 label: 'Generation Cost',
                 compute: (values) => {
                     const selectedGap = smartFillGaps.find((gap) => gap.id === values.gapId) || defaultGap;
-                    const selectedModel = values.model || 'gemini-omni-1.1-flash';
+                    const selectedModel = values.model || GEMINI_MODEL.video;
                     return buildModalPricing({
                         provider: 'gemini',
                         kind: 'video',
                         model: selectedModel,
-                        units: Math.max(3, Math.min(10, selectedGap.duration)),
+                        units: omniSeconds(Math.ceil(selectedGap.duration)),
                         detail: `Estimated from ${selectedGap.trackLabel} gap length (${selectedGap.duration.toFixed(1)}s).`,
                     });
                 },
@@ -5740,7 +5743,7 @@ It may have been moved or deleted.`);
                 const fillStyle = SMART_FILL_STYLE_OPTIONS.some((option) => option.value === values.fillStyle)
                     ? values.fillStyle as SmartFillStyle
                     : defaultStyle;
-                const model = values.model || 'gemini-omni-1.1-flash';
+                const model = values.model || GEMINI_MODEL.video;
                 const aspectRatio = values.aspectRatio === '9:16' ? '9:16' : '16:9';
                 const useManualPrompt = values.promptMode === 'manual' && typeof values.prompt === 'string' && values.prompt.trim().length > 0;
                 const prompt = useManualPrompt
@@ -5753,7 +5756,7 @@ It may have been moved or deleted.`);
                         styleNotes,
                     });
 
-                const newItem = await generateVideoWithVeo(prompt, (msg) => console.log(msg), aspectRatio, undefined, model);
+                const newItem = await generateVideoWithVeo(prompt, (msg) => console.log(msg), aspectRatio, undefined, model, undefined, undefined, undefined, omniSeconds(Math.ceil(selectedGap.duration)));
                 setMediaItems((prev) => [...prev, newItem]);
 
                 const placedDuration = Math.max(
@@ -6359,7 +6362,7 @@ It may have been moved or deleted.`);
                     draftFile,
                     storyBible.script || storyBible.logline || '',
                     undefined,
-                    'gemini-3.1-flash-preview',
+                    'gemini-3.8-flash',
                 );
                 setAnalysisResult(renderedAnalysis);
                 usedRenderedDraft = true;
@@ -8588,6 +8591,7 @@ It may have been moved or deleted.`);
         costSettings.rates && costSettings.rates.length > 0
             ? costSettings.rates
             : DEFAULT_COST_SETTINGS.rates;
+    setPriceRates(effectiveCostRates);
     const isByokMode =
         isElectron ||
         billingStatus?.mode === 'byo' ||
@@ -8883,7 +8887,7 @@ It may have been moved or deleted.`);
                 }
                 if (effect.id === EffectType.VEOGEN) {
                     setModalConfig({
-                        title: 'Generate Video (Veo)',
+                        title: 'Generate Video (Gemini Omni)',
                         description: 'Create 720p videos from text prompts.',
                         fields: [
                             { name: 'prompt', label: 'Prompt', type: 'textarea', required: true },
@@ -8894,9 +8898,12 @@ It may have been moved or deleted.`);
                                 ], defaultValue: '16:9'
                             },
                             {
+                                name: 'seconds', label: 'Length', type: 'select', options: OMNI_DURATIONS.map((value) => ({ value: String(value), label: `${value} s` })), defaultValue: '5'
+                            },
+                            {
                                 name: 'model', label: 'Model', type: 'select', options: [
-                                    { value: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash' }
-                                ], defaultValue: 'gemini-omni-1.1-flash'
+                                    { value: GEMINI_MODEL.video, label: 'Gemini Omni Flash' }
+                                ], defaultValue: GEMINI_MODEL.video
                             }
                         ],
                         estimate: {
@@ -8912,9 +8919,9 @@ It may have been moved or deleted.`);
                                 buildModalPricing({
                                     provider: 'gemini',
                                     kind: 'video',
-                                    model: 'gemini-omni-1.1-flash',
-                                    units: 5,
-                                    detail: 'Assumes a 5 second clip.',
+                                    model: GEMINI_MODEL.video,
+                                    units: omniSeconds(Number(values.seconds) || 5),
+                                    detail: `A clip of ${omniSeconds(Number(values.seconds) || 5)} seconds.`,
                                 }),
                         }
                     });
@@ -8929,7 +8936,7 @@ It may have been moved or deleted.`);
                             if (!proceed) return;
                         }
                         try {
-                            const item = await generateVideoWithVeo(values.prompt, (msg) => console.log(msg), values.aspectRatio || '16:9', undefined, values.model);
+                            const item = await generateVideoWithVeo(values.prompt, (msg) => console.log(msg), values.aspectRatio || '16:9', undefined, values.model, undefined, undefined, undefined, Number(values.seconds) || 5);
                             setMediaItems(p => [...p, item]);
                         } catch (e) { handleAIError(e); }
                     });
@@ -9100,7 +9107,7 @@ It may have been moved or deleted.`);
 
                 } else if (effect.id === EffectType.IMAGEN_GEN) {
                     setModalConfig({
-                        title: 'Generate Image (Imagen)',
+                        title: 'Generate Image (Nano Banana 3)',
                         description: 'Create high-quality AI images.',
                         fields: [
                             { name: 'prompt', label: 'Prompt', type: 'textarea', required: true },
@@ -9115,7 +9122,7 @@ It may have been moved or deleted.`);
                             }
                         ],
                         estimate: {
-                            label: 'Token Budget (Imagen)',
+                            label: 'Token Budget (Nano Banana 3)',
                             compute: (values) => buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.image),
                         },
                         pricing: {
@@ -9124,7 +9131,7 @@ It may have been moved or deleted.`);
                                 buildModalPricing({
                                     provider: 'gemini',
                                     kind: 'image',
-                                    model: 'imagen-4.0-generate-001',
+                                    model: GEMINI_MODEL.image3,
                                     units: 1,
                                 }),
                         }
@@ -9138,7 +9145,7 @@ It may have been moved or deleted.`);
                             );
                             if (!proceed) return;
                         }
-                        try { const item = await generateImageWithImagen(values.prompt, values.aspectRatio); setMediaItems(p => [...p, item]); } catch (e) { handleAIError(e); }
+                        try { const item = await generateImageWithNanoBanana3(values.prompt, values.aspectRatio); setMediaItems(p => [...p, item]); } catch (e) { handleAIError(e); }
                     });
                 } else if (effect.id === EffectType.GEMINI_3_PRO_IMAGE) {
                     setModalConfig({
@@ -9177,7 +9184,7 @@ It may have been moved or deleted.`);
                                 return buildModalPricing({
                                     provider: 'gemini',
                                     kind: 'image',
-                                    model: 'gemini-3-pro-image-preview',
+                                    model: 'gemini-3-pro-image',
                                     units: sizeMultiplier,
                                     detail: values.imageSize === '1K' ? undefined : `${values.imageSize} render has higher compute cost.`,
                                 });
@@ -9224,7 +9231,7 @@ It may have been moved or deleted.`);
                                 const model =
                                     provider === 'elevenlabs'
                                         ? (values.modelId || 'eleven_multilingual_v2')
-                                        : 'gemini-2.5-flash-preview-tts';
+                                        : 'gemini-3.8-flash-tts';
                                 return buildModalPricing({
                                     provider,
                                     kind: 'audio',

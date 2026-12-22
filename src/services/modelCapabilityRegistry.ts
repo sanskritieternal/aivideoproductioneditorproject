@@ -127,7 +127,7 @@ const defaultRecord = (
 
 export const IMAGE_DEFAULT_MODELS = [
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'gemini' },
-  { id: 'imagen', label: 'Imagen 4', provider: 'gemini' },
+  { id: 'imagen', label: 'Nano Banana 3', provider: 'gemini' },
   { id: 'seedream-v5-pro-fal', label: 'Seedream 5 Pro', provider: 'fal' },
   { id: 'krea-2-large-fal', label: 'Krea 2 Large', provider: 'fal' },
   { id: 'ideogram-v4-fal', label: 'Ideogram 4', provider: 'fal' },

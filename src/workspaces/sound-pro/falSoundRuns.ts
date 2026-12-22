@@ -14,7 +14,7 @@ export const clampMireloSeconds = (value: number): number =>
   (Number.isFinite(value) ? Math.min(MIRELO_MAX_SECONDS, Math.max(1, round(value))) : MIRELO_MAX_SECONDS);
 
 export const clampMireloVariants = (value: number): number =>
-  (Number.isFinite(value) ? Math.min(8, Math.max(2, Math.round(value))) : 2);
+  (Number.isFinite(value) ? Math.min(4, Math.max(1, Math.round(value))) : 2);
 
 export type MireloClipRange = {
   /** Where in the source video the clip starts. */
@@ -58,7 +58,7 @@ export type PaidQuestion = { title: string; message: string };
 
 export const mireloQuestion = (input: { clipName: string; startOffset: number; duration: number; variants: number }): PaidQuestion => ({
   title: 'Generate sound effects with Mirelo?',
-  message: `“${input.clipName}” is sent to fal, and Mirelo SFX 1.5 makes ${input.variants} variants of ${input.duration} s, starting ${round(input.startOffset)} s into the video.\n\nThis spends credits on your fal account.`,
+  message: `“${input.clipName}” is sent to fal, and Mirelo SFX 2.0 makes ${input.variants} variants of ${input.duration} s, starting ${round(input.startOffset)} s into the video.\n\nThis spends credits on your fal account.`,
 });
 
 export const samAudioQuestion = (input: { sourceName: string; prompt: string; includeResidual: boolean }): PaidQuestion => ({

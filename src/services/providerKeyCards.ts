@@ -35,7 +35,7 @@ export type KeyCard = {
 };
 
 export const KEY_CARDS: readonly KeyCard[] = [
-  { id: 'google', providerId: 'gemini', storageKey: 'gemini_api_key', group: 'general', label: 'Google Gemini', placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS, subtitle transcription and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', essential: true },
+  { id: 'google', providerId: 'gemini', storageKey: 'gemini_api_key', group: 'general', label: 'Google Gemini', placeholder: 'AIzaSy…', usedFor: 'Script, TTS, subtitle transcription and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', essential: true },
   { id: 'fal', providerId: 'fal', storageKey: 'fal_api_key', group: 'general', label: 'fal.ai', placeholder: 'fal_…', usedFor: 'GPT Image, Seedream, Wan, Kling, Seedance and most video models.', href: 'https://fal.ai/dashboard/api-keys', essential: true },
   { id: 'replicate', providerId: 'replicate', storageKey: 'replicate_api_key', group: 'general', label: 'Replicate', placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, Demucs stems and MiniMax voice.', href: 'https://replicate.com/account/api-tokens', essential: true },
   { id: 'xai', providerId: 'xai', storageKey: 'xai_api_key', group: 'general', label: 'xAI Grok', placeholder: 'xai_…', usedFor: 'Grok text, image and video.', href: 'https://console.x.ai/' },

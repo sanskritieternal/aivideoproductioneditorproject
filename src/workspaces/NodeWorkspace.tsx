@@ -1,3 +1,4 @@
+import { listedBatchCost } from '../services/batchEstimate';
 import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { NearViewport } from '../components/NearViewport';
@@ -39,7 +40,7 @@ import {
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
 import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, NodeJobRecord, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
+import { generateImageWithGemini3Pro, generateImageWithNanoBanana3, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, isCustomVideoAdapterReady } from '../services/customVideoAdapter';
 import { isCodexTextReady } from '../services/pipelineTextService';
@@ -2805,15 +2806,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     switch (modelLabel) {
       case 'VEO Studio Image':
         return generateVeoStudioImage({ prompt, aspectRatio: ratio, images: reference ? [reference] : [] });
-      case 'Imagen':
-        return generateImageWithImagen(prompt, ratio as any);
+      case 'Nano Banana 3':
+        return generateImageWithNanoBanana3(prompt, ratio as any);
       case 'Gemini 3 Pro':
         if (reference) {
           return generateImageWithReferences(
             prompt,
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
-            'gemini-3-pro-image-preview',
+            'gemini-3-pro-image',
             { aspectRatio: ratio, imageSize: size }
           );
         }
@@ -2824,7 +2825,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             prompt,
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
-            'gemini-3.1-flash-image-preview',
+            'gemini-3.1-flash-image',
             { aspectRatio: ratio, imageSize: size }
           );
         }
@@ -4054,6 +4055,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     return { icon, ...NODE_EXECUTION_MODE_COPY[executionMode] };
   }, [executionMode]);
   const safetyModeMeta = NODE_SAFETY_MODE_COPY[safetyMode];
+  const graphPrice = useMemo(() => {
+    const rows = nodes.filter((node) => node.type === 'model' || node.type === 'video').map((node) => ({
+      label: nodeModelLabel(String(node.data.selected ?? '')), kind: node.type === 'video' ? 'video' as const : 'image' as const, seconds: Number(node.data.params?.duration) || undefined,
+    }));
+    if (!rows.length) return '';
+    const { total, priced, unpriced } = listedBatchCost(rows);
+    return `${priced ? `About $${total.toFixed(2)} a run` : 'Cost not known'}${priced && unpriced ? `, ${unpriced} without a price` : ''}`;
+  }, [nodes]);
   const graphFingerprint = useMemo(() => nodeRunFingerprint(nodes, edges, executionMode), [nodes, edges, executionMode]);
   const missingShotNodes = useMemo(() => nodesWithMissingShot(nodes, shotPrompts), [nodes, shotPrompts]);
   const selectedShotLink = selectedNode ? resolveShotLink(selectedNode.data.params, shotPrompts) : null;
@@ -4302,6 +4311,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {validation.pipelines.length} runnable
                 </span>
+                {graphPrice && <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted" data-testid="price-line" title="Pictures and videos of this graph, from the price list. The provider's bill decides.">{graphPrice}</span>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {(['local', 'hybrid', 'cloud'] as ExecutionMode[]).map((mode) => (

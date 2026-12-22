@@ -1,4 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { priceChip } from '../../services/priceLine';
+import { PriceLine } from '../../components/PriceLine';
+import { picturePrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
 import { ShotRunControls } from '../../components/ShotRunControls';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
@@ -71,7 +74,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
@@ -794,6 +797,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             { id: 'format', label: 'Format', value: String(referenceAspectRatio) },
                                             { id: 'model', label: 'Image model', value: String(referenceModelOptions().find(o => o.id === referenceImageModel)?.label ?? referenceImageModel) },
                                             { id: 'size', label: 'Size', value: String(imageSize) },
+                                            { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)) },
                                             { id: 'camera', label: 'Camera', value: CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto' },
                                             { id: 'lens', label: 'Lens', value: LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto' },
                                         ]}
@@ -895,6 +899,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 ))}
                                             </select>
                                         </div>
+                                        <PriceLine className="px-1" ask={picturePrice(referenceImageModel)} />
                                         {(['flux', 'flux-2-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
                                             <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                                 <span className="text-xs font-bold text-fg-muted px-2">LoRA:</span>

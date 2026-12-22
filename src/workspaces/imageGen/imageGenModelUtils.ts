@@ -21,7 +21,7 @@ export type ImageModelGroup<T extends ImageModelOptionLike> = {
 const FAMILY_RULES: Array<{ id: string; label: string; test: (option: ImageModelOptionLike) => boolean }> = [
   { id: 'auto', label: 'Auto', test: (o) => o.id === 'auto' },
   { id: 'local', label: 'Local (free)', test: (o) => o.provider === 'Local' },
-  { id: 'google', label: 'Google · Gemini / Nano Banana / Imagen', test: (o) => /^(gemini|imagen|nano-banana)/.test(o.id) },
+  { id: 'google', label: 'Google · Gemini / Nano Banana', test: (o) => /^(gemini|imagen|nano-banana)/.test(o.id) },
   { id: 'seedream', label: 'ByteDance · Seedream / WAN', test: (o) => /^(seedream|wan-)/.test(o.id) },
   { id: 'flux', label: 'Black Forest Labs · FLUX', test: (o) => /flux/.test(o.id) },
   { id: 'gpt', label: 'OpenAI · GPT Image', test: (o) => /^gpt-image/.test(o.id) },

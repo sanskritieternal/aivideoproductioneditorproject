@@ -66,7 +66,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,

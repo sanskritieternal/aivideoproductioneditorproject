@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan 103 - five new screens (mockup)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a20;--card:#1d2128;--inset:#11141a;--line:#2f3742;--text:#f3f4f6;--muted:#b3bbc7;--accent:#8b95ff;--action:#4f46e5;--warm:#d8b46a;--ok:#57b894;--bad:#f08a8a;--sel:rgb(124 140 255/.16)}
+.light{--bg:#f6f7f9;--panel:#fff;--card:#f1f3f6;--inset:#eceff3;--line:#dfe3e9;--text:#1a1f29;--muted:#586373;--accent:#4f46e5;--action:#4f46e5;--warm:#8a5a00;--ok:#047857;--bad:#b42318;--sel:rgb(79 70 229/.1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header b{margin-right:10px}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--action);border-color:var(--action);color:#fff}
+header button[aria-selected=true]{background:var(--sel);border-color:var(--accent)}
+#theme{margin-left:auto}
+main{padding:20px;max-width:1500px;margin:auto}
+section{display:none}section.on{display:block}
+h1{font-size:21px;margin:0}h2{font-size:14px;margin:0 0 10px}
+p{margin:3px 0}.m{color:var(--muted)}.s{font-size:12.5px}
+.head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:8px}
+.item.on{border-color:var(--accent);background:var(--sel)}
+.cols{display:grid;gap:14px;align-items:start}
+.c3{grid-template-columns:230px minmax(0,1fr) 290px}.c2{grid-template-columns:minmax(0,1fr) 310px}
+.g{display:grid;gap:10px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.steps span{padding:5px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.steps .on{background:var(--sel);border-color:var(--accent);color:var(--text)}
+.pic{background:var(--inset);border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;color:var(--muted);font-size:12.5px;text-align:center;position:relative;overflow:hidden;padding:6px}
+.v{aspect-ratio:9/16;max-height:230px;width:100%}.w{aspect-ratio:16/9;width:100%}
+.ok{color:var(--ok)}.warn{color:var(--warm)}.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+tr.on td{background:var(--sel)}.scroll{overflow-x:auto}
+.box{background:var(--inset);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.track{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;margin-top:6px;font-size:12.5px}.lane{height:26px;background:var(--inset);border-radius:6px;position:relative}
+.lane i{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--sel);border:1px solid var(--accent);font-style:normal;padding:0 6px;overflow:hidden;white-space:nowrap;line-height:18px}
+.crop{position:absolute;top:0;bottom:0;left:38%;width:31%;border:2px solid var(--accent);background:var(--sel)}
+.bars{display:flex;gap:16px;align-items:end;height:130px}.bars i{width:44px;background:var(--warm);border-radius:5px 5px 0 0}
+svg text{fill:var(--text);font:12px system-ui}
+@media(max-width:1100px){.c3{grid-template-columns:200px minmax(0,1fr)}.c3>:last-child{grid-column:1/-1}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.c3,.c2,.g3{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header role="tablist" aria-label="Screens"><b>Plan 103 mockups</b>
+<button role="tab" data-t="series">Series builder</button><button role="tab" data-t="clips">AI clipping</button><button role="tab" data-t="ads">UGC ad studio</button><button role="tab" data-t="motion">Motion graphics</button><button role="tab" data-t="light">Lighting plan</button>
+<button id="theme">Light theme</button></header>
+<main>
+
+<section id="series">
+<div class="head"><div><h1>Microdrama: The Second Daughter</h1><p class="m">Hidden identity, Hindi, 9:16, 5 episodes of 90 s</p></div><div class="row"><button>Import story or script</button><button class="pri">Send episode 2 to Project work</button></div></div>
+<div class="steps"><span>1. Story</span><span>2. Cast and world</span><span class="on">3. Season grid</span><span>4. Episodes</span><span>5. Review</span></div>
+<div class="cols c2">
+<div class="panel scroll"><table><thead><tr><th>Ep.</th><th>Hook</th><th>Turn</th><th>Cliffhanger</th><th>Open secrets</th><th>State</th></tr></thead><tbody>
+<tr><td>1</td><td>Meera is thrown out of the wedding</td><td>The guest of honour bows to her</td><td>"She owns this hotel."</td><td>Who sent the letter</td><td class="ok">Final done</td></tr>
+<tr class="on"><td>2</td><td>Her sister wears the stolen necklace</td><td>The necklace is a copy</td><td>The real one is in father's safe</td><td>Letter, necklace</td><td class="warn">480p draft</td></tr>
+<tr><td>3</td><td>The safe is empty</td><td>Father confesses to a debt</td><td>The lender walks in</td><td>Necklace, debt</td><td class="m">Script</td></tr>
+<tr><td>4</td><td>The lender knows Meera's name</td><td>He is her uncle</td><td>He asks for the hotel</td><td>Debt, uncle</td><td class="m">Planned</td></tr>
+<tr><td>5</td><td>Meera signs the papers</td><td>The signature is a trap</td><td>Season ending</td><td>None left open</td><td class="m">Planned</td></tr>
+</tbody></table><div class="row" style="margin-top:12px"><button>Move episode break</button><button>Add episode</button><span class="s m">Paywall point: after episode 2</span></div></div>
+<div class="panel"><h2>Episode 2: continuity locks</h2>
+<div class="item"><b>Meera, "injured"</b><p class="s m">Maroon cotton saree, torn left sleeve, small bandage on right wrist, hair in a loose braid.</p></div>
+<div class="item"><b>Hotel lobby, "night"</b><p class="s m">Brass lamps lit, rain on tall windows, white lilies on the desk.</p></div>
+<p class="s ok">Used unchanged in 11 of 11 shots</p>
+<h2 style="margin-top:16px">Review</h2><div class="item"><b class="warn">Shot 7: necklace missing</b><p class="s m">The script says she is wearing it. Fix: add the necklace lock.</p><button style="margin-top:6px">Apply fix</button></div></div>
+</div></section>
+
+<section id="clips">
+<div class="head"><div><h1>AI clipping</h1><p class="m">podcast-episode-14.mp4, 58:12, Hindi and English</p></div><div class="row"><button>Times only (lower cost)</button><button class="pri">Export 3 approved clips</button></div></div>
+<div class="row" style="margin-bottom:14px"><span class="box" style="flex:1;min-width:230px">Find the moment where: she explains why the first shop failed</span><button>Find</button><span class="box">15 to 90 s</span><span class="box">9:16</span></div>
+<div class="cols c2"><div class="panel"><h2>8 moments found, best first</h2><div class="g g4">
+<div class="item on"><div class="pic v">Speaker in frame</div><p><b>92</b> Hook score</p><p class="s">"I lost everything in one week"</p><p class="s m">12:04, 41 s</p><p class="s ok">Approved</p></div>
+<div class="item"><div class="pic v">Speaker in frame</div><p><b>88</b> Hook score</p><p class="s">"Nobody tells you this about rent"</p><p class="s m">27:50, 36 s</p><p class="s ok">Approved</p></div>
+<div class="item"><div class="pic v">Two speakers</div><p><b>81</b> Hook score</p><p class="s">"My father said no"</p><p class="s m">05:18, 58 s</p><p class="s ok">Approved</p></div>
+<div class="item"><div class="pic v">Face lost at 0:14</div><p><b>77</b> Hook score</p><p class="s">"The second shop was smaller"</p><p class="s m">33:07, 44 s</p><p class="s warn">Check the crop</p></div>
+</div></div>
+<div class="panel"><h2>Selected clip</h2><div class="pic w">Original picture<div class="crop"></div></div><p class="s m">Drag the frame to correct it. The change is smoothed.</p>
+<div class="track"><span>Speech</span><div class="lane"><i style="left:3%;width:52%">I lost everything in</i><i style="left:57%;width:38%">one week</i></div></div><div class="track"><span>Crop</span><div class="lane"><i style="left:3%;width:92%">Follows speaker 1</i></div></div>
+<p class="s" style="margin-top:12px"><b>Why this moment:</b> it opens with a loss and ends with the lesson. No words are cut.</p><div class="row" style="margin-top:12px"><button>Trim</button><button>Captions</button><button>Reject</button></div></div></div></section>
+
+<section id="ads">
+<div class="head"><div><h1>UGC ad studio</h1><p class="m">Part of Reel Maker. One product, several ads to test.</p></div><div class="row"><span>12 ads, about <b>$9.40</b></span><button class="pri">Review and make</button></div></div>
+<div class="cols c3"><div class="panel"><h2>References</h2><div class="item"><div class="pic w">Product picture</div><p><b>@image1</b></p><p class="s m">Copper bottle</p></div><div class="item"><div class="pic w">Presenter picture</div><p><b>@image2</b></p><p class="s m">Asha, AI presenter</p></div><div class="item"><div class="pic w">Place picture</div><p><b>@image3</b></p><p class="s m">Morning kitchen</p></div><button>Add reference</button></div>
+<div class="panel scroll"><h2>Hooks and formats</h2><table><thead><tr><th>Hook</th><th>Unboxing</th><th>Demo</th><th>Problem and answer</th></tr></thead><tbody>
+<tr><td>"Your bottle is hiding something."</td><td class="ok">Asha, Ravi</td><td class="ok">Asha</td><td class="ok">Ravi</td></tr><tr class="on"><td>"I stopped buying plastic."</td><td class="ok">Asha</td><td class="ok">Asha, Ravi</td><td class="m">Off</td></tr><tr><td>"Three things before you buy."</td><td class="m">Off</td><td class="ok">Asha, Ravi</td><td class="ok">Asha, Ravi</td></tr><tr><td>"Made by hand in Jaipur."</td><td class="ok">Ravi</td><td class="m">Off</td><td class="m">Off</td></tr></tbody></table>
+<h2 style="margin-top:18px">Script for the selected hook</h2><div class="box">@image2 stands in @image3, holds up @image1 and says: "I stopped buying plastic. This one keeps water cool till evening."</div></div>
+<div class="panel"><h2>Confirm every claim</h2><div class="item"><b class="ok">Confirmed</b><p>Made from pure copper</p></div><div class="item"><b class="warn">Needs you</b><p>Keeps water cool till evening</p><div class="row" style="margin-top:6px"><button>It is true</button><button>Remove</button></div></div><p class="s m">Ads can't be made until each claim is confirmed or removed. AI presenters are never shown as real customers.</p></div></div></section>
+
+<section id="motion">
+<div class="head"><div><h1>Motion graphics</h1><p class="m">Part of Promo Templates. Text and numbers stay editable.</p></div><div class="row"><button>Compare looks</button><button class="pri">Add to timeline</button></div></div>
+<div class="cols c3"><div class="panel"><h2>Scenes</h2><div class="item">1. Title<p class="s m">3 s</p></div><div class="item on">2. Sales chart<p class="s m">5 s</p></div><div class="item">3. Counter<p class="s m">4 s</p></div><div class="item">4. Closing logo<p class="s m">2 s</p></div><button>Add scene</button></div>
+<div class="panel"><div class="pic w"><div><p style="font-size:20px;color:var(--text)"><b>Sales doubled in one year</b></p><div class="bars" style="justify-content:center;margin-top:12px"><i style="height:38%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:96%"></i></div></div></div>
+<div class="track"><span>Title</span><div class="lane"><i style="left:0;width:88%">Letter by letter</i></div></div><div class="track"><span>Bars</span><div class="lane"><i style="left:18%;width:70%">Grow, ease out</i></div></div><div class="track"><span>Whole scene</span><div class="lane"><i style="left:88%;width:12%">Fade</i></div></div>
+<div class="row" style="margin-top:14px"><span class="box" style="flex:1;min-width:200px">Make the bars gold and start them later</span><button class="pri">Change</button></div><p class="s m">Changed: bar colour, bar start time. <button style="padding:2px 8px">Undo</button></p></div>
+<div class="panel"><h2>Bars</h2><div class="item">Values<p class="m">40, 55, 74, 100</p></div><div class="item">Colour<p class="m">Brand gold</p></div><div class="item">Start<p class="m">0.9 s</p></div><div class="item">Movement<p class="m">Grow, ease out</p></div><h2 style="margin-top:16px">Look</h2><div class="g g3"><div class="pic w">Clean</div><div class="pic w" style="border-color:var(--accent)">Paper collage</div><div class="pic w">Bold</div></div></div></div></section>
+
+<section id="light">
+<div class="head"><div><h1>Scene Map: Lighting</h1><p class="m">Kitchen, night. Uses the same set as Scene Map and Set Design.</p></div><div class="row"><button>Export plan and gear list</button><button class="pri">Use light in AI shots</button></div></div>
+<div class="steps"><span class="on">Shot 1, wide</span><span>Shot 2, Meera close</span><span>Shot 3, over shoulder</span></div>
+<div class="cols c3"><div class="panel"><h2>Lights</h2><div class="item">LED panel</div><div class="item">Fresnel spot</div><div class="item">Tube light</div><div class="item">Practical lamp</div><h2 style="margin-top:16px">Shapers</h2><div class="item">Softbox</div><div class="item">Grid</div><div class="item">Black flag</div></div>
+<div class="panel"><svg viewBox="0 0 640 380" role="img" aria-label="Floor plan with key light, back light, camera, person and two light meters" style="width:100%"><rect x="30" y="20" width="580" height="340" rx="4" fill="none" stroke="var(--muted)" stroke-width="5"/><rect x="230" y="36" width="190" height="42" rx="4" fill="var(--card)" stroke="var(--line)"/><text x="302" y="62">Counter</text><polygon points="120,120 345,150 285,255" fill="var(--warm)" opacity=".22"/><polygon points="530,85 365,150 365,225" fill="var(--accent)" opacity=".2"/><rect x="92" y="102" width="34" height="26" rx="4" fill="var(--warm)"/><text x="60" y="152">Key, softbox</text><rect x="522" y="68" width="32" height="26" rx="4" fill="var(--accent)"/><text x="506" y="116">Back light</text><circle cx="330" cy="188" r="16" fill="var(--ok)"/><text x="314" y="226">Meera</text><circle cx="300" cy="178" r="5" fill="var(--text)"/><text x="196" y="182">820 lux, f/4</text><circle cx="360" cy="196" r="5" fill="var(--text)"/><text x="374" y="202">205 lux, f/2</text><rect x="312" y="310" width="36" height="24" rx="4" fill="var(--text)"/><text x="360" y="327">Camera A</text></svg></div>
+<div class="panel"><h2>Reading on the face</h2><p style="font-size:22px"><b>4:1</b> contrast</p><p class="s m">ISO 800, 1/50 s, f/4</p><h2 style="margin-top:16px">Power</h2><p>640 W of 2,300 W <span class="ok">OK</span></p><p class="s warn">An estimate at 230 V. An electrician must check it.</p><h2 style="margin-top:16px">Words for AI shots</h2><div class="box s">Soft warm key from camera left, cool back light from behind right, dark side of the face two stops lower.</div><div class="pic w" style="margin-top:10px">Reference frame</div></div></div></section>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('[data-t]')];
+const show=id=>{tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id))};
+tabs.forEach(b=>b.onclick=()=>{show(b.dataset.t);location.hash=b.dataset.t});
+const th=document.getElementById('theme');th.onclick=()=>{th.textContent=document.documentElement.classList.toggle('light')?'Dark theme':'Light theme'};
+show(tabs.some(b=>b.dataset.t===location.hash.slice(1))?location.hash.slice(1):'series');
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ import { numArg, registerStudioToolModule, str, type StudioToolContext, type Stu
 import { planAnalysisRoutes, readAnalysisRouteState } from '../../services/analysisRouting.ts';
 
 const MODEL_PRO = 'gemini-3.1-pro-preview';
-const MODEL_FLASH = 'gemini-3.1-flash-preview';
+const MODEL_FLASH = 'gemini-3.8-flash';
 const MODEL_KEYS = { quick: 'analysis_model_quick_v1', deep: 'analysis_model_deep_v1', audio: 'analysis_model_audio_v1' } as const;
 const MODEL_DEFAULTS = { quick: MODEL_FLASH, deep: MODEL_PRO, audio: MODEL_FLASH } as const;
 

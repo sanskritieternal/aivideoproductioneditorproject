@@ -17,6 +17,7 @@ export interface SetupTarget {
 export const SETUP_CHIP_TARGETS: Record<string, SetupTarget> = {
   model: { tab: 'model', target: 'filming.setup.model' },
   seconds: { tab: 'model', target: 'filming.setup.seconds' },
+  cost: { tab: 'model', target: 'filming.setup.model' },
   resolution: { tab: 'model', target: 'filming.setup.resolution' },
   frames: { tab: 'model', target: 'filming.setup.frameMode' },
   voice: { tab: 'model', target: 'filming.setup.voiceSource' },

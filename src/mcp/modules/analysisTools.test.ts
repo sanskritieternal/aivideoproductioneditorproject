@@ -29,7 +29,7 @@ test('analysis quick/deep/audio/audience (fake Gemini)', async () => {
     await mcp.call('analysis_set_source', { videoMediaId: 'm1', scriptText: 'Opener' });
     const quick = await mcp.call('analysis_run_quick', { confirm: true,  frameCount: 8 });
     assert.equal(quick.mode, 'quick');
-    assert.deepEqual(calls.slice(0, 2), ['sample:0-30x8', 'quick:gemini-3.1-flash-preview:Opener']);
+    assert.deepEqual(calls.slice(0, 2), ['sample:0-30x8', 'quick:gemini-3.8-flash:Opener']);
 
     const deep = await mcp.call('analysis_run_deep', { confirm: true,  rangeStart: 5, rangeEnd: 75 });
     assert.equal(deep.focusRange, '0:05 - 1:15');

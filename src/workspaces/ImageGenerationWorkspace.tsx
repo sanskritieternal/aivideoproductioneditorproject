@@ -13,7 +13,7 @@ import { SparklesIcon, UploadIcon, TrashIcon, DownloadIcon } from '../components
 import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
 import {
   generateImageWithGemini3Pro,
-  generateImageWithImagen,
+  generateImageWithNanoBanana3,
   generateImageWithNano,
   generateImageWithReferences,
   GEMINI_NANO_BANANA_21_IMAGE_MODEL,
@@ -234,7 +234,7 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'veo-studio-image', label: 'VEO Studio', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
   { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Speed, realism and detailed context adherence' },
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini', icon: logoGemini, goodFor: 'Prompt adherence, complex reasoning and text layout' },
-  { id: 'imagen', label: 'Imagen 4', provider: 'Gemini', icon: logoGemini, goodFor: 'Cinematic quality and highly stylized artistic renders' },
+  { id: 'imagen', label: 'Nano Banana 3', provider: 'Gemini', icon: logoNanabanana, goodFor: 'Cinematic quality and highly stylized artistic renders' },
   { id: 'grok-image', label: 'Grok Image', provider: 'xAI', icon: logoGrok, goodFor: 'Creative, uncensored, and diverse artistic generations' },
   { id: 'gen4-turbo', label: 'Runway Gen-4 Turbo', provider: 'Replicate', goodFor: 'High-quality structured generation with excellent lighting' },
   { id: 'flux-pro', label: 'Flux 1.1 Pro', provider: 'Replicate', goodFor: 'Ultimate high fidelity and structural prompt adherence' },
@@ -465,9 +465,9 @@ type ImageModelPricing = {
 
 const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   auto: { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5/pro/text-to-image' },
-  'gemini-flash': { provider: 'gemini', kind: 'image', model: 'gemini-3.1-flash-image-preview' },
-  'gemini-pro': { provider: 'gemini', kind: 'image', model: 'gemini-3-pro-image-preview' },
-  imagen: { provider: 'gemini', kind: 'image', model: 'imagen-4.0-generate-001' },
+  'gemini-flash': { provider: 'gemini', kind: 'image', model: 'gemini-3.1-flash-image' },
+  'gemini-pro': { provider: 'gemini', kind: 'image', model: 'gemini-3-pro-image' },
+  imagen: { provider: 'gemini', kind: 'image', model: 'gemini-nano-banana-3' },
   'grok-image': { provider: 'xai', kind: 'image', model: 'grok-2-image' },
   'gen4-turbo': { provider: 'replicate', kind: 'image', model: 'runwayml/gen4-image-turbo' },
   'flux-pro': { provider: 'replicate', kind: 'image', model: 'black-forest-labs/flux-1.1-pro' },
@@ -2662,7 +2662,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
             );
           } else {
             item = referenceImages.length
-              ? await generateImageWithReferences(shapedPrompt, referenceImages, undefined, 'gemini-3.1-flash-image-preview', {
+              ? await generateImageWithReferences(shapedPrompt, referenceImages, undefined, 'gemini-3.1-flash-image', {
                 aspectRatio: effectiveAspectRatio as any,
                 imageSize,
               })
@@ -2683,7 +2683,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
             );
           } else {
             item = referenceImages.length
-              ? await generateImageWithReferences(shapedPrompt, referenceImages, undefined, 'gemini-3-pro-image-preview', {
+              ? await generateImageWithReferences(shapedPrompt, referenceImages, undefined, 'gemini-3-pro-image', {
                 aspectRatio: effectiveAspectRatio as any,
                 imageSize,
               })
@@ -2691,7 +2691,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           }
           break;
         case 'imagen':
-          item = await generateImageWithImagen(shapedPrompt, imagenAspectRatio as any);
+          item = await generateImageWithNanoBanana3(shapedPrompt, imagenAspectRatio as any);
           break;
         case 'grok-image':
           item = await generateImageWithGrok(shapedPrompt);
@@ -3219,7 +3219,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       ].slice(0, 20));
       const aspectNote =
         modelId === 'imagen' && imagenAspectRatio !== effectiveAspectRatio
-          ? ' Imagen uses 16:9 for custom ratios.'
+          ? ' Nano Banana 3 uses 16:9 for custom ratios.'
           : modelId === 'grok-image'
             ? ' Grok Image uses a fixed 1024x768 (4:3) output.'
             : modelId === 'firered' && fireRedAspectRatio !== effectiveAspectRatio
@@ -3891,7 +3891,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           </p>
                         )}
                         {modelId === 'imagen' && imagenAspectRatio !== effectiveAspectRatio && (
-                          <p className="text-[11px] text-fg-subtle mt-1">Imagen supports standard ratios only.</p>
+                          <p className="text-[11px] text-fg-subtle mt-1">Nano Banana 3 supports standard ratios only here.</p>
                         )}
                           </div>
                           <div>
@@ -3908,7 +3908,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </option>
                           ))}
                         </select>
-                        {!supportsSize && <p className="text-[11px] text-fg-subtle mt-1">{modelId === 'imagen' ? 'Imagen sets its own size; only the aspect ratio can be chosen.' : 'Size control is limited for this model.'}</p>}
+                        {!supportsSize && <p className="text-[11px] text-fg-subtle mt-1">{modelId === 'imagen' ? 'Nano Banana 3 makes 1K pictures here; only the aspect ratio can be chosen.' : 'Size control is limited for this model.'}</p>}
                           </div>
                         </div>
                         <div>

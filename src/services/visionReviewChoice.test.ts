@@ -39,8 +39,9 @@ test('every offered model is image-capable by listing and only offered models va
 });
 
 test('the dropdown value round-trips to the same selection', () => {
-  const selection = { provider: 'gemini' as const, model: 'gemini-2.5-pro' };
+  const selection = { provider: 'gemini' as const, model: 'gemini-3.8-flash' };
   assert.deepEqual(optionValueToSelection(selectionToOptionValue(selection)), selection);
+  assert.deepEqual(optionValueToSelection(selectionToOptionValue({ provider: 'gemini', model: 'gemini-2.5-pro' })), selection, 'a saved choice of a stopped model becomes its replacement');
   assert.equal(optionValueToSelection(selectionToOptionValue('embeddings')), 'embeddings');
   assert.equal(optionValueToSelection('inherit'), 'inherit');
 });

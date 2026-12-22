@@ -1,3 +1,4 @@
+import { PriceLine } from '../../components/PriceLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip } from '../../types';
 import AudioMasteringPanel, { type AudioMasteringSourceOption } from '../../components/AudioMasteringPanel';
@@ -303,7 +304,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
       // the first variant may go to the timeline; the others are alternatives and stay in the project
       items.slice(1).forEach((item) => handleAddGenerated(item, undefined, false));
       handleAddGenerated(items[0]);
-      setStatus(`Variant 1 ${placedWhere()}; ${items.length - 1} more in the project.${pickedUp ? PICKED_UP : ''}`);
+      setStatus(`Variant 1 ${placedWhere()}${items.length > 1 ? `; ${items.length - 1} more in the project` : ''}.${pickedUp ? PICKED_UP : ''}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Mirelo SFX failed.');
     } finally {
@@ -393,6 +394,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             </details>
           )}
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-voice" onClick={handleGenerateVoice} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate voice'}</button>
+          <PriceLine ask={voiceProvider === 'custom' ? { free: 'Your own endpoint: the app does not know its price' } : voiceProvider === 'minimax' ? { provider: 'replicate', kind: 'audio', model: 'minimax/speech-02-hd', units: 1 } : { provider: 'elevenlabs', kind: 'audio', units: voiceText.trim().length / 1000 }} />
         </div>
       )}
 
@@ -413,6 +415,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             <label className="fl-form__check"><input type="checkbox" checked={sonautoInstrumental} onChange={(event) => setSonautoInstrumental(event.target.checked)} />Instrumental</label>
           )}
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-music" onClick={() => handleGenerateMusic('music')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate music'}</button>
+          <PriceLine ask={musicProvider === 'lyria2' ? { provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 } : { provider: 'sonauto', kind: 'audio', model: 'v3-preview', units: 1 }} />
         </div>
       )}
 
@@ -420,12 +423,13 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
         <div className="fl-form">
           <select value={sfxModel} onChange={(event) => setSfxModel(event.target.value as SfxModel)} className="app-select" aria-label="Sound effects model" data-automation-id="sound-sfx-model">
             <option value="lyria2">Lyria 2 · from a description</option>
-            <option value="mirelo">Mirelo SFX 1.5 · follows the selected video clip</option>
+            <option value="mirelo">Mirelo SFX 2.0 · follows the selected video clip</option>
           </select>
           {sfxModel === 'lyria2' ? (<>
           <textarea value={sfxPrompt} onChange={(event) => setSfxPrompt(event.target.value)} placeholder="Whoosh, impact, rain on a tin roof…" rows={4} className="app-textarea" />
           <label className="fl-form__inline">Duration<input type="number" min={2} max={60} value={sfxDuration} onChange={(event) => setSfxDuration(Number(event.target.value) || 6)} className="app-input" /><span>s</span></label>
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-sfx" onClick={() => handleGenerateMusic('sfx')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate SFX'}</button>
+          <PriceLine ask={{ provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 }} />
           </>) : (<>
           <p className="fl-form__hint">
             {mireloClip && mireloRange
@@ -435,8 +439,9 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           </p>
           <textarea value={mireloPrompt} onChange={(event) => setMireloPrompt(event.target.value)} placeholder="Optional: steer the effects (footsteps on gravel, distant thunder…)" rows={3} className="app-textarea" />
           <label className="fl-form__inline">Duration<input type="number" min={1} max={MIRELO_MAX_SECONDS} step={0.5} value={mireloDuration} onChange={(event) => setMireloSeconds(Number(event.target.value) || null)} onBlur={() => { if (mireloSeconds !== null) setMireloSeconds(clampMireloSeconds(mireloSeconds)); }} className="app-input" /><span>s</span></label>
-          <label className="fl-form__inline">Variants<input type="number" min={2} max={8} value={mireloVariants} onChange={(event) => setMireloVariants(clampMireloVariants(Number(event.target.value)))} className="app-input" /></label>
+          <label className="fl-form__inline">Variants<input type="number" min={1} max={4} value={mireloVariants} onChange={(event) => setMireloVariants(clampMireloVariants(Number(event.target.value)))} className="app-input" /></label>
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-mirelo" onClick={handleMirelo} disabled={isRunning || !mireloClip}>{isRunning ? 'Generating…' : 'Generate from video…'}</button>
+          <PriceLine ask={{ provider: 'fal', kind: 'audio', model: 'mirelo-ai/sfx2.0/video-to-audio', units: mireloDuration * mireloVariants }} />
           </>)}
         </div>
       )}
@@ -473,6 +478,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           ) : (
             <button className="app-button app-primary w-full" data-automation-id="sound-generate-sam-audio" onClick={handleSamAudio} disabled={isRunning}>{isRunning ? 'Separating…' : 'Separate with SAM Audio…'}</button>
           )}
+          <PriceLine ask={stemModel === 'demucs' ? { provider: 'replicate', kind: 'audio', model: 'facebookresearch/demucs', units: 4 } : { provider: 'fal', kind: 'audio', model: 'fal-ai/sam-audio/separate' }} />
         </div>
       )}
 

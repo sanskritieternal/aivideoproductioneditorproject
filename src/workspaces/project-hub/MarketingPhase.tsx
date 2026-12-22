@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the MarketingPhase block of the render. Everything it reads comes in as props.
+import { PriceLine } from '../../components/PriceLine';
+import { picturePrice } from './modelCatalogs';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -64,7 +66,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
@@ -518,6 +520,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             </button>
                                         ))}
                                     </div>
+                                    <PriceLine className="block mt-2" ask={picturePrice(marketingImageModel)} />
                                     {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'gemini-flash')) && (
                                         <div className="mt-2 text-[11px] text-warn">
                                             Gemini API key required for Google-hosted models.

@@ -314,7 +314,7 @@ None named by these sources.
 | spread |
 |---|
 | model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image') |
-| model('image', 'gemini', 'imagen', 'Imagen') |
+| model('image', 'gemini', 'imagen', 'Nano Banana 3') |
 | model('image', 'gemini', 'gemini-pro', 'Gemini 3 Pro') |
 | model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)') |
 | model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)') |

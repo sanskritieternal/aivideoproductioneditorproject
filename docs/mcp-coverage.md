@@ -110,7 +110,7 @@ Stand 27.10.2026. Server „ai-video-studio“. Branch `feat/mcp-coverage` (Basi
 | Avatar anlegen / umbenennen / löschen ⌫ | ✗ | ✅ | `avatar_create`, `avatar_rename`, `avatar_delete` |
 | ElevenLabs-Stimmen | ✗ | ✅ | `avatar_list_voices` |
 | Generate Voiceover **$** (landet jetzt auch im Media-Bin) | ✗ | ✅ | `avatar_generate_voiceover` |
-| Generate in 6 Modi (OmniHuman, Aurora, Wan Replace, Wan I2V, Kling 2.6, Kling Motion) mit allen Einstellungen **$** | ✗ | ✅ | `avatar_generate_video` (prüft die Eingaben, bevor etwas kostet) |
+| Generate in 7 Modi (OmniHuman, H3 Lip Sync, Aurora, Wan Replace, Wan I2V, Kling 2.6, Kling Motion) mit allen Einstellungen **$** | ✗ | ✅ | `avatar_generate_video` (prüft die Eingaben, bevor etwas kostet) |
 
 ### Weitere Create-Seiten (andere Sessions)
 
@@ -194,7 +194,7 @@ Mit der Editor-Session abgestimmt: Sie übernimmt den Einbau. Die Live-Commands 
 | A Edit | Smart Fill (Veo) | – | – | in der Edit-Seite nicht erreichbar (Button wird nicht übergeben) |
 | B Composite | Werkzeug wählen, Eingaben (Media-Bin, URL/Pfad, Timeline-Clip) | ✗ | ✅ | `compositing_ai_open_tool`, `compositing_ai_set_input` |
 | B Composite | Merge, CorridorKey vorbereiten/ausführen | ✗ | ✅ | `compositing_ai_composite`, `_corridorkey_prepare`, `_corridorkey_run` |
-| B Composite | OpenPose, Wan Animate Replace, Luma Reframe, Kling Bridge **$** | ✗ | ✅ | `compositing_ai_openpose/_animate_replace/_reframe/_kling_bridge` |
+| B Composite | OpenPose, Wan Animate Replace, MiniMax H3 Max Reframe, Kling Bridge **$** | ✗ | ✅ | `compositing_ai_openpose/_animate_replace/_reframe/_kling_bridge` |
 | B Composite | Ergebnis an Timeline | ✗ | ✅ | `compositing_ai_add_result_to_timeline` |
 | B Composite | Relight: Quelle, Guide, Presets, Depth/Normal (lokal), Export | ✗ | ✅ | `compositing_relight_*` (10) |
 | B Composite | Node Studio: Effekte, Parameter, AI-Nodes, Still rendern | ✗ | ✅ | `compositing_nodes_*` (8) |
