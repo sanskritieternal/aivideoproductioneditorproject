@@ -1464,6 +1464,7 @@ function App() {
             const target = normalize(request.targetName);
             const affectedShots = shotPrompts
                 .filter((shot) => {
+                    if (request.shots?.length) return request.shots.includes(shot.shot);
                     if (request.type === 'character') {
                         return shot.characters?.some((name) => normalize(name) === target);
                     }
@@ -9983,6 +9984,19 @@ Or add the new clips after the last one?`,
                     references={references}
                     setReferences={setReferences}
                     apiKeyReady={apiKeyReady}
+                    setReviewData={setReviewData}
+                    project={{
+                        path: projectPath,
+                        pickFolder: window.electron?.project?.selectFolder ? () => selectProjectFolder() : undefined,
+                        // The same path as New project on the Projects page: it saves the open project first and refuses a folder that already holds one.
+                        createNew: window.electron?.project?.selectFolder ? async (folder, name) => {
+                            const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
+                            return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
+                        } : undefined,
+                        open: (folder) => handleLoadProject(folder),
+                        apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
+                        show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
+                    }}
                 />
             );
             case 'DESIGN': return (

@@ -1,10 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Workspace, StoryBible, ShotPrompt, ReferenceItem, MediaItem } from '../types';
+import React, { useState } from 'react';
+import { StoryBible, ShotPrompt, ReferenceItem, MediaItem, ReviewData } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import { ActionBar } from '../components/calm/CalmParts';
 import { BeatBar, PhonePreview } from './MicrodramaParts';
 import { buildMicrodramaShot } from './microdramaBeats';
 import { hasText, pageParts, partsToScript, replacesOtherScript, putAsProjectScript, wordCount, type MicrodramaParts } from './microdramaScript';
+import { VIDEO_DEFAULT_MODELS } from '../services/modelCapabilityRegistry';
+import { AfterFilming } from '../series/AfterFilmingTab';
+import { ChecklistPanel } from '../series/ChecklistPanel';
+import { SeriesBuilder, type SeriesProject } from '../series/SeriesBuilder';
+import { WriteParts } from '../series/WriteParts';
+import { buildScenePrompt, withoutPictureParameters } from '../series/scenePrompt';
+import { checkPassed, type ScriptCheck } from '../series/scriptChecklist';
 import './calmPages.css';
 
 interface MicrodramaWorkspaceProps {
@@ -17,6 +24,9 @@ interface MicrodramaWorkspaceProps {
     references: ReferenceItem[];
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     apiKeyReady: boolean;
+    setReviewData?: React.Dispatch<React.SetStateAction<ReviewData>>;
+    /** The app's own way to make, open and fill projects, for the series builder. */
+    project?: SeriesProject;
 }
 
 // Inline custom SVGs for complete independence and robustness
@@ -48,18 +58,6 @@ const AudioIcon = () => (
 const SparklesIcon = () => (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-    </svg>
-);
-
-const CheckIcon = ({ className = "w-5 h-5 text-success" }) => (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-    </svg>
-);
-
-const ExclamationIcon = ({ className = "w-5 h-5 text-warn" }) => (
-    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
     </svg>
 );
 
@@ -128,37 +126,37 @@ const ARCHETYPE_PRESETS = [
         id: 'ice_king',
         name: 'The Ice King CEO',
         desc: 'Cold, ruthless, tailored suit, luxury wristwatch, razor-sharp gaze.',
-        prompt: 'ultra photorealistic, [Age]-year-old male Ice King CEO, steel-gray eyes, cold ruthless expression, impeccably tailored dark navy suit, luxury watch peek, professional close-up portrait, cinematic high-contrast lighting, realistic skin textures, 85mm lens --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, [Age]-year-old male Ice King CEO, steel-gray eyes, cold ruthless expression, impeccably tailored dark navy suit, luxury watch peek, professional close-up portrait, cinematic high-contrast lighting, realistic skin textures, 85mm lens'
     },
     {
         id: 'fallen_heiress',
         name: 'The Fallen Heiress',
         desc: 'Proud princess becomes pauper overnight. Worn trench coat, elegant stature.',
-        prompt: 'ultra photorealistic, [Age]-year-old elegant female, proud expression, posture of a princess, slightly worn trench coat, holding a vintage gold family necklace, neutral studio background, realistic textures, cinematic lighting --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, [Age]-year-old elegant female, proud expression, posture of a princess, slightly worn trench coat, holding a vintage gold family necklace, neutral studio background, realistic textures, cinematic lighting'
     },
     {
         id: 'fake_fiancee',
         name: 'The Fake Fiancée',
         desc: 'Contract love, business casual blazer, awkward sweet body language.',
-        prompt: 'ultra photorealistic, [Age]-year-old female fake fiancée, awkward sweet expression, oversized diamond engagement ring clearly visible, business casual beige blazer, studio lighting, soft shadows, sharp focus, 50mm lens --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, [Age]-year-old female fake fiancée, awkward sweet expression, oversized diamond engagement ring clearly visible, business casual beige blazer, studio lighting, soft shadows, sharp focus, 50mm lens'
     },
     {
         id: 'fated_mate',
         name: 'The Fated Mate',
         desc: 'Human with hidden wolf mate destiny, messy hair, ancient werewolf amulet.',
-        prompt: 'ultra photorealistic, [Age]-year-old female with natural messy hair, minimal makeup, wearing an ancient glowing silver werewolf pendant, looking shocked, forest-green background, magical warm rim light, cinematic depth of field, 85mm --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, [Age]-year-old female with natural messy hair, minimal makeup, wearing an ancient glowing silver werewolf pendant, looking shocked, forest-green background, magical warm rim light, cinematic depth of field, 85mm'
     },
     {
         id: 'cursed_alpha',
         name: 'The Cursed Alpha',
         desc: 'Imposing werewolf leader, amber eyes, black leather jacket, runic scars.',
-        prompt: 'ultra photorealistic, imposing rugged [Age]-year-old male alpha werewolf, amber glowing eyes, dark leather jacket, glowing runic neck scars, high-contrast dramatic side-lighting, smoke embers around him, dark backdrop, epic cinematic mood --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, imposing rugged [Age]-year-old male alpha werewolf, amber glowing eyes, dark leather jacket, glowing runic neck scars, high-contrast dramatic side-lighting, smoke embers around him, dark backdrop, epic cinematic mood'
     },
     {
         id: 'phoenix',
         name: 'The Phoenix Rising',
         desc: 'Betrayed woman returning for revenge. Crimson silk dress, bold red lips.',
-        prompt: 'ultra photorealistic, stunning [Age]-year-old female returning with a cold vengeful smile, signature bold crimson dress, bold red lipstick, subtle survival neck scar, luxurious setting, high-end studio portrait look, rim lighting, 105mm lens --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, stunning [Age]-year-old female returning with a cold vengeful smile, signature bold crimson dress, bold red lipstick, subtle survival neck scar, luxurious setting, high-end studio portrait look, rim lighting, 105mm lens'
     }
 ];
 
@@ -167,27 +165,30 @@ const ENVIRONMENT_PRESETS = [
         id: 'power_office',
         name: 'The Power Office',
         desc: 'Billionaire high-rise windows, rainy night skyline, massive mahogany desk.',
-        prompt: 'ultra photorealistic, interior of a high-rise billionaire power office, floor-to-ceiling windows, rainy night city skyline outside, massive mahogany desk, crystal whiskey decanter, luxury executive chair, dramatic high-contrast split-tone lighting, cinematic atmosphere --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, interior of a high-rise billionaire power office, floor-to-ceiling windows, rainy night city skyline outside, massive mahogany desk, crystal whiskey decanter, luxury executive chair, dramatic high-contrast split-tone lighting, cinematic atmosphere'
     },
     {
         id: 'penthouse',
         name: 'The Penthouse Palace',
         desc: 'White and gold marble, Grand crystal chandelier, reflection floors.',
-        prompt: 'ultra photorealistic, luxury modern penthouse interior, white and gold color scheme, marble flooring with reflections, grand crystal chandelier, floor-to-ceiling glass doors, warm ambient lighting, highly detailed textures --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, luxury modern penthouse interior, white and gold color scheme, marble flooring with reflections, grand crystal chandelier, floor-to-ceiling glass doors, warm ambient lighting, highly detailed textures'
     },
     {
         id: 'moonlit_forest',
         name: 'The Moonlit Forest',
         desc: 'Gnarled trees, foggy ground, shafts of moonlight, blue atmosphere.',
-        prompt: 'ultra photorealistic, ancient mysterious forest at night, foggy ground level, shafts of moonlight filtering through tree canopy, gnarled branches, mystical blue atmosphere, dramatic silhouettes, hyper-detailed moss textures --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, ancient mysterious forest at night, foggy ground level, shafts of moonlight filtering through tree canopy, gnarled branches, mystical blue atmosphere, dramatic silhouettes, hyper-detailed moss textures'
     },
     {
         id: 'alphas_den',
         name: 'The Alpha\'s Den',
         desc: 'Stone walls, crackling fireplace, heavy leather couch, wolf furs.',
-        prompt: 'ultra photorealistic, interior of an alpha werewolf\'s cozy rustic den, stone walls, crackling fireplace fire, heavy leather couches, wolf furs and pelts, warm flickering lighting, detailed wood grain textures, moody atmosphere --ar 9:16 --v 7 --style raw --quality 5'
+        prompt: 'ultra photorealistic, interior of an alpha werewolf\'s cozy rustic den, stone walls, crackling fireplace fire, heavy leather couches, wolf furs and pelts, warm flickering lighting, detailed wood grain textures, moody atmosphere'
     }
 ];
+
+/** The look words of a preset, without the picture style they start with and without picture-model parameters. */
+const presetWords = (text: string) => withoutPictureParameters(text).replace(/^ultra photorealistic,\s*/i, '');
 
 const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
     storyBible,
@@ -198,15 +199,19 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
     setMediaItems,
     references,
     setReferences,
-    apiKeyReady
+    setReviewData,
+    project
 }) => {
-    const [activeTab, setActiveTab] = useState<'script' | 'video' | 'audio'>('script');
 
     // 1. Script Tab State (Detonation Formula)
     // The three parts are saved with the project as they are typed, apart from the project script.
     const parts = pageParts(storyBible);
     const { hook: hookText, escalation: escalationText, freeze: freezeText } = parts;
     const setParts = (change: Partial<MicrodramaParts>) => setStoryBible((prev) => ({ ...prev, microdrama: { ...pageParts(prev), ...change } }));
+    const [activeTab, setActiveTab] = useState<'series' | 'script' | 'video' | 'audio' | 'after'>(() => (hasText(parts) && !storyBible.seriesEpisode ? 'script' : 'series'));
+    // The text the checklist reads: the user's words only, without the headings this page adds.
+    const scriptText = [hookText, escalationText, freezeText].filter((text) => text.trim()).join('\n\n');
+    const [check, setCheck] = useState<ScriptCheck | null>(null);
     const [selectedCliffhanger, setSelectedCliffhanger] = useState('decision');
     const [comparing, setComparing] = useState(false);
 
@@ -217,13 +222,11 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
         notify(kept ? 'The Microdrama text is now the project script. The old script is kept in the script versions in Project Space.' : 'The Microdrama text is now the project script.', { tone: 'success' });
     };
 
-    // AI Helper to draft high-tension screenplay drafts
-    const handleAIScriptDraft = async (genreId: string) => {
-        if (
-            (hookText.trim() || escalationText.trim() || freezeText.trim())
-            && !(await confirmAction('Replace your current Hook / Escalation / Freeze Frame text with this preset? This cannot be undone.', { confirmLabel: 'Replace text', danger: true }))
-        ) return;
-        const genre = SUBGENRE_PRESETS.find(p => p.id === genreId) || SUBGENRE_PRESETS[0];
+    const mayReplaceParts = async () => !hasText(parts) || confirmAction('Replace your current Hook / Escalation / Freeze Frame text? This cannot be undone.', { confirmLabel: 'Replace text', danger: true });
+
+    // Puts in a fixed sample text. No AI is called.
+    const handleSampleText = async (genreId: string) => {
+        if (!(await mayReplaceParts())) return;
         let h = '', esc = '', fr = '';
 
         if (genreId === 'billionaire') {
@@ -244,20 +247,20 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
     };
 
     // 2. Video Tab State (Video Prompt Formula Engine)
-    const [selectedSubgenre, setSelectedSubgenre] = useState('billionaire');
-    const [selectedEngine, setSelectedEngine] = useState<'kling' | 'veo' | 'seadance'>('kling');
+    const [selectedSubgenre, setSelectedSubgenre] = useState('');
+    const [modelId, setModelId] = useState<string>('kling-v3-pro-t2v-fal');
     const [focalLength, setFocalLength] = useState('48mm');
-    const [shotDescription, setShotDescription] = useState('The betrayed wife standing in the pouring rain, laughing with tears on her face.');
-    const [characterName, setCharacterName] = useState('Evelyn (betrayed wife, white elegant dress)');
-    const [outputPrompt, setOutputPrompt] = useState('');
+    const [shotDescription, setShotDescription] = useState('');
+    const [characterName, setCharacterName] = useState('');
+    const [place, setPlace] = useState('');
+    const [mood, setMood] = useState('');
     const [characterAge, setCharacterAge] = useState<number>(28);
 
     const handleApplyArchetype = (archetypeId: string) => {
         const archetype = ARCHETYPE_PRESETS.find(a => a.id === archetypeId);
         if (archetype) {
             const resolvedPrompt = archetype.prompt.replace('[Age]', characterAge.toString());
-            setCharacterName(archetype.name);
-            setShotDescription(resolvedPrompt);
+            setCharacterName(`${archetype.name}: ${presetWords(resolvedPrompt)}`);
         }
     };
 
@@ -266,29 +269,18 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
         const env = ENVIRONMENT_PRESETS.find(e => e.id === envId);
         if (env) {
             setEnvironmentName(env.name);
-            setShotDescription(env.prompt);
+            setPlace(presetWords(env.prompt));
         }
     };
 
-    // Trigger prompt updates when specs change
-    useEffect(() => {
-        const sub = SUBGENRE_PRESETS.find(p => p.id === selectedSubgenre) || SUBGENRE_PRESETS[0];
-        const focal = FOCAL_LENGTH_PRESETS.find(f => f.value === focalLength) || FOCAL_LENGTH_PRESETS[0];
-
-        let formula = '';
-        if (selectedEngine === 'kling') {
-            formula = `Cinematic ${focal.value === '48mm' ? 'Portrait close-up' : 'Medium wide'} 9:16 vertical shot: ${characterName} ${shotDescription}. Pouring rain, golden street lamp light, extreme raw emotion with a tear rolling down her cheek. Subgenre: ${sub.name}. Style: ${sub.style}. Lighting: ${sub.lighting}. Color Palette: ${sub.palette}. Smooth camera motion, expressive facial performance, film quality vertical cinematography.`;
-        } else if (selectedEngine === 'veo') {
-            formula = `High-quality cinematic vertical 9:16 footage: ${shotDescription} featuring ${characterName}. Shot Type: ${focal.value === '48mm' ? 'Close portrait' : 'Wide landscape framing cropped to 9:16'} with deep emotional intimacy. ${sub.name} aesthetic, Lighting Style: ${sub.lighting}, Palette: ${sub.palette}. Professional phone-cinematography camera movement, realistic dynamic hair movement, atmospheric cinematic production values.`;
-        } else {
-            formula = `Professional cinematic vertical 9:16 video: ${shotDescription}. Character: ${characterName}. Tight ${focal.value} lens framing, deep emotional tension, ${sub.name} subgenre. Ultra-realistic human facial motion, lighting: ${sub.lighting}, palette: ${sub.palette}. Smooth professional camera work, natural skin texture, deep romance movie emotional authenticity.`;
-        }
-        setOutputPrompt(formula);
-    }, [selectedSubgenre, selectedEngine, focalLength, shotDescription, characterName]);
+    // The prompt says only what is written on this page. Rain, tears or a style are never added by themselves.
+    const look = SUBGENRE_PRESETS.find((preset) => preset.id === selectedSubgenre) ?? null;
+    const modelLabel = VIDEO_DEFAULT_MODELS.find((model) => model.id === modelId)?.label ?? modelId;
+    const outputPrompt = buildScenePrompt({ modelId, character: characterName, action: shotDescription, place, mood, look, focalLength });
 
     const handleAddShotPrompt = () => {
         const nextNum = shotPrompts.length > 0 ? Math.max(...shotPrompts.map(s => s.shot)) + 1 : 1;
-        const newShot: ShotPrompt = buildMicrodramaShot({ shot: nextNum, prompt: outputPrompt, description: shotDescription, characterName, environmentName, focalLength, subgenreId: selectedSubgenre });
+        const newShot: ShotPrompt = buildMicrodramaShot({ shot: nextNum, prompt: outputPrompt, description: shotDescription, characterName, environmentName: environmentName ?? (place.trim() && place.trim().length <= 60 ? place.trim() : null), focalLength, subgenreId: selectedSubgenre });
         setShotPrompts(prev => [...prev, newShot]);
         notify(`Successfully added Shot #${nextNum} to the main project storyboard!`, { tone: 'success' });
     };
@@ -318,18 +310,14 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
         notify('Audio specs added to the Production Guidelines as notes. They do not change the export; the export loudness is set on the Export page.', { tone: 'success' });
     };
 
-    // Checklist validators
-    const scriptValidations = [
-        { name: 'Peak-Conflict Hook (0-15s)', pass: hookText.length > 50 && (hookText.toLowerCase().includes('slap') || hookText.toLowerCase().includes('blood') || hookText.toLowerCase().includes(' betrayal') || hookText.toLowerCase().includes('!') || hookText.toLowerCase().includes('sign')) },
-        { name: '40-Second Dopamine Jolt / Reversal', pass: escalationText.length > 100 && (escalationText.toLowerCase().includes('40 second') || escalationText.toLowerCase().includes('exactly 40') || escalationText.toLowerCase().includes('reversal') || escalationText.toLowerCase().includes('turnout') || escalationText.toLowerCase().includes('reveal')) },
-        { name: 'Cliffhanger Freeze (No Closure)', pass: freezeText.length > 50 && (freezeText.toLowerCase().includes('freeze') || freezeText.toLowerCase().includes('cliffhanger') || freezeText.toLowerCase().includes('unresolved') || freezeText.toLowerCase().includes('ultimatum') || freezeText.toLowerCase().includes('?')) }
-    ];
-
     return (
         <div className="studio-workspace microdrama-workspace h-full flex flex-col bg-surface text-fg overflow-hidden">
             <div className="ws-pad">
-                <ActionBar title="Microdrama Studio Workspace" hint="Automated 9:16 Mobile-First Production & Screenplay Pipeline (Hook Formula)">
+                <ActionBar title="Microdrama Studio Workspace" hint="Plan a vertical series, write one episode, build its video prompts and finish the clips.">
                     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Microdrama sections">
+                    <button type="button" role="tab" aria-selected={activeTab === 'series'} onClick={() => setActiveTab('series')} className={`ck-setup__chip${activeTab === 'series' ? ' ck-setup__chip--on' : ''}`}>
+                        <FireIcon /> Series builder
+                    </button>
                     <button
                         type="button"
                         role="tab"
@@ -357,6 +345,9 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                     >
                         <AudioIcon /> Mobile EQ & Audio
                     </button>
+                    <button type="button" role="tab" aria-selected={activeTab === 'after'} onClick={() => setActiveTab('after')} className={`ck-setup__chip${activeTab === 'after' ? ' ck-setup__chip--on' : ''}`}>
+                        <SparklesIcon /> After filming
+                    </button>
                     </div>
                 </ActionBar>
             </div>
@@ -364,32 +355,38 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             {/* Main Content Area */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
+                {activeTab === 'series' && <SeriesBuilder storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} setReviewData={setReviewData} project={project} />}
+                {activeTab === 'after' && <AfterFilming shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} onOpenPage={project ? (page) => project.show(page) : undefined} />}
+
                 {/* TAB 1: SCREENPLAY PLANNER */}
                 {activeTab === 'script' && (
                     <>
-                    <BeatBar pass={{ hook: scriptValidations[0].pass, escalation: scriptValidations[1].pass, freeze: scriptValidations[2].pass }} onPick={(id) => document.getElementById(`microdrama-beat-${id}`)?.focus()} />
+                    <BeatBar pass={{ hook: checkPassed(check, scriptText, 'hook'), escalation: checkPassed(check, scriptText, 'turn'), freeze: checkPassed(check, scriptText, 'cliffhanger') }} onPick={(id) => document.getElementById(`microdrama-beat-${id}`)?.focus()} />
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Interactive Editor Form */}
                         <div className="lg:col-span-2 space-y-4 bg-panel/40 border border-line rounded-xl p-5">
-                            <div className="flex justify-between items-center mb-2">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
                                 <h2 className="text-lg font-bold text-fg flex items-center gap-2">
                                     <ScriptIcon /> Screenplay Draft (90s Beat Timeline)
                                 </h2>
-                                <div className="flex gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
                                     <button
-                                        onClick={() => { void handleAIScriptDraft('billionaire'); }}
+                                        onClick={() => { void handleSampleText('billionaire'); }}
                                         className="px-2.5 py-1 text-[11px] bg-warn/10 text-warn border border-accent/30 rounded hover:bg-warn-fill/40 transition"
                                     >
-                                        💡 Billionaire Drama Presets
+                                        Sample text: Billionaire Drama Presets
                                     </button>
                                     <button
-                                        onClick={() => { void handleAIScriptDraft('enemies_to_lovers'); }}
+                                        onClick={() => { void handleSampleText('enemies_to_lovers'); }}
                                         className="px-2.5 py-1 text-[11px] bg-accent/10 text-accent border border-accent/30 rounded hover:bg-accent-fill/40 transition"
                                     >
-                                        ⚡ Intense Enemies Presets
+                                        Sample text: Intense Enemies Presets
                                     </button>
                                 </div>
                             </div>
+
+                            <p className="text-xs text-fg-muted">The sample buttons put in a fixed text. No AI is used and it costs nothing.</p>
+                            <WriteParts mayReplace={mayReplaceParts} onWritten={(written) => { setParts(written); notify('The three parts are written. Read them before you use them.', { tone: 'success' }); }} />
 
                             {/* Phase 1 Input */}
                             <div className="space-y-1">
@@ -398,7 +395,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     id="microdrama-beat-hook"
                                     value={hookText}
                                     onChange={(e) => setParts({ hook: e.target.value })}
-                                    placeholder="Enter mid-crisis (in media res). No setup. e.g., SLAP! 'You betrayed our contract marriage!'"
+                                    placeholder="Start in the middle of the trouble, without setup. Any language."
                                     className="w-full h-32 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
                             </div>
@@ -410,7 +407,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     id="microdrama-beat-escalation"
                                     value={escalationText}
                                     onChange={(e) => setParts({ escalation: e.target.value })}
-                                    placeholder="Layer intense mini-conflicts. REMEMBER to specify a major climax twist/reversal at precisely the 40-second mark!"
+                                    placeholder="Small conflicts that grow, with one turn near second 40."
                                     className="w-full h-40 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
                             </div>
@@ -433,7 +430,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     id="microdrama-beat-freeze"
                                     value={freezeText}
                                     onChange={(e) => setParts({ freeze: e.target.value })}
-                                    placeholder="Withhold resolution completely. Freeze characters at a devastating decision point, reveal, or sudden physical threat!"
+                                    placeholder="Stop on an open question: a choice, a discovery or a danger."
                                     className="w-full h-32 bg-surface border border-line rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent text-fg"
                                 />
                             </div>
@@ -469,24 +466,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
                         {/* Real-time Detonation Assessment Sidebar */}
                         <div className="space-y-4">
-                            <div className="bg-panel/40 border border-line rounded-xl p-5">
-                                <h3 className="text-sm font-bold text-fg mb-3 uppercase tracking-wider">Peak-Moment Pacing Checklist</h3>
-                                <div className="space-y-3">
-                                    {scriptValidations.map((val, idx) => (
-                                        <div key={idx} className="flex items-start gap-3 p-2.5 rounded-lg bg-surface/60 border border-line/80">
-                                            {val.pass ? <CheckIcon /> : <ExclamationIcon />}
-                                            <div>
-                                                <h4 className="text-xs font-semibold text-fg">{val.name}</h4>
-                                                <p className="text-[10px] text-fg-muted mt-0.5">
-                                                    {idx === 0 && 'Must start directly mid-crisis (e.g. slaps, betrayals, sudden reveals).'}
-                                                    {idx === 1 && 'Pacing requires a powerful plot twist/reversal at the 40-second mark.'}
-                                                    {idx === 2 && 'Must deny closure completely using one of the 5 cliffhanger templates.'}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                            <ChecklistPanel title="Peak-Moment Pacing Checklist" script={scriptText} seconds={90} check={check} onCheck={setCheck} />
 
                             <div className="bg-gradient-to-br from-accent/10 to-surface border border-line rounded-xl p-5">
                                 <h3 className="text-xs font-bold text-accent uppercase tracking-wider mb-2">Technical Framing Tips</h3>
@@ -517,24 +497,17 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                         onChange={(e) => setSelectedSubgenre(e.target.value)}
                                         className="w-full bg-surface border border-line rounded-lg p-2.5 text-sm text-fg"
                                     >
+                                        <option value="">No added look: only what I write</option>
                                         {SUBGENRE_PRESETS.map(p => (
                                             <option key={p.id} value={p.id}>{p.name}</option>
                                         ))}
                                     </select>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="block text-xs font-medium text-fg-muted">Target Video Model Engine</label>
-                                    <div className="grid grid-cols-3 gap-1">
-                                        {['kling', 'veo', 'seadance'].map((eng) => (
-                                            <button
-                                                key={eng}
-                                                onClick={() => setSelectedEngine(eng as any)}
-                                                className={`py-2 text-xs font-bold rounded border transition ${selectedEngine === eng ? 'bg-action border-accent text-white' : 'bg-surface border-line text-fg-muted hover:border-line'}`}
-                                            >
-                                                {eng === 'kling' ? 'Kling 2.6 (Emotions)' : eng === 'veo' ? 'Veo 3 (Camera Moves)' : 'SeaDance (Intimacy)'}
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <label htmlFor="microdrama-model" className="block text-xs font-medium text-fg-muted">Video model</label>
+                                    <select id="microdrama-model" value={modelId} onChange={(e) => setModelId(e.target.value)} className="w-full bg-surface border border-line rounded-lg p-2.5 text-sm text-fg">
+                                        {VIDEO_DEFAULT_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+                                    </select>
                                 </div>
                             </div>
 
@@ -542,8 +515,8 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             <div className="p-4 bg-surface/60 border border-line rounded-lg space-y-4">
                                 <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
                                     <div>
-                                        <h3 className="text-xs font-bold text-accent uppercase tracking-wider">Character Archetypes (Midjourney V7 formula)</h3>
-                                        <p className="text-[10px] text-fg-muted mt-0.5">Loads ready-to-render character profiles with emotional triggers.</p>
+                                        <h3 className="text-xs font-bold text-accent uppercase tracking-wider">Character Archetypes</h3>
+                                        <p className="text-[10px] text-fg-muted mt-0.5">Puts a ready description in the lead character field. You can change it.</p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-[10px] text-fg-muted font-medium">Set Character Age:</span>
@@ -603,15 +576,20 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     </select>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="block text-xs font-medium text-fg-muted">Lead Character Name / Subject</label>
+                                    <label className="block text-xs font-medium text-fg-muted">Lead character: name, then how they look</label>
                                     <input
                                         type="text"
                                         value={characterName}
                                         onChange={(e) => setCharacterName(e.target.value)}
-                                        placeholder="e.g. Evelyn (betrayed wife, white silk dress)"
+                                        placeholder="Example: Asha (baker, yellow apron)"
                                         className="w-full bg-surface border border-line rounded-lg p-2.5 text-sm text-fg"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <label className="block space-y-1 text-xs font-medium text-fg-muted"><span className="block">Place</span><input type="text" value={place} onChange={(e) => { setPlace(e.target.value); setEnvironmentName(null); }} placeholder="Example: a small bakery in the morning" className="w-full bg-surface border border-line rounded-lg p-2.5 text-sm text-fg" /></label>
+                                <label className="block space-y-1 text-xs font-medium text-fg-muted"><span className="block">Mood</span><input type="text" value={mood} onChange={(e) => setMood(e.target.value)} placeholder="Example: playful, a little nervous" className="w-full bg-surface border border-line rounded-lg p-2.5 text-sm text-fg" /></label>
                             </div>
 
                             <div className="space-y-1">
@@ -628,14 +606,15 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             <div className="space-y-1 bg-surface/90 border border-line/80 rounded-lg p-4 mt-2">
                                 <div className="flex justify-between items-center mb-1">
                                     <label className="block text-[10px] font-bold text-accent uppercase tracking-wider">Generated Model-Calibrated Prompt</label>
-                                    <span className="text-[10px] bg-card px-1.5 py-0.5 rounded text-fg-muted uppercase font-mono">{selectedEngine} engine preset active</span>
+                                    <span className="text-[10px] bg-card px-1.5 py-0.5 rounded text-fg-muted">For {modelLabel}</span>
                                 </div>
-                                <p className="text-xs text-fg font-mono select-all break-words leading-relaxed">{outputPrompt}</p>
+                                <p className="text-xs text-fg font-mono select-all break-words leading-relaxed">{outputPrompt || 'Write the character or the action first.'}</p>
                             </div>
 
                             <button
                                 onClick={handleAddShotPrompt}
-                                className="w-full bg-action hover:brightness-110 py-2.5 rounded-lg text-sm font-semibold text-white transition flex justify-center items-center gap-2 shadow-lg shadow-accent/20"
+                                disabled={!outputPrompt}
+                                className="w-full bg-action hover:brightness-110 disabled:opacity-50 py-2.5 rounded-lg text-sm font-semibold text-white transition flex justify-center items-center gap-2 shadow-lg shadow-accent/20"
                             >
                                 <VideoIcon /> Inject into Storyboard / Shot List
                             </button>
@@ -647,44 +626,22 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 <PhonePreview
                                     character={characterName}
                                     action={shotDescription}
-                                    subgenre={(SUBGENRE_PRESETS.find((preset) => preset.id === selectedSubgenre) || SUBGENRE_PRESETS[0]).name}
-                                    engine={selectedEngine}
+                                    subgenre={look?.name ?? 'No added look'}
+                                    engine={modelLabel}
                                     lens={focalLength}
                                 />
                             </div>
-                            <div className="bg-panel/40 border border-line rounded-xl p-5">
-                                <h3 className="text-sm font-bold text-fg mb-3">Engine Highlights</h3>
-                                <ul className="space-y-3 text-xs text-fg-muted">
-                                    <li className="flex items-start gap-2">
-                                        <span className="text-accent font-bold">•</span>
-                                        <div>
-                                            <b>Kling:</b> Exceptional for close-up micro expressions, crying, slaps, and complex physical interactions.
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-2">
-                                        <span className="text-accent font-bold">•</span>
-                                        <div>
-                                            <b>Veo 3:</b> Superb high-resolution wide landscapes and heavy camera movements. Ideal for dramatic entrances.
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-2">
-                                        <span className="text-accent font-bold">•</span>
-                                        <div>
-                                            <b>SeaDance:</b> Outstanding photorealistic romantic skin textures, slow breathing loops, and intimate whispering.
-                                        </div>
-                                    </li>
-                                </ul>
-                            </div>
-
+                            {look && (
                             <div className="bg-panel/40 border border-line rounded-xl p-5">
                                 <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2">Visual Style Spec</h3>
                                 <div className="p-3 bg-surface rounded-lg text-xs space-y-1.5">
                                     <div className="text-fg-muted">Current Palette:</div>
-                                    <div className="font-semibold text-fg">{(SUBGENRE_PRESETS.find(p => p.id === selectedSubgenre) || SUBGENRE_PRESETS[0]).palette}</div>
+                                    <div className="font-semibold text-fg">{look.palette}</div>
                                     <div className="text-fg-muted mt-2">Current Lighting:</div>
-                                    <div className="font-semibold text-fg">{(SUBGENRE_PRESETS.find(p => p.id === selectedSubgenre) || SUBGENRE_PRESETS[0]).lighting}</div>
+                                    <div className="font-semibold text-fg">{look.lighting}</div>
                                 </div>
                             </div>
+                            )}
                         </div>
                     </div>
                 )}

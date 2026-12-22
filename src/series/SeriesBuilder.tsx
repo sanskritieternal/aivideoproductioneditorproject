@@ -1,0 +1,202 @@
+/** The micro drama series builder (plan 103, ADD-05): story, cast and world, season grid, episodes and review. */
+import React, { useMemo, useRef, useState } from 'react';
+import type { ReferenceItem, ReviewData, ShotPrompt, StoryBible, Workspace } from '../types';
+import { EmptyState } from '../components/calm/CalmParts';
+import { confirmAction, notify, promptText } from '../services/appDialogs';
+import { CastStep } from './CastStep';
+import { EpisodePanel } from './EpisodePanel';
+import { EpisodesStep } from './EpisodesStep';
+import { ReviewStep } from './ReviewStep';
+import { SeasonStep } from './SeasonStep';
+import { genreCard } from './genreCards';
+import { languageName } from './seriesAi';
+import { findEpisode, newId, newSeries, seriesFromProject } from './series';
+import { buildEpisodeProject, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
+import { saveFile } from './seriesUi';
+import { StoryStep } from './StoryStep';
+import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
+import type { Series } from './types';
+import { getSeriesStore, notifySeriesChanged, useSeries } from './useSeries';
+
+type ProjectState = { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] };
+export type SeriesProject = {
+  /** The folder of the open project. */
+  path: string | null;
+  pickFolder?: () => Promise<string | null | undefined>;
+  /** The app's own New project: it saves the open project first and refuses a folder that already holds one. Null = not made. */
+  createNew?: (folder: string, name: string) => Promise<ProjectState | null>;
+  /** The app's own Open project, which also saves the open one first. */
+  open?: (folder: string) => Promise<unknown>;
+  apply: (next: ProjectState) => void;
+  show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
+};
+export type SeriesPageProps = ProjectState & {
+  setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
+  setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
+  setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
+  setReviewData?: React.Dispatch<React.SetStateAction<ReviewData>>;
+  project?: SeriesProject;
+};
+/** What every step gets. `change` reads the newest saved series, changes it and saves it. */
+export type StepProps = SeriesPageProps & {
+  series: Series;
+  change: (work: (series: Series) => Series) => Promise<Series | null>;
+  episodeId: string;
+  pick: (episodeId: string) => void;
+  goTo: (step: StepId) => void;
+  actions: { send: (episodeId: string) => Promise<void>; makeFinal: () => Promise<void>; updateOpen: () => Promise<void>; openLast: (episodeId: string) => Promise<void> };
+  sending: boolean;
+};
+
+const STEPS = [{ id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast and world' }, { id: 'season', name: '3. Season grid' }, { id: 'episodes', name: '4. Episodes' }, { id: 'review', name: '5. Review' }] as const;
+export type StepId = (typeof STEPS)[number]['id'];
+
+export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
+  const { storyBible, setStoryBible, references, setReferences, project } = props;
+  const { loaded, error, all, series, open, savedOnDisk } = useSeries();
+  const [step, setStep] = useState<StepId>('story');
+  const [picked, setPicked] = useState('');
+  const [sending, setSending] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const restoreInput = useRef<HTMLInputElement>(null);
+
+  const episodes = useMemo(() => series?.seasons.flatMap((season) => season.episodes) ?? [], [series]);
+  const linked = series && storyBible.seriesEpisode?.seriesId === series.id ? storyBible.seriesEpisode.episodeId : '';
+  const episodeId = episodes.find((episode) => episode.id === picked)?.id ?? episodes.find((episode) => episode.id === linked)?.id ?? episodes[0]?.id ?? '';
+  const found = series && episodeId ? findEpisode(series, episodeId) : null;
+
+  const say = (problem: unknown) => notify(problem instanceof Error ? problem.message : String(problem), { tone: 'error' });
+  const change: StepProps['change'] = async (work) => {
+    if (!series) return null;
+    try { const saved = await getSeriesStore().update(series.id, work); notifySeriesChanged(); return saved; } catch (problem) { say(problem); return null; }
+  };
+  const add = async (made: Series) => {
+    try { await getSeriesStore().save(made); notifySeriesChanged(); open(made.id); setStep('story'); setPicked(''); } catch (problem) { say(problem); }
+  };
+  const start = async () => {
+    const title = await promptText('What is the series called?', { title: 'New series', confirmLabel: 'Make it' });
+    if (title?.trim()) await add(newSeries(title));
+  };
+  const remove = async () => {
+    if (!series || !(await confirmAction(`Delete the series "${series.title}"? Its episodes, cast and season grid are deleted from this computer. Projects made from it stay. Save a backup first if you may need it.`, { confirmLabel: 'Delete the series', danger: true }))) return;
+    try { await getSeriesStore().remove(series.id); notifySeriesChanged(); } catch (problem) { say(problem); }
+  };
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const result = await restoreBackup(getSeriesStore(), parseBackup(await file.text()), () => newId('series'));
+      notifySeriesChanged();
+      notify(`Backup read: ${result.added} added, ${result.copies} added as a copy because the one here is different, ${result.same} already here.`, { tone: 'success' });
+    } catch (problem) { say(problem); }
+  };
+
+  const actions: StepProps['actions'] = {
+    send: async (id) => {
+      if (!series || sending) return;
+      const fresh = await change((entry) => entry);
+      if (!fresh) return;
+      const problem = sendProblem(fresh, id);
+      if (problem) { notify(problem, { tone: 'warning' }); return; }
+      if (!project?.createNew || !project.pickFolder) { notify('Making a project needs the desktop app, which picks the folder and saves it.', { tone: 'warning' }); return; }
+      setSending(true);
+      try {
+        const folder = await project.pickFolder();
+        if (!folder) return;
+        const name = episodeProjectName(fresh, id);
+        const empty = await project.createNew(folder, name);
+        if (!empty) return;
+        const now = new Date().toISOString();
+        const made = buildEpisodeProject(fresh, id, empty.storyBible, now);
+        project.apply(made);
+        await change((entry) => recordSend(entry, id, { path: folder, name }, now));
+        notify(`"${name}" is a new project now: 9:16, 480p draft. The project that was open was saved first.`, { tone: 'success' });
+        project.show('PROJECT', 'script');
+      } catch (problemHere) { say(problemHere); } finally { setSending(false); }
+    },
+    makeFinal: async () => {
+      if (!series || !project || !storyBible.seriesEpisode) return;
+      if (!(await confirmAction('Set the open project to 1080p for the final? The draft clips stay as takes. Nothing is filmed until you press Film, and the price is shown there.', { title: 'Make the final', confirmLabel: 'Set to 1080p' }))) return;
+      setStoryBible((now) => makeFinal(now));
+      await change((entry) => recordFinal(entry, storyBible.seriesEpisode!.episodeId));
+      project.show('PROJECT', 'filming');
+    },
+    updateOpen: async () => {
+      const fresh = await change((entry) => entry);
+      if (!fresh) return;
+      // Each part starts from its newest state, so a picture or clip that finished meanwhile stays.
+      setStoryBible((now) => refreshLocks(now, [], fresh).storyBible);
+      setReferences((now) => refreshLocks(storyBible, now, fresh).references);
+      notify('The fixed words and looks of the series are in the open project now. Its script, shots, pictures and clips were not changed.', { tone: 'success' });
+    },
+    openLast: async (id) => {
+      const last = series && findEpisode(series, id)?.episode.sends.slice(-1)[0];
+      if (!last || !project?.open) return;
+      if (last.projectPath === project.path) { project.show('PROJECT', 'storyboard'); return; }
+      await project.open(last.projectPath);
+    },
+  };
+
+  if (!loaded) return <p className="text-sm text-fg-muted">Loading...</p>;
+  const backupButtons = (
+    <>
+      <button type="button" className="app-button app-quiet" onClick={() => restoreInput.current?.click()}>Restore a backup</button>
+      <input ref={restoreInput} type="file" accept=".json,application/json" className="hidden" aria-label="Backup file" onChange={(event) => { void restore(event.target.files?.[0]); event.target.value = ''; }} />
+    </>
+  );
+  const canCopy = Boolean(storyBible.script?.trim() || storyBible.microdrama?.hook?.trim() || storyBible.microdrama?.escalation?.trim());
+  const copyButton = canCopy && <button type="button" className="app-button app-secondary" onClick={() => { void add(seriesFromProject(storyBible, references)); }}>Start from the open project</button>;
+  if (!series) {
+    return (
+      <EmptyState title="No series yet" text="A series holds several episodes with one cast and one world. Each episode becomes its own project.">
+        {error && <p className="text-xs text-danger">{error}</p>}
+        <div className="mt-3 flex flex-wrap justify-center gap-2"><button type="button" className="app-button app-primary" onClick={() => { void start(); }}>New series</button>{copyButton}{backupButtons}</div>
+      </EmptyState>
+    );
+  }
+
+  const again = Boolean(found?.episode.sends.length);
+  const stepProps: StepProps = { ...props, series, change, episodeId, pick: setPicked, goTo: setStep, actions, sending };
+  const card = genreCard(series.genreId);
+  const side = step === 'season' || step === 'episodes' || step === 'review';
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="break-words text-lg font-semibold text-fg">{series.title}</h2>
+          <p className="text-xs text-fg-muted">{[card?.name, languageName(series.language), '9:16', `${episodes.length} ${episodes.length === 1 ? 'episode' : 'episodes'} of ${series.episodeSeconds} s`].filter(Boolean).join(', ')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="app-button app-quiet" aria-expanded={menu} onClick={() => setMenu(!menu)}>Series and backup</button>
+          <button type="button" className="app-button app-secondary" onClick={() => setStep('story')}>Import story or script</button>
+          {found && <button type="button" className={`app-button ${again ? 'app-secondary' : 'app-primary'}`} disabled={sending} onClick={() => { void actions.send(episodeId); }}>{sending ? 'Making the project...' : again ? `Remake episode ${found.number}` : `Send episode ${found.number} to Project work`}</button>}
+        </div>
+      </div>
+      {error && <p className="text-xs text-danger" role="alert">{error}</p>}
+      {!savedOnDisk && <p className="text-xs text-warn">This window has no place to keep series. Save a backup before you close it.</p>}
+      {menu && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3">
+          <label className="text-xs text-fg-muted">Open series <select className="app-select mt-1 text-sm" value={series.id} onChange={(event) => { open(event.target.value); setPicked(''); }}>{all.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label>
+          <button type="button" className="app-button app-secondary" onClick={() => { void start(); }}>New series</button>
+          {copyButton}
+          <button type="button" className="app-button app-secondary" onClick={() => saveFile(backupName([series]), makeBackup([series]))}>Save a backup</button>
+          {all.length > 1 && <button type="button" className="app-button app-secondary" onClick={() => saveFile(backupName(all), makeBackup(all))}>Save all series</button>}
+          {backupButtons}
+          <button type="button" className="app-button app-quiet text-danger" onClick={() => { void remove(); }}>Delete the series</button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Steps of the series">
+        {STEPS.map((entry) => <button key={entry.id} type="button" role="tab" aria-selected={step === entry.id} className={`ck-setup__chip${step === entry.id ? ' ck-setup__chip--on' : ''}`} onClick={() => setStep(entry.id)}>{entry.name}</button>)}
+      </div>
+      <div key={series.id} className={side ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px]' : ''}>
+        <div className="min-w-0">
+          {step === 'story' && <StoryStep {...stepProps} />}
+          {step === 'cast' && <CastStep {...stepProps} />}
+          {step === 'season' && <SeasonStep {...stepProps} />}
+          {step === 'episodes' && <EpisodesStep {...stepProps} />}
+          {step === 'review' && <ReviewStep {...stepProps} />}
+        </div>
+        {side && found && <EpisodePanel {...stepProps} isOpen={isOpenEpisode(storyBible, series, episodeId)} />}
+      </div>
+    </div>
+  );
+};

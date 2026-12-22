@@ -62,7 +62,8 @@ export type MicrodramaShotInput = {
 
 export function buildMicrodramaShot(input: MicrodramaShotInput): ShotPrompt {
   const mm = Number.parseInt(input.focalLength, 10);
-  const first = input.characterName.trim().split(/\s+/)[0] ?? '';
+  // "Asha (baker, yellow apron)" and "Asha: baker" both name Asha; the rest is how they look.
+  const first = input.characterName.split(/[(,:]/)[0].trim();
   const lighting = SUBGENRE_LIGHTING_PRESET[input.subgenreId];
   return {
     shot: input.shot,
