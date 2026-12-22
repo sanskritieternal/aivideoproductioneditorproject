@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRun, type RunLibrary } from './brief.ts';
 import { bibleOf, defaultBible, withBible } from './bible.ts';
-import { applyFix, fixAll, fixConfidence, fixFor, fixesFor, fixShotPrompt, fixSheet, fixTags } from './fixes.ts';
+import { applyFix, fixAll, fixConfidence, fixFor, fixesFor, fixShotPrompt, fixSheet, fixTags, prepareFix } from './fixes.ts';
 import { normalizeTags, researchOf, withResearch } from './research.ts';
 import { startScript, withScript } from './script.ts';
 import { emptyDraft, shotPlan, shotsOf, withShots } from './shots.ts';
@@ -102,4 +102,37 @@ test('a silent character in many shots gets voice notes and speech style that sa
   assert.equal(maker.fields.speechStyle, 'silent, gestures only');
   assert.equal(fixSheet(run, 'CH-VOICE').changed, false);
   assert.equal(fixSheet(fixed.run, 'CH-MAKER').changed, false);
+});
+
+test('a repair made while other work changed is put on the newest run, and keeps that work (GEN-087)', async () => {
+  const started = runWithShots([words(45), 'short prompt']);
+  const [first, second] = shotPlan(started).filter((s) => s.kind === 'narrated');
+  // The model is asked about `started`. While it works, the second shot's prompt is edited and a research note is added.
+  const step = await prepareFix(async () => JSON.stringify({ prompt: words(30) }), started, { kind: 'prompt-length', target: first.label, ai: true });
+  const shotsNow = shotsOf(started);
+  const newest = withShots(started, { ...shotsNow, drafts: { ...shotsNow.drafts, [second.key]: { ...shotsNow.drafts[second.key], prompt: 'edited while the model worked' } } });
+  const made = step(newest);
+  assert.equal(shotsOf(made.run).drafts[first.key].prompt.split(' ').length, 30);
+  assert.equal(shotsOf(made.run).drafts[second.key].prompt, 'edited while the model worked');
+  // The old way put the answer on `started` and lost the edit.
+  assert.equal(shotsOf(step(started).run).drafts[second.key].prompt, 'short prompt');
+  assert.match(made.note, /Repaired the prompt/);
+});
+
+test('a repair for a shot that is gone says so and changes nothing; fixAll replays on a newer run and skips what no longer applies', async () => {
+  const started = runWithShots([words(45), words(46)]);
+  const [first, second] = shotPlan(started).filter((s) => s.kind === 'narrated');
+  const step = await prepareFix(async () => JSON.stringify({ prompt: words(30) }), started, { kind: 'prompt-length', target: first.label, ai: true });
+  const shots = shotsOf(started);
+  const { [first.key]: _gone, ...rest } = shots.drafts;
+  const without = withShots(started, { ...shots, drafts: rest });
+  assert.throws(() => step(without), /no picture prompt to repair any more/);
+  const texts = [`${first.label}: prompt has 45 words (max 40)`, `${second.label}: prompt has 46 words (max 40)`];
+  const all = await fixAll(async () => JSON.stringify({ prompt: words(20) }), started, texts);
+  assert.equal(all.failure, null);
+  const replayed = all.replay(without);
+  assert.equal(shotsOf(replayed).drafts[second.key].prompt.split(' ').length, 20);
+  assert.equal(shotsOf(replayed).drafts[first.key], undefined);
+  // On the run it started from, the replay gives the same run as the direct result.
+  assert.deepEqual(shotsOf(all.replay(started)).drafts, shotsOf(all.run).drafts);
 });

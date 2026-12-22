@@ -4,7 +4,7 @@ import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
-import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
+import { fixFor, prepareFix, type IssueFix } from '../../scriptgen/fixes.ts';
 import { FOCUS_OPTIONS, PACE_OPTIONS, STABILITY_OPTIONS } from '../../data/cameraFeel';
 import { formatOutfitPicks, parseOutfitPicks } from '../../services/characterWardrobe.ts';
 import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
@@ -128,7 +128,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const [fixing, setFixing] = useState(false);
   const fixOne = async (fix: IssueFix) => {
     setFixing(true); setMessage(null);
-    try { const ask = fix.ai ? (await import('../../services/geminiService')).askStructuredJson : null; const result = await applyFix(ask, run, fix); commit(result.run, true); setMessage({ tone: 'info', text: result.note }); }
+    try { const ask = fix.ai ? (await import('../../services/geminiService')).askStructuredJson : null; const step = await prepareFix(ask, run, fix); let note = ''; commit((current) => { const result = step(current); note = result.note; return result.run; }, true); setMessage({ tone: 'info', text: note }); }
     catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(false); }
   };
   const fixButton = (text: string) => {

@@ -188,8 +188,11 @@ export const buildFixPrompt = (kind: 'prompt-length' | 'limit-phrase', prompt: s
 
 const fixSchema = { type: 'OBJECT', properties: { prompt: { type: 'STRING' } }, required: ['prompt'] };
 
-/** Asks the model to rewrite one shot prompt; nothing changes when the answer is not usable. */
-export const fixShotPrompt = async (ask: AskStructured, run: Run, label: string, kind: 'prompt-length' | 'limit-phrase', now: string = new Date().toISOString()): Promise<Run> => {
+/**
+ * Asks the model to rewrite one shot prompt and returns a function that puts the new prompt on a run. The question is asked about `run`,
+ * but the answer can be put on a newer run (what was changed while the model worked is kept). Nothing is returned when the answer is not usable.
+ */
+export const proposeShotPrompt = async (ask: AskStructured, run: Run, label: string, kind: 'prompt-length' | 'limit-phrase', now: string = new Date().toISOString()): Promise<(current: Run) => Run> => {
   const found = promptOf(run, label);
   if (!found) throw new Error(`${label} has no picture prompt to repair.`);
   const answer = parseJson(await ask(buildFixPrompt(kind, found.prompt), fixSchema)) as { prompt?: unknown } | null;
@@ -197,16 +200,23 @@ export const fixShotPrompt = async (ask: AskStructured, run: Run, label: string,
   if (!next) throw new Error(`The model gave no new prompt for ${label}, so it was not changed.`);
   if (wordCount(next) > 40) throw new Error(`The model's prompt for ${label} still has ${wordCount(next)} words (the limit is 40), so it was not changed.`);
   if (kind === 'limit-phrase' && !LIMIT.test(next)) throw new Error(`The model's prompt for ${label} has no limit phrase, so it was not changed.`);
-  const shots = shotsOf(run);
-  return withShots(run, { ...shots, drafts: { ...shots.drafts, [found.key]: { ...shots.drafts[found.key], prompt: next } } }, now);
+  return (current) => {
+    const shots = shotsOf(current);
+    if (!shots.drafts[found.key]) throw new Error(`${label} has no picture prompt to repair any more, so it was not changed.`);
+    return withShots(current, { ...shots, drafts: { ...shots.drafts, [found.key]: { ...shots.drafts[found.key], prompt: next } } }, now);
+  };
 };
+
+/** Asks the model to rewrite one shot prompt; nothing changes when the answer is not usable. */
+export const fixShotPrompt = async (ask: AskStructured, run: Run, label: string, kind: 'prompt-length' | 'limit-phrase', now: string = new Date().toISOString()): Promise<Run> =>
+  (await proposeShotPrompt(ask, run, label, kind, now))(run);
 
 // ---- one repair, and all of them ------------------------------------------------------------------------------------------------------
 
 export type FixResult = { run: Run; note: string };
 
-/** One repair for one checker message. */
-export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<FixResult> => {
+/** One repair that needs no model, applied to the run it is given; null when this kind of repair needs the model. */
+const applySimple = (run: Run, fix: IssueFix): FixResult | null => {
   if (fix.kind === 'tags') { const r = fixTags(run); return { run: r.run, note: r.changed ? `Tags written with hyphens in ${r.changed} sources.` : 'No tag to change.' }; }
   if (fix.kind === 'sheet') { const r = fixSheet(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: voice notes and speech style say it is silent.` : `${fix.target} was left as it is.` }; }
   if (fix.kind === 'spoken-label') { const r = fixSpokenLabel(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: the label before the colon is spoken as words, so the line has no speaker label.` : `${fix.target} was left as it is.` }; }
@@ -215,9 +225,22 @@ export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFi
   if (fix.kind === 'card-sources') { const r = fixCardSources(run, fix.target); return { run: r.run, note: r.note }; }
   if (fix.kind === 'sound') { const r = fixSound(run); return { run: r.run, note: r.changed ? `${r.changed} narrated shot${r.changed === 1 ? '' : 's'} carry the music cue of the shot before.` : 'No music cue to carry on.' }; }
   if (fix.kind === 'confidence') { const r = fixConfidence(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target} is now rated medium.` : `${fix.target} was left as it is.` }; }
-  if (!ask) throw new Error('The text model is not ready, so the prompt cannot be repaired.');
-  return { run: await fixShotPrompt(ask, run, fix.target, fix.kind), note: `Repaired the prompt of ${fix.target}.` };
+  return null;
 };
+
+/** A repair made ready: the model's part is done, and this puts the result on whichever run it is given (the newest one, in the app). */
+export type PreparedFix = (current: Run) => FixResult;
+
+/** Does the model's part of one repair (if it has one) against `run` and returns the step that applies it. Apply it to the newest run, not to `run`. */
+export const prepareFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<PreparedFix> => {
+  if (applySimple(run, fix)) return (current) => applySimple(current, fix) as FixResult;
+  if (!ask) throw new Error('The text model is not ready, so the prompt cannot be repaired.');
+  const put = await proposeShotPrompt(ask, run, fix.target, fix.kind as 'prompt-length' | 'limit-phrase');
+  return (current) => ({ run: put(current), note: `Repaired the prompt of ${fix.target}.` });
+};
+
+/** One repair for one checker message. */
+export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<FixResult> => (await prepareFix(ask, run, fix))(run);
 
 /** The repairs for a list of checker messages, each once (the tags fix covers every source). */
 export const fixesFor = (texts: string[]): IssueFix[] => {
@@ -234,20 +257,25 @@ export const fixesFor = (texts: string[]): IssueFix[] => {
   return out;
 };
 
-/** Every repair that needs no model first, then the model ones one by one; stops at the first model failure and says what was done. */
-export const fixAll = async (ask: AskStructured | null, run: Run, texts: string[], onStep?: (done: number, total: number, note: string) => void): Promise<{ run: Run; notes: string[]; failure: string | null }> => {
+/** Every repair that needs no model first, then the model ones one by one; stops at the first model failure and says what was done.
+ * `replay` puts the same repairs on another run (the newest one), so a long job does not throw away what was changed while it ran. */
+export const fixAll = async (ask: AskStructured | null, run: Run, texts: string[], onStep?: (done: number, total: number, note: string) => void): Promise<{ run: Run; notes: string[]; failure: string | null; replay: (base: Run) => Run }> => {
   const list = fixesFor(texts).sort((a, b) => Number(a.ai) - Number(b.ai));
   let current = run;
   const notes: string[] = [];
+  const steps: PreparedFix[] = [];
+  const replay = (base: Run): Run => steps.reduce((made, step) => { try { return step(made).run; } catch { return made; } }, base);
   for (const [index, fix] of list.entries()) {
     try {
-      const result = await applyFix(ask, current, fix);
+      const step = await prepareFix(ask, current, fix);
+      const result = step(current);
       current = result.run;
+      steps.push(step);
       notes.push(result.note);
       onStep?.(index + 1, list.length, result.note);
     } catch (error) {
-      return { run: current, notes, failure: error instanceof Error ? error.message : String(error) };
+      return { run: current, notes, failure: error instanceof Error ? error.message : String(error), replay };
     }
   }
-  return { run: current, notes, failure: null };
+  return { run: current, notes, failure: null, replay };
 };
