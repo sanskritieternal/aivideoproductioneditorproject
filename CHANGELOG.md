@@ -2,6 +2,12 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [Unreleased]
+
+### Changed
+
+- Auteur Script Studio, Choreography Sketchbook, Script Cue Timeline and Shot & Take Manager — previously scattered across Create, Review and Project — now sit together in one new **Scene Tools** sidebar group, right after Script Generator. (APP-974)
+
 ## [4.0.0] - 2026-12-22
 
 First build under the new version numbering (see RELEASE_PROCESS.md): the old series (3.2.0-3.2.299) is closed, this and every build after it follows 100-per-minor-series/10-per-major-series numbering.
