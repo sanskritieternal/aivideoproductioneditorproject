@@ -86,3 +86,22 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] UGC ads, Seedance 2.0 (fal, about $2.42 for 8 s): one product, one presenter, one ad. The product keeps its shape and label, the face stays the same, the words are the script.
 - [ ] UGC ads: the same ad with a second model. Both play side by side with their costs.
 - [ ] UGC ads: three presenters of the same hook. Each has its own face and the same words.
+
+## YouTube, B-roll, Layers, Character chat
+
+- [ ] YouTube upload (free, needs O-327): sign in, fill in the form, upload a short clip, press Stop, then Resume. It is private in YouTube Studio with the right title and tags.
+- [ ] B-roll Finder, Pexels first, then Pixabay (free keys): search, place one video above the main clip, play and export. Results appear, the speaker's sound is unchanged, the credits are shown.
+- [ ] B-roll Finder, Suggest shots with your text model: one idea for each useful line.
+- [ ] B-roll Finder, make a clip with AI (Gemini Omni Flash, about $0.36 for 5 s): it is in the bin and can be placed.
+- [ ] Split into Layers (Replicate, about $0.17 for 2 parts with Nano Banana Pro): the layers together match the photo, each layer moves alone, the filled gap looks natural.
+- [ ] Talk to a character: ask two questions, save one line, press Speak. It stays in character, and the script has only that one new line.
+
+## Auteur Script Studio, Choreography, Lighting
+
+- [ ] Auteur, co-writer: ask for a change, refuse one card and accept one. Only the accepted change is in Source.
+- [ ] Auteur, a recipe of your own with a rewrite: the result is shown and the script stays as it was.
+- [ ] Auteur, Eval grid with two clips: the scores appear and are there after you open the project again.
+- [ ] Choreography: send a move to a shot and make the clip. The camera moves as in the score.
+- [ ] Choreography: add a GLB model under 5 MB and one over 5 MB. The first shows, the second is refused with a reason. Contact sheet, live cutting and recording work. (free)
+- [ ] Lighting: put the light into 3 linked shots and make 3 pictures. The light comes from the same side of the person.
+- [ ] Open an old project, save it and open it again. Scores and plans are as before. (free)

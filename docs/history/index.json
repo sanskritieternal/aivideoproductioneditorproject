@@ -1013,6 +1013,46 @@
     "docs/reference/PRODUCTION_BIBLE_MASTER.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-23_050549",
+   "time": "2026-12-22T23:35:49.972Z",
+   "version": "4.0.4",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "466c91b3",
+   "counts": {
+    "new": 10,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/reference/01-project-work.md",
+    "docs/reference/03-microdrama.md",
+    "docs/reference/08-brand-kit.md",
+    "docs/reference/09-library.md",
+    "docs/reference/14-scriptflow.md",
+    "docs/reference/15-bulk-queue.md",
+    "docs/reference/17-design.md",
+    "docs/reference/18-images.md",
+    "docs/reference/19-video.md",
+    "docs/reference/20-nodes.md",
+    "docs/reference/21-set-design.md",
+    "docs/reference/23-world.md",
+    "docs/reference/24-avatar.md",
+    "docs/reference/25-voice.md",
+    "docs/reference/26-sound.md",
+    "docs/reference/28-edit.md",
+    "docs/reference/29-photo.md",
+    "docs/reference/30-upscale.md",
+    "docs/reference/31-composite.md",
+    "docs/reference/32-trim.md",
+    "docs/reference/33-color.md",
+    "docs/reference/34-review.md",
+    "docs/reference/37-deliver.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

@@ -63,6 +63,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). |
 | `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). |
 | `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). |
+| `stockSource?` | StockSourceRecord | Where a stock video (or an AI clip of the B-roll page) came from, who made it and under which licence (plan 103, ADD-23). |
 
 > 3 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 

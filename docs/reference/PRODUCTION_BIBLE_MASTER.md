@@ -7,7 +7,7 @@
 | Part | Count |
 |---|---|
 | Script-package bible fields | 125 |
-| Typed record shapes (src/types.ts) | 155 |
+| Typed record shapes (src/types.ts) | 156 |
 | Enumerations (src/types.ts) | 66 |
 | Catalogs (presets and libraries) | 1438 |
 | Agent tools | 63 |
@@ -306,6 +306,21 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). | field |
 | `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). | field |
 | `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). | field |
+| `stockSource?` | StockSourceRecord | Where a stock video (or an AI clip of the B-roll page) came from, who made it and under which licence (plan 103, ADD-23). | field |
+
+#### `StockSourceRecord`
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `kind` | 'stock' \| 'ai' |  | field |
+| `source` | string | The service, for example "Pexels"; "AI" for a made clip. | field |
+| `id` | string |  | field |
+| `author` | string | The person who filmed it, or the video model. | field |
+| `authorUrl?` | string |  | field |
+| `licence` | string |  | field |
+| `licenceUrl?` | string |  | field |
+| `address` | string | The page of the video at the service. Empty for a made clip. | field |
+| `addedAt` | string |  | internal state |
 
 #### `AiChangeRecord`
 
