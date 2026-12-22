@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ReviewData, ShotPrompt, ShotTask, StoryBible } from '../types';
-import { buildRequestsExport, buildRequestsReportHtml, missingShotAssets, setShotTaskStatus, summarizeRequests } from '../services/reviewLogic';
+import { buildRequestsExport, buildRequestsReportHtml, missingShotAssets, requestDetailRows, setShotTaskStatus, summarizeRequests } from '../services/reviewLogic';
 import { printHtml } from '../utils/helpers';
 import { ActionBar, EmptyState } from '../components/calm/CalmParts';
 import { REQUEST_FILTERS, countTasksByStatus, filterRequestsByStatus, type RequestsStatusFilter } from './requestsFilter';
@@ -97,6 +97,7 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
                   {request.type} · {request.targetName} · {request.action}
                 </div>
                 {request.note && <div className="text-xs text-fg-muted mt-1">{request.note}</div>}
+                {requestDetailRows(request).map((row) => <div key={row.label} className="text-xs text-fg mt-1"><span className="text-fg-muted">{row.label}:</span> {row.text}</div>)}
               </div>
               {request.affectedShots.length > 0 && (
                 <div className="text-xs text-fg-muted">Shots: {request.affectedShots.join(', ')}</div>

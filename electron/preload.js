@@ -146,6 +146,19 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('stickman:progress', handler);
     },
   },
+  clipping: {
+    audioPart: (payload) => ipcRenderer.invoke('clipping:audioPart', payload),
+    preview: (payload) => ipcRenderer.invoke('clipping:preview', payload),
+    chooseFolder: () => ipcRenderer.invoke('clipping:chooseFolder'),
+    exportClip: (payload) => ipcRenderer.invoke('clipping:export', payload),
+    cancel: (payload) => ipcRenderer.invoke('clipping:cancel', payload),
+    drafts: (payload) => ipcRenderer.invoke('clipping:drafts', payload),
+    onProgress: (callback) => {
+      const handler = (_event, data) => callback(data);
+      ipcRenderer.on('clipping:progress', handler);
+      return () => ipcRenderer.removeListener('clipping:progress', handler);
+    },
+  },
   explainerDrafts: {
     list: () => ipcRenderer.invoke('explainerDrafts:list'),
     save: (payload) => ipcRenderer.invoke('explainerDrafts:save', payload),
@@ -317,6 +330,11 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('studioTools:call', handler);
     },
     reply: (payload) => ipcRenderer.send('studioTools:result', payload),
+  },
+  // Compare pace (electron/pacing-measure.js): cut times, loudness and talking spans of a local video.
+  pacing: {
+    measure: (payload) => ipcRenderer.invoke('pacing:measure', payload),
+    cancel: (payload) => ipcRenderer.invoke('pacing:cancel', payload),
   },
   analysisTools: {
     pickPictures: (payload) => ipcRenderer.invoke('analysisTools:pickPictures', payload),

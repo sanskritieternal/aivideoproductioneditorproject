@@ -1213,6 +1213,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | `script` | string |  | field |
 | `scriptRevisions?` | ScriptRevision[] |  | field |
 | `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. | field |
+| `seriesEpisode?` | import('./series/types').SeriesEpisodeLink | Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). | field |
 | `productionGuidelines` | string |  | field |
 | `selectedStyle?` | string |  | internal state |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. | field |
@@ -2029,6 +2030,12 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `note` | string |  | field |
 | `createdAt` | string |  | internal state |
 | `updatedAt?` | string |  | internal state |
+| `level?` | import('./series/types').ProblemLevel | From a review (plan 103, ADD-05). Older requests have none of these. | field |
+| `place?` | string |  | field |
+| `evidence?` | string |  | field |
+| `effect?` | string |  | field |
+| `fix?` | string |  | field |
+| `shots?` | number[] | The shots this request is about. Without it they are found by the target's name. | field |
 
 #### `ShotTask`
 

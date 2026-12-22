@@ -69,6 +69,11 @@ declare global {
                     kept: string[];
                 }>;
             };
+            /** Compare pace: cut times, loudness and talking spans of a local video (electron/pacing-measure.js). Nothing is uploaded. */
+            pacing?: {
+                measure: (payload: { filePath: string; threshold?: number; jobId?: string }) => Promise<{ ok: boolean; canceled?: boolean; error?: string; duration?: number; cuts?: number[]; hasSound?: boolean; step?: number; levels?: number[]; talk?: Array<{ start: number; end: number }> }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+            };
             /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
             analysisTools?: {
                 pickPictures: (payload: { mode: 'files' | 'folder' }) => Promise<{ canceled: true } | { canceled?: false; folder?: string; more: number; files: Array<{ name: string; path: string; size: number; ok: boolean; reason?: string; mimeType?: string; base64?: string }> }>;
@@ -142,6 +147,16 @@ declare global {
             stickman?: {
                 render: (payload: { jobId: string; plan: unknown; aspect: string; clips: Record<string, Uint8Array>; audio?: { track?: unknown; clipBytes?: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number }; captionStyleId?: string }; suggestedName?: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; sound?: boolean; missing?: number[]; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
+            /** AI Clipping: the sound of a part of a long video, finished clips and the saved work (electron/clipping-ipc.js). */
+            clipping?: {
+                audioPart: (payload: { filePath: string; start: number; seconds: number }) => Promise<{ ok: boolean; base64?: string; mimeType?: string; error?: string }>;
+                preview: (payload: { filePath: string; start: number; end: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+                chooseFolder: () => Promise<{ ok: boolean; folder?: string; canceled?: boolean; error?: string }>;
+                exportClip: (payload: { jobId: string; filePath: string; folder: string; name: string; job: import('./clipping/clipExport').ClipJob }) => Promise<{ ok: boolean; path?: string; seconds?: number; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                drafts: (payload: { action: 'list' | 'save' | 'read' | 'remove'; id?: string; draft?: import('./clipping/clipDraft').ClippingDraft }) => Promise<{ ok: boolean; drafts?: import('./clipping/clipDraft').ClippingSummary[]; draft?: import('./clipping/clipDraft').ClippingDraft; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
             /** Saved work of the Explainer Videos page, kept in the app's data folder (electron/explainer-drafts.js). */

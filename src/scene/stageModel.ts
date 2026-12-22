@@ -10,6 +10,8 @@
  * hostile and normalised instead of trusted.
  */
 
+import { normalizePlanExtras, type PlanExtras } from './planExtras.ts';
+
 export type StageVec3 = { x: number; y: number; z: number };
 
 export type StageSensorFit = 'auto' | 'horizontal' | 'vertical';
@@ -114,7 +116,7 @@ export type StageShot = {
 
 export type StageLineOfAction = { aId: string; bId: string };
 
-export type StagePlanInfo = {
+export type StagePlanInfo = PlanExtras & {
   backgroundUrl?: string | null;
   /** Metres per background image pixel. */
   backgroundMPerPx?: number;
@@ -372,6 +374,7 @@ export const normalizeStage = (raw: unknown): StageState => {
   if (planRaw.backgroundOpacity !== undefined) plan.backgroundOpacity = finite(planRaw.backgroundOpacity, 0.5, 0, 1);
   const pageName = optStr(planRaw.pageName, 120);
   if (pageName) plan.pageName = pageName;
+  Object.assign(plan, normalizePlanExtras(planRaw));
   const snapshots = Array.isArray(r.snapshots)
     ? r.snapshots.slice(0, 50).flatMap((s) => {
       const o = (s && typeof s === 'object' ? s : null) as Record<string, unknown> | null;

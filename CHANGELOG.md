@@ -14,9 +14,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Swap character**: put a character of your project in the place of a person in a clip, on the Avatar page. The price comes first, long clips are divided at their cuts, the sound of the original stays, and before and after play side by side. (APP-998)
 - **Compare looks**: draw one scene in two to four looks next to each other in World, Look, and keep one for the project. You can also read a look from a picture. (APP-999)
 - **Channels**: keep the look, voice, characters, music, length and captions of a channel once, on the Topics page. Every new film starts with them, and the page suggests the next topics. (GEN-088)
+- **AI Clipping** (new page): turn a video of up to about an hour into clips of 15 to 90 seconds. Your text model finds the best moments with a score, a title and a reason, and no word is cut off. Choose the shape, drag the crop for each shot, trim by word, add captions, then save the clips or send one to the timeline. There is no automatic face tracking yet. (APP-1007)
+- **Script Cue Timeline**: a video model can check a clip against the script and mark each part as shown, partly shown or missing. Its times stay unconfirmed until you confirm them, and missing parts can go to Requests. (APP-1008)
+- **Scene Map**: measure in metres or feet, draw roads, pavements and camera tracks, load a location picture with a true scale, see what is in focus, check cameras, and set the sun by place and time. Set Design uses the same sun. (APP-1009)
+- **Nodes**: plan a graph from a brief and see its cost before anything runs, save and open recipes without keys, and look at a preview before you send results to shots. (APP-1010)
+- **Compare pace** on the Analysis page: shot length, talking time, hook and ending of reference videos beside your episode. Free, on your computer. (APP-1011)
+- **Series builder** on the Microdrama page: one cast and world for all episodes, story import with a report, episode breaks you can move, a season grid with the paywall point, and reviews of script, storyboard and cut. Each episode becomes its own 9:16 project, first as a 480p draft, and can be made again alone. (APP-1004)
+- **Continuity locks**: your fixed words for clothes, hair, props and places go into the picture and video prompts of an episode unchanged, and a check shows which shots miss them. Burst Frame prompts and Kling multi-shot text are sent as you wrote them. (APP-1004)
+- **After filming**: lip sync or swap a character in a filmed shot from the Microdrama page. The result is a new take. (APP-1003)
+
+### Changed
+
+- Microdrama video prompts use only your scene, mood and chosen model. Rain, tears and Midjourney flags are no longer added. (APP-1001)
+- The Microdrama pacing checklist works in any language and shows the line behind each result. (APP-1002)
 
 ### Fixed
 
+- Names and lengths on the Scene Map are readable in the light theme. (APP-1012)
+- The Script Cue Timeline page has margins and tidy cards. (APP-1013)
+- A Microdrama character called "The Ice King" is no longer saved as "The". (APP-1005)
+- The AI Tools button no longer covers the last button of the Avatar page. (APP-1006)
 - The older replace tools (Avatar, Compositing, the timeline effect and the agent tools) also ask who is in the video now. (APP-1000)
 - Restoring a Script Generator backup also brings back your own topics, types and default setups. (GEN-089)
 - Generated music, sound effects, voices and separated stems no longer land on top of clips already on the track: each goes to a free audio track, or a new one (APP-997).

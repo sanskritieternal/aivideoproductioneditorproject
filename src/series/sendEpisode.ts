@@ -1,0 +1,126 @@
+/** An episode as a project of its own (plan 103, ADD-05): the 480p draft, the final, and remaking one episode alone. Pure; App makes the project. */
+import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
+import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLocks.ts';
+import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
+import { textMark } from './textMatch.ts';
+import type { CastKind, EpisodeSend, EpisodeStage, Series, SeriesEpisode, SeriesEpisodeLink } from './types.ts';
+
+export const DRAFT_SIZE = '480p' as const;
+export const FINAL_SIZE = '1080p' as const;
+const REF_TYPE: Record<CastKind, ReferenceItem['type']> = { character: 'character', place: 'environment', prop: 'prop' };
+
+export const episodeReferences = (series: Series, episode: SeriesEpisode): ReferenceItem[] => series.cast.map((member) => {
+  const looks = looksInEpisode(member, episode);
+  const words = member.kind === 'character' ? '' : phrasesOf(looks[0]?.look ?? {}).join('; ');
+  return {
+    id: castRefId(member.id),
+    type: REF_TYPE[member.kind],
+    name: member.name,
+    description: member.description,
+    prompt: [member.imagePrompt || member.description, words].filter(Boolean).join('. '),
+    imageUrl: member.imageUrl || '',
+    isGenerating: false,
+    ...(member.voice ?? {}),
+    ...(member.kind === 'character' ? { outfits: [...new Map(looks.map(({ look }) => [look.id, { id: lookOutfitId(look.id), name: look.name, prompt: phrasesOf(look).join('; ') }])).values()] } : {}),
+  } as ReferenceItem;
+});
+
+/** Everything of the series that goes into this episode. When it changes, the project made from it is out of date. */
+export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([
+  episode.script, episode.goal, episode.hook, episode.turn, episode.payoff, episode.cliffhanger, episode.openSecrets,
+  series.world, series.style ?? '', series.language, series.episodeSeconds,
+  series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null]),
+  episodeLocks(series.cast, episode),
+]));
+
+export const episodeLink = (series: Series, episodeId: string, stage: EpisodeStage, now: string): SeriesEpisodeLink => {
+  const found = findEpisode(series, episodeId);
+  if (!found) throw new Error('This episode is not in the series any more.');
+  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode) };
+};
+
+export const episodeProjectName = (series: Series, episodeId: string): string => {
+  const found = findEpisode(series, episodeId);
+  const again = found?.episode.sends.length ?? 0;
+  return `${series.title} - Episode ${found?.number ?? 1}${again ? ` (remake ${again})` : ''}`.replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim();
+};
+
+const line = (label: string, text: string): string => (text.trim() ? `${label}: ${text.trim()}` : '');
+const beats = (episode: SeriesEpisode): string => [
+  line('Goal', episode.goal), line('Hook', episode.hook), line('Turn', episode.turn), line('Payoff', episode.payoff), line('Cliffhanger', episode.cliffhanger),
+  episode.openSecrets.length ? `Secrets that stay open: ${episode.openSecrets.join('; ')}` : '',
+].filter(Boolean).join('\n');
+
+/** What stops an episode from being sent, in words for the user. */
+export const sendProblem = (series: Series, episodeId: string): string => {
+  const found = findEpisode(series, episodeId);
+  if (!found) return 'Choose an episode first.';
+  if (!found.episode.script.trim()) return `Episode ${found.number} has no script yet. Write it in step 4 first.`;
+  return '';
+};
+
+/** The new project: `empty` is the bible of an empty project. */
+export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] } => {
+  const problem = sendProblem(series, episodeId);
+  if (problem) throw new Error(problem);
+  const { episode, number } = findEpisode(series, episodeId)!;
+  const facts = series.cast.filter((member) => member.facts?.trim()).map((member) => `${member.name}: ${member.facts!.trim()}`);
+  return {
+    storyBible: {
+      ...empty,
+      title: episodeProjectName(series, episodeId),
+      logline: episode.goal || series.idea,
+      script: episode.script,
+      plotBeats: beats(episode),
+      productionFormat: 'microdrama',
+      projectType: 'micro-drama',
+      projectLanguage: series.language,
+      videoResolution: DRAFT_SIZE,
+      ...(series.style ? { selectedStyle: series.style } : {}),
+      productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". Vertical 9:16, about ${series.episodeSeconds} seconds. Film a 480p draft first.`].filter(Boolean).join('\n\n'),
+      ...(empty.worldbuilding ? { worldbuilding: { ...empty.worldbuilding, universeName: series.title, history: [empty.worldbuilding.history, series.world].filter(Boolean).join('\n\n'), rules: [empty.worldbuilding.rules, facts.length ? `True in the whole series:\n${facts.join('\n')}` : ''].filter(Boolean).join('\n\n') } } : {}),
+      seriesEpisode: episodeLink(series, episodeId, 'draft', now),
+    },
+    references: episodeReferences(series, episode),
+    shotPrompts: [],
+  };
+};
+
+/** Notes that the episode was sent. The other episodes and the older projects stay as they are. */
+export const recordSend = (series: Series, episodeId: string, project: { path: string; name: string }, now: string): Series => changeEpisode(series, episodeId, (episode) => {
+  const send: EpisodeSend = { at: now, stage: 'draft', projectPath: project.path, projectName: project.name, fingerprint: episodeFingerprint(series, episode) };
+  return { ...episode, finished: false, sends: [...episode.sends, send] };
+});
+
+export const changedSinceSend = (series: Series, episode: SeriesEpisode): boolean => {
+  const last = episode.sends[episode.sends.length - 1];
+  return Boolean(last) && last.fingerprint !== episodeFingerprint(series, episode);
+};
+
+/** The open project belongs to this episode. */
+export const isOpenEpisode = (bible: Pick<StoryBible, 'seriesEpisode'>, series: Pick<Series, 'id'>, episodeId: string): boolean => bible.seriesEpisode?.seriesId === series.id && bible.seriesEpisode.episodeId === episodeId;
+
+/** The draft becomes the final: only the clip size and the stage change. Clips filmed after this are new takes; the draft takes stay. */
+export const makeFinal = (bible: StoryBible, size: NonNullable<StoryBible['videoResolution']> = FINAL_SIZE): StoryBible => (bible.seriesEpisode ? { ...bible, videoResolution: size, seriesEpisode: { ...bible.seriesEpisode, stage: 'final' } } : bible);
+export const recordFinal = (series: Series, episodeId: string): Series => changeEpisode(series, episodeId, (episode) => ({ ...episode, sends: episode.sends.map((send, index) => (index === episode.sends.length - 1 ? { ...send, stage: 'final' as const } : send)) }));
+
+/** Brings changed fixed words into the open episode project. Script, shots, pictures and clips are not touched. */
+export const refreshLocks = (bible: StoryBible, references: ReferenceItem[], series: Series): { storyBible: StoryBible; references: ReferenceItem[] } => {
+  const link = bible.seriesEpisode;
+  const found = link && link.seriesId === series.id ? findEpisode(series, link.episodeId) : null;
+  if (!link || !found) return { storyBible: bible, references };
+  const planned = episodeReferences(series, found.episode);
+  const known = new Set(references.map((reference) => reference.id));
+  return {
+    storyBible: { ...bible, seriesEpisode: episodeLink(series, link.episodeId, link.stage, link.sentAt) },
+    references: [
+      ...references.map((reference) => {
+        const outfits = planned.find((entry) => entry.id === reference.id)?.outfits;
+        if (!outfits) return reference;
+        const own = reference.outfits ?? [];
+        return { ...reference, outfits: [...own.map((outfit) => { const next = outfits.find((entry) => entry.id === outfit.id); return next ? { ...outfit, name: next.name, prompt: next.prompt } : outfit; }), ...outfits.filter((outfit) => !own.some((entry) => entry.id === outfit.id))] };
+      }),
+      ...planned.filter((reference) => !known.has(reference.id)),
+    ],
+  };
+};

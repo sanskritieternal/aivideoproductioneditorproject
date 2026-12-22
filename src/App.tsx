@@ -136,6 +136,8 @@ import { setWorkspaceGate } from './mcp/liveCommands';
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
 import { makeUpscaleBatchSeed, makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
 import type { PrevisState } from './previs/types.ts';
+import { withLipSyncTake } from './services/shotTakes';
+import type { SwapSeed } from './workspaces/avatar/SwapTab';
 import { EMPTY_CUE_TIMELINE_STATE, type CueTimelineState } from './cueTimeline/types.ts';
 import { EMPTY_CHOREOGRAPHY_STATE, type ChoreographyState } from './choreography/types.ts';
 import { EMPTY_AUTEUR_SCRIPT_STATE, type AuteurScriptState } from './auteurScript/types.ts';
@@ -330,6 +332,7 @@ const MoodboardWorkspace = lazy(() => import('./workspaces/MoodboardWorkspace'))
 const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
 const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
 const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
+import { addChangeRequest } from './services/reviewLogic';
 const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
 const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
 const AuteurScriptStudioWorkspace = lazy(() => import('./workspaces/AuteurScriptStudioWorkspace'));
@@ -1096,6 +1099,9 @@ function App() {
         setUpscaleSeed(seed);
         setActiveWorkspace('UPSCALE');
     };
+    const [swapSeed, setSwapSeed] = useState<SwapSeed | null>(null);
+    // The clip is handed over once: Avatar opened later from the sidebar starts empty.
+    useEffect(() => { if (activeWorkspace !== 'AVATAR') setSwapSeed(null); }, [activeWorkspace]);
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
     const [isLiveVisible, setIsLiveVisible] = useState(false);
@@ -1466,6 +1472,7 @@ function App() {
             const target = normalize(request.targetName);
             const affectedShots = shotPrompts
                 .filter((shot) => {
+                    if (request.shots?.length) return request.shots.includes(shot.shot);
                     if (request.type === 'character') {
                         return shot.characters?.some((name) => normalize(name) === target);
                     }
@@ -9990,6 +9997,32 @@ Or add the new clips after the last one?`,
                     references={references}
                     setReferences={setReferences}
                     apiKeyReady={apiKeyReady}
+                    setReviewData={setReviewData}
+                    project={{
+                        path: projectPath,
+                        pickFolder: window.electron?.project?.selectFolder ? () => selectProjectFolder() : undefined,
+                        // The same path as New project on the Projects page: it saves the open project first and refuses a folder that already holds one.
+                        createNew: window.electron?.project?.selectFolder ? async (folder, name) => {
+                            const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
+                            return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
+                        } : undefined,
+                        open: (folder) => handleLoadProject(folder),
+                        apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
+                        show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
+                        swapClip: (shot) => {
+                            const from = projectPathRef.current;
+                            setActiveWorkspace('AVATAR');
+                            setSwapSeed({
+                                url: shot.videoUrl || '', name: `Shot ${shot.shot}`,
+                                // Another project may be open when the swap is ready: then the result is only in the Media Bin.
+                                onTake: (item) => {
+                                    if (projectPathRef.current !== from) return false;
+                                    setShotPrompts((shots) => shots.map((entry) => ((shot.shotId ? entry.shotId === shot.shotId : entry.shot === shot.shot) ? withLipSyncTake(entry, item) : entry)));
+                                    return true;
+                                },
+                            });
+                        },
+                    }}
                 />
             );
             case 'DESIGN': return (
@@ -10171,7 +10204,7 @@ Or add the new clips after the last one?`,
                     onConsumeSeed={() => setPhotoSeedImage(null)}
                 />
             );
-            case 'AVATAR': return <AvatarWorkspace avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
+            case 'AVATAR': return <AvatarWorkspace swapSeed={swapSeed} avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
             case 'TRIM': return <TrimWorkspace {...commonProps} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'POST': return <PostWorkspace {...commonProps} onUpdateFilters={updateClipFilters} storyBible={storyBible} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'COMPOSITING': return (
@@ -10283,6 +10316,11 @@ Or add the new clips after the last one?`,
                     onChange={setCueTimelineState}
                     shotPrompts={shotPrompts}
                     scriptText={storyBible.script}
+                    onCreateRequest={(input, shot) => {
+                        const made = addChangeRequest(normalizeReviewData(reviewData), input, [shot]);
+                        setReviewData(made.data);
+                        return made.request.id;
+                    }}
                 />
             );
             case 'REQUESTS': return (
@@ -10413,6 +10451,7 @@ Or add the new clips after the last one?`,
                             onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                            onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
                         />
                     );
                 }

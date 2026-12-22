@@ -37,7 +37,9 @@ export const normalizeReviewData = (value?: Partial<ReviewData> | null): ReviewD
   shotAnnotations: value?.shotAnnotations ?? [],
 });
 
-export function requestMatchesShot(request: Pick<ChangeRequest, 'type' | 'targetName'>, shot: ShotPrompt): boolean {
+export function requestMatchesShot(request: Pick<ChangeRequest, 'type' | 'targetName' | 'shots'>, shot: ShotPrompt): boolean {
+  // A request from a review names its shots.
+  if (request.shots?.length) return request.shots.includes(shot.shot);
   const target = normalize(request.targetName);
   if (!target) return false;
   if (request.type === 'character') {
@@ -54,7 +56,7 @@ export function requestMatchesShot(request: Pick<ChangeRequest, 'type' | 'target
   return false;
 }
 
-export const getAffectedShotNumbers = (request: Pick<ChangeRequest, 'type' | 'targetName'>, shots: ShotPrompt[]) =>
+export const getAffectedShotNumbers = (request: Pick<ChangeRequest, 'type' | 'targetName' | 'shots'>, shots: ShotPrompt[]) =>
   shots.filter((shot) => requestMatchesShot(request, shot)).map((shot) => shot.shot);
 
 export const findFeedback = (data: ReviewData, scope: DirectorFeedback['scope'], targetId: string) =>
@@ -96,10 +98,25 @@ export function upsertFeedback(
   return { ...data, directorFeedback: next };
 }
 
+/** The review fields of a request (plan 103): what is wrong, how bad, why and what to do. Requests from before have none of them. */
+export type RequestDetails = Pick<ChangeRequest, 'level' | 'place' | 'evidence' | 'effect' | 'fix' | 'shots'>;
+export const REQUEST_LEVELS: Array<{ id: NonNullable<ChangeRequest['level']>; label: string }> = [{ id: 'must', label: 'Must fix' }, { id: 'should', label: 'Should fix' }, { id: 'small', label: 'Small' }];
+const levelLabel = (level: ChangeRequest['level']) => REQUEST_LEVELS.find((entry) => entry.id === level)?.label ?? '';
+/** The filled review fields as label and text, in the order they are shown. Empty for an older request. */
+export const requestDetailRows = (request: RequestDetails): Array<{ label: string; text: string }> => [
+  { label: 'Level', text: levelLabel(request.level) }, { label: 'Place', text: request.place ?? '' }, { label: 'Evidence', text: request.evidence ?? '' },
+  { label: 'Effect', text: request.effect ?? '' }, { label: 'Fix', text: request.fix ?? '' },
+].filter((row) => row.text.trim());
+const cleanDetails = (input: RequestDetails): RequestDetails => ({
+  ...(levelLabel(input.level) ? { level: input.level } : {}),
+  ...Object.fromEntries((['place', 'evidence', 'effect', 'fix'] as const).filter((key) => input[key]?.trim()).map((key) => [key, input[key]!.trim()])),
+  ...(input.shots?.length ? { shots: input.shots } : {}),
+});
+
 /** Adds a change request and opens one shot task per affected shot. */
 export function addChangeRequest(
   data: ReviewData,
-  input: { type: ChangeRequest['type']; targetName: string; action: ChangeRequest['action']; note?: string },
+  input: { type: ChangeRequest['type']; targetName: string; action: ChangeRequest['action']; note?: string } & RequestDetails,
   shots: ShotPrompt[],
   now = new Date().toISOString(),
 ): { data: ReviewData; request: ChangeRequest; tasks: ShotTask[] } {
@@ -111,6 +128,7 @@ export function addChangeRequest(
     targetName,
     action: input.action,
     note: (input.note ?? '').trim(),
+    ...cleanDetails(input),
     createdAt: now,
     updatedAt: now,
   };
@@ -250,6 +268,7 @@ export function buildRequestsReportHtml(projectTitle: string | undefined, summar
                   <div class="request">
                     <strong>${escapeHtml(request.type)}</strong> · <strong>${escapeHtml(request.targetName)}</strong> · ${escapeHtml(request.action)}<br/>
                     ${request.note ? `<em>${escapeHtml(request.note)}</em><br/>` : ''}
+                    ${requestDetailRows(request).map((row) => `<b>${row.label}:</b> ${escapeHtml(row.text)}<br/>`).join('')}
                     <div class="shots">${shots}</div>
                   </div>
                 `;

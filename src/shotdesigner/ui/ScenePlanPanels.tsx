@@ -11,6 +11,8 @@ import { PLAN_LIBRARY, planElementOf, type StageHost } from '../planModel.ts';
 import { cameraViewToSvg, renderCameraView } from '../cameraView.ts';
 import { MOVE_LABELS, SHOT_SIZE_LABELS, axisWarnings } from '../shotGeometry.ts';
 import { orderedShots, shotRows } from '../shotList.ts';
+import { focusAt, planWarnings } from '../planChecks.ts';
+import { ChecksPanel, FocusRows, LengthField, MeasureList, SunPanel, UnitsRow } from './PlanExtras';
 import { renderFrameUrl } from '../exportService.ts';
 import { syncStoryboard } from '../storyboardLink.ts';
 import { dispatchBatch, getBridge, getHost, setTime, updateSession, type SceneMapSession } from '../session.ts';
@@ -98,6 +100,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
   const keys = id ? stage.animation.tracks[id] || [] : [];
   const selKey = keys.find((k) => k.id === session.selectedKeyId);
   const cast = references.filter((r) => r.type === 'character');
+  const units = stage.plan?.units ?? 'm';
 
   const keysSection = id && (chr || cam) && (
     <div className="sp-section">
@@ -119,8 +122,8 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
       )}
       <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
         <button type="button" className="sp-btn sp-btn--small sp-btn--primary" data-automation-id="scene-plan-add-key" onClick={() => run('key.add', { id })}><Plus className="sp-icon" />Save Position (K)</button>
-        {keys.length > 0 && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-slower" onClick={() => run('track.retime', { id, factor: 1.25 })}>langsamer</button>}
-        {keys.length > 0 && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-faster" onClick={() => run('track.retime', { id, factor: 0.8 })}>schneller</button>}
+        {keys.length > 0 && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-slower" onClick={() => run('track.retime', { id, factor: 1.25 })}>slower</button>}
+        {keys.length > 0 && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-faster" onClick={() => run('track.retime', { id, factor: 0.8 })}>faster</button>}
         {keys.length > 0 && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-clear-track" onClick={() => run('track.clear', { id })}>Remove motion</button>}
       </div>
     </div>
@@ -139,9 +142,9 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               {cast.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </div>
-          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><NumField label="Position x" id="scene-plan-char-x" value={chr.position.x} onCommit={(v) => run('object.move', { id: chr.id, x: v })} /><NumField label="Position z" id="scene-plan-char-z" value={chr.position.z} onCommit={(v) => run('object.move', { id: chr.id, z: v })} /></div></div>
+          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><LengthField units={units} label="Position x" id="scene-plan-char-x" value={chr.position.x} onCommit={(v) => run('object.move', { id: chr.id, x: v })} /><LengthField units={units} label="Position z" id="scene-plan-char-z" value={chr.position.z} onCommit={(v) => run('object.move', { id: chr.id, z: v })} /></div></div>
           <div className="sp-row"><label>Facing</label><NumField label="Facing" id="scene-plan-char-yaw" value={chr.yawDeg} step={15} suffix="°" onCommit={(v) => run('object.rotate', { id: chr.id, yawDeg: v })} /></div>
-          <div className="sp-row"><label>Height</label><NumField label="Height" id="scene-plan-char-height" value={chr.heightM} step={0.05} suffix="m" onCommit={(v) => run('character.update', { id: chr.id, heightM: v })} /></div>
+          <div className="sp-row"><label>Height</label><LengthField units={units} label="Height" id="scene-plan-char-height" value={chr.heightM} step={0.05} onCommit={(v) => run('character.update', { id: chr.id, heightM: v })} /></div>
           <div className="sp-row"><label>Posture</label>
             <select aria-label="Posture" className="sp-select" value={chr.posture || 'standing'} data-automation-id="scene-plan-char-posture" onChange={(e) => run('character.update', { id: chr.id, posture: e.target.value })}>
               <option value="standing">standing</option><option value="sitting">sitting</option><option value="lying">lying</option>
@@ -178,8 +181,8 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               {SENSOR_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>
           </div>
-          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><NumField label="Position x" id="scene-plan-cam-x" value={cam.position.x} onCommit={(v) => run('object.move', { id: cam.id, x: v })} /><NumField label="Position z" id="scene-plan-cam-z" value={cam.position.z} onCommit={(v) => run('object.move', { id: cam.id, z: v })} /></div></div>
-          <div className="sp-row"><label>Height</label><NumField label="Height" id="scene-plan-cam-height" value={cam.position.y} step={0.05} suffix="m" onCommit={(v) => run('camera.update', { id: cam.id, heightM: v })} /></div>
+          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><LengthField units={units} label="Position x" id="scene-plan-cam-x" value={cam.position.x} onCommit={(v) => run('object.move', { id: cam.id, x: v })} /><LengthField units={units} label="Position z" id="scene-plan-cam-z" value={cam.position.z} onCommit={(v) => run('object.move', { id: cam.id, z: v })} /></div></div>
+          <div className="sp-row"><label>Height</label><LengthField units={units} label="Height" id="scene-plan-cam-height" value={cam.position.y} step={0.05} onCommit={(v) => run('camera.update', { id: cam.id, heightM: v })} /></div>
           <div className="sp-row"><label>Pan</label><NumField label="Pan" id="scene-plan-cam-yaw" value={cam.yawDeg} step={5} suffix="°" onCommit={(v) => run('object.rotate', { id: cam.id, yawDeg: v })} /></div>
           <div className="sp-row"><label>Tilt</label><NumField label="Tilt" id="scene-plan-cam-pitch" value={cam.pitchDeg} step={1} suffix="°" onCommit={(v) => run('camera.update', { id: cam.id, pitchDeg: v })} /></div>
           <div className="sp-row"><label>Follows</label>
@@ -188,6 +191,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               {stage.characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
+          <FocusRows cam={cam} focus={focusAt(stage, cam, chars)} characters={chars} units={units} run={run} />
           <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
             <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-aim" onClick={() => { const t = chars[0]; if (t) run('camera.aimAt', { id: cam.id, targetId: t.id }); }}>Aim at figure (L)</button>
             <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-add-shot" onClick={() => run('shot.add', { cameraId: cam.id, startS: session.timeS })}><Plus className="sp-icon" />Shot version (S)</button>
@@ -200,9 +204,9 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
           <div className="sp-section">
             <div className="sp-h" style={{ marginTop: 0 }}>{PLAN_LIBRARY.find((e) => e.category === el.category)?.label || 'Object'}{el.source === 'model' ? ' (3D model)' : ''}</div>
             <div className="sp-row"><label>Label</label><TextField label="Label" id="scene-plan-el-label" value={el.label} onCommit={(v) => run('plan.updateElement', { id: el.id, label: v })} /></div>
-            <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><NumField label="Position x" id="scene-plan-el-x" value={el.x} onCommit={(v) => run('plan.updateElement', { id: el.id, x: v })} /><NumField label="Position z" id="scene-plan-el-z" value={el.z} onCommit={(v) => run('plan.updateElement', { id: el.id, z: v })} /></div></div>
-            <div className="sp-row"><label>Width / Depth</label><div className="sp-pair"><NumField label="Width" id="scene-plan-el-w" value={el.w} onCommit={(v) => run('plan.updateElement', { id: el.id, w: v })} /><NumField label="Depth" id="scene-plan-el-d" value={el.d} onCommit={(v) => run('plan.updateElement', { id: el.id, d: v })} /></div></div>
-            <div className="sp-row"><label>Height</label><NumField label="Height" id="scene-plan-el-h" value={el.h} suffix="m" onCommit={(v) => run('plan.updateElement', { id: el.id, h: v })} /></div>
+            <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><LengthField units={units} label="Position x" id="scene-plan-el-x" value={el.x} onCommit={(v) => run('plan.updateElement', { id: el.id, x: v })} /><LengthField units={units} label="Position z" id="scene-plan-el-z" value={el.z} onCommit={(v) => run('plan.updateElement', { id: el.id, z: v })} /></div></div>
+            <div className="sp-row"><label>Width / Depth</label><div className="sp-pair"><LengthField units={units} label="Width" id="scene-plan-el-w" value={el.w} onCommit={(v) => run('plan.updateElement', { id: el.id, w: v })} /><LengthField units={units} label="Depth" id="scene-plan-el-d" value={el.d} onCommit={(v) => run('plan.updateElement', { id: el.id, d: v })} /></div></div>
+            <div className="sp-row"><label>Height</label><LengthField units={units} label="Height" id="scene-plan-el-h" value={el.h} onCommit={(v) => run('plan.updateElement', { id: el.id, h: v })} /></div>
             <div className="sp-row"><label>Rotation</label><NumField label="Rotation" id="scene-plan-el-yaw" value={el.yawDeg} step={15} suffix="°" onCommit={(v) => run('plan.updateElement', { id: el.id, yawDeg: v })} /></div>
             <div className="sp-row"><label>Color</label><input aria-label="Color" type="color" className="sp-input" value={el.color.startsWith('#') && el.color.length === 7 ? el.color : '#999999'} data-automation-id="scene-plan-el-color" onChange={(e) => run('plan.updateElement', { id: el.id, color: e.target.value })} /></div>
           </div>
@@ -218,8 +222,15 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               {ASPECTS.map(([a, label]) => <option key={label} value={a}>{label}</option>)}
             </select>
           </div>
+          <UnitsRow units={units} run={run} />
+          <MeasureList stage={stage} units={units} run={run} />
+          <div className="sp-h">Sun</div>
+          <SunPanel place={stage.plan?.sun} lights={host.lights} run={run} />
           {stage.plan?.backgroundUrl && (
             <>
+              <div className="sp-h">Location picture</div>
+              <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-bg-measure" onClick={() => updateSession({ tool: 'scale' })}>Set scale with two points</button>
+              <div className="sp-row"><label>Move x / z</label><div className="sp-pair"><LengthField label="Picture x" units={units} id="scene-plan-bg-x" value={stage.plan.backgroundOffset?.x ?? 0} onCommit={(v) => run('plan.setBackground', { x: v })} /><LengthField label="Picture z" units={units} id="scene-plan-bg-z" value={stage.plan.backgroundOffset?.z ?? 0} onCommit={(v) => run('plan.setBackground', { z: v })} /></div></div>
               <div className="sp-row"><label>Plan scale</label><NumField label="Plan scale" id="scene-plan-bg-scale" value={(stage.plan.backgroundMPerPx || 0.01) * 100} step={0.1} suffix="cm/px" onCommit={(v) => run('plan.setBackground', { mPerPx: v / 100 })} /></div>
               <div className="sp-row"><label>Opacity</label><NumField label="Opacity" id="scene-plan-bg-opacity" value={stage.plan.backgroundOpacity ?? 0.5} step={0.1} onCommit={(v) => run('plan.setBackground', { opacity: v })} /></div>
               <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-bg-remove" onClick={() => run('plan.setBackground', { url: '' })}>Remove background</button>
@@ -233,7 +244,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
             </div>
           ))}
           <div className="sp-h">Keyboard</div>
-          <div style={{ color: 'var(--sp-muted)', lineHeight: 1.6 }}>V Select · W Wall · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space play · ⌘Z/⇧⌘Z · 0 Show all</div>
+          <div style={{ color: 'var(--sp-muted)', lineHeight: 1.6 }}>V Select · W Wall · M Measure · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space play · ⌘Z/⇧⌘Z · 0 Show all</div>
         </div>
       )}
     </div>
@@ -242,14 +253,18 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
 
 // ── bottom: timeline + shot list ──
 export const ScenePlanBottom: React.FC<PanelProps> = (props) => {
-  const { session } = props;
+  const { session, host } = props;
+  const warnings = useMemo(() => planWarnings(host), [host]);
   return (
     <div className="sp-bottom">
       <div className="sp-tabs" role="tablist">
         <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'timeline'} data-automation-id="scene-plan-tab-timeline" onClick={() => updateSession({ bottomTab: 'timeline' })}>Blocking timeline</button>
         <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'shots'} data-automation-id="scene-plan-tab-shots" onClick={() => updateSession({ bottomTab: 'shots' })}>Shot List ({props.host.stage.shots.length})</button>
+        <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'checks'} data-automation-id="scene-plan-tab-checks" onClick={() => updateSession({ bottomTab: 'checks' })}>Checks ({warnings.length})</button>
       </div>
-      {session.bottomTab === 'timeline' ? <Timeline {...props} /> : <ShotList {...props} />}
+      {session.bottomTab === 'timeline' ? <Timeline {...props} /> : session.bottomTab === 'shots' ? <ShotList {...props} /> : (
+        <ChecksPanel warnings={warnings} hasShots={host.stage.shots.length > 0} onShow={(w) => { if (w.timeS !== undefined) setTime(w.timeS); const id = w.cameraId ?? host.stage.shots.find((s) => s.id === w.shotIds?.[1])?.cameraId; updateSession({ selection: id ? [id] : [], selectedKeyId: null }); }} />
+      )}
     </div>
   );
 };

@@ -1410,6 +1410,8 @@ export type StoryBible = {
   scriptRevisions?: ScriptRevision[];
   /** The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. */
   microdrama?: import('./workspaces/microdramaScript').MicrodramaParts;
+  /** Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). */
+  seriesEpisode?: import('./series/types').SeriesEpisodeLink;
   productionGuidelines: string;
   selectedStyle?: string;
   /** The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. */
@@ -2358,6 +2360,14 @@ export type ChangeRequest = {
   note: string;
   createdAt: string;
   updatedAt?: string;
+  /** From a review (plan 103, ADD-05). Older requests have none of these. */
+  level?: import('./series/types').ProblemLevel;
+  place?: string;
+  evidence?: string;
+  effect?: string;
+  fix?: string;
+  /** The shots this request is about. Without it they are found by the target's name. */
+  shots?: number[];
 };
 
 export type ShotTask = {

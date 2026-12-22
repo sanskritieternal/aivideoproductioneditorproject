@@ -17,6 +17,9 @@ import { ActionBar } from '../components/calm/CalmParts';
 import { renderNamingTemplate } from '../utils/naming';
 import {
   addChangeRequest,
+  REQUEST_LEVELS,
+  requestDetailRows,
+  type RequestDetails,
   getAffectedShotNumbers as matchAffectedShots,
   getProjectNamingTemplate,
   missingShotAssets,
@@ -84,6 +87,7 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
   const [requestType, setRequestType] = useState<ChangeRequest['type']>('character');
   const [requestAction, setRequestAction] = useState<ChangeRequest['action']>('redo');
   const [requestNote, setRequestNote] = useState('');
+  const [requestDetails, setRequestDetails] = useState<RequestDetails>({});
   const [showImages, setShowImages] = useState(true);
   const [showVideos, setShowVideos] = useState(true);
   const [showSketches, setShowSketches] = useState(true);
@@ -167,9 +171,10 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
   const handleCreateChangeRequest = () => {
     const targetName = requestTarget.trim();
     if (!targetName) return;
-    setReviewData((prev) => addChangeRequest(prev, { type: requestType, targetName, action: requestAction, note: requestNote }, shotPrompts).data);
+    setReviewData((prev) => addChangeRequest(prev, { type: requestType, targetName, action: requestAction, note: requestNote, ...requestDetails }, shotPrompts).data);
     setRequestTarget('');
     setRequestNote('');
+    setRequestDetails({});
   };
 
   const handleRemoveChangeRequest = (id: string) => {
@@ -386,6 +391,18 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
               Add
             </button>
           </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs text-fg-muted">Level, place, evidence, effect and fix (optional)</summary>
+            <div className="mt-2 grid gap-3 md:grid-cols-[140px_1fr_1fr_1fr_1fr]">
+              <select className="app-select text-sm" aria-label="Level" value={requestDetails.level ?? ''} onChange={(e) => setRequestDetails((prev) => ({ ...prev, level: (e.target.value || undefined) as RequestDetails['level'] }))}>
+                <option value="">No level</option>
+                {REQUEST_LEVELS.map((level) => <option key={level.id} value={level.id}>{level.label}</option>)}
+              </select>
+              {(['place', 'evidence', 'effect', 'fix'] as const).map((key) => (
+                <input key={key} className="app-input text-sm" aria-label={key} placeholder={{ place: 'Place: scene or shot', evidence: 'Evidence: what you saw', effect: 'Effect: what it does', fix: 'Fix: what to do' }[key]} value={requestDetails[key] ?? ''} onChange={(e) => setRequestDetails((prev) => ({ ...prev, [key]: e.target.value }))} />
+              ))}
+            </div>
+          </details>
           {requestSummaries.length > 0 && (
             <div className="mt-4 space-y-2">
               {requestSummaries.map((request) => (
@@ -395,6 +412,7 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                     <span className="font-semibold">{request.targetName}</span> ·{' '}
                     <span className="text-fg-muted">{request.action}</span>
                     {request.note && <span className="text-fg-muted"> · {request.note}</span>}
+                    {requestDetailRows(request).map((row) => <div key={row.label} className="text-xs"><span className="text-fg-muted">{row.label}:</span> {row.text}</div>)}
                     {request.affectedShots.length > 0 && (
                       <div className="text-xs text-fg-muted">
                         Affects shots: {request.affectedShots.join(', ')}

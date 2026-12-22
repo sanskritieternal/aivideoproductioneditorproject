@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | [Project work](01-project-work.md) | 63 | - | 38 | 4 | 4 |
 | [Script Generator](02-script-generator.md) | 131 | - | 18 | 0 | 8 |
-| [Microdrama](03-microdrama.md) | 1 | - | 4 | 0 | 0 |
+| [Microdrama](03-microdrama.md) | 1 | - | 5 | 0 | 0 |
 | [Dashboard](04-dashboard.md) | 1 | - | 3 | 0 | 0 |
 | [Projects](05-projects.md) | 1 | - | 1 | 0 | 0 |
 | [Distribution](06-distribution.md) | 1 | - | 2 | 0 | 0 |
@@ -39,7 +39,7 @@
 | [Edit: Composite](31-composite.md) | 40 | - | 4 | 0 | 0 |
 | [Edit: Trim](32-trim.md) | 1 | - | 3 | 0 | 0 |
 | [Edit: Color](33-color.md) | 18 | - | 7 | 0 | 0 |
-| [Review](34-review.md) | 1 | - | 12 | 0 | 1 |
+| [Review](34-review.md) | 1 | - | 13 | 0 | 1 |
 | [Review: Analysis](35-review-analysis.md) | 1 | - | 3 | 0 | 0 |
 | [Review: Requests](36-review-requests.md) | 1 | - | 4 | 0 | 0 |
 | [Deliver: Export](37-deliver.md) | 18 | - | 4 | 0 | 1 |

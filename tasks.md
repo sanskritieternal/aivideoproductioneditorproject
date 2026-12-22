@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 847 (listed at the end) |
+| Completed or closed tracker rows | 860 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -33,6 +33,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
+| APP-1014 | App | Bug | A video or picture file with # or ? in its name does not play in some places | Pending |  |
+| APP-1015 | App | Bug | Phone video stored on its side is measured with width and height swapped | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -293,7 +295,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>847 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>860 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -395,7 +397,20 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-099 | Completed | Retro 80s Anime film grain is still faint |
 | APP-100 | Completed | The Neutral expression picture is framed smaller than the other seven (head and shoulders in a small area) |
 | APP-1000 | Completed | The older person-replace tools changed a person without asking who it is |
+| APP-1001 | Completed | Microdrama prompts come only from the scene, mood and chosen model; no added rain or tears |
+| APP-1002 | Completed | The pacing checklist works in any language and shows the line behind each result |
+| APP-1003 | Completed | After filming: lip sync and character swap from the Microdrama page make a new take of the shot |
+| APP-1004 | Completed | Series builder: one cast and world, episode breaks, season grid, continuity locks, reviews, each episode its own project |
+| APP-1005 | Completed | Microdrama saved a character called "The Ice King" as "The" |
+| APP-1006 | Completed | The floating AI Tools button covered the last button of the Avatar page |
+| APP-1007 | Completed | AI Clipping page: a long video becomes short clips with hook score, trim by word, crop per shot, captions; find a moment; times only |
+| APP-1008 | Completed | Script Cue Timeline: a video model marks each script part shown, partly shown or missing, with unconfirmed times |
+| APP-1009 | Completed | Scene Map: measure lines, road and track tools, location picture with a true scale, focus lines, camera checks, sun by place and time share… |
 | APP-101 | Completed | The Windows installer could not be built (C: nearly full) |
+| APP-1010 | Completed | Nodes: plan a graph from a brief, recipes without keys, send several results to shots after a preview |
+| APP-1011 | Completed | Analysis: Compare pace measures reference videos beside your episode, free and on this computer |
+| APP-1012 | Completed | Scene Map drew its labels and lines in the dark-theme colours on a light page |
+| APP-1013 | Completed | Script Cue Timeline had no margins and its cards touched each other |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
