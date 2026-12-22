@@ -123,6 +123,7 @@
 - `src/workspaces/script-generator/StructuresTab.tsx`
 - `src/workspaces/script-generator/StylePicture.tsx`
 - `src/workspaces/script-generator/StylesTab.tsx`
+- `src/workspaces/script-generator/TopicStartPage.tsx`
 - `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
 - `src/workspaces/script-generator/currentRun.ts`
