@@ -11,7 +11,9 @@ import { hasFalAudioAccess } from '../../services/falAudioService';
 import { notify } from '../../services/appDialogs';
 import { getVideoDuration } from '../../utils/helpers';
 
-type Props = { mediaItems: MediaItem[]; references: ReferenceItem[]; avatars: AvatarProfile[]; onAddGeneratedMedia?: (item: MediaItem) => void };
+/** A clip handed over by another page. With `onTake` the result also becomes a new take there; false = that project is not open any more. */
+export type SwapSeed = { url: string; name: string; onTake?: (item: MediaItem) => boolean };
+type Props = { seed?: SwapSeed | null; mediaItems: MediaItem[]; references: ReferenceItem[]; avatars: AvatarProfile[]; onAddGeneratedMedia?: (item: MediaItem) => void };
 type Chosen = { id: string; replaces: string };
 
 const clock = (seconds: number) => `${seconds.toFixed(1)} s`;
@@ -35,14 +37,14 @@ const BeforeAfter: React.FC<{ before: { url: string; start: number }; after: str
   );
 };
 
-const SwapTab: React.FC<Props> = ({ mediaItems, references, avatars, onAddGeneratedMedia }) => {
+const SwapTab: React.FC<Props> = ({ seed, mediaItems, references, avatars, onAddGeneratedMedia }) => {
   const videos = mediaItems.filter((item) => item.type === 'video' && item.url);
   const characters = useMemo(() => [
     ...references.filter((item) => item.type === 'character' && item.imageUrl).map((item) => ({ id: item.id, name: item.name, imageUrl: item.imageUrl!, from: 'project' })),
     ...avatars.filter((item) => item.imageUrl).map((item) => ({ id: item.id, name: item.name, imageUrl: item.imageUrl!, from: 'saved avatar' })),
   ], [references, avatars]);
   const [videoId, setVideoId] = useState('');
-  const [upload, setUpload] = useState<{ name: string; url: string } | null>(null);
+  const [upload, setUpload] = useState<SwapSeed | null>(seed ?? null);
   const [length, setLength] = useState(0);
   const [from, setFrom] = useState('0');
   const [to, setTo] = useState('');
@@ -105,6 +107,7 @@ const SwapTab: React.FC<Props> = ({ mediaItems, references, avatars, onAddGenera
   const run = () => {
     if (!video || !pieces || !cuts || !consent.consent) return;
     const before = { url: video.url, start };
+    const onTake = upload?.onTake;
     setBusy('Starting…');
     setResult(null);
     runCharacterSwap({
@@ -114,7 +117,8 @@ const SwapTab: React.FC<Props> = ({ mediaItems, references, avatars, onAddGenera
     })
       .then((item) => {
         onAddGeneratedMedia?.(item);
-        notify(`The swap is done. "${item.name}" is in the Media Bin.`, { tone: 'success' });
+        const taken = onTake?.(item) ?? false;
+        notify(`The swap is done. "${item.name}" is in the Media Bin${taken ? ' and is a new take of the shot' : ''}.`, { tone: 'success' });
         if (alive.current) setResult({ item, before });
       })
       .catch((error) => notify(`The swap failed: ${error instanceof Error ? error.message : String(error)}`, { tone: 'error' }))
@@ -136,6 +140,7 @@ const SwapTab: React.FC<Props> = ({ mediaItems, references, avatars, onAddGenera
           Or from this computer
           <input className="app-input-file" type="file" accept="video/*" disabled={Boolean(busy)} aria-label="Video from this computer" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setUpload({ name: file.name, url: URL.createObjectURL(file) }); setResult(null); } }} />
         </label>
+        {upload && <p className="text-xs text-fg-muted">{upload.name}</p>}
         {video && !result && <video src={video.url} controls className="w-full rounded-lg bg-black max-h-80" aria-label="Original video" />}
         {result && <BeforeAfter before={result.before} after={result.item.url} />}
         {video && length > 0 && (

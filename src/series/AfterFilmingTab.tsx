@@ -1,19 +1,28 @@
 /** What can be done with the filmed clips: lip sync here, character swap and clipping on their own pages (plan 103, IMP-03). */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ShotPrompt, Workspace } from '../types';
 import { EmptyState } from '../components/calm/CalmParts';
 import { PriceLine } from '../components/PriceLine';
 import { ShotLipSyncButton } from '../components/ShotLipSyncButton';
 import { LIP_SYNC_MODELS } from '../services/lipSync';
+import { getVideoDuration } from '../utils/helpers';
 import { AFTER_STEPS, filmedShots, takeCount } from './afterFilming';
 
-type Props = { shotPrompts: ShotPrompt[]; setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>; onOpenPage?: (page: Workspace) => void };
+type Props = { shotPrompts: ShotPrompt[]; setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>; /** Opens the page of a step; a step that works on one clip gets the shot. */
+  onOpenPage?: (page: Workspace, shot?: ShotPrompt) => void };
 
 export const AfterFilming: React.FC<Props> = ({ shotPrompts, setShotPrompts, onOpenPage }) => {
   const filmed = filmedShots(shotPrompts);
   const [picked, setPicked] = useState<number | null>(null);
   const shot = filmed.find((entry) => entry.shot === picked) ?? filmed[0];
-  const seconds = shot?.clipSeconds || 5;
+  const [length, setLength] = useState<{ url: string; seconds: number } | null>(null);
+  const url = shot?.videoUrl;
+  useEffect(() => {
+    let stale = false;
+    if (url) getVideoDuration(url).then((value) => { if (!stale) setLength({ url, seconds: Math.round(value * 10) / 10 }); }).catch(() => undefined);
+    return () => { stale = true; };
+  }, [url]);
+  const seconds = (length && length.url === url ? length.seconds : 0) || shot?.clipSeconds || 5;
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">These steps are optional. The price is shown before anything is sent, and an old take is never replaced.</p>
@@ -32,15 +41,15 @@ export const AfterFilming: React.FC<Props> = ({ shotPrompts, setShotPrompts, onO
             {step.run === 'lip-sync' && shot && (
               <div className="mt-auto space-y-1">
                 {LIP_SYNC_MODELS.map((model) => <div key={model.id} className="text-[11px] text-fg-muted">{model.label}: <PriceLine ask={{ provider: 'fal', kind: 'video', model: model.endpoint, units: model.units(seconds) }} /></div>)}
-                <p className="text-[11px] text-fg-muted">The price is for {seconds} s. The next window shows it for your clip and voice.</p>
+                <p className="text-[11px] text-fg-muted">The price is for the whole clip, {seconds} s. The next window shows it for your clip and voice.</p>
                 <ShotLipSyncButton key={shot.shotId ?? shot.shot} shot={shot} setShotPrompts={setShotPrompts} />
               </div>
             )}
-            {step.price && <PriceLine ask={step.price(seconds)} />}
+            {step.price && shot && <PriceLine ask={step.price(seconds)} />}
             {step.opens && (
               <div className="mt-auto space-y-2">
                 {!step.price && <p className="text-[11px] text-fg-muted">The page shows the price before it starts.</p>}
-                <button type="button" className="app-button app-secondary" disabled={!onOpenPage} onClick={() => onOpenPage?.(step.opens!.page)}>{step.opens.label}</button>
+                <button type="button" className="app-button app-secondary" disabled={!onOpenPage || (step.needs === 'clip' && !shot)} onClick={() => onOpenPage?.(step.opens!.page, step.needs === 'clip' ? shot : undefined)}>{step.opens.label}</button>
               </div>
             )}
           </section>

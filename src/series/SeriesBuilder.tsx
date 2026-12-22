@@ -29,6 +29,8 @@ export type SeriesProject = {
   open?: (folder: string) => Promise<unknown>;
   apply: (next: ProjectState) => void;
   show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
+  /** Opens Swap character with the clip of this shot; the result becomes a take of it. */
+  swapClip?: (shot: ShotPrompt) => void;
 };
 export type SeriesPageProps = ProjectState & {
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;

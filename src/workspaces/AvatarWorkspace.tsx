@@ -1,7 +1,7 @@
 import { PriceLine } from '../components/PriceLine';
 import type { PriceAsk } from '../services/priceLine';
 import LipSyncTab from './avatar/LipSyncTab';
-import SwapTab from './avatar/SwapTab';
+import SwapTab, { type SwapSeed } from './avatar/SwapTab';
 import LikenessConsentCard from '../components/LikenessConsentCard';
 import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -30,6 +30,8 @@ interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
   onUpdateAvatars: React.Dispatch<React.SetStateAction<AvatarProfile[]>>;
   onAddGeneratedMedia?: (item: MediaItem) => void;
+  /** Opens on Swap character with this clip. */
+  swapSeed?: SwapSeed | null;
 }
 
 /** A built-in avatar mode, or the id of one of the user's own video endpoints that takes a voice track. */
@@ -90,9 +92,9 @@ const AVATAR_TABS: Array<{ id: AvatarTab; label: string; hint: string }> = [
   { id: 'swap', label: 'Swap character', hint: 'Your character takes the place of a person in a video.' },
 ];
 
-const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems = [], references = [], onUpdateAvatars, onAddGeneratedMedia }) => {
+const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems = [], references = [], onUpdateAvatars, onAddGeneratedMedia, swapSeed }) => {
   useModelPrefs();
-  const [tab, setTab] = useState<AvatarTab>('avatar');
+  const [tab, setTab] = useState<AvatarTab>(swapSeed ? 'swap' : 'avatar');
   const [likeness, setLikeness] = useState<LikenessAnswer | ''>('');
   const [likenessPerson, setLikenessPerson] = useState('');
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(avatars[0]?.id ?? null);
@@ -379,7 +381,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
     : { provider: 'replicate', kind: 'video', model: 'kwaivgi/kling-v2.6', units: klingDuration };
 
   return (
-    <div className="studio-workspace avatar-workspace h-full p-6 bg-panel text-fg overflow-auto">
+    <div className="studio-workspace avatar-workspace h-full p-6 pb-24 bg-panel text-fg overflow-auto">
       <ActionBar title="AI Avatar Studio" hint={AVATAR_TABS.find((entry) => entry.id === tab)!.hint}>
         <div role="tablist" aria-label="Avatar tools" className="flex gap-1">
           {AVATAR_TABS.map((entry) => (
@@ -399,7 +401,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
         </>}
       </ActionBar>
       {tab === 'lip-sync' && <LipSyncTab mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />}
-      {tab === 'swap' && <SwapTab mediaItems={mediaItems} references={references} avatars={avatars} onAddGeneratedMedia={onAddGeneratedMedia} />}
+      {tab === 'swap' && <SwapTab seed={swapSeed} mediaItems={mediaItems} references={references} avatars={avatars} onAddGeneratedMedia={onAddGeneratedMedia} />}
       <div className={tab === 'avatar' ? 'flex flex-col lg:flex-row gap-6' : 'hidden'}>
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
           <div className="bg-card/70 border border-line rounded-2xl p-4">

@@ -4,6 +4,7 @@
  */
 import type { ShotPrompt, Workspace } from '../types';
 import type { PriceAsk } from '../services/priceLine';
+import { SWAP_MODELS, swapUnits } from '../services/characterSwap.ts';
 
 export type AfterStep = {
   id: 'lip-sync' | 'character-swap' | 'clipping';
@@ -14,7 +15,7 @@ export type AfterStep = {
   /** The control on this page. */
   run?: 'lip-sync';
   opens?: { page: Workspace; label: string };
-  /** The price before anything is sent. Null = the page that opens shows it. */
+  /** About what it costs with the first model. Null = only the page that opens shows it. */
   price: ((seconds: number, modelId?: string) => PriceAsk) | null;
 };
 
@@ -24,8 +25,8 @@ export const AFTER_STEPS: AfterStep[] = [
     needs: 'clip-and-voice', run: 'lip-sync', price: null,
   },
   {
-    id: 'character-swap', name: 'Character swap', about: 'Puts one of your avatars in the place of the person in a clip.', result: 'The result is a new video. The clip stays as it is.',
-    needs: 'clip', opens: { page: 'AVATAR', label: 'Open Avatar' }, price: null,
+    id: 'character-swap', name: 'Character swap', about: 'Puts one of your avatars in the place of the person in a clip.', result: 'The result is a new take of the shot and is in the Media Bin. The old take stays.',
+    needs: 'clip', opens: { page: 'AVATAR', label: 'Swap in this clip' }, price: (seconds) => { const model = SWAP_MODELS[0]; return { provider: 'fal', kind: 'video', model: model.endpoint, units: swapUnits([{ start: 0, seconds }], [], model) }; },
   },
   {
     id: 'clipping', name: 'Clipping', about: 'Cuts short vertical clips for posts from a finished episode.', result: 'The clips are new videos. The episode stays as it is.',

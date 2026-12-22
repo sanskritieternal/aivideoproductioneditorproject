@@ -356,7 +356,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
                 {activeTab === 'series' && <SeriesBuilder storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} setReviewData={setReviewData} project={project} />}
-                {activeTab === 'after' && <AfterFilming shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} onOpenPage={project ? (page) => project.show(page) : undefined} />}
+                {activeTab === 'after' && <AfterFilming shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} onOpenPage={project ? (page, shot) => (shot && project.swapClip ? project.swapClip(shot) : project.show(page)) : undefined} />}
 
                 {/* TAB 1: SCREENPLAY PLANNER */}
                 {activeTab === 'script' && (

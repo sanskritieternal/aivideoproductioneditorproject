@@ -48,4 +48,4 @@ Microdrama helps you make short vertical drama. It has five tabs: "Series builde
 - When the project already has another script, the page shows both side by side and asks. If you press "Replace it", the old script is kept as a version in Project Space.
 - The audio tab writes notes into the production guidelines. It does not process any sound.
 - A bar of three beats sits above the screenplay. A beat is outlined in green when the checklist found it. Press it to jump to its text box.
-- In "After filming", lip sync makes a new take of the shot. The other steps open their own page. An old take is never replaced.
+- In "After filming", lip sync and character swap make a new take of the shot. Character swap opens the Avatar page with your clip already chosen. An old take is never replaced.
