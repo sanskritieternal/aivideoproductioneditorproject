@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 860 (listed at the end) |
+| Completed or closed tracker rows | 863 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -295,7 +295,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>860 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>863 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -411,6 +411,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1011 | Completed | Analysis: Compare pace measures reference videos beside your episode, free and on this computer |
 | APP-1012 | Completed | Scene Map drew its labels and lines in the dark-theme colours on a light page |
 | APP-1013 | Completed | Script Cue Timeline had no margins and its cards touched each other |
+| APP-1016 | Completed | Brand Kit holds colours, fonts, words and campaigns; Design has 18 templates, SVG, background removal and a choice of picture model |
+| APP-1017 | Completed | Promo Templates: Motion graphics from a description, four looks, changes in plain words, export with voice and captions |
+| APP-1018 | Completed | Reel Maker: UGC ad studio with references, hooks, formats, presenters, confirmed claims and total cost |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |

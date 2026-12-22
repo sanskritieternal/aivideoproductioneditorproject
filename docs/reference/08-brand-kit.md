@@ -12,7 +12,46 @@
 
 Record types from `src/types.ts` and the service files that this area names. Internal state fields are left out, as in the guide.
 
-None named by these sources.
+#### `MediaItem`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `type` | 'video' \| 'image' \| 'audio' |  |
+| `url` | string |  |
+| `sourceUrl?` | string |  |
+| `proxyPreview?` | boolean | `url` is a smaller preview copy; `sourceUrl` is the original, which export and the saved project use. |
+| `source` | 'upload' \| 'generated' \| 'unsplash' |  |
+| `prompt?` | string |  |
+| `duration?` | number |  |
+| `originUrl?` | string |  |
+| `originProjectPath?` | string \| null |  |
+| `videoVersions?` | string[] |  |
+| `imageVersions?` | string[] |  |
+| `analysisNotes?` | string[] |  |
+| `wordTimings?` | SubtitleWordTiming[] | Time of every word in a voice clip, in seconds from the start of the audio, as the voice or a transcription gave them. |
+| `wordTimingSource?` | 'edge' \| 'transcript' \| 'sound' | Where wordTimings came from: the Edge voice itself, or a transcription of the clip. |
+| `speechRuns?` | Array<{ start: number; end: number }> | Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). |
+| `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). |
+| `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). |
+| `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). |
+
+> 3 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
+#### `DesignCanvasState`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `preset` | DesignCanvasPreset |  |
+| `width` | number |  |
+| `height` | number |  |
+| `background` | string |  |
+| `elements` | DesignCanvasElement[] |  |
+
+> 2 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 
 ## Bible lists
 

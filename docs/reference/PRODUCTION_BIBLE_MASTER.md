@@ -9,7 +9,7 @@
 | Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 155 |
 | Enumerations (src/types.ts) | 66 |
-| Catalogs (presets and libraries) | 1420 |
+| Catalogs (presets and libraries) | 1438 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -363,6 +363,7 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `shape?` | DesignShapeKind |  | field |
 | `mediaId?` | string |  | field |
 | `imageUrl?` | string |  | field |
+| `fit?` | 'cover' \| 'contain' | How a picture sits in its box: 'cover' (the default) fills it, 'contain' shows all of it (logos). | field |
 | `prompt?` | string |  | field |
 
 #### `DesignCanvasState`
@@ -2421,7 +2422,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 
 | Type | Values | What it is |
 |---|---|---|
-| AiChangeKind | `lip-sync`, `character-swap` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
+| AiChangeKind | `lip-sync`, `character-swap`, `ad-presenter` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
 | BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
 | BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
@@ -3168,6 +3169,29 @@ Source: `src/data/productionLibraries.ts`
 | elevenlabs-turbo | elevenlabs | turbo_v2.5 | audio | withMargin(0.06) | minute | ElevenLabs Turbo v2.5 |  |
 | elevenlabs-sfx | elevenlabs | eleven_text_to_sound_v3 | audio | withMargin(0.12) | minute | ElevenLabs sound effects |  |
 | sonauto-v3 | sonauto | v3-preview | audio | withMargin(0.05) | clip | Sonauto v3 (estimated/track) |  |
+
+#### `DESIGN_TEMPLATES` (src/data/designTemplates.ts)
+
+| id | name | group | preset | anyShape | sample | layers |
+|---|---|---|---|---|---|---|
+| title | Title card | Titles | 16:9 | yes | `{ headline: 'Title card', line: '', button: '' }` | words('headline', 'background', 12, 36, 76, 22, 10) |
+| lower-third | Lower third | Titles | 16:9 | yes | `{ headline: 'Speaker name', line: 'What they do', button: '' }` | shape('main', 8, 72, 58, 16, { round: 1.5 }), words('headline', 'main', 11, 73.5, 52, 7.5, 6, { align: 'left' }), words('line', 'main', 11, 81, 52, 5.5, 3.6, { align: 'left' }) |
+| quote-card | Quote card | Titles | 16:9 | yes | `{ headline: 'Small steps still move you forward.', line: 'Who said it', button: '' }` | shape('accent', 10, 20, 1.2, 60), words('headline', 'background', 15, 22, 74, 42, 9, { align: 'left' }), words('line', 'background', 15, 68, 74, 9, 4, { align: 'left' }) |
+| thumbnail | Big idea | Thumbnails | 16:9 |  | `{ headline: 'BIG IDEA', line: 'explained in 3 minutes', button: '' }` | picture(0, 0, 100, 100), shape('main', 5, 12, 50, 76, { round: 3 }), words('headline', 'main', 8, 18, 44, 46, 17, { align: 'left' }), words('line', 'main', 8, 68, 44, 13, 5.5, { align: 'left' }), logo(84, 5, 11, 14) |
+| thumbnail-bar | Bottom bar | Thumbnails | 16:9 |  | `{ headline: 'What nobody tells you', line: '', button: 'NEW' }` | picture(0, 0, 100, 100), shape('background', 0, 68, 100, 32), words('headline', 'background', 4, 70, 92, 27, 14, { align: 'left' }), shape('accent', 4, 5, 18, 14, { round: 1.5 }), words('button', 'accent', 5, 6, 16, 12, 7), logo(85, 5, 11, 14) |
+| thumbnail-split | Half and half | Thumbnails | 16:9 |  | `{ headline: 'Before you start', line: 'watch this first', button: '' }` | picture(50, 0, 50, 100), shape('background', 0, 0, 50, 100), shape('accent', 49, 0, 1.6, 100), words('headline', 'background', 4, 20, 42, 42, 15, { align: 'left' }), words('line', 'background', 4, 66, 42, 14, 6, { align: 'left' }), logo(4, 5, 11, 12) |
+| thumbnail-hindi | हिंदी थंबनेल | Thumbnails | 16:9 |  | `{ headline: 'यह गलती मत करना', line: 'पूरी बात जानिए', button: 'नया' }` | picture(0, 0, 100, 100), shape('main', 0, 62, 100, 38), words('headline', 'main', 4, 63, 92, 23, 14), words('line', 'main', 4, 86, 92, 11, 6), shape('accent', 80, 5, 16, 15, { round: 1.5 }), words('button', 'accent', 81, 6, 14, 13, 7) |
+| post-product | Product post | Posts | 1:1 |  | `{ headline: 'Meet your new favourite', line: 'One clear reason to want it', button: 'See more' }` | picture(0, 0, 100, 62), shape('background', 0, 62, 100, 38), words('headline', 'background', 6, 65, 88, 15, 8, { align: 'left' }), words('line', 'background', 6, 80, 56, 13, 3.8, { align: 'left' }), shape('main', 66, 82, 28, 10, { round: 5 }), words('button', 'main', 67, 83, 26, 8, 3.8), logo(5, 5, 14, 14) |
+| post-offer | Offer | Posts | 1:1 |  | `{ headline: 'This week only', line: 'Write the offer and its last day here', button: 'Shop now' }` | shape('main', 0, 0, 100, 100), shape('second', 62, -18, 60, 60, { ellipse: true, opacity: 0.35 }), words('headline', 'main', 8, 22, 84, 34, 14, { align: 'left' }), words('line', 'main', 8, 58, 84, 14, 5, { align: 'left' }), shape('accent', 8, 78, 40, 12, { round: 6 }), words('button', 'accent', 9, 79, 38, 10, 5), logo(80, 80, 13, 13) |
+| post-tip | Tip | Posts | 4:5 |  | `{ headline: 'One thing to try today', line: 'Say the tip in one or two short sentences, so it can be read at a glance.', button: '1' }` | shape('background', 0, 0, 100, 100), shape('accent', 8, 8, 20, 16, { ellipse: true }), words('button', 'accent', 8, 9, 20, 14, 9), words('headline', 'background', 8, 30, 84, 26, 11, { align: 'left' }), words('line', 'background', 8, 58, 84, 26, 5, { align: 'left' }), logo(80, 87, 12, 9) |
+| post-hindi | हिंदी पोस्ट | Posts | 1:1 |  | `{ headline: 'आज का विचार', line: 'छोटे कदम भी आगे ले जाते हैं', button: 'और जानें' }` | picture(0, 0, 100, 100), shape('background', 7, 48, 86, 45, { round: 3 }), words('headline', 'background', 11, 51, 78, 17, 9), words('line', 'background', 11, 68, 78, 11, 4.6), shape('main', 32, 80, 36, 10, { round: 5 }), words('button', 'main', 33, 81, 34, 8, 4.2) |
+| carousel-page | Swipe post page | Posts | 4:5 |  | `{ headline: 'One point on each page', line: 'Short words that explain the point.', button: '1 / 5' }` | picture(0, 0, 100, 48), shape('background', 0, 48, 100, 52), shape('main', 7, 44, 24, 8, { round: 4 }), words('button', 'main', 8, 45, 22, 6, 3.8), words('headline', 'background', 7, 55, 86, 19, 9, { align: 'left' }), words('line', 'background', 7, 75, 86, 16, 4.6, { align: 'left' }) |
+| story-full | Full picture story | Stories | 9:16 |  | `{ headline: 'Look what is new', line: 'One line that makes people curious', button: 'Tap to see' }` | picture(0, 0, 100, 100), shape('background', 6, 60, 88, 26, { round: 4 }), words('headline', 'background', 11, 62, 78, 10, 10), words('line', 'background', 11, 72, 78, 5, 4.4), shape('main', 26, 78.5, 48, 5.5, { round: 5 }), words('button', 'main', 27, 79, 46, 4.5, 4.6), logo(40, 13, 20, 8) |
+| story-split | Top and bottom story | Stories | 9:16 |  | `{ headline: 'Three days left', line: 'Say what ends and when', button: 'Order today' }` | shape('main', 0, 0, 100, 100), picture(0, 38, 100, 42), words('headline', 'main', 8, 13, 84, 16, 13), words('line', 'main', 8, 29, 84, 7, 4.8), shape('accent', 22, 77, 56, 6.5, { round: 6 }), words('button', 'accent', 23, 77.5, 54, 5.5, 5) |
+| story-hindi | हिंदी स्टोरी | Stories | 9:16 |  | `{ headline: 'शुभ शुरुआत', line: 'आज ही अपने परिवार के साथ देखिए', button: 'अभी देखें' }` | picture(0, 0, 100, 60), shape('background', 0, 60, 100, 40), shape('accent', 0, 59.4, 100, 0.8), words('headline', 'background', 7, 62, 86, 10, 11), words('line', 'background', 7, 72, 86, 6, 4.8), shape('main', 24, 79, 52, 6, { round: 6 }), words('button', 'main', 25, 79.5, 50, 5, 5) |
+| poster-event | Event poster | Posters | 4:5 |  | `{ headline: 'Name of the event', line: 'Day, time and place', button: 'Free entry' }` | picture(0, 0, 100, 100), shape('background', 0, 0, 100, 34), words('headline', 'background', 6, 5, 88, 20, 13), words('line', 'background', 6, 25, 88, 7, 4.8), shape('accent', 28, 86, 44, 8, { round: 4 }), words('button', 'accent', 29, 86.5, 42, 7, 5) |
+| poster-film | Film poster | Posters | 4:5 |  | `{ headline: 'THE LAST LIGHT', line: 'Some doors open only once', button: 'Coming soon' }` | picture(0, 0, 100, 100), shape('background', 0, 70, 100, 30, { opacity: 0.94 }), words('headline', 'background', 5, 72, 90, 13, 13), words('line', 'background', 5, 85, 90, 5, 4), words('button', 'background', 5, 91, 90, 5, 3.4) |
+| poster-hindi | हिंदी पोस्टर | Posters | 4:5 |  | `{ headline: 'दीपों का उत्सव', line: 'दिन, समय और जगह लिखें', button: 'सभी का स्वागत है' }` | shape('main', 0, 0, 100, 100), picture(6, 30, 88, 48), words('headline', 'main', 6, 5, 88, 15, 12), words('line', 'main', 6, 20, 88, 7, 5), shape('accent', 20, 82, 60, 10, { round: 5 }), words('button', 'accent', 21, 83, 58, 8, 5) |
 
 #### `EMOTION_CAMERA` (src/data/emotionCamera.ts)
 
