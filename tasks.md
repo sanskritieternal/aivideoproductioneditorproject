@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 119 |
-| Plans in future-improvements/ | 9 of 84 |
-| Completed or closed tracker rows | 808 (listed at the end) |
+| Plans in future-improvements/ | 10 of 85 |
+| Completed or closed tracker rows | 805 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,6 +50,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
+| APP-970 | App | Suggestion | Owner judged plan 101's three pages too thin compared to taruma's actual apps after a real feature audit, and asked for a full clone of all four repos' real fe… | Pending | Plan only, nothing built; see future-improvements/102-taruma-full-parity-plan.md |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -214,6 +215,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
 | [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
 | [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet pack… |
+| [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Open | plan only, nothing built yet. Date: 2026-12-22. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -289,7 +291,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>808 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>805 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1098,8 +1100,5 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-077 | Completed | Each niche of the Topics page had only six to eight types with three or four topics each, too few to browse |
 | GEN-078 | Completed | A search on the Topics page that matched no topic only said "No topics here", and the only way to get more types was to type each name by h… |
 | GEN-079 | Completed | The "Find topics about ..." card said only "From the model only: no web pages were found" when the search failed, so a GDELT failure or rat… |
-| GEN-080 | Completed | The Topics page did not scroll: its page root hid overflow, so with a long table (97 topics in one view, about 6,500 px) everything below t… |
-| GEN-081 | Completed | The Topics table had no numbers and no date, so you could not tell how many topics there were or when the last one was added |
-| GEN-082 | Completed | With the Type list on "All types", the buttons Ideas from AI, Find trending and Find upcoming quietly used the first type of the niche, so… |
 
 </details>
