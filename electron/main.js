@@ -856,8 +856,8 @@ ipcMain.handle('media:cutVideoData', async (_event, { data, mimeType, start, sec
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
 const { joinClipsFromData } = require('./join-clips');
-ipcMain.handle('media:joinClips', async (_event, { clips, seconds } = {}) => {
-  try { return await joinClipsFromData({ clips, seconds, ffmpegPath: ffmpegBinaryPath }); }
+ipcMain.handle('media:joinClips', async (_event, { clips, seconds, fps, soundFrom } = {}) => {
+  try { return await joinClipsFromData({ clips, seconds, fps, soundFrom, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
 ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } = {}) => {

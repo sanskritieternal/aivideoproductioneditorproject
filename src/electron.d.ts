@@ -245,8 +245,8 @@ declare global {
                 stripAudioData?: (payload: { data: string; mimeType: string }) => Promise<{ ok: boolean; hadAudio?: boolean; data?: string; error?: string }>;
                 /** A part of a video (base64), cut exactly at `start` seconds; an mp4 comes back. */
                 cutVideoData?: (payload: { data: string; mimeType: string; start: number; seconds: number }) => Promise<{ ok: boolean; data?: string; mimeType?: string; error?: string }>;
-                /** Joins clips (base64, in play order) into one mp4 and cuts it to `seconds` (a long shot filmed as chained clips). */
-                joinClips?: (payload: { clips: Array<{ data: string; mimeType: string }>; seconds?: number }) => Promise<{ ok: boolean; data?: string; mimeType?: string; error?: string }>;
+                /** Joins clips (base64, in play order) into one mp4 and cuts it to `seconds` (a long shot filmed as chained clips). A clip's own `seconds` is its exact length; `soundFrom` puts that file's sound over the whole. */
+                joinClips?: (payload: { clips: Array<{ data: string; mimeType: string; seconds?: number }>; seconds?: number; fps?: number; soundFrom?: { data: string; mimeType: string } }) => Promise<{ ok: boolean; data?: string; mimeType?: string; error?: string }>;
                 stabilize: (payload: { folderPath: string; relativePath: string; strength?: number }) => Promise<{ ok: boolean; path?: string; relativePath?: string; error?: string }>;
                 audioStats: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null; error?: string }>;
             };

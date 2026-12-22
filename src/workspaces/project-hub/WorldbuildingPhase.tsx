@@ -9,6 +9,7 @@ import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSe
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
+import type { LookTools } from '../../components/ProjectWorldbuildingPanel';
 import WindowedGrid from '../../components/WindowedGrid';
 import ShotLookPanel from '../../components/ShotLookPanel';
 import CoverageReviewPanel from '../../components/CoverageReviewPanel';
@@ -412,6 +413,7 @@ export type WorldbuildingPhaseProps = {
   backFromWorldbuildingPhase: ProductionPhase;
   conceptLandingPhase: ProductionPhase;
   getPhaseLabel: (phase: ProductionPhase) => string;
+  lookTools: LookTools;
   nextFromWorldbuildingPhase: ProductionPhase;
   references: ReferenceItem[];
   setActivePhase: React.Dispatch<React.SetStateAction<ProductionPhase>>;
@@ -423,6 +425,7 @@ const WorldbuildingPhase: React.FC<WorldbuildingPhaseProps> = ({
   backFromWorldbuildingPhase,
   conceptLandingPhase,
   getPhaseLabel,
+  lookTools,
   nextFromWorldbuildingPhase,
   references,
   setActivePhase,
@@ -440,6 +443,7 @@ const WorldbuildingPhase: React.FC<WorldbuildingPhaseProps> = ({
                                 conceptLabel={getPhaseLabel(conceptLandingPhase)}
                                 scriptReady={Boolean(storyBible.script?.trim())}
                                 conceptCount={references.length}
+                                lookTools={lookTools}
                                 onSuggestLore={async () => {
                                     const existingTerms = (storyBible.worldbuilding?.glossary || []).map((entry) => entry.term);
                                     const reply = await generateTextWithGemini3Pro(buildLoreSuggestionPrompt({

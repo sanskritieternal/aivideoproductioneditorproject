@@ -64,7 +64,7 @@ import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
-import { analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
+import { analyzeImage, analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
 import { withUsageTag, type UsageTag } from '../utils/usageTracker';
 import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
@@ -424,6 +424,7 @@ import {
     ADDED_IMAGE_MODELS_WITH_REFERENCES,
     MACHGEN_HUB_VIDEO_IDS,
     pickAddedVideoAspect,
+    picturePrice,
 } from './project-hub/modelCatalogs';
 import {
     type DirectorPersona,
@@ -476,6 +477,8 @@ import { ShotTile } from './project-hub/ShotTile';
 import { StyleReferencePicker } from './project-hub/StyleReferencePicker';
 import MarketingPhase from './project-hub/MarketingPhase';
 import ReviewPhase from './project-hub/ReviewPhase';
+import type { LookTools } from '../components/ProjectWorldbuildingPanel';
+import { avoidList, comparePrompt, parseLookReading, READ_LOOK_PROMPT } from '../services/lookCompare';
 import WorldbuildingPhase from './project-hub/WorldbuildingPhase';
 import TeamPhase from './project-hub/TeamPhase';
 import { useTeamPhase } from './project-hub/useTeamPhase';
@@ -2053,7 +2056,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return editImageWithQwenMultiAngle(prompt, firstImage, opts);
     };
 
-    const buildMoodboardReferences = async (baseImageUrl?: string) => {
+    const projectPictureReferences = async (baseImageUrl?: string) => {
         const refs: { base64: string; mimeType: string }[] = [];
         if (baseImageUrl) {
             refs.push(await getBase64FromUrl(baseImageUrl));
@@ -2068,7 +2071,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return [...refs, ...moodboardRefs];
     };
 
-    const getMoodboardFallback = async () => {
+    const projectPictureFallback = async () => {
         if (moodboardItems.length === 0) return undefined;
         return getBase64FromUrl(moodboardItems[0].url);
     };
@@ -2078,22 +2081,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         aspectRatio: AspectRatioOption,
         baseImageUrl?: string,
         modelOverride?: ReferenceImageModel,
-        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean },
+        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean; /** The prompt alone decides the look: nothing of the project's own look goes along. */ plain?: { never: string[] } },
     ): Promise<MediaItem> => {
+        const plain = opts?.plain;
+        const buildMoodboardReferences = plain ? async (base?: string) => (base ? [await getBase64FromUrl(base)] : []) : projectPictureReferences;
+        const getMoodboardFallback = plain ? async () => undefined : projectPictureFallback;
+        const frameUrl = plain ? '' : styleFrameUrl;
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const requestedReferenceModel = modelOverride || referenceImageModel;
         // Auto picks a model per prompt, like the Storyboard render. With a style frame set it only
         // considers models that can be shown that frame.
         const autoCandidates = REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto');
-        const styleFrameCandidates = styleFrameUrl ? autoCandidates.filter((id) => STYLE_FRAME_CONCEPT_MODELS.has(id)) : [];
+        const styleFrameCandidates = frameUrl ? autoCandidates.filter((id) => STYLE_FRAME_CONCEPT_MODELS.has(id)) : [];
         const selectedReferenceModel = requestedReferenceModel === 'auto'
             ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) || styleFrameCandidates.length > 0 }, styleFrameCandidates.length > 0 ? styleFrameCandidates : autoCandidates, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
-        const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && styleFrameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
+        const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && Boolean(frameUrl) && frameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
-        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: opts?.objectPicture ? null : styleLock, asWritten: Boolean(opts?.objectPicture), negatives: opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
+        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: plain ? resolveStyleLock(prompt.split('Visual style: ').pop()) : opts?.objectPicture ? null : styleLock, asWritten: Boolean(opts?.objectPicture), negatives: plain ? plain.never : opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
@@ -2107,7 +2114,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             // Concept renders are fresh takes: only the style references go along — unless the caller derives from the base (ages, outfits).
             const mjRefs: MidjourneyReference[] = [
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
-                ...midjourneyStyleRefs(),
+                ...(plain ? [] : midjourneyStyleRefs()),
             ];
             const images = await generateImagesWithMidjourney(prompt, { aspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams });
             if (!images.length) throw new Error('Midjourney returned no images.');
@@ -2313,6 +2320,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = await generateImageWithNano(prompt, { aspectRatio: modelAspectRatio, imageSize });
         }
         return await applyCinemascopeCrop(image, aspectRatio);
+    };
+
+    const lookTools: LookTools = {
+        scene: (storyBible.logline || '').trim(),
+        price: picturePrice(referenceImageModel),
+        visualStyle,
+        render: async (scene, look) => {
+            const gate = checkSpend({ provider: referenceImageModel });
+            if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this picture.');
+            recordSpend({ provider: referenceImageModel });
+            return (await generateReferenceImage(comparePrompt(scene, look), referenceAspectRatio, undefined, undefined, { plain: { never: avoidList(look) } })).url;
+        },
+        keepPicture: async (url, label) => {
+            const id = `look-${Date.now()}`;
+            const stable = await stabilizeReferenceImageUrl({ id, name: label, type: 'environment' } as ReferenceItem, url);
+            setStoryBible((prev) => ({ ...prev, styleReferences: [{ id, url: stable, label, source: 'project' as const }, ...(prev.styleReferences || [])] }));
+        },
+        read: async (picture) => {
+            const look = parseLookReading(await analyzeImage(READ_LOOK_PROMPT, picture));
+            if (!look) throw new Error('The model did not describe a look. Try again or use another picture.');
+            return look;
+        },
     };
 
     const finalizeReferenceImage = async (
@@ -5591,7 +5620,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Worldbuilding Phase */}
                         {activePhase === 'worldbuilding' && (
-                            <WorldbuildingPhase {...{ backFromWorldbuildingPhase, conceptLandingPhase, getPhaseLabel, nextFromWorldbuildingPhase, references, setActivePhase, storyBible, updateBible }} />
+                            <WorldbuildingPhase {...{ backFromWorldbuildingPhase, conceptLandingPhase, getPhaseLabel, lookTools, nextFromWorldbuildingPhase, references, setActivePhase, storyBible, updateBible }} />
                         )}
 
 
