@@ -24,6 +24,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - **Shot & Take Manager**: choosing "Use this one", Archive or Restore looked like it worked (the take strip updated) but never actually changed which take the rest of the app used for playback, export or the saved project, because it never touched the shot's real `imageUrl`/`videoUrl` field. Fixed; it now always does.
 
+## [3.2.298] - 2026-12-22
+
+### Fixed
+
+- **Shot & Take Manager**: choosing "Use this one", Archive or Restore now changes which take the rest of the app uses (APP-969). This is also listed under 3.2.299.
+
+## [3.2.297] - 2026-12-22
+
+### Added
+
+- Three new pages: **Script Cue Timeline**, **Choreography Sketchbook** and **Shot & Take Manager** (APP-968). Their full feature sets arrived in 3.2.299 (APP-970).
+
 ## [3.2.296] - 2026-12-22
 
 ### Added
@@ -210,6 +222,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Concept: Generate All Angles now says when a character's angles failed. A message names the character and the reason, and tells how many of the four angles failed when only some did. Characters that failed for the same reason are named together, so the message fits the page's error banner. Before, the failure went only to the browser console and the character just had no angles (APP-934). Unit-tested only; not yet seen with a real failure.
 
+## [3.2.278] - 2026-12-16
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
+
 ## [3.2.277] - 2026-12-16
 
 ### Changed
@@ -363,6 +381,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Scene Wall: the Auto Sync checkbox is no longer cut off in a narrow window, a scene you parked no longer shows an "unmatched shots" warning, and a single loose shot reads "needs" not "need".
 - Concept tiles: the Add tile no longer runs under the inspector, the inspector sticks below the Concept bar, and in a narrow window a click on a tile brings the inspector into view.
 
+## [3.2.264] - 2026-12-14
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
+
 ## [3.2.263] - 2026-12-14
 
 ### Fixed
@@ -408,6 +432,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Cost screen (APP-819, plan 98 stage 3): a paid shot video or bulk-queue row that fails or is cancelled is now recorded as an attempt with no known charge, and the total says so (**Partial: N failed or cancelled attempts with no known charge**); it is not counted, because whether a provider bills a failure is not known. Filming a shot and the bulk queue also record which scene, shot, job and try each entry belongs to, only when one call is running alone (parallel calls are left unattributed rather than guessed). Nothing on screen shows the scene yet. Unit-tested. The Partial note was seen in a test copy of the editor with a seeded ledger; no real filming or bulk run has recorded a scene yet.
 - Cost screen (APP-819, plan 98): a rate row that is 0 now says so ("This rate is 0, so the model counts as free"), because adding a rate for a model with no known price creates it at 0 and a 0 reads as a price nobody typed. Seen in a test copy of the editor.
 - Cost screen (APP-819, plan 98 stage 4): a **Cost by scene** table lists, for each scene, the paid entries, the retries, the failed attempts, the costliest shot and the cost, marks the highest scene, and keeps everything no tool tagged under **No scene**; it adds up to the same total as the lines above it. It appears once at least one entry has a scene, and the JSON export has the same data (`byScene`). There is no estimate beside it: estimates are not saved anywhere. Unit-tested, and seen in a test copy of the editor with a seeded ledger (not a real filming run).
+
+## [3.2.261] - 2026-12-13
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
 
 ## [3.2.260] - 2026-12-13
 
@@ -477,6 +507,18 @@ Checked and not checked: unit-tested only (the cleaning, the request, the limits
 - Filming: a shot that needs a start frame and has none, or whose frame cannot be read, now shows a message and sends nothing, also in a batch. Before, a batch skipped it with "The provider gave no reason", and an unreadable frame could go out as a clip made from words alone.
 
 Checked and not checked: unit-tested only. No clip was filmed with the change; the live check (plan 52, steps 3 and 5) needs VEO Studio credits and the owner.
+
+## [3.2.256] - 2026-12-12
+
+### Changed
+
+- This version number was used for a build that was replaced by 3.2.257 before release.
+
+## [3.2.255] - 2026-12-12
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
 
 ## [3.2.254] - 2026-12-12
 
@@ -838,6 +880,12 @@ Checked and not checked: seen working in an isolated copy of the editor with a s
 - Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
 
 - Every other place that starts ffmpeg on a clip (analysis frames and scene cuts, audio stats, the clip check before export, effect baking, finishing, stabilize, strip audio, stickman and studio renders, reel voice, mixdown, mastering and remaster) now reads its input files through local routes only, like the export already did. A media file or playlist that names a web address inside itself can no longer make the app reach out (audit F-016, APP-503).
+
+## [3.2.221] - 2026-12-08
+
+### Fixed
+
+- The changelog lists 3.2.220 as the newest release again: after a merge its section had been placed under 3.2.219, which broke the version sync test in CI. No app code changed since 3.2.220.
 
 ## [3.2.220] - 2026-12-08
 
@@ -1227,6 +1275,12 @@ Stickman videos: keep the figure steady across clips, and an export button that 
 ### Added
 
 - Settings: a "Test key" button under the Gemini, Replicate, ElevenLabs and xAI key fields. It tests the key as typed, so it can be checked before pressing Save, and says whether the provider accepts it, has no credit, rejects it or could not be reached. The result names the provider and the key's last four characters and never shows the key. For Gemini it also sends a one-word request to see an empty prepaid balance (APP-278). Checked in the browser pane with stubbed provider answers.
+
+## [3.2.199] - 2026-12-03
+
+### Changed
+
+- No separate release notes were written. The changes of this build are listed in the releases around it.
 
 ## [3.2.198] - 2026-12-03
 
@@ -1709,6 +1763,18 @@ Caption looks and Reel Maker, on top of the Script Generator fixes of 3.2.167. T
 - Checked in this package (3.2.170, a copy of it run in an isolated profile): the same 12 of 12 checks and a real Reel Maker reel with Comic Shout drawn in Comic Neue.
 - Not checked: the Reel Maker retry beyond unit tests (the service cannot be made to drop a request on purpose); macOS; the looks that use Consolas, Trebuchet MS, Palatino Linotype or Verdana keep those Windows fonts (no stand-in comes with the app).
 
+## [3.2.169] - 2026-12-02
+
+### Changed
+
+- No separate release notes were written. The changes of this build are listed in the releases around it.
+
+## [3.2.168] - 2026-12-02
+
+### Changed
+
+- No separate release notes were written. The changes of this build are listed in the releases around it.
+
 ## [3.2.167] - 2026-12-02
 
 Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.
@@ -1731,6 +1797,12 @@ Script Generator: fixes from a first run with a real model (APP-227, APP-229, AP
 
 - The app jumping to another workspace while an AI step runs (APP-228): cause not found.
 - The model giving too few shots for the plan, bible names that differ from the research, and Fix links for those (APP-230).
+
+## [3.2.166] - 2026-12-02
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
 
 ## [3.2.165] - 2026-12-02
 
@@ -1761,6 +1833,12 @@ Script Generator: the Runs page shows the check and the import, and step 5 lists
 
 - The AI Fix and Fix all buttons of step 5 are not built yet (APP-221).
 
+## [3.2.163] - 2026-12-02
+
+### Changed
+
+- This version number was reserved or skipped. No build was released under it.
+
 ## [3.2.162] - 2026-12-02
 
 ### Fixed
@@ -1784,6 +1862,12 @@ The Script Generator Library is filled from the start (APP-218). Unit-tested and
 ### Added
 
 - `node scripts/build-script-generator-seed.mjs` rebuilds the snapshot (`src/scriptgen/seed/librarySeed.json`) from the generator folder.
+
+## [3.2.160] - 2026-12-02
+
+### Changed
+
+- No separate release notes were written. The changes of this build are listed in the releases around it.
 
 ## [3.2.159] - 2026-12-01
 
@@ -2638,6 +2722,12 @@ Packaged and tagged v3.2.105.
   - A picture of a place (an environment reference) was made from the whole film look, with its "characters with large expressive eyes", and without any instruction to leave the place empty: the Clock Tower Bell Room came back with pigeons and three people who are not in the story, and every frame set in that room copied them. An environment picture now takes the look without the clauses about people, and asks for the place alone ("A wide establishing view of the place itself, nothing but the location in the frame") unless its text says the place is busy ("a crowded market square").
   - Checked live in a second editor with the real image service: the sent prompt ends "Avoid: dark shadows, violence, text in the picture."; the new Bell Room picture is an empty room; two frames made from it (shots 5 and 6) have no pigeons. Before, the frames had up to six pigeons, also when only the prompt was fixed.
   - Not checked: other projects and other image services. Pictures made before this change are not changed: a project needs its environment pictures, and the frames that copied them, made again.
+
+## [3.2.104] - 2026-11-26
+
+### Changed
+
+- No separate release notes were written. The changes of this build are listed in the releases around it.
 
 ## [3.2.103] - 2026-11-26
 

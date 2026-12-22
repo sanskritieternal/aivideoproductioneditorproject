@@ -2,8 +2,9 @@
 
 This checkout contains application source. The current version is whatever
 `package.json` says; the top versioned section of [CHANGELOG.md](CHANGELOG.md)
-matches it. Every packaged build gets its own patch version and a matching
-`vX.Y.Z` tag, so the version the app reports identifies the build. Those tags are
+matches it. Every build you keep (install, share or release) gets its own number, a changelog
+section and a matching `vX.Y.Z` tag, so the version the app reports identifies the build. A test
+build that nobody keeps reuses the current number and gets no tag. Those tags are
 kept local unless a release is meant: pushing a `v*` tag triggers the Desktop
 Release workflow.
 
@@ -11,6 +12,17 @@ Keep [CHANGELOG.md](CHANGELOG.md) as the user-facing record of **verified,
 shipped** changes. Keep proposals in [future-improve/README.md](future-improve/README.md)
 and detailed live UI before/after evidence under the
 [UI improvement plan](docs/live-studio-ui-improvement-plan.md).
+
+## Version numbers
+
+The old series is 3.2.0 to 3.2.299, one number per build. From **4.0.0** on:
+
+- A minor series holds 100 builds: `4.0.0` to `4.0.99`, then `4.1.0`.
+- A major series holds 10 minor series (0 to 9): `4.9.99` is followed by `5.0.0`.
+- Every number has a section in [CHANGELOG.md](CHANGELOG.md), in order, with no gap and no repeat. A number that was
+  skipped or whose notes were folded into a neighbour still gets a section with one line that says so.
+- `src/config/appVersion.test.ts` fails when a number is missing, repeated or out of order, so a gap shows up at once.
+- Take the next number only after checking `origin/main` and the other sessions' branches, so two sessions do not use the same one.
 
 ## Looks from the Library become built in
 

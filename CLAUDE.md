@@ -31,7 +31,7 @@ When you finish work and something is left for the owner (a decision, a check on
 - Tests: `npm test`
 - Typecheck for the build: `npx tsc -p tsconfig.build.json --noEmit` (`tsconfig.json` does not cover `src`)
 - Build: `npm run build`
-- Packaging and tags: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Every packaged build gets its own patch version, a `## [X.Y.Z]` section in `CHANGELOG.md` and an annotated tag `vX.Y.Z`; tags stay local until the user says to push.
+- Packaging and tags: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Every build the user keeps gets its own version, a `## [X.Y.Z]` section in `CHANGELOG.md` and an annotated tag `vX.Y.Z`; tags stay local until the user says to push. Numbers run 3.2.299, then 4.0.0 to 4.0.99, 4.1.0 and so on (100 builds per minor series, 10 minor series per major series); the changelog has no gaps and `src/config/appVersion.test.ts` fails when one appears. A test build nobody keeps reuses the current number and gets no tag.
 
 ## Working rules
 
