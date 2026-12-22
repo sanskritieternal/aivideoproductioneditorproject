@@ -528,6 +528,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
   return (
     <div className="app-page-scroll">
+      <div className="app-page cue-page">
       <ActionBar title="Script Cue Timeline" hint="Sync the script against a reference video and mark time-coded cues to check footage against it.">
         <button type="button" className="app-button" onClick={handleAutoFill}>Auto-fill from Review all takes</button>
         <button type="button" className="app-button" onClick={handleExport} disabled={!hasCues}>Export cues</button>
@@ -598,7 +599,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
         {!hasVideo ? (
           <p>Load a video to scrub through it and place cues. You can use a file on this computer, or a remote URL.</p>
         ) : null}
-        <div>
+        <div className="cue-row">
           <label className="app-button app-input-file">
             Choose video file
             <input
@@ -723,7 +724,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
       <section className="app-card">
         <h2>Cues</h2>
-        <div role="group" aria-label="View" style={{ marginBottom: '0.5rem' }}>
+        <div role="group" aria-label="View" className="cue-row">
           {(['list', 'timeline', 'cards', 'compact'] as ViewMode[]).map((mode) => (
             <button
               key={mode}
@@ -740,6 +741,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
         {view === 'cards' ? renderCardsView() : null}
         {view === 'compact' ? renderCompactView() : null}
       </section>
+      </div>
     </div>
   );
 };

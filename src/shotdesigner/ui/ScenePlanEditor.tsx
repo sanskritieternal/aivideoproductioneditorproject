@@ -45,6 +45,9 @@ type Drag =
 const SNAP = 0.25;
 const snapV = (v: number, on: boolean) => (on ? Math.round(v / SNAP) * SNAP : v);
 
+/** The plan on the screen is drawn in the colours of the app's theme. */
+const subscribeTheme = (tell: () => void) => { const watch = new MutationObserver(tell); watch.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); return () => watch.disconnect(); };
+const usePageTheme = () => useSyncExternalStore(subscribeTheme, () => (document.body.dataset.theme === 'light' ? 'light' as const : 'dark' as const));
 export const useSceneMapSession = () => useSyncExternalStore(subscribeSession, getSession, getSession);
 
 const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
@@ -127,11 +130,13 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   const bgUrl = stage.plan?.backgroundUrl || null;
   useEffect(() => { let alive = true; if (bgUrl) void imageSize(bgUrl).then((s) => { if (alive) setBgSize(s); }); else setBgSize(null); return () => { alive = false; }; }, [bgUrl]);
 
+  const theme = usePageTheme();
   const { prims } = useMemo(() => buildPlanScene(shown, {
+    theme,
     timeS: session.timeS, pxPerM: view.s, selection, selectedKeyId: session.selectedKeyId, view: viewBounds,
     showGrid: session.showGrid, showCones: session.showCones, showPaths: session.showPaths, showLabels: session.showLabels, showFrames: session.showFrames,
     showFocus: session.showFocus, showWarnings: session.showWarnings,
-  }), [shown, session.timeS, view.s, selection, session.selectedKeyId, viewBounds, session.showGrid, session.showCones, session.showPaths, session.showLabels, session.showFrames, session.showFocus, session.showWarnings]);
+  }), [theme, shown, session.timeS, view.s, selection, session.selectedKeyId, viewBounds, session.showGrid, session.showCones, session.showPaths, session.showLabels, session.showFrames, session.showFocus, session.showWarnings]);
 
   // ── playback ──
   useEffect(() => {
