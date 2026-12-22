@@ -69,6 +69,11 @@ declare global {
                     kept: string[];
                 }>;
             };
+            /** Compare pace: cut times, loudness and talking spans of a local video (electron/pacing-measure.js). Nothing is uploaded. */
+            pacing?: {
+                measure: (payload: { filePath: string; threshold?: number; jobId?: string }) => Promise<{ ok: boolean; canceled?: boolean; error?: string; duration?: number; cuts?: number[]; hasSound?: boolean; step?: number; levels?: number[]; talk?: Array<{ start: number; end: number }> }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+            };
             /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
             analysisTools?: {
                 pickPictures: (payload: { mode: 'files' | 'folder' }) => Promise<{ canceled: true } | { canceled?: false; folder?: string; more: number; files: Array<{ name: string; path: string; size: number; ok: boolean; reason?: string; mimeType?: string; base64?: string }> }>;

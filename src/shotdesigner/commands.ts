@@ -39,6 +39,7 @@ import {
   type PlanAsset,
   type StageHost,
 } from './planModel.ts';
+import { PLAN_EXTRA_COMMANDS } from './planCommands.ts';
 import { addShotVersion, moveShotInOrder, syncShots } from './shotList.ts';
 
 export type ParamType = 'number' | 'string' | 'boolean' | 'array' | 'object';
@@ -817,7 +818,7 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
     params: { name: text('Name des Stands') },
     run: ({ host }, p) => {
       const { stage, ...rest } = host;
-      const data = JSON.stringify({ assets: rest.assets, stage: { ...stage, snapshots: [] } });
+      const data = JSON.stringify({ assets: rest.assets, lights: rest.lights, stage: { ...stage, snapshots: [] } });
       const snap = { id: makeStageId('snap'), name: typeof p.name === 'string' && p.name ? p.name.slice(0, 120) : `State ${(stage.snapshots?.length || 0) + 1}`, createdAt: new Date().toISOString(), data };
       return { host: withStage(host, { ...stage, snapshots: [...(stage.snapshots || []), snap].slice(-50) }), result: { id: snap.id, name: snap.name } };
     },
@@ -829,10 +830,10 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
     run: ({ host }, p) => {
       const snap = (host.stage.snapshots || []).find((s) => s.id === p.id || s.name === p.id);
       if (!snap) fail('State not found.');
-      let parsed: { assets?: PlanAsset[]; stage?: unknown } = {};
+      let parsed: { assets?: PlanAsset[]; lights?: StageHost['lights']; stage?: unknown } = {};
       try { parsed = JSON.parse((snap as { data: string }).data); } catch { fail('The state is corrupted.'); }
       const restored = normalizeStage(parsed.stage);
-      return { host: { ...host, assets: Array.isArray(parsed.assets) ? parsed.assets : host.assets, stage: { ...restored, snapshots: host.stage.snapshots } } };
+      return { host: { ...host, assets: Array.isArray(parsed.assets) ? parsed.assets : host.assets, lights: Array.isArray(parsed.lights) ? parsed.lights : host.lights, stage: { ...restored, snapshots: host.stage.snapshots } } };
     },
   },
   {
@@ -841,6 +842,8 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
     params: { aspectRatio: num('Width/height', true) },
     run: ({ host }, p) => ({ host: withStage(host, { ...host.stage, aspectRatio: finite(p.aspectRatio, 16 / 9, 0.2, 5) }) }),
   },
+  // Roads, measuring, focus and sun
+  ...PLAN_EXTRA_COMMANDS,
 ];
 
 const findShot = (stage: StageState, key: unknown) => {

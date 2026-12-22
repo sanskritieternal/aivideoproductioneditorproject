@@ -9,7 +9,7 @@ import { runBlockingBatch, runBlockingCommand, type CommandResult } from './comm
 import type { StageState } from '../scene/stageModel.ts';
 
 export type SceneMapView = 'plan' | 'overview' | '3d';
-export type SceneMapTool = 'select' | 'wall' | 'element' | 'character' | 'camera' | 'pan';
+export type SceneMapTool = 'select' | 'wall' | 'element' | 'character' | 'camera' | 'pan' | 'road' | 'pavement' | 'track' | 'measure' | 'scale';
 
 export type SceneMapSession = {
   view: SceneMapView;
@@ -25,7 +25,9 @@ export type SceneMapSession = {
   showGrid: boolean;
   showLabels: boolean;
   showFrames: boolean;
-  bottomTab: 'timeline' | 'shots';
+  showFocus: boolean;
+  showWarnings: boolean;
+  bottomTab: 'timeline' | 'shots' | 'checks';
 };
 
 export type SceneMapBridge = {
@@ -43,7 +45,7 @@ export type SceneMapBridge = {
 
 const DEFAULT_SESSION: SceneMapSession = {
   view: 'plan', timeS: 0, playing: false, speed: 1, selection: [], selectedKeyId: null, tool: 'select', elementCategory: 'table',
-  showCones: true, showPaths: true, showGrid: true, showLabels: true, showFrames: true, bottomTab: 'timeline',
+  showCones: true, showPaths: true, showGrid: true, showLabels: true, showFrames: true, showFocus: false, showWarnings: true, bottomTab: 'timeline',
 };
 
 let session: SceneMapSession = { ...DEFAULT_SESSION };

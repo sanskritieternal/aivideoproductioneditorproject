@@ -10,7 +10,7 @@ import { readStageHost, writeStageHost } from '../scene/setDesignAdapter.ts';
 export type PlanCategory =
   | 'wall' | 'door' | 'window' | 'table' | 'chair' | 'sofa' | 'bed' | 'desk' | 'counter' | 'shelf'
   | 'cabinet' | 'tv' | 'lamp' | 'plant' | 'tree' | 'car' | 'stairs' | 'column' | 'rug' | 'bathtub'
-  | 'box' | 'light' | 'track' | 'set' | 'other';
+  | 'box' | 'light' | 'track' | 'road' | 'pavement' | 'set' | 'other';
 
 export type SetDesignPlanInfo = {
   category: PlanCategory;
@@ -60,6 +60,8 @@ export const PLAN_LIBRARY: PlanElementSpec[] = [
   { category: 'box', label: 'Box', w: 0.6, d: 0.6, h: 0.6, color: '#c8a165' },
   { category: 'light', label: 'Spotlight', w: 0.5, d: 0.5, h: 2.2, color: '#ffd166' },
   { category: 'track', label: 'Camera Track', w: 0.6, d: 4, h: 0.12, color: '#adb5bd' },
+  { category: 'road', label: 'Road', w: 6, d: 12, h: 0.02, color: '#5f656b' },
+  { category: 'pavement', label: 'Pavement', w: 1.8, d: 12, h: 0.12, color: '#a3a7ab' },
 ];
 
 export const PLAN_CATEGORIES = PLAN_LIBRARY.map((e) => e.category);

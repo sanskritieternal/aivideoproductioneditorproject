@@ -13,6 +13,10 @@ import { findSceneObject, getActiveCamera, type SceneObjectRef } from '../../set
 import { kelvinToHex } from '../../setdesign/sceneBuilder.ts';
 import { setDesignBus } from '../../setdesign/bus.ts';
 import { DEFAULT_REPEAT, DEFAULT_SURFACE_COLOUR, MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, drawTexture, normalizeTexture, secondColour, type TexturePreset } from '../../setdesign/sceneTextures.ts';
+import { SunPanel } from '../../shotdesigner/ui/PlanExtras.tsx';
+import { dispatch } from '../../shotdesigner/session.ts';
+import { normalizeStage } from '../../scene/stageModel.ts';
+import { findSunLight } from '../../scene/sharedSun.ts';
 import { NumberField, ObjectIcon, Panel, Prop, runCommand } from './ui.tsx';
 
 type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
@@ -65,6 +69,11 @@ const PropertiesEditor: React.FC<Props> = ({ scene, ui, onError, preferredTab })
         {tab === 'object' && ref && <ObjectTab scene={scene} objectRef={ref} onError={onError} />}
         {tab === 'data' && ref?.kind === 'camera' && <CameraTab scene={scene} camera={ref.object} onError={onError} />}
         {tab === 'data' && ref?.kind === 'light' && <LightTab light={ref.object} onError={onError} />}
+        {tab === 'data' && ref?.kind === 'light' && findSunLight(scene.lights)?.id === ref.object.id && (
+          <Panel title="Sun by place and time" automationId="setdesign-props-sun-place">
+            <SunPanel place={normalizeStage(scene.stage).plan?.sun} lights={scene.lights} run={(id, params) => { const out = dispatch(id, params); if (!out.ok) onError(out.error || 'The sun could not be set.'); return out; }} />
+          </Panel>
+        )}
         {tab === 'material' && ref?.kind === 'asset' && <MaterialTab objectRef={ref} onError={onError} />}
       </div>
     </div>
