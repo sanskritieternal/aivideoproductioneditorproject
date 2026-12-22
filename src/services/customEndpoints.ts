@@ -27,6 +27,8 @@ export type CustomEndpoint = {
   /** API root with the version path, no trailing slash, for example https://api.example.com/v1 */
   baseUrl: string;
   models: CustomEndpointModel[];
+  /** The model a picker starts with, when the user chose one. Left out to use the first model of the list. */
+  defaultModelId?: string;
   /** Left out for text. */
   media?: EndpointMedia;
   /** Left out for OpenAI-compatible. */
@@ -122,7 +124,8 @@ export const readEndpoints = (storage: StorageLike | null = defaultStorage()): C
         ? item.models.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }))
         : [];
       const media: EndpointMedia = ENDPOINT_MEDIA.includes(item.media) ? item.media : 'text';
-      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice, item.veo, item.baseUrl) });
+      const defaultModelId = typeof item.defaultModelId === 'string' && models.some((model) => model.id === item.defaultModelId) ? item.defaultModelId : undefined;
+      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...(defaultModelId ? { defaultModelId } : {}), ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice, item.veo, item.baseUrl) });
     }
     return result;
   } catch {
@@ -210,6 +213,21 @@ const choicesOf = (endpoints: CustomEndpoint[]): EndpointChoice[] => endpoints.f
 /** Every model of every saved endpoint of one kind. `id` is what a picker stores. Video endpoints that need a voice track are left out: only the Avatar page has one. */
 export const listEndpointChoices = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
   choicesOf(readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media && !endpointTakesAudio(endpoint)));
+
+/**
+ * The model id a page should start with for endpoints of this kind: the first saved endpoint's own default
+ * model (the "Default model" picked in Settings), or, when none of them has one, the first model of the
+ * first endpoint, as before (APP-972).
+ */
+export const defaultEndpointChoiceId = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): string | undefined => {
+  const endpoints = readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media && !endpointTakesAudio(endpoint));
+  for (const endpoint of endpoints) {
+    if (!endpoint.defaultModelId) continue;
+    const model = endpointModels(endpoint).find((item) => item.id === endpoint.defaultModelId);
+    if (model) return hostedTextAlias(endpoint.id, model.id);
+  }
+  return choicesOf(endpoints)[0]?.id;
+};
 
 /** The video endpoints that take a voice track: the avatar models of the user's own endpoints. */
 export const listAvatarEndpointChoices = (storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
@@ -310,6 +328,8 @@ export const registerCustomEndpoints = (storage: StorageLike | null = defaultSto
 
 export type SaveEndpointInput = {
   id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string;
+  /** The model a picker should start with. Dropped when it is not one of `models`. */
+  defaultModelId?: string;
   /** Left out when updating keeps what is saved. */
   media?: EndpointMedia; format?: EndpointFormat; mapping?: EndpointMapping; voice?: string;
   /** VEO Studio's online API: the options kept with the endpoint. */
@@ -347,7 +367,8 @@ export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | nu
     const problem = veoStudioOptionsProblem(extras.veo);
     if (problem) return { ok: false, error: problem };
   }
-  const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models, ...extras };
+  const defaultModelId = input.defaultModelId && models.some((model) => model.id === input.defaultModelId) ? input.defaultModelId : undefined;
+  const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models, ...(defaultModelId ? { defaultModelId } : {}), ...extras };
   // A saved key belongs to the server it was typed for: moving the endpoint to another one forgets it.
   const moved = Boolean(before) && originOf(before!.baseUrl) !== originOf(checked.baseUrl);
   const keyDropped = moved && !input.apiKey?.trim() && Boolean(storage?.getItem(customEndpointKeyStorage(id)));

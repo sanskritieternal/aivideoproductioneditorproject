@@ -38,7 +38,7 @@ type FileMedia = Exclude<EndpointMedia, 'text'>;
 /** The first model of a kind is the one used when a picker holds a model of another kind. */
 const MODELS: Record<FileMedia, CustomEndpointModel[]> = {
   image: [
-    { id: 'nano-banana-pro', label: 'Nano Banana Pro' },
+    { id: 'nano-banana-3', label: 'Nano Banana 3' },
     { id: 'nano-banana-2.1', label: 'Nano Banana 2.1' },
     { id: 'nano-banana-lite', label: 'Nano Banana Lite' },
   ],

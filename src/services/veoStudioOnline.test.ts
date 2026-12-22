@@ -7,7 +7,7 @@ import { mappingProblem, OPENAI_MAPPINGS, type EndpointMedia } from './endpointM
 import { isVeoStudioOnline, veoStudioInput, veoStudioMapping } from './veoStudioOnline.ts';
 
 // What Fetch models saved for every type on the owner's machine.
-const ALL = ['omni-10', 'veo-3.1-lite', 'nano-banana-pro', 'nano-banana-2.1', 'nano-banana-lite'].map((id) => ({ id, label: id }));
+const ALL = ['omni-10', 'veo-3.1-lite', 'nano-banana-3', 'nano-banana-2.1', 'nano-banana-lite'].map((id) => ({ id, label: id }));
 const saved = (media: EndpointMedia, extra: Partial<CustomEndpoint> = {}): CustomEndpoint => ({
   id: `ep-veo-${media}`, label: `veo ${media}`, baseUrl: 'https://api.veostudio.net/v1', models: ALL, ...(media === 'text' ? {} : { media }), ...extra,
 });
@@ -25,7 +25,7 @@ test('each saved endpoint offers only the models of its kind, and text offers no
   const storage = storageWith(['text', 'image', 'video', 'audio'].map((media) => saved(media as EndpointMedia)));
   const ids = (media: EndpointMedia) => listEndpointChoices(media, storage).map((choice) => choice.modelId);
   assert.deepEqual(ids('text'), []);
-  assert.deepEqual(ids('image'), ['nano-banana-pro', 'nano-banana-2.1', 'nano-banana-lite']);
+  assert.deepEqual(ids('image'), ['nano-banana-3', 'nano-banana-2.1', 'nano-banana-lite']);
   assert.deepEqual(ids('video'), ['veo-3.1-lite', 'omni-10']);
   assert.deepEqual(ids('audio'), ['voiceover']);
   assert.deepEqual(buildEndpointRecords(saved('text')), []);
@@ -39,7 +39,7 @@ test('the mappings are valid and lengths follow the model', () => {
 });
 
 test('a request is fitted to what the API accepts', () => {
-  const video = veoStudioInput({}, 'video', { prompt: 'x', model: 'nano-banana-pro', aspectRatio: '1:1', durationSeconds: 5 });
+  const video = veoStudioInput({}, 'video', { prompt: 'x', model: 'nano-banana-3', aspectRatio: '1:1', durationSeconds: 5 });
   assert.deepEqual([video.model, video.aspectRatio, video.durationSeconds], ['veo-3.1-lite', '16:9', 4]);
   assert.equal(veoStudioInput({}, 'video', { prompt: 'x', model: 'omni-10', aspectRatio: '9:16', durationSeconds: 4 }).durationSeconds, 10);
   assert.equal(veoStudioInput({}, 'image', { prompt: 'x', model: 'nano-banana-lite', aspectRatio: '21:9' }).aspectRatio, '16:9');
@@ -65,10 +65,10 @@ test('an endpoint saved as OpenAI-compatible sends VEO Studio requests and follo
       if (url.endsWith('/images/job-1')) return reply({ success: true, image: { ...item, status: 'completed', download_url: 'https://files.example.com/a.png?sig=1' } });
       return { ok: true, status: 200, text: '', base64: 'iVBORw0KGgoAAAA', contentType: 'image/png' };
     };
-    const result = await runEndpointMedia(saved('image'), { prompt: 'A calm river', model: 'nano-banana-pro', aspectRatio: '16:9' }, { http, apiKey: 'k', sleep: async () => {} });
+    const result = await runEndpointMedia(saved('image'), { prompt: 'A calm river', model: 'nano-banana-3', aspectRatio: '16:9' }, { http, apiKey: 'k', sleep: async () => {} });
     assert.equal(result.mimeType, 'image/png');
     assert.equal(calls[0].url, 'https://api.veostudio.net/v1/images');
-    assert.deepEqual(calls[0].body, { prompt: 'A calm river', model: 'nano-banana-pro', aspect_ratio: '16:9' });
+    assert.deepEqual(calls[0].body, { prompt: 'A calm river', model: 'nano-banana-3', aspect_ratio: '16:9' });
   }
 });
 
@@ -98,7 +98,7 @@ const recorder = (media: 'image' | 'video') => {
 test('which pictures each model takes', () => {
   assert.deepEqual(endpointPictureSupport(saved('video'), 'veo-3.1-lite'), { startFrame: true, endFrame: true, references: 3 });
   assert.deepEqual(endpointPictureSupport(saved('video'), 'omni-10'), { startFrame: true, endFrame: false, references: 10 });
-  assert.deepEqual(endpointPictureSupport(saved('image'), 'nano-banana-pro'), { startFrame: false, endFrame: false, references: 5 });
+  assert.deepEqual(endpointPictureSupport(saved('image'), 'nano-banana-3'), { startFrame: false, endFrame: false, references: 5 });
   assert.equal(endpointTakesImage(saved('audio'), 'voiceover'), false);
   // Any other OpenAI-compatible server takes one picture for an image; a custom JSON one only where its body has a place.
   assert.equal(endpointPictureSupport(saved('image', { baseUrl: 'https://api.example.com/v1' })).references, 1);
@@ -125,7 +125,7 @@ test('a start frame, two frames and reference pictures are uploaded and named in
 
 test('an image request carries up to five reference pictures', async () => {
   const { calls, http } = recorder('image');
-  await runEndpointMedia(saved('image'), { prompt: 'The same woman at night', model: 'nano-banana-pro', references: [picture('a'), picture('b')] }, { http, apiKey: 'k' });
+  await runEndpointMedia(saved('image'), { prompt: 'The same woman at night', model: 'nano-banana-3', references: [picture('a'), picture('b')] }, { http, apiKey: 'k' });
   assert.deepEqual(calls.find((call) => call.url.endsWith('/images'))!.body.images, ['up-1.jpg', 'up-2.jpg']);
 });
 
@@ -140,7 +140,7 @@ test('combinations the API has no mode for are refused before anything is sent',
   await refused('video', 'omni-10', { ...start, endImage: picture('end') }, /takes no end frame/);
   await refused('video', 'veo-3.1-lite', { ...start, references: [picture('a')] }, /not both/);
   await refused('video', 'veo-3.1-lite', { references: ['a', 'b', 'c', 'd'].map(picture) }, /at most 3/);
-  await refused('image', 'nano-banana-pro', { references: ['a', 'b', 'c', 'd', 'e', 'f'].map(picture) }, /at most 5/);
+  await refused('image', 'nano-banana-3', { references: ['a', 'b', 'c', 'd', 'e', 'f'].map(picture) }, /at most 5/);
   await refused('video', 'veo-3.1-lite', { imageBase64: 'R0lGODlh', imageMimeType: 'image/gif' }, /PNG, JPG or WebP/);
 });
 

@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 121 |
 | Plans in future-improvements/ | 9 of 85 |
-| Completed or closed tracker rows | 812 (listed at the end) |
+| Completed or closed tracker rows | 813 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -292,7 +292,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>812 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>813 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1029,6 +1029,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-970 | Completed | Owner judged plan 101's three pages too thin compared to taruma's actual apps after a real feature audit, and asked for a full clone of all… |
 | APP-971 | Completed | Version numbers had gaps and no rule for when to move to the next series: 12 numbers from 3.2.1 to 3.2.299 had no changelog section or tag,… |
 | APP-972 | Completed | A custom endpoint's edit form (Settings > AI providers > Custom endpoints) had no way to pick which of its models is the default; the model… |
+| APP-973 | Completed | The hosted VEO Studio online API's own third image model id was wrong: the app's built-in catalog (for a Custom endpoint on the VEO Studio… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
