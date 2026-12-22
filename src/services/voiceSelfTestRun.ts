@@ -24,7 +24,7 @@ export const currentEngineEnv = (): EngineEnv => {
     azureCredentials: hasAzureCredentials(),
     serverProblem: customVoiceProblem(),
     serverMetered: engineIsPaid('custom'),
-    keys: { gemini: hasGeminiKey(), elevenlabs: hasKey('elevenlabs_api_key'), replicate: hasKey('replicate_api_key') },
+    keys: { gemini: hasGeminiKey(), elevenlabs: hasKey('elevenlabs_api_key'), replicate: hasKey('replicate_api_key'), sarvam: hasKey('sarvam_api_key') },
   };
 };
 

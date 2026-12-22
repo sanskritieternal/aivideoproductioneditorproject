@@ -206,7 +206,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
             </select>
           </label>
           {route?.unavailableReason() && (
-            <div className="rounded-md bg-warning/10 p-2 text-[11px] text-warning">
+            <div className="rounded-md bg-warning/10 p-2 text-[11px] text-warn">
               {route.unavailableReason()} <button type="button" className="underline" onClick={onOpenSettings}>Open Settings</button>
             </div>
           )}

@@ -118,6 +118,7 @@ export const getConfiguredProviderIds = (): ReadonlySet<string> => {
     has('replicate_api_key') && 'replicate',
     has('xai_api_key') && 'xai',
     has('elevenlabs_api_key') && 'elevenlabs',
+    has('sarvam_api_key') && 'sarvam',
     has('sonauto_api_key') && 'sonauto',
     has('local_llm_config_v1') && 'local',
     // Without this, an install with only VEO Studio connected (and no Gemini/FAL/Replicate/xAI

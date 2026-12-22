@@ -1,6 +1,7 @@
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
+import { buildMusicInfo } from './musicInfo.ts';
 import { trackTask } from './taskCenter';
 
 const SONAUTO_API_BASE = 'https://api.sonauto.ai/v1';
@@ -19,6 +20,8 @@ type SonautoGenerationStatus = {
   model_version?: string;
   song_paths?: string[];
   error_message?: string | null;
+  lyrics?: string | null;
+  tags?: string[] | null;
 };
 
 export type SonautoGenerateMusicOptions = {
@@ -238,6 +241,7 @@ const generateMusicWithSonautoInner = async (
     generatedBy: 'Sonauto v3',
     prompt,
     duration,
+    musicInfo: buildMusicInfo({ provider: 'Sonauto', model, lyrics: finalStatus.lyrics, tags: finalStatus.tags }),
   };
 };
 

@@ -148,7 +148,7 @@ export const FilmLookPanel: React.FC<Props> = ({ settings, onChange, artStyleIsN
       </div>
 
       {warnings.length > 0 && (
-        <div className="rounded-lg border border-line bg-panel p-2 text-xs text-warning space-y-1" role="status">
+        <div className="rounded-lg border border-line bg-panel p-2 text-xs text-warn space-y-1" role="status">
           {warnings.map((warning) => <p key={warning}>{warning}</p>)}
           <p className="text-fg-subtle">These are advice only. You can keep the combination if it is what you want.</p>
         </div>

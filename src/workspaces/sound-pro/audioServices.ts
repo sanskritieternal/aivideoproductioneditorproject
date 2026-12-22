@@ -1,6 +1,6 @@
 /**
  * Audio provider services used by the Sound browser and the MCP sound tools:
- * voice (ElevenLabs, MiniMax Speech 02 HD), music (Lyria 2, Sonauto v3), SFX
+ * voice (ElevenLabs, MiniMax Speech 02 HD), music (Lyria 2, Sonauto v3, Eleven Music), SFX
  * (ElevenLabs, Mirelo), stem separation (Demucs) and the local mastering pipeline.
  *
  * Defaults load the real provider modules lazily (they need the browser /
@@ -8,6 +8,7 @@
  * credits are spent while testing.
  */
 import type { MediaItem } from '../../types';
+import type { ElevenMusicOptions } from '../../services/elevenMusicService';
 import type { AudioMasteringRequest, AudioMasteringResult, AudioMasteringStatus } from '../../services/audioMastering/types';
 
 export type SamAudioServiceOptions = {
@@ -37,9 +38,10 @@ export type SoundAudioServices = {
   minimaxSpeech: (text: string, opts: { voice?: string; speed?: number }) => Promise<MediaItem>;
   /** Always about 30 s. */
   lyriaMusic: (prompt: string) => Promise<MediaItem>;
-  soundEffect: (prompt: string, opts: { duration?: number }) => Promise<MediaItem>;
+  soundEffect: (prompt: string, opts: { duration?: number; loop?: boolean }) => Promise<MediaItem>;
   sonautoMusic: (prompt: string, opts: { instrumental?: boolean; seconds?: number }) => Promise<MediaItem>;
   sonautoAvailable: () => Promise<boolean>;
+  elevenMusic: (prompt: string, opts: Pick<ElevenMusicOptions, 'seconds' | 'instrumental' | 'parts'>) => Promise<MediaItem>;
   demucs: (audio: AudioPayload) => Promise<MediaItem[]>;
   /** SAM Audio: the isolated sound first, then the residual. Source: payload or URL (audio or video). */
   samAudio: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<MediaItem[]>;
@@ -63,6 +65,7 @@ const defaults: SoundAudioServices = {
   soundEffect: async (prompt, opts) => (await import('../../services/elevenLabsSoundEffects.ts')).generateSoundEffect(prompt, opts),
   sonautoMusic: async (prompt, opts) => (await import('../../services/sonautoService')).generateMusicWithSonauto(prompt, opts),
   sonautoAvailable: async () => (await import('../../services/sonautoService')).hasSonautoApiKey(),
+  elevenMusic: async (prompt, opts) => (await import('../../services/elevenMusicService.ts')).generateMusicWithElevenLabs(prompt, opts),
   demucs: async (audio) => (await import('../../services/replicateService')).separateAudioWithDemucs(audio),
   samAudio: async (source, prompt, opts) => (await import('../../services/falAudioService')).separateAudioWithSamAudio(source, prompt, opts),
   mireloSfx: async (video, opts) => (await import('../../services/falAudioService')).generateSfxWithMirelo(video, opts),

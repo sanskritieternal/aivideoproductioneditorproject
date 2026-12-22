@@ -105,6 +105,7 @@ import { useRenderCache } from '../playback/useRenderCache';
 import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, remakeCount, remakeGroups, withRemadeProxies, filesInUse, USE_PROXIES_KEY } from '../playback/proxyControls';
 import { segmentsInRange } from '../playback/renderSegments';
 import { startTask } from '../services/taskCenter';
+import { useClipLipSync } from '../components/useClipLipSync';
 import { PlaybackMenu } from './edit-pro/PlaybackMenu';
 import { fullscreenKeyLabel, isFullscreenKeyEvent, loadFullscreenKey, normalizeFullscreenKey, saveFullscreenKey } from './edit-pro/fullscreenShortcut';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
@@ -744,6 +745,7 @@ const MONITOR_ZOOM_OPTIONS: Array<{ value: MonitorZoom; label: string }> = [
 
 const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const { mediaItems, timelineClips, selectedClipId, onUpdateClip, timelineTracks, waveformCache, onAddMedia } = props;
+    const lipSync = useClipLipSync({ timelineClips, timelineTracks, mediaItems, onAddGeneratedMedia: props.onAddGeneratedMedia, onUpdateClip });
 
     const containerRef = useRef<HTMLDivElement>(null);
     const centerRef = useRef<HTMLDivElement>(null);
@@ -2452,6 +2454,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                             renderBar={renderBar}
                             onDeleteClip={props.onDeleteClip}
                             onRippleDeleteClip={props.onRippleDeleteClip}
+                            onLipSyncClip={lipSync.open}
                             markers={markers}
                             selectedMarkerId={selectedMarkerId}
                             onSelectMarker={setSelectedMarkerId}
@@ -2733,6 +2736,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             )}
 
             <ImageEditorModal isOpen={imageEditorOpen} mediaItem={props.selectedMedia} onClose={() => setImageEditorOpen(false)} onSave={handleImageSave} />
+
+            {lipSync.dialog}
 
             {proNotice && <div className="ppx-toast" role="status" aria-live="polite" data-automation-id="pp.notice">{proNotice}</div>}
 

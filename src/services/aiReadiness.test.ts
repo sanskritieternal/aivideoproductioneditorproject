@@ -71,6 +71,9 @@ test('the voice, music and subtitle defaults ask for the key of the model they n
   const minimax = base({ defaults: { image: 'gemini', video: 'fal', voice: 'minimax', music: 'sonauto-v3' }, configured: new Set(['replicate']) });
   assert.equal(task(minimax, 'voice').status, 'ready', 'MiniMax voice uses the Replicate key');
   assert.equal(task(minimax, 'music').status, 'partly', 'Sonauto v3 needs a Sonauto key; Replicate can still make music');
+  const eleven = { image: 'gemini', video: 'fal', voice: 'elevenlabs', music: 'eleven-music' } as const;
+  assert.equal(task(base({ defaults: eleven, configured: new Set(['elevenlabs']) }), 'music').status, 'ready');
+  assert.equal(task(base({ defaults: eleven, configured: new Set(['replicate']) }), 'music').status, 'partly');
   const scribe = base({ transcription: 'elevenlabs-scribe-v3', configured: new Set(['gemini']) });
   assert.equal(task(scribe, 'subtitles').status, 'partly');
   const deepgram = base({ transcription: 'deepgram', configured: new Set(['deepgram']) });

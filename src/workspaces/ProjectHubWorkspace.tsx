@@ -1711,7 +1711,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             type: 'video',
             url: s.videoUrl!,
             source: 'generated',
-            duration: 5
+            duration: 5,
+            ...(s.aiChange ? { aiChange: s.aiChange } : {})
         }));
     const activeInpaintShot = activeInpaintShotId
         ? shotPrompts.find(s => s.shot === activeInpaintShotId) || null
@@ -4385,6 +4386,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
                     ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s)) } : {}),
                     source: 'generated' as const,
+                    ...(s.aiChange ? { aiChange: s.aiChange } : {}),
                     duration: await getVideoDuration(s.videoUrl!)
                 })));
 

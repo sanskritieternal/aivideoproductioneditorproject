@@ -10,6 +10,8 @@
 import { registerStudioToolModule, str, type JsonSchema, type StudioTool, type StudioToolContext } from '../toolModules.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types.ts';
+import type { ElevenMusicPart } from '../../services/elevenMusicService.ts';
+import { soundMatches } from '../../workspaces/sound-pro/soundSearch.ts';
 import { resolveSamAudioPrompt, samAudioRoleForPrompt } from '../../services/falAudioHelpers.ts';
 import { getSoundAudioServices, type AudioPayload } from '../../workspaces/sound-pro/audioServices.ts';
 import { runSoundCommand } from '../../workspaces/sound-pro/commands.ts';
@@ -132,7 +134,7 @@ const resolveSource = async (ctx: StudioToolContext, args: Record<string, unknow
   throw new Error('Source missing: provide clipId, mediaId, assetId, url, or filePath.');
 };
 
-type LibraryAudio = { id: string; name: string; url?: string | null; duration?: number; projectName: string; origin: string; generatedBy?: string };
+type LibraryAudio = { id: string; name: string; url?: string | null; duration?: number; projectName: string; origin: string; generatedBy?: string; prompt?: string };
 
 /** Library audio comes from the Sound page (it loads recent projects); opens the page if needed. */
 const listLibraryAudio = async (ctx: StudioToolContext): Promise<LibraryAudio[]> => {
@@ -175,6 +177,17 @@ const resolveVideoSource = (ctx: StudioToolContext, args: Record<string, unknown
 const clampNumber = (value: unknown, min: number, max: number): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
 
+/** Checked before anything is spent: a part an agent wrote wrongly must not become a different song. */
+const readParts = (value: unknown): ElevenMusicPart[] | undefined => {
+  if (!Array.isArray(value) || !value.length) return undefined;
+  const list = (entry: unknown) => (Array.isArray(entry) ? entry.filter((word): word is string => typeof word === 'string') : []);
+  return value.map((raw, index) => {
+    const part = (raw ?? {}) as Record<string, unknown>;
+    if (typeof part.text !== 'string' || !part.text.trim() || typeof part.seconds !== 'number') throw new Error(`Part ${index + 1} needs text and seconds.`);
+    return { text: part.text, seconds: part.seconds, styles: list(part.styles), avoid: list(part.avoid) };
+  });
+};
+
 const tools: StudioTool[] = [
   {
     name: 'sound_generate_voice',
@@ -209,16 +222,30 @@ const tools: StudioTool[] = [
   },
   {
     name: 'sound_generate_music',
-    description: 'Generates music (Lyria 2 for a cue of about 30 s; Sonauto v3 for a full song, optionally instrumental), adds it to the Media Bin, and places it on an available audio track with the Music role. Uses credits and requires confirm: true.',
+    description: 'Generates music (Lyria 2 for a cue of about 30 s; Sonauto v3 for a full song; Eleven Music for 3 s to 10 min, from a prompt or in parts with lyrics; both optionally instrumental), adds it to the Media Bin, and places it on an available audio track with the Music role. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
     parameters: {
       type: 'object',
       properties: {
         prompt: { type: 'string', description: 'Style, tempo, mood, instruments' },
-        provider: { type: 'string', enum: ['lyria2', 'sonauto-v3'], description: 'Default: lyria2' },
-        duration: { type: 'number', minimum: 30, maximum: 300, description: 'Sonauto: about how many seconds (steps of 30). Lyria 2 always makes about 30 s' },
-        instrumental: { type: 'boolean', description: 'Sonauto: no vocals (default: yes)' },
+        provider: { type: 'string', enum: ['lyria2', 'sonauto-v3', 'eleven-music'], description: 'Default: lyria2' },
+        duration: { type: 'number', minimum: 3, maximum: 600, description: 'Sonauto: about how many seconds (30-300, steps of 30). Eleven Music: 3-600 (default 60). Lyria 2 always makes about 30 s' },
+        instrumental: { type: 'boolean', description: 'Sonauto and Eleven Music: no vocals (default: yes)' },
+        parts: {
+          type: 'array',
+          description: 'Eleven Music: the song in parts, in order. Replaces duration and instrumental; the prompt becomes a style of every part.',
+          items: {
+            type: 'object',
+            properties: {
+              text: { type: 'string', description: 'Lyrics or a direction; may start with a header such as [Verse]' },
+              seconds: { type: 'number', minimum: 3, maximum: 120 },
+              styles: { type: 'array', items: { type: 'string' } },
+              avoid: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['text', 'seconds'],
+          },
+        },
         ...PLACE_PROPS,
         confirm: CONFIRM,
       },
@@ -228,12 +255,15 @@ const tools: StudioTool[] = [
       const prompt = str(args, 'prompt');
       requireConfirm(args, 'Music generation');
       const s = getSoundAudioServices();
-      const provider = args.provider === 'sonauto-v3' ? 'sonauto-v3' : 'lyria2';
+      const provider = args.provider === 'sonauto-v3' || args.provider === 'eleven-music' ? args.provider : 'lyria2';
+      const parts = provider === 'eleven-music' ? readParts(args.parts) : undefined;
       if (provider === 'sonauto-v3' && !(await s.sonautoAvailable())) throw new Error('The Sonauto API key is missing. Add it in Settings.');
       const item = provider === 'sonauto-v3'
         ? await s.sonautoMusic(prompt, { instrumental: args.instrumental !== false, seconds: typeof args.duration === 'number' ? args.duration : undefined })
-        : await s.lyriaMusic(prompt);
-      return { provider, ...(await deliver(ctx, [item], args, 'music', provider === 'sonauto-v3' ? 'Sonauto v3 Music' : 'Lyria 2 Music')) };
+        : provider === 'eleven-music'
+          ? await s.elevenMusic(prompt, parts ? { parts } : { instrumental: args.instrumental !== false, seconds: clampNumber(args.duration, 3, 600) ?? 60 })
+          : await s.lyriaMusic(prompt);
+      return { provider, ...(item.musicInfo ? { musicInfo: item.musicInfo } : {}), ...(await deliver(ctx, [item], args, 'music', provider === 'sonauto-v3' ? 'Sonauto v3 Music' : provider === 'eleven-music' ? 'Eleven Music' : 'Lyria 2 Music')) };
     },
   },
   {
@@ -247,6 +277,7 @@ const tools: StudioTool[] = [
         model: { type: 'string', enum: ['elevenlabs', 'mirelo'], description: 'Default elevenlabs; mirelo when a video source is given' },
         prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof" (elevenlabs: required; mirelo: optional steering)' },
         duration: { type: 'number', minimum: 0.5, maximum: 30, description: 'seconds (elevenlabs: 0.5-30, default 6; mirelo: 1-10, default the clip length or 10)' },
+        loop: { type: 'boolean', description: 'elevenlabs: make a sound that can repeat without a break, for ambience (default no)' },
         clipId: { type: 'string', description: 'mirelo: video clip on the timeline' },
         mediaId: { type: 'string', description: 'mirelo: video from the Media Bin' },
         videoUrl: { type: 'string', description: 'mirelo: https, file or data URL of the video' },
@@ -268,7 +299,7 @@ const tools: StudioTool[] = [
       if (model === 'elevenlabs') {
         const prompt = str(args, 'prompt');
         requireConfirm(args, 'SFX generation');
-        const item = await getSoundAudioServices().soundEffect(prompt, { duration: typeof args.duration === 'number' ? Math.min(30, Math.max(0.5, args.duration)) : 6 });
+        const item = await getSoundAudioServices().soundEffect(prompt, { duration: typeof args.duration === 'number' ? Math.min(30, Math.max(0.5, args.duration)) : 6, ...(args.loop === true ? { loop: true } : {}) });
         return { provider: 'elevenlabs', ...(await deliver(ctx, [item], args, 'effects', 'ElevenLabs SFX')) };
       }
       if (!video) throw new Error('Mirelo SFX needs a video: give clipId, mediaId, videoUrl or videoPath.');
@@ -417,23 +448,22 @@ const tools: StudioTool[] = [
   },
   {
     name: 'sound_library_list',
-    description: 'Lists audio from the project Media Bin and Library recent projects: id/assetId, name, duration, project, and origin. Filter with query.',
+    description: 'Lists audio from the project Media Bin and Library recent projects: id/assetId, name, description, duration, project, and origin. Filter with query.',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'optional: search text (name or project)' },
+        query: { type: 'string', description: 'optional: search words (name, description, maker, project, song tags and lyrics); every word must be found' },
         scope: { type: 'string', enum: ['project', 'library', 'all'], description: 'Default: all' },
       },
     },
     handler: async (args, ctx) => {
-      const q = typeof args.query === 'string' ? args.query.trim().toLowerCase() : '';
-      const match = (...fields: Array<string | undefined>) => !q || fields.some((f) => f?.toLowerCase().includes(q));
+      const q = typeof args.query === 'string' ? args.query : '';
       const scope = args.scope === 'project' || args.scope === 'library' ? args.scope : 'all';
       const project = scope === 'library' ? [] : ctx.getState().mediaItems
-        .filter((m) => m.type === 'audio' && match(m.name, m.generatedBy))
-        .map((m) => ({ mediaId: m.id, name: m.name, duration: m.duration ?? null, generatedBy: m.generatedBy ?? null, onTimeline: ctx.getState().timelineClips.some((c) => c.mediaId === m.id) }));
+        .filter((m) => m.type === 'audio' && soundMatches(m, q))
+        .map((m) => ({ mediaId: m.id, name: m.name, prompt: m.prompt ?? null, duration: m.duration ?? null, generatedBy: m.generatedBy ?? null, onTimeline: ctx.getState().timelineClips.some((c) => c.mediaId === m.id) }));
       const library = scope === 'project' ? [] : (await listLibraryAudio(ctx))
-        .filter((a) => a.url && match(a.name, a.projectName))
+        .filter((a) => a.url && soundMatches(a, q))
         .map((a) => ({ assetId: a.id, name: a.name, duration: a.duration ?? null, project: a.projectName, origin: a.origin }));
       return { project, library };
     },

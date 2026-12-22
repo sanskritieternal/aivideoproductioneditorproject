@@ -11,7 +11,7 @@ import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentContro
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
 import { getGoogleModelProvider, setGoogleModelProvider, GoogleModelProvider } from '../services/googleModelProvider';
-import { getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
+import { MUSIC_KEY_PROVIDER, getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
 import { getAppWideProviderPreference, PREFERRED_WORKFLOWS, resolveAppWideProvider, setAppWideProviderPreference, type AppWideProviderPreference, type PreferredWorkflow } from '../services/appWidePreferredProvider';
 import { ModelsPanel } from './ModelsPanel';
 import { ModelPicker } from './ModelPicker';
@@ -385,8 +385,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         if (workflow === 'text') return { provider: aiDefaults.text, modelId: aiDefaults.text };
         if (workflow === 'image' || workflow === 'imageEdit') return { provider: aiDefaults.image, modelId: aiModels.image || aiDefaults.image };
         if (workflow === 'video') return { provider: aiDefaults.video, modelId: aiModels.video || aiDefaults.video };
-        if (workflow === 'voice') return { provider: aiDefaults.voice === 'minimax' ? 'replicate' : aiDefaults.voice === 'elevenlabs' || aiDefaults.voice === 'custom' || aiDefaults.voice === 'gemini' ? aiDefaults.voice : 'elevenlabs', modelId: aiModels.voice || aiDefaults.voice };
-        if (workflow === 'music') return { provider: aiDefaults.music === 'lyria2' ? 'replicate' : 'sonauto', modelId: aiDefaults.music };
+        if (workflow === 'voice') return { provider: aiDefaults.voice === 'minimax' ? 'replicate' : aiDefaults.voice === 'elevenlabs' || aiDefaults.voice === 'custom' || aiDefaults.voice === 'gemini' || aiDefaults.voice === 'sarvam' ? aiDefaults.voice : 'elevenlabs', modelId: aiModels.voice || aiDefaults.voice };
+        if (workflow === 'music') return { provider: MUSIC_KEY_PROVIDER[aiDefaults.music], modelId: aiDefaults.music };
         return { provider: 'Not configured', modelId: 'No workflow default' };
     };
     const preferredProviderPreview = PREFERRED_WORKFLOWS.map((item) => {
@@ -672,7 +672,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
                                         <p className="pk-hint settings-grid__wide">The Voice default speaks any line whose character has no voice chosen and that has no narrator set, in Filming and on the Storyboard. A voice chosen on a Character Sheet, or a narrator chosen in Filming, always comes first.</p>
                                         <label className="pk-field settings-grid__wide" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : transcriptionProvider === 'deepgram' ? ((keys.deepgram_api_key || '').trim() ? 'Key entered · not run with a real key yet' : 'Requires a Deepgram key') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
-                                        <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
+                                        <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option><option value="eleven-music">Eleven Music (ElevenLabs)</option></select></label>
                                         </div>
                                         </section>
                                     </div>

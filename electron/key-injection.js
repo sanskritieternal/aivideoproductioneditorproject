@@ -23,6 +23,7 @@ const RULES = {
   worldlabs_api_key: ['api.worldlabs.ai'],
   fal_api_key: ['fal.run', 'fal.ai', 'queue.fal.run', 'rest.alpha.fal.ai'],
   xai_api_key: ['api.x.ai'],
+  sarvam_api_key: ['api.sarvam.ai'],
   sonauto_api_key: ['api.sonauto.ai'],
   sonilo_api_key: ['api.sonilo.com'],
   ltx_api_key: ['api.ltx.video'],

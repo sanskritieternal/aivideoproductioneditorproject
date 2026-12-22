@@ -170,6 +170,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `voiceChangerEnabled?` | boolean |  |
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | This shot's own voice source; unset follows the project's. |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). |
+| `aiChange?` | AiChangeRecord | Set once a take of this shot was changed by an AI model that alters a person (lip sync, character swap); every clip made from the shot carries it into the export. |
 | `voiceoverUrl?` | string |  |
 | `voiceoverVersions?` | string[] |  |
 | `archivedVoiceoverVersions?` | string[] | Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). |

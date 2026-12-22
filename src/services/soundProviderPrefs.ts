@@ -1,4 +1,4 @@
-import { getAiProviderDefaults, getDefaultVoiceModel, type MusicProviderDefault } from './aiProviderDefaults.ts';
+import { MUSIC_KEY_PROVIDER, getAiProviderDefaults, getDefaultVoiceModel, type MusicProviderDefault } from './aiProviderDefaults.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider } from './appWidePreferredProvider.ts';
 
 /** What the Sound page can speak with. The Settings default may be a free or offline engine too, which is for narration. */
@@ -17,7 +17,7 @@ export const readSoundProviderPrefs = (scope: string): SoundProviderPrefs => {
     if (!stored || typeof stored !== 'object') return {};
     return {
       ...(stored.voice === 'elevenlabs' || stored.voice === 'minimax' || stored.voice === 'custom' ? { voice: stored.voice } : {}),
-      ...(stored.music === 'lyria2' || stored.music === 'sonauto-v3' ? { music: stored.music } : {}),
+      ...(stored.music && Object.hasOwn(MUSIC_KEY_PROVIDER, stored.music) ? { music: stored.music } : {}),
       ...(typeof stored.voiceModelId === 'string' && stored.voiceModelId.trim() && stored.voiceModelId.trim().length <= 100 ? { voiceModelId: stored.voiceModelId.trim() } : {}),
     };
   } catch { return {}; }
@@ -35,7 +35,7 @@ export const resolveSoundProviders = (scope: string): { voice: SoundVoiceProvide
   });
   const music = resolveAppWideProvider({
     workflow: 'music',
-    fallbackProvider: defaults.music === 'lyria2' ? 'replicate' : 'sonauto',
+    fallbackProvider: MUSIC_KEY_PROVIDER[defaults.music],
     fallbackModelId: defaults.music,
     configuredProviders: getConfiguredProviderIds(),
   });

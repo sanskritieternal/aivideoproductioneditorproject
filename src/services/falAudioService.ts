@@ -22,6 +22,8 @@ import { findPendingJob, listPendingJobs, requestKey } from './providerJobLedger
 import { forgetUpload, knownUpload, uploadOnce } from './falUploadCache';
 import { shouldUseByokProxy } from './byokProxyClient';
 import { encodeWav } from '../workspaces/sound-pro/engine/wav';
+import { LIP_SYNC_RATE, buildLipSyncInput, lipSyncModel, type LipSyncModelId } from './lipSync';
+import { getVideoDuration } from '../utils/helpers';
 import {
   MIRELO_SFX_MODEL,
   SAM_AUDIO_MODEL,
@@ -336,4 +338,45 @@ export const generateSfxWithMirelo = async (
     prompt,
     duration,
   }));
+};
+
+export type LipSyncRunOptions = {
+  modelId: LipSyncModelId;
+  /** The part of the video that is used, in seconds. */
+  start: number;
+  seconds: number;
+  /** The recording, already laid on a track of exactly `seconds` (layOnTrack). */
+  track: Float32Array;
+  onStatus?: (message: string) => void;
+  usage?: UsageTag;
+};
+
+/**
+ * Gives the person in a video the mouth of a recording (plan 103, ADD-01). Only the used part of the video is sent, so only that part is paid.
+ * Ask who is in the video (checkLikeness) before calling this.
+ */
+export const lipSyncVideoWithFal = async (video: FalMediaSource, opts: LipSyncRunOptions): Promise<MediaItem> => {
+  const model = lipSyncModel(opts.modelId);
+  const seconds = Math.round(opts.seconds * 1000) / 1000;
+  const cut = typeof window === 'undefined' ? undefined : window.electron?.media?.cutVideoData;
+  if (!cut && opts.start > 0.05) throw new Error('This clip starts later in its video, and only the desktop app can cut that part out. Nothing was sent.');
+  opts.onStatus?.('Preparing the clip…');
+  const blob = await sourceToBlob(video);
+  let part: Blob = blob;
+  if (cut) {
+    const result = await cut({ data: (await blobToDataUri(blob)).replace(/^[^,]*,/, ''), mimeType: blob.type, start: opts.start, seconds });
+    if (!result.ok || !result.data) throw new Error(`The part of the video could not be cut out: ${result.error || 'unknown error'}`);
+    part = base64ToBlob({ base64: result.data, mimeType: 'video/mp4' });
+  }
+  const wav = new Blob([encodeWav([opts.track], LIP_SYNC_RATE, 'pcm16') as BlobPart], { type: 'audio/wav' });
+  opts.onStatus?.('Uploading…');
+  const videoUrl = await toFalInputUrl(part, { fileName: `lip-sync-${Date.now()}.${extFromMime(part.type || 'video/mp4')}`, allowDataUri: false });
+  const audioUrl = await toFalInputUrl(wav, { fileName: `lip-sync-${Date.now()}.wav`, allowDataUri: false });
+  opts.onStatus?.(`${model.label} is moving the mouth. This can take a few minutes…`);
+  const output = await runWithUpload(model.endpoint, buildLipSyncInput(model.id, videoUrl!, audioUrl!), videoUrl!, { pollIntervalMs: 5000, maxChecks: 720 });
+  const url = (output as { video?: { url?: string } })?.video?.url;
+  if (!url) throw new Error(`${model.label} returned no video.`);
+  const duration = await getVideoDuration(url).catch(() => 0);
+  recordUsage({ provider: 'fal', model: model.endpoint, kind: 'video', units: model.units(duration || seconds), unitLabel: model.unitLabel, note: `${model.label} lip sync`, ...usageFields(opts.usage) });
+  return { id: `lip-sync-${Date.now()}`, name: `lip_sync_${Date.now()}.mp4`, type: 'video', url, source: 'generated', generatedBy: model.label, duration: duration || undefined };
 };

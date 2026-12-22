@@ -20,6 +20,8 @@ export type ExportViewModel = {
     hasElectron: boolean;
     /** Subtitle clips on the timeline (for the captions note). */
     subtitleClipCount?: number;
+    /** Clips on the timeline in which AI changed a person (for the AI label). */
+    aiChangeCount?: number;
     /** The project has a Sound page mix, which the export uses for its audio (so the export's own music lowering is not applied). */
     hasSoundMix?: boolean;
     pickFolder?: () => void;

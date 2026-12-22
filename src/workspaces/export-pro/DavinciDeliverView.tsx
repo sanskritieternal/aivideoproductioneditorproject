@@ -60,7 +60,7 @@ const DavinciDeliverView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
     const kind = state.davinciKind;
     const tab = state.davinciTab;
     const fps = settings.video.fps;
-    const env: FieldEnv = { settings, dispatch, hasElectron: vm.hasElectron, pickFolder: vm.pickFolder, pickFile: vm.pickFile, subtitleClipCount: vm.subtitleClipCount, hasSoundMix: vm.hasSoundMix };
+    const env: FieldEnv = { settings, dispatch, hasElectron: vm.hasElectron, pickFolder: vm.pickFolder, pickFile: vm.pickFile, subtitleClipCount: vm.subtitleClipCount, aiChangeCount: vm.aiChangeCount, hasSoundMix: vm.hasSoundMix };
     const summary = queueSummary(state.queue);
     const running = summary.running > 0;
     const duration = Math.max(0.001, vm.duration);

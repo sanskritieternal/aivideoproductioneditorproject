@@ -411,6 +411,13 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     notes: 'Offline voice from the local voice engine in the desktop app (installed on the Voice page).',
   },
   {
+    key: 'sarvam:bulbul-v3', label: 'Sarvam Bulbul v3', provider: 'sarvam', media: 'voice',
+    tasks: ['voice-synthesis'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'sarvam' }, entryPoints: ['settings'],
+    aliases: { settings: ['sarvam'] },
+    notes: 'Ten Indian languages and Indian English.',
+  },
+  {
     key: 'replicate:minimax-voice', label: 'MiniMax voice', provider: 'minimax', media: 'voice',
     tasks: ['voice-synthesis'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
     availability: { kind: 'provider-configuration', providerSetting: 'replicate' }, entryPoints: ['settings'],
@@ -427,6 +434,13 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     tasks: ['music-generation'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
     availability: { kind: 'provider-configuration', providerSetting: 'sonauto' }, entryPoints: ['settings'],
     aliases: { settings: ['sonauto-v3'] },
+  },
+  {
+    key: 'elevenlabs:music_v2_5', label: 'Eleven Music', provider: 'elevenlabs', media: 'music',
+    tasks: ['music-generation'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'elevenlabs' }, entryPoints: ['settings'],
+    aliases: { settings: ['eleven-music'] },
+    notes: '3 seconds to 10 minutes, from a description or in parts with lyrics. Price unknown. Not run with a real key yet.',
   },
   {
     key: 'byteplus:seedance-2-5', label: 'Seedance 2.5 (BytePlus)', provider: 'byteplus', media: 'video',

@@ -235,7 +235,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
       <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>{NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint} A scene or shot can have its own Sound policy.</span>
       {fit && fit.counts.total > 0 && clipSeconds && (
         <div className="text-xs" style={{ flexBasis: '100%' }} data-testid="narration-fit">
-          <p role="status" className={fit.counts.tooLong > 0 ? 'text-warning' : 'text-fg-muted'}>{describeFit(fit, clipSeconds)}</p>
+          <p role="status" className={fit.counts.tooLong > 0 ? 'text-warn' : 'text-fg-muted'}>{describeFit(fit, clipSeconds)}</p>
           {attention.length > 0 && (
             <details>
               <summary className="cursor-pointer text-fg-muted">Show the {attention.length} line{attention.length === 1 ? ' that needs' : 's that need'} attention</summary>

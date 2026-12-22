@@ -12,6 +12,7 @@ import type { ServerVoice } from '../services/voiceServer';
 import { findEndpointChoice } from '../services/customEndpoints';
 import { fetchElevenLabsVoices, type ElevenLabsVoice } from '../services/elevenLabsService';
 import { fetchLocalVoiceStatus, type LocalVoiceInfo } from '../services/localVoice';
+import { SARVAM_VOICES, sarvamVoiceLabel } from '../services/sarvamVoice';
 import { confirmAction, notify } from '../services/appDialogs';
 
 type Props = {
@@ -32,7 +33,7 @@ const IDLE: ListState = { status: 'idle', options: [] };
 
 const hasKey = (name: string) => { try { return Boolean(window.localStorage.getItem(name)?.trim()); } catch { return false; } };
 const environment = (): VoiceEnvironment => ({
-  keys: { gemini: hasKey('gemini_api_key'), elevenlabs: hasKey('elevenlabs_api_key'), replicate: hasKey('replicate_api_key') },
+  keys: { gemini: hasKey('gemini_api_key'), elevenlabs: hasKey('elevenlabs_api_key'), replicate: hasKey('replicate_api_key'), sarvam: hasKey('sarvam_api_key') },
   desktop: (engine: PickerEngine) => isDesktopEngineAvailable(engine as VoiceEngine),
   azureReady: hasAzureCredentials(),
   customProblem: customVoiceProblem(),
@@ -139,6 +140,12 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
             </select>
           )}
 
+          {profile.engine === 'sarvam' && (
+            <select className="app-select app-select--compact text-xs" value={voiceValue} onChange={(event) => onChange(withVoice(profile, event.target.value))} aria-label="Sarvam voice">
+              {SARVAM_VOICES.map((name) => <option key={name} value={name}>{sarvamVoiceLabel(name)}</option>)}
+            </select>
+          )}
+
           {LOADABLE.has(profile.engine) && (
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="app-button app-secondary text-[11px]" onClick={() => void load()} disabled={shown.status === 'loading'}>
@@ -157,7 +164,7 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
             </select>
           )}
 
-          {profile.engine !== 'gemini' && (
+          {profile.engine !== 'gemini' && profile.engine !== 'sarvam' && (
             <input className={field} value={voiceValue} onChange={(event) => onChange(withVoice(profile, event.target.value))} aria-label="Voice name or id"
               placeholder={profile.engine === 'elevenlabs' ? 'ElevenLabs Voice ID (e.g. JBFqnCBsd6RMkjVDRZzb)' : profile.engine === 'minimax' ? 'MiniMax voice id (empty = default)' : profile.engine === 'custom' ? 'Voice name on your server' : 'Voice name'} />
           )}
@@ -173,7 +180,7 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
             <button type="button" className="app-button app-secondary text-[11px]" onClick={() => void test()} disabled={testing || Boolean(profileUnusableReason(profile))}>{testing ? 'Speaking…' : 'Test voice'}</button>
             <span className="text-[10px] text-fg-muted" data-testid="character-voice-summary">{describeProfile(profile)}</span>
           </div>
-          {problem && <p className="text-[10px] text-warning" role="status">{problem}</p>}
+          {problem && <p className="text-[10px] text-warn" role="status">{problem}</p>}
           {profile.clone && <p className="text-[10px] text-fg-muted">A cloned voice. Open Voice, Character voices to change how it was made.</p>}
         </>
       )}

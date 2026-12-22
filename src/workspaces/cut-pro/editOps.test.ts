@@ -14,6 +14,7 @@ import {
     fastReviewRate,
     findEditPoint,
     freeTrackAbove,
+    freeAudioTrack,
     insertAt,
     locateTape,
     nearestEditPoint,
@@ -434,6 +435,14 @@ test('track targeting and free track search', () => {
     assert.equal(pickTargetTrack([{ id: 'v', type: 'video', isLocked: true }], 'image', null), null);
     assert.equal(freeTrackAbove([clip('x', 'v2', 0, 2)], tracks, 'v1', 1, 3), null);
     assert.equal(freeTrackAbove([clip('x', 'v2', 0, 2)], tracks, 'v1', 2, 3)?.id, 'v2');
+});
+
+test('audio put at the playhead never covers what already plays there', () => {
+    const audio = [{ id: 'a1', type: 'audio' as const }, { id: 'a2', type: 'audio' as const }, { id: 'a3', type: 'audio' as const, isLocked: true }];
+    assert.equal(freeAudioTrack([], audio, 'a2', 0, 5)?.id, 'a2');
+    assert.equal(freeAudioTrack([clip('x', 'a1', 1, 4)], audio, 'a1', 0, 12)?.id, 'a2');
+    assert.equal(freeAudioTrack([clip('x', 'a1', 1, 4)], audio, 'a1', 4, 12)?.id, 'a1', 'right behind it is free');
+    assert.equal(freeAudioTrack([clip('x', 'a1', 1, 4), clip('y', 'a2', 0, 9)], audio, 'a1', 0, 12), null, 'a locked track is not used');
 });
 
 test('timeline geometry: detail viewport keeps the playhead centred, overview fits the programme', () => {

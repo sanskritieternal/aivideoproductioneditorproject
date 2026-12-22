@@ -99,7 +99,7 @@ export const subscribeUsageUpdates = (listener: UpdateListener) => {
 };
 
 /** The usage providers the ledger knows. A model's provider name outside this list gives no failure entry (unknown is not guessed). */
-const KNOWN_PROVIDERS: ReadonlySet<string> = new Set(['gemini', 'replicate', 'fal', 'higgsfield', 'ltx', 'elevenlabs', 'worldlabs', 'xai', 'sonauto', 'sonilo', 'runway', 'machgen', 'deepgram', 'custom']);
+const KNOWN_PROVIDERS: ReadonlySet<string> = new Set(['gemini', 'replicate', 'fal', 'higgsfield', 'ltx', 'elevenlabs', 'worldlabs', 'xai', 'sarvam', 'sonauto', 'sonilo', 'runway', 'machgen', 'deepgram', 'custom']);
 /** The ledger provider for a name, or undefined. "local" is left out on purpose: work on this computer has no bill, so no failed bill either. */
 export const knownUsageProvider = (name: string | undefined): UsageProvider | undefined => (name && KNOWN_PROVIDERS.has(name) ? (name as UsageProvider) : undefined);
 

@@ -562,7 +562,7 @@ export const CharacterSheetModal: React.FC<{
                                                 </div>
                                             )}
                                             {unknownRelationshipNames(relationships, [...otherCharacterNames.map((name) => ({ type: 'character', name })), { type: 'character', name: character.name }]).map((name) => (
-                                                <div key={name} className="text-[11px] text-warning">There is no character named "{name}" in this project yet.</div>
+                                                <div key={name} className="text-[11px] text-warn">There is no character named "{name}" in this project yet.</div>
                                             ))}
                                         </div>
                                     </div>

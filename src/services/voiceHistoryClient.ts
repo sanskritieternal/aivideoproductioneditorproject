@@ -54,5 +54,5 @@ export const mediaItemFromHistory = (entry: VoiceHistoryEntry, url: string): Med
 export const speakAgainText = (entry: VoiceHistoryEntry): string => entry.raw ?? entry.text;
 
 /** The engines whose clips cost credits to make again, for the note beside "Speak again". */
-export const PAID_ENGINES = ['elevenlabs', 'gemini', 'minimax', 'azure'] as const;
+export const PAID_ENGINES = ['elevenlabs', 'gemini', 'minimax', 'azure', 'sarvam'] as const;
 export const costsCredits = (entry: VoiceHistoryEntry): boolean => (PAID_ENGINES as readonly string[]).includes(entry.engine);

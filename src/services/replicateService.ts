@@ -1,4 +1,5 @@
 
+import { buildMusicInfo } from './musicInfo.ts';
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
 import { providerFetch } from './providerAbort.ts';
 import { ReplicateHttpError, nextModelOnly, nextShapeOnly, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
@@ -705,6 +706,8 @@ export const generateMusicWithLyria2 = async (
                 url: audioUrl,
                 source: 'generated',
                 duration: await getVideoDuration(audioUrl).then((seconds) => (seconds > 0 ? seconds : LYRIA_2_SECONDS)).catch(() => LYRIA_2_SECONDS),
+                prompt,
+                musicInfo: buildMusicInfo({ provider: 'Google Lyria on Replicate', model: MODELS.LYRIA_2 }),
             };
             recordUsage({
                 provider: 'replicate',

@@ -3,6 +3,8 @@
  * Pure and serialisable: no React / DOM imports, so it runs under node:test.
  */
 
+import type { AiChangeRecord } from '../../types';
+import { AI_LABEL_TEXT, aiLabelIsOn, withAiComment } from '../../services/aiChange.ts';
 import type { CaptionStyleOverrides } from '../../captionStyles/captionStyleTypes';
 
 export type DestinationKind = 'media' | 'interchange' | 'still' | 'sequence' | 'audio';
@@ -80,6 +82,9 @@ export const CORNER_MARK_MODES: CornerMarkMode[] = ['off', 'blur', 'crop'];
 
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
 
+export type AiLabelMode = 'auto' | 'on' | 'off';
+export const AI_LABEL_MODES: AiLabelMode[] = ['auto', 'on', 'off'];
+
 export type EffectsSettings = {
     /** Burn in the logos of the project's brand kit. Missing in older saved settings, which counts as on. */
     brandKit?: { enabled: boolean };
@@ -89,6 +94,8 @@ export type EffectsSettings = {
     outputLut: { enabled: boolean; path: string };
     /** Missing in older saved settings, which counts as off. */
     hideCornerMark?: CornerMarkMode;
+    /** The visible "AI-generated content" label: automatic = on when a clip had a person changed by AI. Missing in older saved settings, which counts as automatic. */
+    aiLabel?: { mode: AiLabelMode; position: OverlayPosition };
     /** Missing in older saved settings, which counts as no look. */
     captions?: CaptionsSettings;
     styleTransferPreset: string;
@@ -149,6 +156,7 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
         name: { enabled: false, text: '', position: 'top-left', sizePercent: 3.5, opacity: 0.6 },
         outputLut: { enabled: false, path: '' },
         hideCornerMark: 'off',
+        aiLabel: { mode: 'auto', position: 'bottom-left' },
         captions: { styleId: null, overrides: {} },
         styleTransferPreset: 'none',
         styleTransferStrength: 70,
@@ -431,7 +439,7 @@ export type RenderBrandLogo = { path: string; corner: string; scalePercent: numb
 export type RenderBrand = { logos: RenderBrandLogo[]; introPath: string | null; outroPath: string | null };
 const NO_BRAND: RenderBrand = { logos: [], introPath: null, outroPath: null };
 
-export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number, brand: RenderBrand = NO_BRAND) => {
+export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number, brand: RenderBrand = NO_BRAND, aiChanges: AiChangeRecord[] = []) => {
     const video = constrainVideo(settings.video);
     const effects = settings.effects;
     const isStill = kind === 'still';
@@ -467,6 +475,7 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
             overlays: {
                 timecode: effects.timecode,
                 name: effects.name,
+                aiLabel: { enabled: kind !== 'audio' && aiLabelIsOn(effects.aiLabel?.mode, aiChanges), text: AI_LABEL_TEXT, position: effects.aiLabel?.position ?? 'bottom-left', sizePercent: 2.6, opacity: 0.55 },
                 image: { ...effects.imageOverlay },
                 brandLogos: kind !== 'audio' && effects.brandKit?.enabled !== false ? brand.logos : [],
             },
@@ -475,7 +484,8 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
             // Only a video file carries burned-in captions; a still, a sequence or a sound file has none.
             captions: kind === 'media' && effects.captions?.styleId ? { styleId: effects.captions.styleId, overrides: effects.captions.overrides ?? {} } : { styleId: null, overrides: {} },
             outputLut: effects.outputLut,
-            metadata: settings.metadata,
+            // Written even when the visible label is off, so the file always says what AI changed. A sound file holds no picture.
+            metadata: kind === 'audio' ? settings.metadata : { ...settings.metadata, comment: withAiComment(settings.metadata.comment, aiChanges) },
             outputDirectory: settings.outputDirectory,
         },
     };
@@ -490,6 +500,7 @@ export const EFFECT_CAPABILITIES: EffectCapability[] = [
     { id: 'imageOverlay', label: 'Image overlay', supported: true },
     { id: 'timecode', label: 'Timecode burn-in', supported: true },
     { id: 'name', label: 'Name burn-in', supported: true },
+    { id: 'aiLabel', label: 'AI label', supported: true },
     { id: 'outputLut', label: 'Output LUT (.cube)', supported: true },
     { id: 'hideCornerMark', label: 'Hide corner mark (blur or crop)', supported: true },
     { id: 'hdr', label: 'HDR-to-SDR conversion', supported: false, reason: 'No tonemapping in the render path – set color tags under "Video".' },

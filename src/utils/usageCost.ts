@@ -33,6 +33,8 @@ export type UsageCostSummary = {
 };
 
 const FREE_PROVIDERS = new Set<string>(['local']);
+/** Models whose price is not known and is not the provider's general one: ElevenLabs' general audio rate is for speech. Not priced until the user adds a rate. */
+const NO_GENERAL_RATE = new Set<string>(['elevenlabs:music_v2_5:audio']);
 
 export const summarizeUsage = (entries: UsageEntry[], rates: CostRate[]): UsageCostSummary => {
   const byModel = new Map<string, CostRate>();
@@ -46,7 +48,7 @@ export const summarizeUsage = (entries: UsageEntry[], rates: CostRate[]): UsageC
   entries.forEach((entry) => {
     if (entry.outcome === 'failed' || entry.outcome === 'cancelled') { pendingAttempts += 1; return; }
     const modelKey = entry.model ? `${entry.provider}:${entry.model}:${entry.kind}` : null;
-    const rate = (modelKey && byModel.get(modelKey)) || byProvider.get(`${entry.provider}:${entry.kind}`) || undefined;
+    const rate = (modelKey && byModel.get(modelKey)) || (modelKey && NO_GENERAL_RATE.has(modelKey) ? undefined : byProvider.get(`${entry.provider}:${entry.kind}`));
     const key = entry.model ? `model:${entry.model}:${entry.kind}` : `${entry.provider}:${entry.kind}`;
     const existing = bucket.get(key);
     if (!existing) bucket.set(key, { provider: entry.provider, kind: entry.kind, units: entry.units, unitLabel: entry.unitLabel, rate, model: entry.model });

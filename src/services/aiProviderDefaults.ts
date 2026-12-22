@@ -29,7 +29,9 @@ export type TextProviderDefault = 'gemini' | 'local';
 export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
 export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
 export type VoiceProviderDefault = VoiceEngineId;
-export type MusicProviderDefault = 'lyria2' | 'sonauto-v3';
+export type MusicProviderDefault = 'lyria2' | 'sonauto-v3' | 'eleven-music';
+/** Whose key each music choice needs. */
+export const MUSIC_KEY_PROVIDER: Readonly<Record<MusicProviderDefault, 'replicate' | 'sonauto' | 'elevenlabs'>> = { lyria2: 'replicate', 'sonauto-v3': 'sonauto', 'eleven-music': 'elevenlabs' };
 
 export type AiProviderDefaults = {
   text: TextProviderDefault;
@@ -65,7 +67,7 @@ const choices: { [K in keyof AiProviderDefaults]: readonly AiProviderDefaults[K]
   image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
   video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
   voice: VOICE_DEFAULT_CHOICES.map((choice) => choice.id),
-  music: ['lyria2', 'sonauto-v3'],
+  music: ['lyria2', 'sonauto-v3', 'eleven-music'],
 };
 
 const baseDefaults: AiProviderDefaults = {

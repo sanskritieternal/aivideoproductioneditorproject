@@ -179,6 +179,24 @@ export type MediaItem = {
   speechRuns?: Array<{ start: number; end: number }>;
   /** Where a generated item came from (e.g. a still cut out of a Burst Frame video). */
   provenance?: MediaProvenance;
+  /** Set when an AI model changed a person in this clip (lip sync, character swap). */
+  aiChange?: AiChangeRecord;
+  /** Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). */
+  musicInfo?: { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string };
+};
+
+/** What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. */
+export type AiChangeKind = 'lip-sync' | 'character-swap';
+export type AiChangeRecord = {
+  kind: AiChangeKind;
+  provider: string;
+  /** The model's name as shown in the app. */
+  model: string;
+  at: string;
+  consent: { basis: 'own' | 'agreed' | 'synthetic'; /** Who agreed. Stays in the project; never written into an exported file. */ person?: string; at: string };
+  /** The clip it was made from; it is kept. */
+  sourceMediaId?: string;
+  sourceName?: string;
 };
 
 export type MediaProvenance = {
@@ -1991,6 +2009,8 @@ export type ShotPrompt = {
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   /** This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). */
   dialogueVoice?: 'auto' | 'recording' | 'change' | 'speaks';
+  /** Set once a take of this shot was changed by an AI model that alters a person (lip sync, character swap); every clip made from the shot carries it into the export. */
+  aiChange?: AiChangeRecord;
   voiceoverUrl?: string;
   voiceoverVersions?: string[];
   /** Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). */
@@ -2359,7 +2379,7 @@ export type ShotAnnotation = {
 };
 
 /** "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. */
-export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'deepgram' | 'custom' | 'unknown';
+export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sarvam' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'deepgram' | 'custom' | 'unknown';
 export type UsageKind = 'image' | 'video' | 'audio' | 'edit' | 'analysis' | '3d-world' | 'other';
 export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem' | '1k tokens';
 

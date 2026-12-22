@@ -6,7 +6,7 @@
  * and preview seek. Export never spends provider credits.
  */
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
-import { INTERCHANGE_FORMATS, type DeliverySettings, type InterchangeFormat } from '../../workspaces/export-pro/deliveryModel.ts';
+import { AI_LABEL_MODES, INTERCHANGE_FORMATS, type DeliverySettings, type InterchangeFormat } from '../../workspaces/export-pro/deliveryModel.ts';
 import { dispatchExportCommand, getExportState } from '../../workspaces/export-pro/exportStore.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { writeProjectTextFile } from '../projectFiles.ts';
@@ -65,13 +65,14 @@ export const EXPORT_AI_TOOL_MODULE: StudioToolModule = {
   tools: [
     {
       name: 'export_ai_options',
-      description: 'Valid values for export_settings_set: style transfer presets (effects.styleTransferPreset), OCIO configs (interchange.ocioConfigId, "custom" needs ocioConfigPath), colour tags (video.colorProfile), corner-mark fixes (effects.hideCornerMark), GPU encoder (video.gpuAcceleration) and interchange formats.',
+      description: 'Valid values for export_settings_set: style transfer presets (effects.styleTransferPreset), OCIO configs (interchange.ocioConfigId, "custom" needs ocioConfigPath), colour tags (video.colorProfile), corner-mark fixes (effects.hideCornerMark), AI label modes (effects.aiLabel), GPU encoder (video.gpuAcceleration) and interchange formats.',
       parameters: { type: 'object', properties: {} },
       handler: async () => ({
         styleTransferPresets: STYLE_TRANSFER_PRESETS,
         ocioConfigs: (await exportLib.get()).ocioConfigs,
         colorProfiles: COLOR_PROFILES,
         hideCornerMark: ['off', 'blur', 'crop'],
+        aiLabel: AI_LABEL_MODES,
         gpuAcceleration: GPU_OPTIONS,
         interchangeFormats: INTERCHANGE_FORMATS,
       }),
