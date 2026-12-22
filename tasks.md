@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 119 |
+| Owner list (O-, L-) | 120 |
 | Plans in future-improvements/ | 10 of 85 |
-| Completed or closed tracker rows | 809 (listed at the end) |
+| Completed or closed tracker rows | 812 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -196,6 +196,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
 | O-318 | Open | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data (every project tried so far had none, so it only showed the correct empty message) | APP-968, APP-969; found and fixed a real bug in Shot & Take Manager (APP-969) while testing 2026-12-22 on `F:\qa-3d-car… |
 | O-319 | Open | After the next release is installed, open Script Generator, Topics and check: the page scrolls to the last topic, the table has a No. column and an Added column, a topic you add shows today's date, A… | Seen live only in the dev server, not in the packaged app; the buttons stay off in the web preview because no text mode… |
+| O-320 | Open | After the next release is installed, with a text model set, open Topics, press Use on a topic and check the model fills the characters, moral and must include (the web preview had no model, so this w… | See GEN-084, GEN-085, GEN-086 |
 
 ## 3. Plans in future-improvements/
 
@@ -291,7 +292,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>809 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>812 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1104,5 +1105,8 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-081 | Completed | The Topics table had no numbers and no date, so you could not tell how many topics there were or when the last one was added |
 | GEN-082 | Completed | With the Type list on "All types", the buttons Ideas from AI, Find trending and Find upcoming quietly used the first type of the niche, so… |
 | GEN-083 | Completed | The "Find topics about ..." card said "Based on 10 web pages" without saying which trend source gave them, so a live check with a Brave key… |
+| GEN-084 | Completed | The Added column showed only a day, and "Built in" for every topic that came with the app, so you could not check when anything arrived |
+| GEN-085 | Completed | The Topics page was one long page: Add a topic sat below the table, and the Types card and the Default setup card were at the very bottom |
+| GEN-086 | Completed | Use on a topic opened a card with empty boxes (length list only, episodes with no hint, main characters as a bare number), so the owner had… |
 
 </details>
