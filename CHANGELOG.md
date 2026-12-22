@@ -2,16 +2,24 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [4.0.0] - 2026-12-22
+
+First build under the new version numbering (see RELEASE_PROCESS.md): the old series (3.2.0-3.2.299) is closed, this and every build after it follows 100-per-minor-series/10-per-major-series numbering.
+
+### Added
+
+- A fourth new page, **Auteur Script Studio** (Create): write a script in a block-and-beat grammar (Intent, Aesthetic, Execution and more, with inline camera/dialogue/sound/music/on-screen-text tags), with six views — Live (staging and the beat-by-beat execution read-out), Graph (a read-only sequence diagram), Timeline (a colour-coded strip), Source (the plain-text editor, find/replace, a 5-rule checker and a 5-angle review), Export (three ready-made export layouts) and Eval (ask your text model to score a generated clip against the script). Ask your text model to patch the script, draft a new one from a one-paragraph brief, or suggest fixes for what the checker found. Automatic version snapshots as you work, plus a small library of saved scripts. (APP-970)
+- The three pages from 3.2.297 gain their full feature sets:
+  - **Script Cue Timeline** (Review): cues now come in 8 colour-coded kinds (dialogue, action, camera, shot, audio, VFX, transition, environment), can be placed by highlighting script text, and stay anchored to that text with a Resync button after you edit the script. List, Timeline, Cards and Compact views; nudge/loop controls; auto-scroll-follow; per-category timing buffers; or ask your text model to propose cues from the script itself.
+  - **Choreography Sketchbook** (Create): 10 camera moves (dolly, arc, swoop, orbit, sweep, spiral, dive, recoil, spline, cut) with 9 easing choices, a tripod/track/spline rig sketch, and an optional second "observer" camera. Scripted, Free Orbit and Stage Cam viewing modes, angle snaps, a telemetry panel you can copy, a PNG snapshot button, a "Record Video" export to a real video file, and a small library of saved scores.
+  - **Shot & Take Manager** (Project): a third take kind, **voice**, alongside pictures and clips. Per-shot notes and captions, a contents panel you can filter to active or archived shots, a Ctrl+Shift+F search across every shot's prompt/notes/caption, a visual drag-to-reorder view for the whole shot order, and an Export dialog that downloads your chosen takes plus an optional report, with a "Copy Shot Order" button for pasting into another editor.
+  (APP-970)
+
 ## [3.2.299] - 2026-12-22
 
 ### Added
 
 - Script Generator, **Topics**: the table now has a **No.** column before the topic and an **Added** column with the day you added each topic (topics that came with the app say "Built in"). Press "Added" to show the newest first.
-- Four new pages, inspired by taruma's SceneFlow, stageflow, shotbase and ScriptFlow:
-  - **Script Cue Timeline** (Review): load a reference or final-render video, mark time-coded cues against the script (8 colour-coded kinds: dialogue, action, camera, shot, audio, VFX, transition, environment), or highlight script text to place a cue from it. List, Timeline, Cards and Compact views; nudge/loop controls; auto-scroll-follow; per-category timing buffers; Resync after you edit the script; auto-fill cues from a shot's existing take reviews, or ask your text model to propose cues from the script itself.
-  - **Choreography Sketchbook** (Create): type a camera-and-blocking score and watch it played on a simple 3D stage — 10 camera moves (dolly, arc, swoop, orbit, sweep, spiral, dive, recoil, spline, cut) with 9 easing choices, a tripod/track/spline rig sketch, depth-of-field planes, and an optional second "observer" camera. Scripted, Free Orbit and Stage Cam viewing modes, angle snaps, a telemetry panel you can copy, a PNG snapshot button, a "Record Video" export to a real video file, a one-way import from your storyboard, and a small library of saved scores.
-  - **Shot & Take Manager** (Project): a by-shot grid of every picture, clip and now **voice take**, with drag-to-reorder and Archive/Restore (archiving never deletes a take, only sets it aside). Adds per-shot notes and captions, a contents panel you can filter to active or archived shots, a Ctrl+Shift+F search across every shot's prompt/notes/caption, a visual drag-to-reorder view for the whole shot order, and an Export dialog that downloads your chosen takes plus an optional report, with a "Copy Shot Order" button for pasting into another editor.
-  - **Auteur Script Studio** (Create): write a script in a block-and-beat grammar (Intent, Aesthetic, Execution and more, with inline camera/dialogue/sound/music/on-screen-text tags), with six views — Live (staging and the beat-by-beat execution read-out), Graph (a read-only sequence diagram), Timeline (a colour-coded strip), Source (the plain-text editor, find/replace, a 5-rule checker and a 5-angle review), Export (three ready-made export layouts) and Eval (ask your text model to score a generated clip against the script). Ask your text model to patch the script, draft a new one from a one-paragraph brief, or suggest fixes for what the checker found. Automatic version snapshots as you work, plus a small library of saved scripts.
 
 ### Changed
 
@@ -34,7 +42,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Three new pages: **Script Cue Timeline**, **Choreography Sketchbook** and **Shot & Take Manager** (APP-968). Their full feature sets arrived in 3.2.299 (APP-970).
+- Three new pages: **Script Cue Timeline**, **Choreography Sketchbook** and **Shot & Take Manager** (APP-968). Their full feature sets, plus a fourth new page, arrived in 4.0.0 (APP-970).
 
 ## [3.2.296] - 2026-12-22
 
