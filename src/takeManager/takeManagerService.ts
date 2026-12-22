@@ -11,11 +11,12 @@ interface TakeFields {
   liveKey: 'imageVersions' | 'videoVersions';
   archiveKey: 'archivedImageVersions' | 'archivedVideoVersions';
   selectedKey: 'selectedVersionIndex' | 'selectedVideoIndex';
+  urlKey: 'imageUrl' | 'videoUrl';
 }
 
 const FIELDS: Record<TakeKind, TakeFields> = {
-  image: { liveKey: 'imageVersions', archiveKey: 'archivedImageVersions', selectedKey: 'selectedVersionIndex' },
-  video: { liveKey: 'videoVersions', archiveKey: 'archivedVideoVersions', selectedKey: 'selectedVideoIndex' },
+  image: { liveKey: 'imageVersions', archiveKey: 'archivedImageVersions', selectedKey: 'selectedVersionIndex', urlKey: 'imageUrl' },
+  video: { liveKey: 'videoVersions', archiveKey: 'archivedVideoVersions', selectedKey: 'selectedVideoIndex', urlKey: 'videoUrl' },
 };
 
 const clampIndex = (index: number, length: number): number => {
@@ -83,7 +84,7 @@ export const reorderTakes = (shot: ShotPrompt, kind: TakeKind, fromIndex: number
  * or undefined if it becomes empty.
  */
 export const archiveTake = (shot: ShotPrompt, kind: TakeKind, index: number): ShotPrompt => {
-  const { liveKey, archiveKey, selectedKey } = FIELDS[kind];
+  const { liveKey, archiveKey, selectedKey, urlKey } = FIELDS[kind];
   const source = shot[liveKey];
   if (!Array.isArray(source) || source.length === 0) {
     return { ...shot };
@@ -121,6 +122,7 @@ export const archiveTake = (shot: ShotPrompt, kind: TakeKind, index: number): Sh
     [liveKey]: list,
     [archiveKey]: archive,
     [selectedKey]: nextSelected,
+    [urlKey]: typeof nextSelected === 'number' ? list[nextSelected] : undefined,
   } as ShotPrompt;
 };
 
@@ -129,7 +131,7 @@ export const archiveTake = (shot: ShotPrompt, kind: TakeKind, index: number): Sh
  * Does not try to restore its exact original position in the live array.
  */
 export const restoreTake = (shot: ShotPrompt, kind: TakeKind, archivedIndex: number): ShotPrompt => {
-  const { liveKey, archiveKey } = FIELDS[kind];
+  const { liveKey, archiveKey, selectedKey, urlKey } = FIELDS[kind];
   const archive = shot[archiveKey];
   if (!Array.isArray(archive) || archive.length === 0) {
     return { ...shot };
@@ -143,8 +145,20 @@ export const restoreTake = (shot: ShotPrompt, kind: TakeKind, archivedIndex: num
     return { ...shot };
   }
 
+  const wasEmpty = !Array.isArray(shot[liveKey]) || (shot[liveKey] as string[]).length === 0;
   const live = Array.isArray(shot[liveKey]) ? (shot[liveKey] as string[]).slice() : [];
   live.push(restored);
+
+  // Restoring the only take (nothing else was live) makes it the selected one again.
+  if (wasEmpty) {
+    return {
+      ...shot,
+      [liveKey]: live,
+      [archiveKey]: nextArchive,
+      [selectedKey]: 0,
+      [urlKey]: restored,
+    } as ShotPrompt;
+  }
 
   return {
     ...shot,
@@ -159,13 +173,14 @@ export const restoreTake = (shot: ShotPrompt, kind: TakeKind, archivedIndex: num
  * index is left unset.
  */
 export const selectTake = (shot: ShotPrompt, kind: TakeKind, index: number): ShotPrompt => {
-  const { liveKey, selectedKey } = FIELDS[kind];
+  const { liveKey, selectedKey, urlKey } = FIELDS[kind];
   const list = shot[liveKey];
   const length = Array.isArray(list) ? list.length : 0;
 
   if (length === 0 || !Number.isFinite(index) || index < 0 || index > length - 1) {
-    return { ...shot, [selectedKey]: undefined } as ShotPrompt;
+    return { ...shot, [selectedKey]: undefined, [urlKey]: undefined } as ShotPrompt;
   }
 
-  return { ...shot, [selectedKey]: clampIndex(index, length) } as ShotPrompt;
+  const clamped = clampIndex(index, length);
+  return { ...shot, [selectedKey]: clamped, [urlKey]: (list as string[])[clamped] } as ShotPrompt;
 };
