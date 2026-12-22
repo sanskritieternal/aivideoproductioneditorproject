@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ASPECT_RATIOS, NARRATOR_VOICES, PRODUCTION_FORMATS, briefIssues } from './brief.ts';
 import { TOPIC_SEED } from './topicSeed.ts';
 import {
-  LOW_TOPICS, addTopic, addType, askForFound, defaultNicheSetup, detailsOf, editTopic, findTopics, isRunningLow, nicheSetupOf, readFound, readIdeas, removeTopic, removeType, renameType, resetNicheTopics, runFromTopic, runsFromTopic,
+  LOW_TOPICS, addTopic, addedLabel, addType, askForFound, defaultNicheSetup, detailsOf, editTopic, findTopics, isRunningLow, nicheSetupOf, readFound, readIdeas, removeTopic, removeType, renameType, resetNicheTopics, runFromTopic, runsFromTopic,
   searchQueryFor, seedTopicTypes, setTopicDetails, topicState, topicTypesOf, typesForNiche, unusedCount,
 } from './topics.ts';
 import { lib } from './testRun.ts';
@@ -237,4 +237,21 @@ test('Run all does not ask the model again for an optional brief box it left emp
   assert.equal(nextAction({ ...answered, brief: { ...answered.brief, promise: '' } }).action, 'draft');
   // A box still a default asks for the model.
   assert.equal(nextAction({ ...answered, defaulted: ['tone'] }).action, 'draft');
+});
+
+test('a topic you add notes the day it was added, and keeps it when edited', () => {
+  const when = new Date('2026-12-22T10:30:00.000Z');
+  let list = addTopic(seedTopicTypes(), 'Cartoon:animal-stories', 'A shy hedgehog hosts the party', undefined, when);
+  assert.equal(detailsOf(list, 'Cartoon:animal-stories', 'A shy hedgehog hosts the party').addedAt, when.toISOString());
+  list = editTopic(list, 'Cartoon:animal-stories', 'A shy hedgehog hosts the party', 'A shy hedgehog hosts the big party');
+  assert.equal(detailsOf(list, 'Cartoon:animal-stories', 'A shy hedgehog hosts the big party').addedAt, when.toISOString());
+  // a topic that came with the app has no date, an added date given by the caller is kept
+  assert.equal(findTopics(seedTopicTypes(), {})[0].details.addedAt, undefined);
+  const given = addTopic(seedTopicTypes(), 'Cartoon:animal-stories', 'An owl learns to share', { kind: 'idea', addedAt: '2026-01-05T08:00:00.000Z' }, when);
+  assert.equal(detailsOf(given, 'Cartoon:animal-stories', 'An owl learns to share').addedAt, '2026-01-05T08:00:00.000Z');
+  // an unreadable date is not kept
+  assert.equal(detailsOf(setTopicDetails(list, 'Cartoon:animal-stories', 'A shy hedgehog hosts the big party', { addedAt: 'soon' }), 'Cartoon:animal-stories', 'A shy hedgehog hosts the big party').addedAt, undefined);
+  assert.equal(addedLabel(undefined), '');
+  assert.equal(addedLabel('soon'), '');
+  assert.match(addedLabel(when.toISOString(), 'en-GB'), /22 Dec 2026/);
 });

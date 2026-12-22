@@ -4,7 +4,7 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import { PRODUCTION_FORMATS, ASPECT_RATIOS, NARRATOR_VOICES, type RunLibrary } from '../../scriptgen/brief.ts';
 import { RESEARCH_MODE_LABELS } from '../../scriptgen/research.ts';
 import {
-  LENGTH_PRESETS, LOW_TOPICS, MAX_EPISODES, TOPIC_SEED_VERSION, addNewBuiltIns, addTopic, addType, askForFound, askForIdeas, defaultNicheSetup, editTopic, findTopics, isRunningLow, nicheSetupOf, removeTopic, removeType, renameType, resetNicheTopics, runsFromTopic,
+  LENGTH_PRESETS, LOW_TOPICS, MAX_EPISODES, TOPIC_SEED_VERSION, addNewBuiltIns, addedLabel, addTopic, addType, askForFound, askForIdeas, defaultNicheSetup, editTopic, findTopics, isRunningLow, nicheSetupOf, removeTopic, removeType, renameType, resetNicheTopics, runsFromTopic,
   setTopicDetails, topicState, topicTypesOf, typesForNiche, unusedCount,
   type LengthPreset, type NicheSetup, type TopicDetails, type TopicRow, type TopicState, type TopicType,
 } from '../../scriptgen/topics.ts';
@@ -42,6 +42,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [query, setQuery] = useState('');
   const [allNiches, setAllNiches] = useState(false);
   const [stateFilter, setStateFilter] = useState<TopicState | 'all'>('all');
+  const [newestFirst, setNewestFirst] = useState(false);
   const [draftDetails, setDraftDetails] = useState<TopicDetails>({});
   const [picked, setPicked] = useState<TopicRow | null>(null);
   const [rules, setRules] = useState<'follow' | 'skip'>('follow');
@@ -61,6 +62,8 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const found = useMemo(() => findTopics(list, { niche: allNiches ? 'all' : niche, typeId: allNiches ? 'all' : typeId, query }), [list, niche, typeId, query, allNiches]);
   const states = useMemo(() => new Map(found.map((row) => [`${row.typeId}|${row.topic}`, topicState(row.topic, row.details, library.runs)])), [found, library.runs]);
   const rows = useMemo(() => found.filter((row) => stateFilter === 'all' || states.get(`${row.typeId}|${row.topic}`)?.state === stateFilter), [found, states, stateFilter]);
+  /** The rows as shown: in list order, or with the newest added topics first (topics with no date, from the app, last). */
+  const shown = useMemo(() => (newestFirst ? [...rows].sort((a, b) => (b.details.addedAt ?? '').localeCompare(a.details.addedAt ?? '')) : rows), [rows, newestFirst]);
   const lowTypes = useMemo(() => nicheTypes.filter((type) => isRunningLow(type, library.runs)), [nicheTypes, library.runs]);
   const autoRefill = library.settings.topicAutoRefill !== false;
   const setup = useMemo(() => nicheSetupOf(library.settings, niche), [library.settings, niche]);
@@ -192,9 +195,11 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     setSuggested(null);
     setMessage({ tone: 'info', text: `Added ${count} type${count === 1 ? '' : 's'}.` });
   };
-  const chosenType = typeId !== 'all' ? nicheTypes.find((entry) => entry.id === typeId) : nicheTypes[0];
+  /** The one type the AI buttons work on. With "All types" (or "Search every niche") there is none: the buttons wait until you choose a type, so no topics are made in a type you did not pick. */
+  const chosenType = typeId !== 'all' && !allNiches ? nicheTypes.find((entry) => entry.id === typeId) : undefined;
+  const needType = 'Choose one type first (the Type list), so the topics are made for that niche and type only.';
   const askAbout = (how: 'ideas' | 'trending' | 'upcoming') => {
-    if (!chosenType) { setMessage({ tone: 'error', text: 'Choose a type first, or add one.' }); return; }
+    if (!chosenType) { setMessage({ tone: 'error', text: needType }); return; }
     void addMore(chosenType, how);
   };
 
@@ -220,10 +225,13 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   return (
     <div className="sg-page">
       <ActionBar title="Topics" hint="Pick a niche, a type and a topic, then start a film. The niche's default setup is applied and the brief opens for you to review.">
-        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title={availability.available ? 'Ask the model for new topics in this type' : availability.reason} onClick={() => askAbout('ideas')}>{busy ? 'Asking…' : 'Ideas from AI'}</button>
-        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the trend sources you switched on (Settings, Trend sources) for what is trending in this type and turn the results into topics" onClick={() => askAbout('trending')}>Find trending</button>
-        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title="Search the trend sources for events, festivals and releases coming up in this type and turn the results into topics" onClick={() => askAbout('upcoming')}>Find upcoming</button>
+        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available || !chosenType} title={!availability.available ? availability.reason : chosenType ? `Ask the model for new topics in ${nicheName(chosenType.niche)}, ${chosenType.name}` : needType} onClick={() => askAbout('ideas')}>{busy ? 'Asking…' : 'Ideas from AI'}</button>
+        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available || !chosenType} title={chosenType ? `Search the trend sources you switched on (Settings, Trend sources) for what is trending in ${nicheName(chosenType.niche)}, ${chosenType.name} only, and turn the results into topics` : needType} onClick={() => askAbout('trending')}>Find trending</button>
+        <button type="button" className="app-button app-secondary" disabled={busy || !availability.available || !chosenType} title={chosenType ? `Search the trend sources for events, festivals and releases coming up in ${nicheName(chosenType.niche)}, ${chosenType.name} only, and turn the results into topics` : needType} onClick={() => askAbout('upcoming')}>Find upcoming</button>
       </ActionBar>
+      {chosenType
+        ? <p className="sg-hint">Ideas from AI, Find trending and Find upcoming work on <strong>{nicheName(chosenType.niche)}, {chosenType.name}</strong> only.</p>
+        : <p className="sg-hint">{needType}</p>}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <section className="sg-card" aria-label="Find a topic">
         <div className="sg-grid sg-grid--brief">
@@ -311,12 +319,13 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       <section className="sg-card" aria-label="Topics">
         <div className="sg-table-wrap">
           <table className="sg-table">
-            <thead><tr><th>Topic</th><th>Type</th>{allNiches && <th>Niche</th>}<th>Film</th><th aria-label="Actions" /></tr></thead>
+            <thead><tr><th className="sg-table__no" scope="col">No.</th><th>Topic</th><th>Type</th>{allNiches && <th>Niche</th>}<th aria-sort={newestFirst ? 'descending' : 'none'}><button type="button" className="sg-link" title={newestFirst ? 'Newest first. Press to show the list order again.' : 'Press to show the newest topics first.'} onClick={() => setNewestFirst((on) => !on)}>Added{newestFirst ? ' ↓' : ''}</button></th><th>Film</th><th aria-label="Actions" /></tr></thead>
             <tbody>
-              {rows.map((row) => {
+              {shown.map((row, index) => {
                 const isEditing = editing && editing.typeId === row.typeId && editing.topic === row.topic;
                 return (
                   <tr key={`${row.typeId}|${row.topic}`}>
+                    <td className="sg-table__no">{index + 1}</td>
                     <td>{isEditing
                       ? <input className="sg-input" autoFocus aria-label="Edit topic" value={editing.text} onChange={(event) => setEditing({ ...editing, text: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') { void saveList(editTopic(list, row.typeId, row.topic, editing.text)); setEditing(null); } if (event.key === 'Escape') setEditing(null); }} />
                       : <><button type="button" className="sg-link" onClick={() => pick(row)}>{row.topic}</button>
@@ -324,6 +333,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
                         {(row.details.episodes || row.details.cast || row.details.moral || row.details.audience || row.details.length) && <span className="sg-hint"> · has details{row.details.episodes ? ` · ${row.details.episodes} episodes` : ''}</span>}</>}</td>
                     <td>{row.type}</td>
                     {allNiches && <td>{nicheName(row.niche)}</td>}
+                    <td className="sg-table__date" title={row.details.addedAt ? `Added ${new Date(row.details.addedAt).toLocaleString()}` : 'Came with the app'}>{addedLabel(row.details.addedAt) || <span className="sg-hint">Built in</span>}</td>
                     <td>{(() => { const info = states.get(`${row.typeId}|${row.topic}`); return info ? <span className={`sg-state sg-state--${info.state}`} title={info.runs.length ? `${info.runs.length} run${info.runs.length === 1 ? '' : 's'}` : 'No film made from this topic yet'}>{STATE_LABEL[info.state]}</span> : null; })()}</td>
                     <td className="sg-row-actions">
                       {isEditing
