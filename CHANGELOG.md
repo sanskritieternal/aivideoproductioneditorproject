@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-23
+
 ### Added
 
 - **Lip sync**: make the person in a clip say a recording, from the Avatar page, a clip's menu on the timeline or a filmed shot. It asks who is in the video first, and the original stays. (APP-989)
