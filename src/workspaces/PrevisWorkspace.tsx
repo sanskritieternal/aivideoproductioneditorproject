@@ -409,7 +409,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
                   className={`relative h-full px-1 text-left overflow-hidden ${current?.index === index ? 'bg-accent/30' : 'bg-inset hover:bg-card'}`} title={shot.description}>
                   {shot.frameUrl && <img src={shot.frameUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />}
                   <span className="relative text-[10px] font-semibold">{shot.label}</span>
-                  <span className="relative block text-[9px] text-fg-muted">{shot.size} · {shot.durationS}s</span>
+                  <span className="relative block text-[10px] text-fg-muted">{shot.size} · {shot.durationS}s</span>
                 </button>
               ))}
             </div>

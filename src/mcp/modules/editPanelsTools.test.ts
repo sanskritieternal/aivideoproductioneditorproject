@@ -9,7 +9,7 @@ test('edit panel tools: page actions, paid confirm, service tools, AI effect map
   const calls: string[] = [];
   editServices.override({
     generateMusicPromptForTimeline: async () => ({ prompt: 'tense strings', duration: 20, mood: 'tense' }),
-    generateMusicWithLyria2: async (prompt, opts) => { calls.push(`lyria:${prompt}:${opts?.duration}`); return { id: 'mu1', name: 'music.wav', type: 'audio', url: 'blob:m', source: 'generated' }; },
+    generateMusicWithLyria2: async (prompt) => { calls.push(`lyria:${prompt}`); return { id: 'mu1', name: 'music.wav', type: 'audio', url: 'blob:m', source: 'generated' }; },
     editImageWithQwen: async (prompt) => { calls.push(`qwen:${prompt}`); return { id: 'e1', name: 'edit.png', type: 'image', url: 'blob:e', source: 'generated' }; },
   });
   const { ctx, state } = createTestContext({
@@ -41,9 +41,9 @@ test('edit panel tools: page actions, paid confirm, service tools, AI effect map
     assert.deepEqual(actions.map((entry) => entry.action), ['apply_transition', 'agent_plan']);
 
     assert.equal((await mcp.call('edit_music_generate', { prompt: 'drums' })).ok, false);
-    await mcp.call('edit_music_generate', { prompt: 'drums', duration: 500, confirm: true });
+    await mcp.call('edit_music_generate', { prompt: 'drums', confirm: true });
     await mcp.call('edit_ai_edit_clip_image', { model: 'qwen', prompt: 'night sky', confirm: true });
-    assert.deepEqual(calls, ['lyria:drums:120', 'qwen:night sky']);
+    assert.deepEqual(calls, ['lyria:drums', 'qwen:night sky']);
     assert.deepEqual(state.mediaItems.map((item) => item.id), ['img', 'mu1', 'e1']);
 
     const map = await mcp.call('edit_ai_effects');

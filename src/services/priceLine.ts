@@ -33,7 +33,7 @@ export const priceText = (ask: PriceAsk, rates: CostRate[] = activeRates): strin
   const each = rate.unitCost / APP_MARGIN;
   if (!ask.units || !Number.isFinite(ask.units)) return `Cost: $${Number(each.toFixed(3))} a ${rate.unitLabel}`;
   const units = Math.max(0, ask.units);
-  const amount = rate.unitLabel === 'second' ? `${Math.round(units * 10) / 10} s` : `${Math.round(units * 10) / 10} ${rate.unitLabel}${units === 1 ? '' : 's'}`;
+  const amount = rate.unitLabel === 'minute' && units < 1 ? `${Math.round(units * 600) / 10} s` : rate.unitLabel === 'second' ? `${Math.round(units * 10) / 10} s` : `${Math.round(units * 10) / 10} ${rate.unitLabel}${units === 1 ? '' : 's'}`;
   return `Cost: ${money(each * units)} for ${amount}`;
 };
 

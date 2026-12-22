@@ -693,7 +693,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             <span className="block truncate font-medium">{effect.label}</span>
             <span className="block truncate text-[10px] text-fg-subtle">{effect.description}</span>
           </span>
-          <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-fg-subtle">
+          <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">
             {effect.kind}
           </span>
         </button>

@@ -681,15 +681,14 @@ export const generateSpeechWithMinimax = async (
     throw lastError || new Error('Minimax Speech 02 HD failed.');
 };
 
+/** Lyria 2 always makes about 30 seconds: it has no length setting (its page, read 2026-12-23). A longer cue repeats the piece on the Timeline. */
+export const LYRIA_2_SECONDS = 30;
+
 export const generateMusicWithLyria2 = async (
     prompt: string,
-    opts?: { duration?: number; usage?: UsageTag }
+    opts?: { usage?: UsageTag }
 ): Promise<MediaItem> => {
     const payloads: Array<Record<string, any>> = [];
-    const duration = opts?.duration;
-    payloads.push({ prompt, duration });
-    payloads.push({ text: prompt, duration });
-    payloads.push({ input: prompt, duration });
     payloads.push({ prompt });
     payloads.push({ text: prompt });
 
@@ -705,6 +704,7 @@ export const generateMusicWithLyria2 = async (
                 type: 'audio',
                 url: audioUrl,
                 source: 'generated',
+                duration: await getVideoDuration(audioUrl).then((seconds) => (seconds > 0 ? seconds : LYRIA_2_SECONDS)).catch(() => LYRIA_2_SECONDS),
             };
             recordUsage({
                 provider: 'replicate',

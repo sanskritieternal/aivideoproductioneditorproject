@@ -98,7 +98,7 @@ export const notify = (
   // The same message twice in a row (a failing action clicked again) refreshes the notice instead of stacking.
   const duplicate = notices.find((notice) => notice.message === text && notice.tone === tone);
   if (duplicate) {
-    notices = [...notices.filter((notice) => notice.id !== duplicate.id), { ...duplicate, createdAt: Date.now() }];
+    notices = [...notices.filter((notice) => notice.id !== duplicate.id), { ...duplicate, createdAt: Date.now(), ...(options.actions ? { actions: options.actions } : {}) }];
     emit();
     return duplicate.id;
   }
@@ -114,6 +114,14 @@ export const notify = (
   notices = [...notices, notice].slice(-MAX_VISIBLE_NOTICES);
   emit();
   return notice.id;
+};
+
+/** The one open "removed" notice. It is closed when another project opens, so its Undo can never put something into the wrong project. */
+export const REMOVED_NOTICE_KEY = 'removed-undo';
+/** Says that something was removed and offers to put it back. */
+export const notifyRemoved = (message: string, undo: () => void): string => {
+  const id: string = notify(message, { tone: 'info', key: REMOVED_NOTICE_KEY, actions: [{ label: 'Undo', onSelect: () => { undo(); dismissNotice(id); } }] });
+  return id;
 };
 
 /** Removes every notice that carries this key (a batch's finish notice when the next batch starts). */

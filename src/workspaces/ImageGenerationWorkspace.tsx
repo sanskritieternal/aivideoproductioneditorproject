@@ -1,3 +1,5 @@
+import { notifyRemoved } from '../services/appDialogs';
+import { putAllBack } from '../utils/removed';
 import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
 import { upscaleOfferFor } from '../config/upscaleHandoff';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1760,8 +1762,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   };
 
   const handleMoodboardClear = () => {
-    moodboard.forEach((item) => URL.revokeObjectURL(item.url));
+    // The picture addresses are kept, so Undo can show the pictures again.
+    const before = moodboard;
     setMoodboard([]);
+    if (before.length > 0) notifyRemoved(`Moodboard cleared: ${before.length} picture${before.length === 1 ? '' : 's'} removed.`, () => setMoodboard((current) => putAllBack(before, current)));
   };
 
   const handleContextUpload = (files: FileList | null) => {

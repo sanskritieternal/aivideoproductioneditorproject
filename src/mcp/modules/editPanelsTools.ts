@@ -17,7 +17,7 @@ import { findClip, numArg, registerStudioToolModule, str, type StudioToolContext
 
 type EditServices = {
   generateMusicPromptForTimeline: (clips: TimelineClip[], media: MediaItem[]) => Promise<{ prompt: string; duration: number; mood: string; bpm?: number; instruments?: string[]; mixNotes?: string }>;
-  generateMusicWithLyria2: (prompt: string, opts?: { duration?: number }) => Promise<MediaItem>;
+  generateMusicWithLyria2: (prompt: string) => Promise<MediaItem>;
   generateSpeechWithElevenLabs: (text: string, opts?: { voiceId?: string; modelId?: string; outputFormat?: string }) => Promise<MediaItem>;
   generateSpeechWithTTS: (prompt: string) => Promise<MediaItem>;
   editImageWithFlux: (prompt: string, image: Base64Payload) => Promise<MediaItem>;
@@ -139,13 +139,12 @@ const serviceTools: StudioTool[] = [
   },
   {
     name: 'edit_music_generate',
-    description: 'Music Assistant "Generate music": Lyria 2 (Replicate) composes 4-120 s from a prompt; the track lands in the media bin.',
+    description: 'Music Assistant "Generate music": Lyria 2 (Replicate) composes about 30 s (it has no length setting) from a prompt; the track lands in the media bin.',
     writes: true,
     cost: 'paid',
-    parameters: { type: 'object', properties: { prompt: { type: 'string' }, duration: { type: 'number', minimum: 4, maximum: 120 } }, required: ['prompt'] },
+    parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] },
     handler: async (args, ctx) => {
-      const duration = Math.max(4, Math.min(120, Math.round(numArg(args, 'duration', 30))));
-      const item = await (await editServices.get()).generateMusicWithLyria2(str(args, 'prompt'), { duration });
+      const item = await (await editServices.get()).generateMusicWithLyria2(str(args, 'prompt'));
       ctx.actions.addMediaItem(item);
       return { mediaItem: summary(item) };
     },

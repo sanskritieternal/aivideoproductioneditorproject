@@ -98,7 +98,7 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
-import { confirmAction, getPendingConfirmations, notify } from './services/appDialogs';
+import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
@@ -979,7 +979,17 @@ function App() {
     const [playheadPosition, setPlayheadPosition] = useState(0);
     const [isSnappingEnabled, setIsSnappingEnabled] = useState(true);
     const [editTrimMode, setEditTrimMode] = useState<'normal' | 'ripple' | 'roll' | 'slip' | 'slide'>('normal');
-    const [storyBible, setStoryBible] = useState<StoryBible>(INITIAL_BIBLE);
+    // Typing in the script is one undo step per pause, not one per letter.
+    const [
+        storyBible,
+        setStoryBibleWithHistory,
+        undoStoryBible,
+        redoStoryBible,
+        canUndoStoryBible,
+        canRedoStoryBible,
+        resetStoryBible,
+        amendStoryBible,
+    ] = useHistoryState<StoryBible>(INITIAL_BIBLE, undefined, 1200);
     useEffect(() => {
         setCurrentProjectTextOverride(storyBible.pipelineTextOverride);
         return () => setCurrentProjectTextOverride(null);
@@ -1170,6 +1180,10 @@ function App() {
         lastHistoryDomainRef.current = 'media';
         setMediaItemsWithHistory(nextMediaItems);
     }, [setMediaItemsWithHistory]);
+    const setStoryBible = useCallback<React.Dispatch<React.SetStateAction<StoryBible>>>((nextStoryBible) => {
+        lastHistoryDomainRef.current = 'story';
+        setStoryBibleWithHistory(nextStoryBible);
+    }, [setStoryBibleWithHistory]);
     const setReferences = useCallback<React.Dispatch<React.SetStateAction<ReferenceItem[]>>>((nextReferences) => {
         lastHistoryDomainRef.current = 'references';
         setReferencesWithHistory(nextReferences);
@@ -1200,7 +1214,7 @@ function App() {
         setReviewData((previous) => remapReviewShotLinks(previous, changes));
         setSceneMapState((previous) => remapLinkedShotNumbers(previous, changes));
         setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
-        setStoryBible((previous) => {
+        amendStoryBible((previous) => {
             const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
             return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
         });
@@ -1264,6 +1278,7 @@ function App() {
                 references: direction === 'undo' ? canUndoReferences : canRedoReferences,
                 shots: direction === 'undo' ? canUndoShotPrompts : canRedoShotPrompts,
                 media: direction === 'undo' ? canUndoMediaItems : canRedoMediaItems,
+                story: direction === 'undo' ? canUndoStoryBible : canRedoStoryBible,
             },
         });
     }, [
@@ -1271,14 +1286,21 @@ function App() {
         canRedoMediaItems,
         canRedoReferences,
         canRedoShotPrompts,
+        canRedoStoryBible,
         canRedoTimelineClips,
         canUndoMediaItems,
         canUndoReferences,
         canUndoShotPrompts,
+        canUndoStoryBible,
         canUndoTimelineClips,
     ]);
     const undo = useCallback(() => {
         const domain = getPreferredHistoryDomain('undo');
+        if (domain === 'story') {
+            lastHistoryDomainRef.current = 'story';
+            undoStoryBible();
+            return;
+        }
         if (domain === 'references') {
             lastHistoryDomainRef.current = 'references';
             undoReferences();
@@ -1298,9 +1320,14 @@ function App() {
             lastHistoryDomainRef.current = 'timeline';
             undoTimelineClips();
         }
-    }, [getPreferredHistoryDomain, undoMediaItems, undoReferences, undoShotPrompts, undoTimelineClips]);
+    }, [getPreferredHistoryDomain, undoMediaItems, undoReferences, undoShotPrompts, undoStoryBible, undoTimelineClips]);
     const redo = useCallback(() => {
         const domain = getPreferredHistoryDomain('redo');
+        if (domain === 'story') {
+            lastHistoryDomainRef.current = 'story';
+            redoStoryBible();
+            return;
+        }
         if (domain === 'references') {
             lastHistoryDomainRef.current = 'references';
             redoReferences();
@@ -1320,9 +1347,9 @@ function App() {
             lastHistoryDomainRef.current = 'timeline';
             redoTimelineClips();
         }
-    }, [getPreferredHistoryDomain, redoMediaItems, redoReferences, redoShotPrompts, redoTimelineClips]);
-    const canUndo = canUndoTimelineClips || canUndoReferences || canUndoShotPrompts || canUndoMediaItems;
-    const canRedo = canRedoTimelineClips || canRedoReferences || canRedoShotPrompts || canRedoMediaItems;
+    }, [getPreferredHistoryDomain, redoMediaItems, redoReferences, redoShotPrompts, redoStoryBible, redoTimelineClips]);
+    const canUndo = canUndoTimelineClips || canUndoReferences || canUndoShotPrompts || canUndoMediaItems || canUndoStoryBible;
+    const canRedo = canRedoTimelineClips || canRedoReferences || canRedoShotPrompts || canRedoMediaItems || canRedoStoryBible;
     const localCollaborator = useMemo<ProjectCollaborator>(() => {
         const preferredName =
             activeProfile?.name?.trim() ||
@@ -3461,7 +3488,8 @@ ${recoveredPath}`, {
             if (folderPath !== projectPath) resetPhotoEditor();
             setProjectRecovery(project.recovery || null);
             setProjectNewerVersion(project.schemaStatus?.state === 'newer' ? { fileVersion: project.schemaStatus.fileVersion, supported: project.schemaStatus.supported } : null);
-            setStoryBible(project.storyBible || INITIAL_BIBLE);
+            dismissNoticesByKey(REMOVED_NOTICE_KEY);
+            resetStoryBible(project.storyBible || INITIAL_BIBLE);
             const loadedCollaboration = project.collaboration || DEFAULT_PROJECT_COLLABORATION;
             setProjectCollaboration({
                 ...DEFAULT_PROJECT_COLLABORATION,
@@ -3683,7 +3711,7 @@ It may have been moved or deleted.`);
             }
             handleCloseProject();
             const trimmedName = name.trim() || 'Untitled Project';
-            setStoryBible({
+            resetStoryBible({
                 ...INITIAL_BIBLE,
                 title: trimmedName,
                 ...(startIn === 'MICRODRAMA' ? { productionFormat: 'microdrama' as const } : {}),
@@ -4075,7 +4103,8 @@ It may have been moved or deleted.`);
         // right after calling this) — without resetting them here too, the closed project's
         // story, references, media and timeline stayed in memory while the UI said no project
         // was open.
-        setStoryBible(INITIAL_BIBLE);
+        dismissNoticesByKey(REMOVED_NOTICE_KEY);
+        resetStoryBible(INITIAL_BIBLE);
         resetReferences([]);
         revokeMediaItemObjectUrls(mediaItems);
         resetMediaItems([]);
@@ -8357,7 +8386,7 @@ It may have been moved or deleted.`);
             // Save the open project first (closing cancels the autosave timer), then start empty.
             if (projectAgentStateRef.current?.projectPath && !projectNewerVersionRef.current) await saveProjectAtRef.current(undefined, { throwOnError: true });
             closeProjectRef.current();
-            setStoryBible(INITIAL_BIBLE);
+            resetStoryBible(INITIAL_BIBLE);
             resetReferencesRef.current([]);
             resetMediaItemsRef.current([]);
             resetTimelineClipsRef.current([]);

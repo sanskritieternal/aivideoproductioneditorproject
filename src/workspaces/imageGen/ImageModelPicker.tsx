@@ -70,12 +70,12 @@ export function ImageModelPicker<T extends ImageModelPickerOption>({ options, va
     const limit = referenceLimits[id] ?? 0;
     if (limit <= 0) {
       return (
-        <span className={`text-[9px] px-1.5 py-0.5 rounded-full border ${referenceCount > 0 ? 'border-warn/40 text-warn' : 'border-line text-fg-subtle'}`}>
+        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${referenceCount > 0 ? 'border-warn/40 text-warn' : 'border-line text-fg-subtle'}`}>
           text only
         </span>
       );
     }
-    return <span className="text-[9px] px-1.5 py-0.5 rounded-full border border-success/30 text-success">refs ≤{limit}</span>;
+    return <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-success/30 text-success">refs ≤{limit}</span>;
   };
 
   return (

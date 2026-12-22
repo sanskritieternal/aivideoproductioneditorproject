@@ -57,7 +57,7 @@ const fetchPage = async (url: string): Promise<string> => {
   const bridge = window.electron?.reel?.readPage;
   if (bridge) { const result = await bridge({ url }); if (!result.ok || typeof result.text !== 'string') throw new Error(result.error || 'The page could not be read.'); return result.text; }
   const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
-const composeMusic = async (prompt: string, opts: { duration: number }) => (await import('../services/replicateService')).generateMusicWithLyria2(prompt, opts);
+const composeMusic = async (prompt: string) => (await import('../services/replicateService')).generateMusicWithLyria2(prompt);
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
@@ -601,7 +601,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
               <button type="button" className="app-button app-secondary" disabled={musicBusy !== null || lines.length === 0} onClick={() => void assistantBrief()} data-testid="reel-music-brief">{musicBusy === 'brief' ? 'Writing the brief…' : 'Write a brief from the script'}</button>
               <textarea className="app-input min-h-[70px] text-xs" value={musicBrief.prompt} onChange={(e) => setMusicBrief({ ...musicBrief, prompt: e.target.value })} placeholder="Warm acoustic guitar, slow build, hopeful. Or write the brief yourself." aria-label="Music brief" data-testid="reel-music-prompt" />
               <button type="button" className="app-button app-secondary" disabled={musicBusy !== null || !musicBrief.prompt.trim()} onClick={() => void assistantMusic()} data-testid="reel-music-make">{musicBusy === 'music' ? 'Composing…' : 'Make the music'}</button>
-              <span className="text-[11px] text-fg-muted">Makes one instrumental piece as long as the reel with Lyria 2, which needs your Replicate key and uses credit. The file you pick above is replaced.</span>
+              <span className="text-[11px] text-fg-muted">Makes one instrumental piece of about 30 seconds with Lyria 2 and repeats it when the reel is longer. It needs your Replicate key and uses credit. The file you pick above is replaced.</span>
               {musicNote && <span className="text-[11px]" role="status" data-testid="reel-music-note">{musicNote}</span>}
             </div>
           </details>

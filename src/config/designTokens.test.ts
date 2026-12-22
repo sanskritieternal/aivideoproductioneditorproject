@@ -25,6 +25,11 @@ test('components gain no new hard-coded colours', () => {
   assert.ok(count <= LIMITS.hexColoursInComponents, `${count} hex colours in .tsx files, the limit is ${LIMITS.hexColoursInComponents}`);
 });
 
+test('no text is set smaller than the smallest size', () => {
+  const small = walk('src').filter((path) => path.endsWith('.tsx') && /text-\[[1-9](\.\d+)?px\]/.test(read(path)));
+  assert.deepEqual(small, [], 'use text-[10px], which index.css raises to the smallest token');
+});
+
 test('index.css gains no new !important', () => {
   const count = read('index.css').match(/!important/g)?.length ?? 0;
   assert.ok(count <= LIMITS.importantInIndexCss, `${count} uses of !important, the limit is ${LIMITS.importantInIndexCss}`);

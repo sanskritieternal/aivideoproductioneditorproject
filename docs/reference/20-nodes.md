@@ -369,7 +369,6 @@ None named by these sources.
 | imageInput | Media In | io | Image or video source from upload, URL, or library. | media -> graph | from-accent/24 to-accent/5 border-accent/35 |
 | llm | LLM Agent | models | Prompt expansion, task planning, and text transforms. | prompt -> text | from-accent/24 to-accent/5 border-accent/35 |
 | model | Image Model | models | Model-agnostic image generation with references and LoRA. | prompt/media -> image | from-success/24 to-success/5 border-success/35 |
-| sampler | Sampler | generation | Passes the model image through unchanged. Sampling is handled by the image provider. | model -> image | from-warn/24 to-warn/5 border-warn/35 |
 | video | Video Model | generation | Prompt or image-to-video generation with aspect control. | prompt/media -> video | from-danger/24 to-danger/5 border-danger/35 |
 | music | Music Model | generation | Original track generated from a rendered video (Sonilo). | video -> audio | from-danger/24 to-danger/5 border-danger/35 |
 | sfx | SFX Model | generation | Royalty-free sound effects generated from a rendered video (Sonilo). | video -> audio | from-accent/24 to-accent/5 border-accent/35 |
@@ -391,11 +390,11 @@ None named by these sources.
 |---|---|---|---|---|
 | ugc-local-finish | UGC Local Finish | Uses the saved presenter for local grayscale, edge-map, keyed title and composite outputs. No provider calls. | Local | 7 |
 | capability-audit | Node Capability Check | Tests local image processing and missing-provider handling using the UGC demo media. | Hybrid | 16 |
-| ugc-demo | UGC Ad Demo (2 min) | Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review. | Hybrid | 36 |
-| text-image | Text -> Image | Prompt, model, sampler, and output for fast still generation. | Hybrid | 4 |
+| ugc-demo | UGC Ad Demo (2 min) | Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review. | Hybrid | 35 |
+| text-image | Text -> Image | Prompt, model and output for fast still generation. | Hybrid | 3 |
 | image-video | Image -> Video | Reference image plus prompt into a video model. | Cloud | 3 |
 | image-polish | Image Polish | Media input through look filter, upscale, and output. | Hybrid | 4 |
-| agent-concept | Agent Concept Pass | LLM expands a creative brief before image generation. | Hybrid | 6 |
+| agent-concept | Agent Concept Pass | LLM expands a creative brief before image generation. | Hybrid | 5 |
 | vfx-matte | VFX Matte Stack | Cutout, color treatment, upscale, and final plate output. | Hybrid | 5 |
 | two-plate-comp | Two-Plate Composite | Base and overlay media with blend, look, and output. | Local | 5 |
 | video-polish | Video Polish | Video input through interpolation and video upscale. | Cloud | 3 |

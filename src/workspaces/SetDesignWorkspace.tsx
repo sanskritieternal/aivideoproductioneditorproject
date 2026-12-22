@@ -3162,7 +3162,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     <div className="text-[10px] text-fg-subtle mt-2 border-t border-line pt-2">
                       <p className="mb-1 text-fg-muted uppercase tracking-[0.1em]">Attribution</p>
                       <p>By <span className="text-fg-muted">{selectedAsset.attribution.author}</span></p>
-                      <p className="opacity-70 text-[9px]">{selectedAsset.attribution.license}</p>
+                      <p className="opacity-70 text-[10px]">{selectedAsset.attribution.license}</p>
                     </div>
                   )}
                 </div>

@@ -25,7 +25,7 @@ Reel Maker builds a voiced, captioned video in a vertical, square or wide shape.
 ## Good to know
 - Recording uses the free Edge voices. Making videos needs the desktop app.
 - Writing scripts needs a text model set up in Settings.
-- **Make the music** uses Lyria 2, needs a Replicate key and uses credit.
+- **Make the music** uses Lyria 2 (about 30 seconds, repeated when the reel is longer), needs a Replicate key and uses credit.
 - The presenter is charged by the second of speech, and the app asks before spending. It is not added to batches or versions.
 - Use website pictures only if you have the right to.
 - The preview shows the picture only. Captions and sound are added in the final video.

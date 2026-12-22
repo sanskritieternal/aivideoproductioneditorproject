@@ -800,7 +800,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                             <img src={filmingModelOptions().find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
-                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{filmingModelOptions().find(o => o.id === videoModel)?.provider[0]}</span>
+                                                                <span className="text-[10px] uppercase font-bold text-fg-muted">{filmingModelOptions().find(o => o.id === videoModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
                                                         <span className="text-fg text-xs font-bold">{filmingModelOptions().find(o => o.id === videoModel)?.label}</span>
@@ -833,9 +833,9 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                         <span className={`text-[11px] font-bold ${videoModel === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                                                         <div className="flex items-center gap-1">
                                                                             {option.badge && (
-                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
+                                                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
                                                                             )}
-                                                                            <span className="text-[8px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
+                                                                            <span className="text-[10px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
@@ -2051,7 +2051,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 >
                                                                                     <ChevronLeftIcon className="w-3 h-3" />
                                                                                 </button>
-                                                                                <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
+                                                                                <span className="text-[10px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVideoIndex ?? (shot.videoVersions!.length - 1)) + 1}
                                                                                 </span>
                                                                                 <button

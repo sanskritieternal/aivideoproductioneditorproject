@@ -67,13 +67,13 @@ const cleanCue = (cue: string | undefined) => String(cue || '').replace(/\s+/g, 
 const cueWords = (cue: string) => cue.replace(/\s*[;,]\s*\d+(?:[.,]\d+)?\s*(?:s|sec|seconds?)\s*$/i, '').replace(/[;,\s]+$/, '').trim();
 const isEmptyCue = (cue: string) => !cue || /^(none|n\/a|-|no music|no sfx|silence)$/i.test(cue);
 
-export const MAX_MUSIC_SECONDS = 120;
-export const MAX_SFX_SECONDS = 60;
+/** ElevenLabs sound effects go up to 30 s. */
+export const MAX_SFX_SECONDS = 30;
 const MIN_SECONDS = 2;
 
 /**
- * Music runs under consecutive shots with the same cue, so one track covers them (cut into pieces of
- * at most 120 s, the longest the generator makes). Each shot's sound effects are made for that shot.
+ * Music runs under consecutive shots with the same cue, so one piece covers them
+ * (it is repeated on the Timeline when the shots last longer than the piece). Each shot's sound effects are made for that shot.
  */
 export const planSoundItems = (shots: CueShot[], spans: Map<number, ShotSpan>): { items: SoundItem[]; skipped: string[] } => {
   const items: SoundItem[] = [];
@@ -85,13 +85,9 @@ export const planSoundItems = (shots: CueShot[], spans: Map<number, ShotSpan>): 
     if (!group) return;
     const covered = group.shots.map((number) => spans.get(number)).filter((span): span is ShotSpan => Boolean(span));
     if (covered.length) {
-      let start = Math.min(...covered.map((span) => span.start));
+      const start = Math.min(...covered.map((span) => span.start));
       const end = Math.max(...covered.map((span) => span.end));
-      while (end - start > 0.5) {
-        const length = Math.min(MAX_MUSIC_SECONDS, end - start);
-        items.push({ kind: 'music', prompt: group.text, start, duration: Math.max(MIN_SECONDS, Math.round(length * 10) / 10), shots: group.shots });
-        start += length;
-      }
+      if (end - start > 0.5) items.push({ kind: 'music', prompt: group.text, start, duration: Math.max(MIN_SECONDS, Math.round((end - start) * 10) / 10), shots: group.shots });
     } else skipped.push(`Music for shot${group.shots.length === 1 ? '' : 's'} ${group.shots.join(', ')} has no clip on the timeline.`);
     group = null;
   };

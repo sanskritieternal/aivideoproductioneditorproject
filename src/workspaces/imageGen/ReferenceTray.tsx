@@ -146,7 +146,7 @@ export const ReferenceTray: React.FC<Props> = ({
                             data-automation-id={`image-gen.references.picker.item.${source.id}`}
                           >
                             <img src={source.url} alt={source.name} className="w-full h-full object-cover" loading="lazy" />
-                            <span className="absolute inset-x-0 bottom-0 bg-surface/90 text-[9px] text-fg px-1 truncate opacity-0 group-hover:opacity-100">{source.name}</span>
+                            <span className="absolute inset-x-0 bottom-0 bg-surface/90 text-[10px] text-fg px-1 truncate opacity-0 group-hover:opacity-100">{source.name}</span>
                           </button>
                         ))}
                       </div>
@@ -225,7 +225,7 @@ export const ReferenceTray: React.FC<Props> = ({
                 >
                   ×
                 </button>
-                {ref.name && <span className="absolute inset-x-0 bottom-0 bg-surface/90 px-1 text-[9px] text-fg truncate">{ref.name}</span>}
+                {ref.name && <span className="absolute inset-x-0 bottom-0 bg-surface/90 px-1 text-[10px] text-fg truncate">{ref.name}</span>}
               </div>
             );
           })}

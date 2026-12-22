@@ -238,8 +238,8 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
             {references.map((ref) => (
               <button key={ref.id} type="button" className="group relative h-16 w-16 overflow-hidden rounded-md border border-accent/60" title={`${ref.name}${ref.kind ? ` (${ref.kind})` : ''} – click to remove`} onClick={() => onReferencesChange(references.filter((entry) => entry.id !== ref.id))} data-automation-id={`burst-frame.reference.${ref.id}`}>
                 <img src={ref.imageUrl} alt="" className="h-full w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] text-white">{ref.name}</span>
-                <span className="absolute right-0.5 top-0.5 hidden rounded bg-black/70 px-1 text-[9px] text-white group-hover:block">✕</span>
+                <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[10px] text-white">{ref.name}</span>
+                <span className="absolute right-0.5 top-0.5 hidden rounded bg-black/70 px-1 text-[10px] text-white group-hover:block">✕</span>
               </button>
             ))}
             {references.length === 0 && <span className="text-xs text-fg-subtle">No references; use the start frame.</span>}

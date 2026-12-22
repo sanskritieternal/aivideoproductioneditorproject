@@ -153,9 +153,8 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
     setBusy?.(`Making ${item.kind === 'music' ? 'music' : 'sound effect'} ${index + 1} of ${items.length}`);
     task?.update({ progress: index / items.length, message: `${index + 1} of ${items.length}: ${soundItemName(item)}` });
     try {
-      const seconds = Math.min(item.kind === 'music' ? 120 : 60, Math.max(item.kind === 'music' ? 4 : 2, Math.round(item.duration)));
-      const media = await input.makeSound(item.prompt, item.kind, seconds);
-      placed.push({ media: { ...media, name: soundItemName(item) }, start: item.start, kind: item.kind });
+      const media = await input.makeSound(item.prompt, item.kind, item.duration);
+      placed.push({ media: { ...media, name: soundItemName(item) }, start: item.start, kind: item.kind, cover: item.duration });
     } catch (error) {
       failed += 1;
       lastError = error instanceof Error ? error.message : String(error);

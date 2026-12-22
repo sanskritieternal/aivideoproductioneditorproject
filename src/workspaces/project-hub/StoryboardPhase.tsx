@@ -838,7 +838,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                             <img src={referenceModelOptions().find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
-                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{referenceModelOptions().find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                                <span className="text-[10px] uppercase font-bold text-fg-muted">{referenceModelOptions().find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
                                                         <span className="text-fg text-xs font-bold">{referenceModelOptions().find(o => o.id === referenceImageModel)?.label}</span>
@@ -869,9 +869,9 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                         <span className={`text-[11px] font-bold truncate ${referenceImageModel === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                                                         <div className="flex items-center gap-1 flex-shrink-0">
                                                                             {option.badge && (
-                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
+                                                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
                                                                             )}
-                                                                            <span className="text-[8px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
+                                                                            <span className="text-[10px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
@@ -1306,7 +1306,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                 >
                                                                                     <ChevronLeftIcon className="w-3 h-3" />
                                                                                 </button>
-                                                                                <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
+                                                                                <span className="text-[10px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVersionIndex ?? (shot.imageVersions!.length - 1)) + 1}
                                                                                 </span>
                                                                                 <button
@@ -1325,7 +1325,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                             </div>
                                                                         )}
                                                                         {shot.generatedBy && (
-                                                                            <div className="bg-black/60 backdrop-blur-md text-[9px] text-white px-2 py-1 rounded-md border border-fg/10">
+                                                                            <div className="bg-black/60 backdrop-blur-md text-[10px] text-white px-2 py-1 rounded-md border border-fg/10">
                                                                                 {shot.generatedBy}
                                                                             </div>
                                                                         )}
@@ -1343,7 +1343,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                     {shot.endFrameUrl && (
                                                                         <button
                                                                             onClick={() => setFullResView({ url: shot.endFrameUrl!, title: `Shot ${formatShotLabel(shot)} End Frame` })}
-                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-fg/10 bg-black/60 px-2 py-1 text-[9px] text-white"
+                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-fg/10 bg-black/60 px-2 py-1 text-[10px] text-white"
                                                                         >
                                                                             <img src={shot.endFrameUrl} className="h-8 w-12 rounded object-cover" alt={`Shot ${formatShotLabel(shot)} end frame`} />
                                                                             <span className="uppercase tracking-[0.18em]">End Frame</span>
@@ -2046,7 +2046,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                         </div>
                                                                                         <div className="flex-1 space-y-1">
                                                                                             {ref.matchedBy === 'text' && (
-                                                                                                <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30" title="Nothing was listed on this shot for this slot, so it was attached because this name appears in the shot's text - double-check it's actually needed here.">
+                                                                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30" title="Nothing was listed on this shot for this slot, so it was attached because this name appears in the shot's text - double-check it's actually needed here.">
                                                                                                     Auto-matched by text
                                                                                                 </span>
                                                                                             )}
@@ -2358,7 +2358,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                         </select>
                                                                                     </div>
                                                                                     {!selectedOutfitId && autoReason && (
-                                                                                        <div className="pl-[80px] text-[9px] text-warn">
+                                                                                        <div className="pl-[80px] text-[10px] text-warn">
                                                                                             {autoReason}
                                                                                         </div>
                                                                                     )}

@@ -2,6 +2,30 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [4.0.4] - 2026-12-23
+
+### Added
+
+- **What it costs**: Avatar, Compositing, Sound, Nodes and the project steps show the price next to the paid button. A model without a known price says so. (APP-979)
+- A model that its provider will stop is marked 30 days before and hidden after; a saved project moves to the replacement by itself where the same request works. (APP-978)
+- **Undo for removals**: clearing the moodboard and removing a moodboard picture, preset, asset pack, team member, meeting link or storage link shows a notice with Undo. Ctrl+Z now also covers the story and script. (APP-983)
+
+### Changed
+
+- **Sound effects** from a description are made with ElevenLabs (0.5 to 30 seconds) and need your ElevenLabs key. Before, a music model made them. (APP-985)
+- **Music**: Lyria 2 always makes about 30 seconds, so its length field is gone. For Sonauto you choose about how long the song should be. Music from your cues is repeated until its shots end. (APP-984)
+- **Nodes**: the Sampler node, which did nothing, is gone from new graphs. Saved graphs that use it still work. (APP-987)
+- The smallest text on many pages is larger. (APP-988)
+
+### Fixed
+
+- A Replicate job whose answer got lost is no longer sent (and paid) again, and a job still running when the app closed is picked up afterwards. (APP-975, APP-976)
+- Gemini, lip sync, reframe and sound-from-video models that had stopped or changed are replaced by the current ones. (APP-977)
+- An older project now gets the prices of newer models; a price you typed stays. (APP-980)
+- **Microdrama** no longer cuts your script, and asks before it replaces the project script. (APP-981)
+- **Live Director Mode** finds the saved Gemini key and switches the microphone off at every end. (APP-982)
+- Security updates for the parts that read Word files and build the app. (APP-986)
+
 ## [4.0.3] - 2026-12-23
 
 ### Fixed

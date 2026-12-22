@@ -4,6 +4,8 @@ import { matchMoodboardImageToConcept } from '../../services/geminiService';
 import { parsePdfScript, extractPdfPageImages } from '../../services/pdfParsingService';
 import { ReferenceItem, StoryBible, ShotPrompt, AngleMetadata } from '../../types';
 import { fileToBase64, getBase64FromUrl } from '../../utils/helpers';
+import { notifyRemoved } from '../../services/appDialogs';
+import { putAllBack, takeOut } from '../../utils/removed';
 import { alignShotToConcept, buildContextReferencesFromConcept } from './conceptMatching';
 import { type ProductionPhase } from './phases';
 import { type MoodboardLinkReportEntry, type MoodboardImage, type MoodboardLinkRollback } from './types';
@@ -56,18 +58,22 @@ export function useMoodboard({ setStoryBible, shotPrompts, setShotPrompts, setRe
     };
 
     const handleMoodboardRemove = (id: string) => {
+        const removed = takeOut(moodboardItems, id);
         setStoryBible(prev => ({
             ...prev,
             moodboard: (prev.moodboard || []).filter(item => item.id !== id),
         }));
         setMoodboardLinkReport(prev => prev.filter(entry => entry.itemId !== id));
+        if (removed.item) notifyRemoved('Moodboard picture removed.', () => setStoryBible(prev => ({ ...prev, moodboard: removed.putBack(prev.moodboard || []) })));
     };
 
     const handleMoodboardClear = () => {
+        const before = moodboardItems;
         setStoryBible(prev => ({ ...prev, moodboard: [] }));
         setMoodboardLinkSummary(null);
         setMoodboardLinkProgress(null);
         setMoodboardLinkReport([]);
+        if (before.length > 0) notifyRemoved(`Moodboard cleared: ${before.length} picture${before.length === 1 ? '' : 's'} removed.`, () => setStoryBible(prev => ({ ...prev, moodboard: putAllBack(before, prev.moodboard || []) })));
     };
 
     const buildMoodboardLinkSummary = (entries: MoodboardLinkReportEntry[]) => {

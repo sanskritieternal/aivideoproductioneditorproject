@@ -19,6 +19,7 @@ setSoundAudioServices({
   elevenLabsSpeech: async (...args) => { calls.push({ service: 'elevenlabs', args }); return fakeItem(`v-${calls.length}`, 'voice.mp3', 3); },
   minimaxSpeech: async (...args) => { calls.push({ service: 'minimax', args }); return fakeItem(`mm-${calls.length}`, 'minimax.mp3', 3); },
   lyriaMusic: async (...args) => { calls.push({ service: 'lyria', args }); return fakeItem(`ly-${calls.length}`, 'lyria.wav', 6); },
+  soundEffect: async (...args) => { calls.push({ service: 'soundEffect', args }); return fakeItem(`sf-${calls.length}`, 'sfx.mp3', 3); },
   sonautoMusic: async (...args) => { calls.push({ service: 'sonauto', args }); return fakeItem(`so-${calls.length}`, 'song.mp3', 30); },
   sonautoAvailable: async () => true,
   demucs: async (...args) => { calls.push({ service: 'demucs', args }); return ['vocals', 'drums', 'bass', 'other'].map((n, i) => fakeItem(`st-${i}-${calls.length}`, `${n}.wav`, 8)); },
@@ -87,6 +88,8 @@ const CASES: Record<string, { args: Record<string, unknown>; check: (env: Env, r
   sound_generate_sfx: {
     args: { prompt: 'Tür knallt', duration: 3, placeOnTimeline: false, confirm: true },
     check: (e, r) => {
+      assert.equal(calls.at(-1)?.service, 'soundEffect');
+      assert.equal(r.provider, 'elevenlabs');
       assert.deepEqual(calls.at(-1)?.args[1], { duration: 3 });
       assert.equal(e.state.timelineClips.length, 1, 'not placed');
       assert.equal((r.media as unknown[]).length, 1);
@@ -297,8 +300,10 @@ test('sound_generate_sfx with Mirelo: videoPath, duration capped at 10 s, placeA
     assert.match(String(audioMedia.message), /video/i);
     const unconfirmed = await env.mcp.call('sound_generate_sfx', { clipId: 'vc' });
     assert.match(String(unconfirmed.message), /confirm: true/);
-    const lyriaWithoutPrompt = await env.mcp.call('sound_generate_sfx', { confirm: true });
-    assert.equal(lyriaWithoutPrompt.ok, false, 'lyria2 still needs a prompt');
+    const oldName = await env.mcp.call('sound_generate_sfx', { model: 'lyria2', prompt: 'door', duration: 90, confirm: true });
+    assert.deepEqual([oldName.provider, calls.at(-1)?.service, calls.at(-1)?.args[1]], ['elevenlabs', 'soundEffect', { duration: 30 }], 'the old model name makes a real sound effect');
+    const withoutPrompt = await env.mcp.call('sound_generate_sfx', { confirm: true });
+    assert.equal(withoutPrompt.ok, false, 'a description is still needed');
   } finally {
     env.mcp.dispose();  }
 });

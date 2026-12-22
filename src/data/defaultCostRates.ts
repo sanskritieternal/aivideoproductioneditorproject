@@ -192,9 +192,10 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     // ElevenLabs (kept for manual estimates and invoice parity)
     { id: 'elevenlabs-tts', provider: 'elevenlabs', model: 'eleven_multilingual_v2', kind: 'audio', unitCost: withMargin(0.12), unitLabel: 'minute', label: 'ElevenLabs Multilingual v2' },
     { id: 'elevenlabs-turbo', provider: 'elevenlabs', model: 'turbo_v2.5', kind: 'audio', unitCost: withMargin(0.06), unitLabel: 'minute', label: 'ElevenLabs Turbo v2.5' },
+  { id: 'elevenlabs-sfx', provider: 'elevenlabs', model: 'eleven_text_to_sound_v3', kind: 'audio', unitCost: withMargin(0.12), unitLabel: 'minute', label: 'ElevenLabs sound effects' },
 
     // Sonauto audio
-    { id: 'sonauto-v3', provider: 'sonauto', model: 'v3-preview', kind: 'audio', unitCost: withMargin(0.06), unitLabel: 'clip', label: 'Sonauto v3 (estimated/track)' },
+    { id: 'sonauto-v3', provider: 'sonauto', model: 'v3-preview', kind: 'audio', unitCost: withMargin(0.05), unitLabel: 'clip', label: 'Sonauto v3 (estimated/track)' },
 ];
 
 /** Provider prices that were in this list before and have changed: a project saved with one of them never had it typed in by hand. */

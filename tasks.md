@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 118 |
+| Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 828 (listed at the end) |
+| Completed or closed tracker rows | 834 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -113,6 +113,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
 | O-62 | Open | Library Upload files button | Done in an unpacked 3.2.226 build run from a scratch copy with its own profile (2026-12-09): button present, an image,… |
 | L-37 | Later | Re-check taruma's ScriptFlow, SceneFlow, StageFlow and shotbase repos for new ideas worth porting natively | None of the four publish a package or API, so there is nothing to version-bump; "keeping in sync" means re-reading each… |
+| L-38 | Later | Security warnings under `electron-builder` (8 left in `npm audit`) | Every 26.x release has them (newest is 26.18.1) and the only fix npm offers is the older 26.0.20. It runs only while pa… |
+| L-39 | Later | Longer music: Lyria 4 on Replicate makes 45 s to 5 min | Its price is not on the page, so it was not added. Read the price first, then add it next to Lyria 2 |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -192,6 +194,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
 | O-318 | Blocked | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data | APP-968, APP-969. 2026-12-22: tried for real in the packaged v4.0.1 app on the real "Rina and the Rain Drum" project (1… |
+| O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
+| O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 
 ## 3. Plans in future-improvements/
 
@@ -288,7 +292,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>828 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>834 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1037,6 +1041,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-980 | Completed | A project kept the price list it was saved with, so newer models had no price and changed prices stayed old |
 | APP-981 | Completed | The Microdrama page cut any script at 300 and 1,000 characters and wrote the pieces back over the project script |
 | APP-982 | Completed | Live Director Mode never found the saved Gemini key, named a stopped model, and left the microphone on after an error |
+| APP-983 | Completed | Clearing the moodboard and removing a moodboard picture, preset, asset pack, team member, meeting or storage link could not be taken back;… |
+| APP-984 | Completed | Music length was a promise the model could not keep: Lyria 2 always makes about 30 seconds |
+| APP-985 | Completed | Sound effects were made with a music model |
+| APP-986 | Completed | Security warnings for `mammoth` (reads DOCX) and `vite` |
+| APP-987 | Completed | The Sampler node did nothing but was offered and used in every new graph |
+| APP-988 | Completed | Text of 8 and 9 px on the project steps, Images, Nodes, Microdrama and others |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

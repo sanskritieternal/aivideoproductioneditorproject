@@ -23,6 +23,8 @@ type SonautoGenerationStatus = {
 
 export type SonautoGenerateMusicOptions = {
   instrumental?: boolean;
+  /** About how long the song should be. Sonauto takes a range in steps of 30 s, up to 300, and treats it as a wish. */
+  seconds?: number;
   promptStrength?: number;
   alignLyrics?: boolean;
   outputFormat?: 'mp3' | 'flac' | 'wav' | 'ogg' | 'm4a';
@@ -74,6 +76,13 @@ const readErrorMessage = async (response: Response) => {
   return text || response.statusText;
 };
 
+/** Sonauto's `length_range`: [shortest, longest], both in steps of 30 s. */
+export const sonautoLengthRange = (seconds?: number): [number, number] | undefined => {
+  if (!seconds || !Number.isFinite(seconds)) return undefined;
+  const longest = Math.min(300, Math.max(30, Math.ceil(seconds / 30) * 30));
+  return [longest - 30, longest];
+};
+
 const startGeneration = async (
   prompt: string,
   opts: SonautoGenerateMusicOptions,
@@ -105,6 +114,7 @@ const startGeneration = async (
       prompt_strength: opts.promptStrength ?? 2.0,
       output_format: opts.outputFormat || DEFAULT_OUTPUT_FORMAT,
       align_lyrics: opts.alignLyrics ?? false,
+      length_range: sonautoLengthRange(opts.seconds),
     }),
   });
 

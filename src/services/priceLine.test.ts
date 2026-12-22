@@ -7,6 +7,7 @@ test('a known model shows the provider price for the units, or per unit when the
   assert.equal(priceText({ provider: 'fal', kind: 'video', model: 'fal-ai/creatify/aurora' }), 'Cost: $0.14 a second');
   assert.equal(priceText({ provider: 'elevenlabs', kind: 'audio', units: 0 }), 'Cost: $0.12 a minute');
   assert.equal(priceChip({ provider: 'elevenlabs', kind: 'audio', units: 1 }), 'about $0.12 for 1 minute');
+  assert.equal(priceChip({ provider: 'elevenlabs', kind: 'audio', units: 0.5 }), 'about $0.06 for 30 s', 'part of a minute is said in seconds');
   assert.equal(priceChip({ label: 'My own server', kind: 'image' }), 'not in the price list');
   assert.equal(priceText({ provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 }), 'Cost: about $0.03 for 1 clip');
   assert.equal(priceText({ provider: 'replicate', kind: 'image', model: 'aiunivers/openpose', units: 1 }), 'Cost: less than $0.01 for 1 image');

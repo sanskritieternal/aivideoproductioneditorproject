@@ -4,6 +4,8 @@ export type HistoryState<T> = {
   past: T[];
   present: T;
   future: T[];
+  /** When the present was last changed, for joining quick changes (typing) into one step. */
+  at?: number;
 };
 
 export const createHistoryState = <T>(initialState: T): HistoryState<T> => ({
@@ -30,10 +32,15 @@ export const pushHistoryState = <T>(
   state: HistoryState<T>,
   update: SetStateAction<T>,
   limit: number = DEFAULT_HISTORY_LIMIT,
+  /** Changes closer together than `ms` become one undo step. */
+  join?: { ms: number; now: number },
 ): HistoryState<T> => {
   const next = resolveHistoryUpdate(state.present, update);
   if (Object.is(next, state.present)) {
     return state;
+  }
+  if (join && state.past.length > 0 && state.at !== undefined && join.now - state.at < join.ms) {
+    return { past: state.past, present: next, future: [], at: join.now };
   }
   const past = [...state.past, state.present];
   if (past.length > limit) past.splice(0, past.length - limit);
@@ -41,7 +48,14 @@ export const pushHistoryState = <T>(
     past,
     present: next,
     future: [],
+    ...(join ? { at: join.now } : {}),
   };
+};
+
+/** Changes the present without an undo step: for bookkeeping that follows another change. */
+export const amendHistoryState = <T>(state: HistoryState<T>, update: SetStateAction<T>): HistoryState<T> => {
+  const next = resolveHistoryUpdate(state.present, update);
+  return Object.is(next, state.present) ? state : { ...state, present: next };
 };
 
 export const undoHistoryState = <T>(state: HistoryState<T>): HistoryState<T> => {
