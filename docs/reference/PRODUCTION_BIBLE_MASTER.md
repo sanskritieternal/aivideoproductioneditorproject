@@ -9,7 +9,7 @@
 | Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 156 |
 | Enumerations (src/types.ts) | 66 |
-| Catalogs (presets and libraries) | 1438 |
+| Catalogs (presets and libraries) | 1439 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -304,7 +304,7 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `wordTimingSource?` | 'edge' \| 'transcript' \| 'sound' | Where wordTimings came from: the Edge voice itself, or a transcription of the clip. | field |
 | `speechRuns?` | Array<{ start: number; end: number }> | Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). | field |
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). | field |
-| `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). | field |
+| `aiChange?` | AiChangeRecord | Set when an AI model changed the picture of this clip (lip sync, character swap, moment edit). | field |
 | `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). | field |
 | `stockSource?` | StockSourceRecord | Where a stock video (or an AI clip of the B-roll page) came from, who made it and under which licence (plan 103, ADD-23). | field |
 
@@ -330,7 +330,7 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `provider` | string |  | field |
 | `model` | string | The model's name as shown in the app. | field |
 | `at` | string |  | field |
-| `consent` | { basis: 'own' \| 'agreed' \| 'synthetic'; person?: string; at: string } | Who agreed. Stays in the project; never written into an exported file. | field |
+| `consent?` | { basis: 'own' \| 'agreed' \| 'synthetic'; person?: string; at: string } | Who agreed. Stays in the project; never written into an exported file. | field |
 | `sourceMediaId?` | string | The clip it was made from; it is kept. | field |
 | `sourceName?` | string |  | field |
 
@@ -2437,7 +2437,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 
 | Type | Values | What it is |
 |---|---|---|
-| AiChangeKind | `lip-sync`, `character-swap`, `ad-presenter` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
+| AiChangeKind | `lip-sync`, `character-swap`, `ad-presenter`, `moment-edit` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
 | BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
 | BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
@@ -3075,6 +3075,7 @@ Source: `src/data/productionLibraries.ts`
 | fal-seedance-25-t2v | fal | bytedance/seedance-2.5/text-to-video | video | withMargin(0.473) | second | FAL Seedance 2.5 T2V (720p) |  |
 | fal-seedance-25-i2v | fal | bytedance/seedance-2.5/image-to-video | video | withMargin(0.473) | second | FAL Seedance 2.5 I2V (720p) |  |
 | fal-seedance-25-ref | fal | bytedance/seedance-2.5/reference-to-video | video | withMargin(0.473) | second | FAL Seedance 2.5 Reference-to-Video (720p) |  |
+| fal-seedance-25-edit | fal | bytedance/seedance-2.5/reference-to-video (video edit) | video | withMargin(0.27648) | second | FAL Seedance 2.5 video edit (720p, seconds in and out) |  |
 | fal-seedream-v55-edit | fal | bytedance/seedream/v5.5/edit | edit | withMargin(0.0525) | request | FAL Seedream 5.5 Edit ($0.0525 at 2K) |  |
 | fal-seedream-v55-t2i | fal | bytedance/seedream/v5.5/text-to-image | image | withMargin(0.0525) | image | FAL Seedream 5.5 T2I ($0.0525 at 2K) |  |
 | fal-seedream-v5-pro-t2i | fal | bytedance/seedream/v5/pro/text-to-image | image | withMargin(0.0675) | image | FAL Seedream 5.0 Pro T2I |  |

@@ -33,6 +33,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Auteur Script Studio**: edit in the Live view, accept or refuse each AI change, make your own export recipes, compare clips in the Eval grid, and work in branches. (APP-1023)
 - **Choreography Sketchbook**: send a camera move to a Storyboard shot, see true focus distances, save a contact sheet, cut between cameras live, and use your own GLB models. (APP-1024)
 - **Scene Map, Lighting**: real lights and shapers, light meters, contrast on a face, a setup for each shot, a gear list and a power estimate. It can put the same light into all AI shots of a scene. An electrician must check the power. (APP-1025)
+- **Edit by words** (right-click a clip): read what is said and delete words; the timeline is cut for you. It also finds filler words and long pauses. (APP-1029)
+- **Multicam** (right-click a clip): line up 2 to 6 cameras by their sound and switch between them while playing. (APP-1030)
+- **Edit a moment** (right-click a clip): change one thing in a part of a clip. The rest of the clip stays the same. (APP-1031)
+- **Music Video** (new page): turn a song and its lyrics into planned shots, cut on the beat, with timed lyrics. (APP-1032)
 
 ### Changed
 
@@ -54,6 +58,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Loading a script in Auteur Script Studio keeps the right safety copy, and speaker names in Hindi work. (APP-1026)
 - Google sign-in for YouTube accepts a client secret, which some Google apps need. (APP-1027)
 - The last German words on the Scene Map and Photo pages are English, and the open view of the Scene Map is marked. (APP-1028)
+- Hindi, Gujarati and other Indian titles have correct letters in exported videos. (APP-1033)
+- The clip menu on the timeline no longer runs off the screen. (APP-1034)
+- Text fields have a visible border in the light theme. (APP-1035)
+- A sound that could not be read once is tried again, so it no longer stays silent until a restart. (APP-1036)
 
 ## [4.0.4] - 2026-12-23
 

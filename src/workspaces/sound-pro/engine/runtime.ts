@@ -98,7 +98,11 @@ class SourceCache {
           entry.source = await entry.pending;
           entry.pending = undefined;
         }
-        if (!entry.source && item.type === 'audio') missing.push(item.name || item.id);
+        if (!entry.source && item.type === 'audio') {
+          missing.push(item.name || item.id);
+          // A sound file that failed once (still being written, memory short) is tried again next time. A video without sound is not.
+          if (this.entries.get(item.id) === entry) this.entries.delete(item.id);
+        }
       }),
     );
     return { missing };

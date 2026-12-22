@@ -179,7 +179,7 @@ export type MediaItem = {
   speechRuns?: Array<{ start: number; end: number }>;
   /** Where a generated item came from (e.g. a still cut out of a Burst Frame video). */
   provenance?: MediaProvenance;
-  /** Set when an AI model changed a person in this clip (lip sync, character swap). */
+  /** Set when an AI model changed the picture of this clip (lip sync, character swap, moment edit). */
   aiChange?: AiChangeRecord;
   /** Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). */
   musicInfo?: { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string };
@@ -203,14 +203,15 @@ export type StockSourceRecord = {
 };
 
 /** What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. */
-export type AiChangeKind = 'lip-sync' | 'character-swap' | 'ad-presenter';
+export type AiChangeKind = 'lip-sync' | 'character-swap' | 'ad-presenter' | 'moment-edit';
 export type AiChangeRecord = {
   kind: AiChangeKind;
   provider: string;
   /** The model's name as shown in the app. */
   model: string;
   at: string;
-  consent: { basis: 'own' | 'agreed' | 'synthetic'; /** Who agreed. Stays in the project; never written into an exported file. */ person?: string; at: string };
+  /** Left out when no person was changed (a moment edit of the light, the place or an object). */
+  consent?: { basis: 'own' | 'agreed' | 'synthetic'; /** Who agreed. Stays in the project; never written into an exported file. */ person?: string; at: string };
   /** The clip it was made from; it is kept. */
   sourceMediaId?: string;
   sourceName?: string;

@@ -536,7 +536,7 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                 stack
                 hint={browser
                     ? 'The browser engine cannot write the label. Use the FFmpeg engine.'
-                    : `${aiChangeCount ? `AI changed a person in ${aiChangeCount} clip${aiChangeCount === 1 ? '' : 's'} on the timeline.` : 'No clip on the timeline had a person changed by AI in this app.'} The label reads "AI-generated content". With or without it, the file's comment says what was changed. Rules differ by country and platform.`}
+                    : `${aiChangeCount ? `AI changed the picture in ${aiChangeCount} clip${aiChangeCount === 1 ? '' : 's'} on the timeline.` : 'No clip on the timeline was changed by AI in this app.'} The label reads "AI-generated content". With or without it, the file's comment says what was changed. Rules differ by country and platform.`}
             >
                 <Select
                     aid="export.settings.effects.aiLabel"

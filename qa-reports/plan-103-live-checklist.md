@@ -105,3 +105,13 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] Choreography: add a GLB model under 5 MB and one over 5 MB. The first shows, the second is refused with a reason. Contact sheet, live cutting and recording work. (free)
 - [ ] Lighting: put the light into 3 linked shots and make 3 pictures. The light comes from the same side of the person.
 - [ ] Open an old project, save it and open it again. Scores and plans are as before. (free)
+
+## Edit by words, Multicam, Edit a moment, Music Video
+
+- [ ] Edit by words (Gemini, cost not in the price list): right-click a clip with speech, Listen, cut two words, play, undo. The cut is clean and picture and sound stay together.
+- [ ] Multicam (free): line up two real cameras, switch while playing, put it on the timeline, undo. Lips and sound match in both cameras.
+- [ ] Edit a moment (fal, about $2.22 for 8 s at 720p): choose 3 seconds and change the light. The picture outside the part is the same as before, and there is no jump at its ends.
+- [ ] Music Video, lyric times (Gemini, cost not in the price list): a real song. Each line starts when it is sung.
+- [ ] Music Video, shot plan (your text model, cost shown first): make the plan and approve 3 shots.
+- [ ] Music Video, 3 pictures (Gemini 3 Pro, about $0.42), then one film (cost shown first): put them on the timeline. The cuts are on the beat.
+- [ ] Export a film with a Hindi and a Gujarati title or lyric line from the desktop app. The letters are right. (free)

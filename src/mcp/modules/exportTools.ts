@@ -117,7 +117,7 @@ export const EXPORT_TOOL_MODULE: StudioToolModule = {
                     range: { type: 'object', description: '{ mode: full|inout|custom, inPoint?: seconds, outPoint?: seconds }' },
                     video: { type: 'object' },
                     audio: { type: 'object' },
-                    effects: { type: 'object', description: 'imageOverlay, timecode, name, outputLut, aiLabel ({mode: auto|on|off, position}: a visible "AI-generated content" label; auto turns it on when AI changed a person in a clip), hideCornerMark (off|blur|crop: hides a small mark such as the Veo watermark in the bottom-right corner; off by default), styleTransferPreset, styleTransferStrength.' },
+                    effects: { type: 'object', description: 'imageOverlay, timecode, name, outputLut, aiLabel ({mode: auto|on|off, position}: a visible "AI-generated content" label; auto turns it on when AI changed the picture of a clip), hideCornerMark (off|blur|crop: hides a small mark such as the Veo watermark in the bottom-right corner; off by default), styleTransferPreset, styleTransferStrength.' },
                     metadata: { type: 'object', description: 'title, author, comment.' },
                     interchange: { type: 'object', description: 'formats [fcpxml, xmeml, otio, edl, srt, vtt, nuke, natron, vfx-manifest, ocio-manifest], vfxHandleFrames, ocioConfigId.' },
                     still: { type: 'object', description: 'format png|exr|tiff|dpx.' },

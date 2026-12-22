@@ -73,7 +73,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `wordTimingSource?` | 'edge' \| 'transcript' \| 'sound' | Where wordTimings came from: the Edge voice itself, or a transcription of the clip. |
 | `speechRuns?` | Array<{ start: number; end: number }> | Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). |
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). |
-| `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). |
+| `aiChange?` | AiChangeRecord | Set when an AI model changed the picture of this clip (lip sync, character swap, moment edit). |
 | `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). |
 | `stockSource?` | StockSourceRecord | Where a stock video (or an AI clip of the B-roll page) came from, who made it and under which licence (plan 103, ADD-23). |
 

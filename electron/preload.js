@@ -155,6 +155,10 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('stockVideo:progress', handler);
     },
   },
+  momentEdit: {
+    cut: (payload) => ipcRenderer.invoke('momentEdit:cut', payload),
+    fit: (payload) => ipcRenderer.invoke('momentEdit:fit', payload),
+  },
   clipping: {
     audioPart: (payload) => ipcRenderer.invoke('clipping:audioPart', payload),
     preview: (payload) => ipcRenderer.invoke('clipping:preview', payload),

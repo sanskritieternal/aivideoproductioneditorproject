@@ -78,6 +78,8 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-seedance-25-t2v', provider: 'fal', model: 'bytedance/seedance-2.5/text-to-video', kind: 'video', unitCost: withMargin(0.473), unitLabel: 'second', label: 'FAL Seedance 2.5 T2V (720p)' },
     { id: 'fal-seedance-25-i2v', provider: 'fal', model: 'bytedance/seedance-2.5/image-to-video', kind: 'video', unitCost: withMargin(0.473), unitLabel: 'second', label: 'FAL Seedance 2.5 I2V (720p)' },
     { id: 'fal-seedance-25-ref', provider: 'fal', model: 'bytedance/seedance-2.5/reference-to-video', kind: 'video', unitCost: withMargin(0.473), unitLabel: 'second', label: 'FAL Seedance 2.5 Reference-to-Video (720p)' },
+    // With a video input: $0.0128 per 1,000 tokens, 21,600 tokens a second at 720p, for the seconds in and out together (src/momentEdit/momentPlan.ts).
+    { id: 'fal-seedance-25-edit', provider: 'fal', model: 'bytedance/seedance-2.5/reference-to-video (video edit)', kind: 'video', unitCost: withMargin(0.27648), unitLabel: 'second', label: 'FAL Seedance 2.5 video edit (720p, seconds in and out)' },
     { id: 'fal-seedream-v55-edit', provider: 'fal', model: 'bytedance/seedream/v5.5/edit', kind: 'edit', unitCost: withMargin(0.0525), unitLabel: 'request', label: 'FAL Seedream 5.5 Edit ($0.0525 at 2K)' },
     { id: 'fal-seedream-v55-t2i', provider: 'fal', model: 'bytedance/seedream/v5.5/text-to-image', kind: 'image', unitCost: withMargin(0.0525), unitLabel: 'image', label: 'FAL Seedream 5.5 T2I ($0.0525 at 2K)' },
     { id: 'fal-seedream-v5-pro-t2i', provider: 'fal', model: 'bytedance/seedream/v5/pro/text-to-image', kind: 'image', unitCost: withMargin(0.0675), unitLabel: 'image', label: 'FAL Seedream 5.0 Pro T2I' },

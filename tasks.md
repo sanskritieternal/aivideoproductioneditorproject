@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 123 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 873 (listed at the end) |
+| Completed or closed tracker rows | 881 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -296,7 +296,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>873 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>881 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -425,7 +425,15 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1026 | Completed | Choreography: typing deleted saved scores, a PNG could be empty, Cancel did not stop recording. Auteur: Load kept the wrong safety copy, Hi… |
 | APP-1027 | Completed | Google desktop sign-in never sent a client secret, which Google may refuse |
 | APP-1028 | Completed | German words left on Scene Map and Photo; the open Scene Map view was not marked in dark mode |
+| APP-1029 | Completed | Edit by words: cut words, filler words and pauses out of a clip |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
+| APP-1030 | Completed | Multicam: line up 2 to 6 cameras by sound and switch while playing |
+| APP-1031 | Completed | Edit a moment: change one thing in a part of a clip (Seedance 2.5 on fal) |
+| APP-1032 | Completed | Music Video page: song and lyrics to shots cut on the beat, with timed lyrics |
+| APP-1033 | Completed | Hindi and Gujarati titles had broken letters in exported videos |
+| APP-1034 | Completed | The clip menu on the timeline ran off the screen in a small window |
+| APP-1035 | Completed | Text fields had no visible border in the light theme |
+| APP-1036 | Completed | A sound that failed to decode once stayed silent until a restart |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |

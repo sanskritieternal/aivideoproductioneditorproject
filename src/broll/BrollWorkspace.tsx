@@ -17,7 +17,8 @@ import { STOCK_PROVIDERS, creditLine, stockKey, stockProvider } from './stockPro
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const link = 'text-accent underline';
 
-const BrollWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, studioContext }) => {
+const BrollWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, studio: access }) => {
+  const studioContext = access?.context;
   const store = brollStore();
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const { actions } = store;

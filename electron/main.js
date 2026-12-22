@@ -1164,6 +1164,7 @@ require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWin
 require('./explainer-drafts').register({ ipcMain, app });
 require('./clipping-ipc').register({ ipcMain, app, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./stock-video').register({ ipcMain, app, BrowserWindow });
+require('./moment-edit').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache'), render: { batchGuard, ffmpegPath: ffmpegBinaryPath } });
 require('./site-reader').register({ ipcMain });

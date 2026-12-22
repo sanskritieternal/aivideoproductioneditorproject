@@ -106,6 +106,7 @@ import { monitorMediaItems, proxyCandidates, proxyLookups, withProxy, remakeCoun
 import { segmentsInRange } from '../playback/renderSegments';
 import { startTask } from '../services/taskCenter';
 import { useClipLipSync } from '../components/useClipLipSync';
+import { useClipTools } from '../components/useClipTools';
 import { PlaybackMenu } from './edit-pro/PlaybackMenu';
 import { fullscreenKeyLabel, isFullscreenKeyEvent, loadFullscreenKey, normalizeFullscreenKey, saveFullscreenKey } from './edit-pro/fullscreenShortcut';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
@@ -164,7 +165,7 @@ interface EditWorkspaceProps {
     setIsAssistantVisible: React.Dispatch<React.SetStateAction<boolean>>;
     onGenerateVideoFromReference: (ref: ReferenceItem) => void;
     onEditReferenceImage: (ref: ReferenceItem) => void;
-    onAddTrack: (type: 'video' | 'audio') => void;
+    onAddTrack: (type: 'video' | 'audio') => string;
     onRemoveTrack: (trackId: string) => void;
     onUpdateTrack: (trackId: string, updates: Partial<Omit<TimelineTrack, 'id' | 'type'>>) => void;
     activeTrackId: string | null;
@@ -746,6 +747,7 @@ const MONITOR_ZOOM_OPTIONS: Array<{ value: MonitorZoom; label: string }> = [
 const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const { mediaItems, timelineClips, selectedClipId, onUpdateClip, timelineTracks, waveformCache, onAddMedia } = props;
     const lipSync = useClipLipSync({ timelineClips, timelineTracks, mediaItems, onAddGeneratedMedia: props.onAddGeneratedMedia, onUpdateClip });
+    const clipTools = useClipTools(props);
 
     const containerRef = useRef<HTMLDivElement>(null);
     const centerRef = useRef<HTMLDivElement>(null);
@@ -2455,6 +2457,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                             onDeleteClip={props.onDeleteClip}
                             onRippleDeleteClip={props.onRippleDeleteClip}
                             onLipSyncClip={lipSync.open}
+                            clipTools={clipTools.tools}
                             markers={markers}
                             selectedMarkerId={selectedMarkerId}
                             onSelectMarker={setSelectedMarkerId}
@@ -2738,6 +2741,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             <ImageEditorModal isOpen={imageEditorOpen} mediaItem={props.selectedMedia} onClose={() => setImageEditorOpen(false)} onSave={handleImageSave} />
 
             {lipSync.dialog}
+            {clipTools.dialog}
 
             {proNotice && <div className="ppx-toast" role="status" aria-live="polite" data-automation-id="pp.notice">{proNotice}</div>}
 

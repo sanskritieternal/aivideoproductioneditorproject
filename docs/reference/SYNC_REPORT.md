@@ -4,23 +4,20 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 10 |
+| New | 1 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 3 |
 
 
 ## New
 
-- `type:MediaItem.stockSource`
-- `type:StockSourceRecord.addedAt`
-- `type:StockSourceRecord.address`
-- `type:StockSourceRecord.author`
-- `type:StockSourceRecord.authorUrl`
-- `type:StockSourceRecord.id`
-- `type:StockSourceRecord.kind`
-- `type:StockSourceRecord.licence`
-- `type:StockSourceRecord.licenceUrl`
-- `type:StockSourceRecord.source`
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-seedance-25-edit`
+
+## Changed
+
+- `enum:AiChangeKind`
+- `type:AiChangeRecord.consent`
+- `type:MediaItem.aiChange`
 
 ## Counts
 
@@ -29,7 +26,7 @@ What changed in the app source since the previous sync. The time and commit of e
 | Script-package bible fields | 125 |
 | Record shapes | 156 |
 | Enumerations | 66 |
-| Catalog entries | 1438 |
+| Catalog entries | 1439 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3272 |
+| Snapshot items | 3273 |

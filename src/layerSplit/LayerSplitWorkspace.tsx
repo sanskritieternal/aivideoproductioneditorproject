@@ -15,7 +15,8 @@ const SENDS: Array<{ to: Destination; label: string }> = [{ to: 'PHOTO', label: 
 const SIDES: Array<{ key: keyof Box; label: string }> = [{ key: 'x', label: 'Left' }, { key: 'y', label: 'Top' }, { key: 'width', label: 'Width' }, { key: 'height', label: 'Height' }];
 const checker = { backgroundImage: 'repeating-conic-gradient(var(--edit-control-bg) 0% 25%, transparent 0% 50%)', backgroundSize: '20px 20px' };
 
-const LayerSplitWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, studioContext }) => {
+const LayerSplitWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, studio: access }) => {
+  const studioContext = access?.context;
   const store = splitStore();
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const { actions } = store;

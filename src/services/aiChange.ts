@@ -25,7 +25,7 @@ export const checkLikeness = (answer: LikenessAnswer | '' | null | undefined, pe
   return { ok: true, consent: { basis: answer, ...(answer === 'agreed' ? { person: name.slice(0, 80) } : {}), at: now } };
 };
 
-const KIND_TEXT: Record<AiChangeKind, string> = { 'lip-sync': 'mouth movement', 'character-swap': 'person', 'ad-presenter': 'presenter' };
+const KIND_TEXT: Record<AiChangeKind, string> = { 'lip-sync': 'mouth movement', 'character-swap': 'person', 'ad-presenter': 'presenter', 'moment-edit': 'part of the picture' };
 export const AI_LABEL_TEXT = 'AI-generated content';
 
 /** The clips of a timeline (or of the part that is exported) that carry an AI change. Disabled clips are not in the film. */
