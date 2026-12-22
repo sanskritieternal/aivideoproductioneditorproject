@@ -16,8 +16,9 @@ import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 import CustomExtraForm from './CustomExtraForm';
+import type { RunChange } from './runUpdate';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
 const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -62,7 +63,8 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = await draftYoutubeWithAi(askStructuredJson, run, { niche, limits });
-      commit(withYoutube(run, result.youtube), true);
+      // The model took seconds: add the answer to the newest run, so anything changed meanwhile is kept (GEN-087).
+      commit((current) => withYoutube(current, result.youtube), true);
       setMessage({ tone: 'info', text: `Drafted the YouTube metadata. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusy(false); }
   };
@@ -74,7 +76,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = await draftCustomWithAi(askStructuredJson, run, definition, { niche });
-      commit(withCustom(run, definition.id, result.custom), true);
+      commit((current) => withCustom(current, definition.id, result.custom), true);
       setMessage({ tone: 'info', text: `Drafted ${definition.name}. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusyExtra(''); }
   };
