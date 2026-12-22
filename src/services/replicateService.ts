@@ -5,6 +5,7 @@ import { providerFetch } from './providerAbort.ts';
 import { ReplicateHttpError, nextModelOnly, nextShapeOnly, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
+import type { LikenessConsent } from './aiChange.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers.ts';
 import { registerBlobUrl } from '../utils/blobRegistry.ts';
@@ -2890,8 +2891,11 @@ export const generateVideoWithWanAnimateReplace = async (
         goFast?: boolean;
         seed?: number;
         usage?: UsageTag;
+        /** The answer to "Who is in the video?" (checkLikeness). Nothing is sent without it. */
+        consent?: LikenessConsent;
     }
 ): Promise<MediaItem> => {
+    if (!opts?.consent) throw new Error('Say who is in the video first.');
     const videoUri = `data:${video.mimeType};base64,${video.base64}`;
     const imageUri = `data:${characterImage.mimeType};base64,${characterImage.base64}`;
     const output = await runReplicate(MODELS.WAN_2_2_ANIMATE_REPLACE, {
@@ -2932,6 +2936,7 @@ export const generateVideoWithWanAnimateReplace = async (
         url: videoUrl,
         source: 'generated',
         duration,
+        aiChange: { kind: 'character-swap', provider: 'replicate', model: 'Wan 2.2 Animate Replace', at: new Date().toISOString(), consent: opts.consent },
     };
 };
 

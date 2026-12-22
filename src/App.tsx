@@ -1,4 +1,5 @@
 
+import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
 import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
@@ -9359,6 +9360,8 @@ It may have been moved or deleted.`);
                         fields: [
                             { name: 'avatarId', label: 'Avatar', type: 'select', options: avatars.map(a => ({ value: a.id, label: a.name })), defaultValue: avatars[0].id },
                             { name: 'video', label: 'Video to Replace', type: 'file', required: true, accept: 'video/*' },
+                            { name: 'likeness', label: 'Who is in the video?', type: 'select', options: [{ value: '', label: 'Choose' }, ...LIKENESS_ANSWERS.map((entry) => ({ value: entry.id, label: entry.label }))], defaultValue: '' },
+                            { name: 'likenessPerson', label: 'Name of the person who agreed (only when a person agreed)', type: 'text' },
                             {
                                 name: 'resolution', label: 'Resolution', type: 'select', options: [
                                     { value: '720', label: '720p' },
@@ -9410,9 +9413,15 @@ It may have been moved or deleted.`);
                                 notify('Please select a video file.');
                                 return;
                             }
+                            const likeness = checkLikeness(values.likeness, String(values.likenessPerson || ''));
+                            if (!likeness.ok) {
+                                notify(likeness.message ?? 'Say who is in the video first.');
+                                return;
+                            }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
                             const videoPayload = await fileToPayload(videoFile);
                             const item = await generateVideoWithWanAnimateReplace(videoPayload, imagePayload, {
+                                consent: likeness.consent,
                                 resolution: values.resolution === '480' ? '480' : '720',
                                 fps: Number(values.fps) || 24,
                                 refertNum: values.refertNum === '5' ? 5 : 1,
@@ -10179,7 +10188,7 @@ Or add the new clips after the last one?`,
                     onConsumeSeed={() => setPhotoSeedImage(null)}
                 />
             );
-            case 'AVATAR': return <AvatarWorkspace avatars={avatars} mediaItems={mediaItems} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
+            case 'AVATAR': return <AvatarWorkspace avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
             case 'TRIM': return <TrimWorkspace {...commonProps} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'POST': return <PostWorkspace {...commonProps} onUpdateFilters={updateClipFilters} storyBible={storyBible} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'COMPOSITING': return (
@@ -10315,7 +10324,7 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
-            case 'SCRIPT_GEN_TOPICS': return <ScriptGeneratorTopicsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
+            case 'SCRIPT_GEN_TOPICS': return <ScriptGeneratorTopicsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} project={{ name: projectName || storyBible.title?.trim() || 'Untitled Project', state: { storyBible, references } }} />;
             case 'SCRIPT_GEN_WIZARD': return (
                 <ScriptGeneratorWizardWorkspace
                     onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')}

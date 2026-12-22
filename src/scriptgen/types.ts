@@ -504,6 +504,8 @@ export type Run = Stamped & {
   topicType?: string;
   /** The exact topic sentence it was started from on the Topics page, so the page can tell the topic has a film. */
   topicText?: string;
+  /** The channel it was started for (Topics page), with what the later steps need from it. A film without a channel has none. */
+  channel?: RunChannel;
   /** Set when the run was started from a written description (New run, Describe your film): the words, what was understood from them, what came from the niche's default setup and what could not be used. The wizard shows it on the brief. */
   fromDescription?: { text: string; understood: string[]; fromDefault: string[]; ignored: string[] };
   topic: string;
@@ -534,6 +536,9 @@ export type Run = Stamped & {
   /** Step 7: when the package was written into a project, which project, and how much it was. */
   projectImport?: ProjectImport | null;
 };
+
+/** What a film keeps of its channel: the music its cues start from and the YouTube audience setting. Its voice and character pictures are read from the channel when the film is imported. */
+export type RunChannel = { id: string; name: string; music?: string; madeForKids?: boolean };
 
 export type ProjectImport = { at: string; projectName: string; shots: number; scenes: number; references: number; scriptWords: number };
 
@@ -583,6 +588,8 @@ export type ScriptGenSettings = {
   topicTypes?: Array<{ id: string; niche: string; name: string; topics: string[]; details?: Record<string, Record<string, unknown>> }>;
   /** The Topics page: the default setup of each niche (by niche id), changed on the page. Older saves have none. */
   nicheSetups?: Record<string, Record<string, string>>;
+  /** The channel presets of the Topics page (channels.ts). Older saves have none. */
+  channels?: import('./channels.ts').Channel[];
   /** The Topics page asks the model for more topics by itself when a type has fewer than three unused ones. Older saves have none, which means on. */
   topicAutoRefill?: boolean;
   /** Which built-in topic list the saved topicTypes already include (see TOPIC_SEED_VERSION in topics.ts). */

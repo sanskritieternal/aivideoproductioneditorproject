@@ -6,13 +6,14 @@ import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type
 import type { ProjectPackageState } from '../../services/projectPackage';
 import type { StoryBible } from '../../types';
 import { sceneWallCheck } from '../../scriptgen/sceneWallCheck.ts';
+import type { Channel } from '../../scriptgen/channels.ts';
 import type { ExtraDefinition, Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
 export type ProjectArea = 'script' | 'storyboard' | 'publishing';
-type Props = { run: Run; aliases?: Record<string, string>; /** The Library's extras: the finished extras of the builder go to the project's Publishing tab. */ extras?: readonly ExtraDefinition[]; commit: (next: RunChange, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
+type Props = { run: Run; /** The film's channel, if it has one: its narrator voice and character pictures fill what the project does not have. */ channel?: Channel | null; aliases?: Record<string, string>; /** The Library's extras: the finished extras of the builder go to the project's Publishing tab. */ extras?: readonly ExtraDefinition[]; commit: (next: RunChange, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
 
-export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, project, onOpenProject, onOpenRuns }) => {
+export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, commit, project, onOpenProject, onOpenRuns }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const done = run.approved.includes(7);
@@ -63,12 +64,12 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
         if (!made) { setMessage({ tone: 'error', text: 'The new project was not created, so nothing was imported. The open project is unchanged.' }); return; }
         into = made; intoName = check.name;
       }
-      const result = applyImport(run, into, aliases, extras);
+      const result = applyImport(run, into, aliases, extras, channel);
       project.apply(result.state);
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
       commit((current) => approveImport(current, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
-      notify(`Imported ${counts.shots} shots and ${counts.references} references into "${intoName}".`, { tone: 'success' });
+      notify(`Imported ${counts.shots} shots and ${counts.references} references into "${intoName}".${result.channelVoice ? ' The narrator voice came from the channel.' : ''}${result.channelPictures.length ? ` Pictures from the channel: ${result.channelPictures.join(', ')}.` : ''}`, { tone: 'success' });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -121,6 +122,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
                 {s.extras.length > 0 && <li>Finished extras: {s.extras.join(', ')}. They go to the project's Publishing tab (an extra imported before is replaced).</li>}
                 {(s.missingReferenceImages > 0 || s.missingShotImages > 0) && <li>{s.missingReferenceImages} reference pictures and {s.missingShotImages} shot frames do not exist yet; they are made in the project.</li>}
               </ul>
+              {channel && (channel.narrator || channel.characters.some((entry) => entry.picture)) && <p className="sg-hint">Channel "{channel.name}": its narrator voice and character pictures are added where the project has none.</p>}
               {s.overwrites.length > 0 && (
                 <div className="sg-hint">
                   <strong>These will be replaced:</strong>

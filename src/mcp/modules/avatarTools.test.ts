@@ -107,3 +107,35 @@ test('avatar_lip_sync asks for the likeness answer before anything runs, and sav
     mcp.dispose();
   }
 });
+
+test('avatar_swap_character checks the person, the character and the answers before anything runs', async () => {
+  const { ctx, state } = createTestContext({ extras: { avatars: [{ id: 'a1', name: 'Mira', imageUrl: 'data:image/png;base64,AA', createdAt: '' }] } });
+  const mcp = await createMcpHarness(ctx);
+  const refused = async (args: Record<string, unknown>, why: RegExp) => { const answer = await mcp.call('avatar_swap_character', args); assert.equal(answer.ok, false); assert.match(JSON.stringify(answer), why); };
+  const seen: Array<Record<string, unknown>> = [];
+  avatarServices.override({ swapCharacter: async (request) => { seen.push(request as unknown as Record<string, unknown>); return { id: 'swapped', name: 'a (Mira).mp4', type: 'video', url: 'blob:new', source: 'generated' } as never; } });
+  try {
+    const base = { videoUrl: 'https://example.com/a.mp4', characters: ['Mira'], likeness: 'synthetic', characterIsAllowed: true, confirm: true };
+    await refused({ ...base, likeness: 'not-agreed' }, /agreement/);
+    await refused({ ...base, characterIsAllowed: false }, /made up/);
+    await refused({ ...base, characters: ['Nobody'] }, /no character or avatar/);
+    assert.equal(seen.length, 0, 'nothing was sent');
+    await mcp.call('avatar_swap_character', { ...base, replaces: ['the man on the left'] });
+    assert.equal(seen[0].modelId, 'h3-recast');
+    assert.equal((seen[0].people as Array<{ replaces: string }>)[0].replaces, 'the man on the left');
+    assert.ok(state.mediaItems.some((item) => item.id === 'swapped'));
+  } finally { avatarServices.override(null); mcp.dispose(); }
+});
+
+test('wan-replace also asks who is in the video', async () => {
+  const { ctx } = createTestContext({ extras: { avatars: [{ id: 'a1', name: 'Mira', imageUrl: 'data:image/png;base64,AA', createdAt: '' }] } });
+  const mcp = await createMcpHarness(ctx);
+  let called = 0;
+  avatarServices.override({ generateAvatarVideo: async () => { called += 1; throw new Error('not reached'); } });
+  try {
+    const answer = await mcp.call('avatar_generate_video', { avatarId: 'a1', mode: 'wan-replace', videoUrl: 'https://example.com/a.mp4', confirm: true });
+    assert.equal(answer.ok, false);
+    assert.match(JSON.stringify(answer), /who is in the video/i);
+    assert.equal(called, 0);
+  } finally { avatarServices.override(null); mcp.dispose(); }
+});

@@ -11,9 +11,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Sarvam voices** for Hindi, Gujarati and nine more languages of India. (APP-991)
 - **Speak as one conversation**: several ElevenLabs voices in one recording. (APP-992)
 - **Sound**: Eleven Music, saved lyrics and tags, beat markers, a search in the sound library, and ambience that repeats without a gap. (APP-993, APP-994)
+- **Swap character**: put a character of your project in the place of a person in a clip, on the Avatar page. The price comes first, long clips are divided at their cuts, the sound of the original stays, and before and after play side by side. (APP-998)
+- **Compare looks**: draw one scene in two to four looks next to each other in World, Look, and keep one for the project. You can also read a look from a picture. (APP-999)
+- **Channels**: keep the look, voice, characters, music, length and captions of a channel once, on the Topics page. Every new film starts with them, and the page suggests the next topics. (GEN-088)
 
 ### Fixed
 
+- The older replace tools (Avatar, Compositing, the timeline effect and the agent tools) also ask who is in the video now. (APP-1000)
+- Restoring a Script Generator backup also brings back your own topics, types and default setups. (GEN-089)
 - Generated music, sound effects, voices and separated stems no longer land on top of clips already on the track: each goes to a free audio track, or a new one (APP-997).
 - Gujarati text with ElevenLabs uses a model that knows Gujarati. (APP-991)
 - Warnings in nine places have their warning colour again. (APP-995)

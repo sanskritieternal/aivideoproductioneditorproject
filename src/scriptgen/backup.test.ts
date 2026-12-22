@@ -103,3 +103,18 @@ test('the model test reports ok with the time, and failed with the reason, and n
   const failed = await testModel(async () => { throw new Error('quota used up'); }, clock);
   assert.deepEqual([failed.ok, failed.text], [false, 'quota used up']);
 });
+
+test('own topics, types and default setups come back; what is already there is kept', async () => {
+  const from = createScriptGenStore(createMemoryBackend());
+  const own = { id: 'own', niche: 'General_Knowledge', name: 'My type', topics: ['One', 'Two'], details: { Two: { hook: 'why' } } };
+  await from.saveSettings({ ...(await from.getSettings()), topicTypes: [own], nicheSetups: { General_Knowledge: { tone: 'calm' }, History: { tone: 'grand' } } });
+  const backup = parseBackup(backupText(await makeBackup(from)));
+  const target = createScriptGenStore(createMemoryBackend());
+  await target.saveSettings({ ...(await target.getSettings()), topicTypes: [{ ...own, topics: ['One', 'Three'], details: {} }], nicheSetups: { History: { tone: 'mine' } } });
+  const result = await restoreBackup(target, backup);
+  const settings = await target.getSettings();
+  assert.deepEqual(settings.topicTypes?.[0].topics, ['One', 'Three', 'Two']);
+  assert.deepEqual(settings.topicTypes?.[0].details?.Two, { hook: 'why' });
+  assert.deepEqual(settings.nicheSetups, { History: { tone: 'mine' }, General_Knowledge: { tone: 'calm' } });
+  assert.equal(result.restored.topics, 1);
+});

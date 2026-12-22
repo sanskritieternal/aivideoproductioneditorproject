@@ -35,6 +35,7 @@ export async function generateAvatarVideo(input: AvatarVideoInput): Promise<Medi
         refertNum: s.wanRefertNum,
         mergeAudio: s.wanMergeAudio,
         goFast: s.wanGoFast,
+        consent: input.consent,
       });
     case 'wan-i2v':
       status('Animating with Wan 2.2...');

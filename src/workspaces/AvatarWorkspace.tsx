@@ -1,12 +1,15 @@
 import { PriceLine } from '../components/PriceLine';
 import type { PriceAsk } from '../services/priceLine';
 import LipSyncTab from './avatar/LipSyncTab';
+import SwapTab from './avatar/SwapTab';
+import LikenessConsentCard from '../components/LikenessConsentCard';
+import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { isTalkingPictureModel } from '../data/talkingPictures';
 import { ModelStopNote } from '../components/ModelStopNote';
-import { AvatarProfile, MediaItem } from '../types';
+import { AvatarProfile, MediaItem, type ReferenceItem } from '../types';
 import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGeneration';
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
@@ -22,6 +25,8 @@ import { generateWithEndpoint } from '../services/endpointGenerate';
 
 interface AvatarWorkspaceProps {
   mediaItems?: MediaItem[];
+  /** The project's characters, for Swap character. */
+  references?: ReferenceItem[];
   avatars: AvatarProfile[];
   onUpdateAvatars: React.Dispatch<React.SetStateAction<AvatarProfile[]>>;
   onAddGeneratedMedia?: (item: MediaItem) => void;
@@ -78,15 +83,18 @@ const urlToAudioPayload = async (url: string) => {
   return { base64, mimeType: mimeType || 'audio/mpeg' };
 };
 
-type AvatarTab = 'avatar' | 'lip-sync';
+type AvatarTab = 'avatar' | 'lip-sync' | 'swap';
 const AVATAR_TABS: Array<{ id: AvatarTab; label: string; hint: string }> = [
   { id: 'avatar', label: 'Talking avatar', hint: 'A picture speaks, or takes part in a scene.' },
   { id: 'lip-sync', label: 'Lip sync', hint: 'A person in a video says your recording.' },
+  { id: 'swap', label: 'Swap character', hint: 'Your character takes the place of a person in a video.' },
 ];
 
-const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems = [], onUpdateAvatars, onAddGeneratedMedia }) => {
+const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems = [], references = [], onUpdateAvatars, onAddGeneratedMedia }) => {
   useModelPrefs();
   const [tab, setTab] = useState<AvatarTab>('avatar');
+  const [likeness, setLikeness] = useState<LikenessAnswer | ''>('');
+  const [likenessPerson, setLikenessPerson] = useState('');
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(avatars[0]?.id ?? null);
   const [newAvatarName, setNewAvatarName] = useState('');
   const [newAvatarFile, setNewAvatarFile] = useState<File | null>(null);
@@ -286,6 +294,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
         return;
       }
     }
+    const consent = modelMode === 'wan-replace' ? checkLikeness(likeness, likenessPerson) : null;
+    if (consent && !consent.ok) {
+      notify(consent.message ?? 'Say who is in the video first.');
+      return;
+    }
     if ((modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || endpointMode) && !prompt.trim()) {
       notify('Please add a prompt.');
       return;
@@ -339,6 +352,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
           klingAspect, klingDuration, klingAudio, klingMode, klingKeepSound, klingOrientation,
           auroraResolution, h3Resolution,
         },
+        ...(consent?.consent ? { consent: consent.consent } : {}),
         onStatus: setStatus,
       });
 
@@ -385,6 +399,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
         </>}
       </ActionBar>
       {tab === 'lip-sync' && <LipSyncTab mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />}
+      {tab === 'swap' && <SwapTab mediaItems={mediaItems} references={references} avatars={avatars} onAddGeneratedMedia={onAddGeneratedMedia} />}
       <div className={tab === 'avatar' ? 'flex flex-col lg:flex-row gap-6' : 'hidden'}>
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
           <div className="bg-card/70 border border-line rounded-2xl p-4">
@@ -424,13 +439,13 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
             )}
             <div className="space-y-3">
               {avatars.map((avatar) => (
-                <button
+                <div
                   key={avatar.id}
-                  onClick={() => setSelectedAvatarId(avatar.id)}
-                  className={`w-full flex items-center gap-3 p-2 rounded-xl border ${
+                  className={`w-full flex items-center gap-1 p-2 rounded-xl border ${
                     selectedAvatarId === avatar.id ? 'border-accent bg-panel/60' : 'border-line bg-panel/30'
                   }`}
                 >
+                  <button type="button" aria-pressed={selectedAvatarId === avatar.id} onClick={() => setSelectedAvatarId(avatar.id)} className="flex min-w-0 flex-1 items-center gap-3">
                   {avatar.imageUrl ? (
                     <img src={avatar.imageUrl} alt={avatar.name} className="w-12 h-12 rounded-lg object-cover" />
                   ) : (
@@ -442,17 +457,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
                     <div className="text-sm font-semibold">{avatar.name}</div>
                     <div className="text-xs text-fg-subtle">{new Date(avatar.createdAt).toLocaleDateString()}</div>
                   </div>
+                  </button>
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDeleteAvatar(avatar);
-                    }}
+                    aria-label={`Delete ${avatar.name}`}
+                    onClick={() => void handleDeleteAvatar(avatar)}
                     className="text-xs text-danger hover:text-danger px-2"
                   >
                     Delete
                   </button>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -606,9 +620,12 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
                     type="file"
                     accept="video/*"
                     className="hidden"
-                    onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                    onChange={(e) => { setVideoFile(e.target.files?.[0] || null); setLikeness(''); setLikenessPerson(''); }}
                   />
                 </label>
+              )}
+              {modelMode === 'wan-replace' && (
+                <div className="md:col-span-2"><LikenessConsentCard answer={likeness} person={likenessPerson} onAnswer={setLikeness} onPerson={setLikenessPerson} /></div>
               )}
 
               {(modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || modelMode === 'aurora-fal' || endpointMode) && (
