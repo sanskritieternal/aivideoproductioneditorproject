@@ -2,6 +2,12 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [Unreleased]
+
+### Fixed
+
+- Script Generator, **Wizard**: the Check step's "Fix" and "AI Fix" buttons, "Fix all", and the Shots step's fix button now put their repair on your newest work. Before, a repair that waited for the model could overwrite something you changed (or the film folder written) while it ran. (GEN-087)
+
 ## [4.0.2] - 2026-12-22
 
 ### Fixed

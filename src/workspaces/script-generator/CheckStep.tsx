@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { getPipelineTextAvailability } from '../../services/pipelineTextService';
-import { applyFix, fixAll, fixFor, fixesFor, type IssueFix } from '../../scriptgen/fixes.ts';
+import { fixAll, fixFor, fixesFor, prepareFix, type IssueFix } from '../../scriptgen/fixes.ts';
+import type { RunChange } from './runUpdate';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { approveCheck, packageFiles, packageReport, reopenCheck } from '../../scriptgen/package.ts';
 import type { Run } from '../../scriptgen/types.ts';
@@ -10,7 +11,7 @@ import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void; onGoToStep?: (step: number) => void };
+type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void; onGoToStep?: (step: number) => void };
 
 export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep }) => {
   const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,7 +43,13 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
   const fixOne = async (fix: IssueFix) => {
     if (fix.ai && agent.intercept(() => { void fixOne(fix); })) return;
     setFixing(fixKey(fix)); setMessage(null);
-    try { const result = await applyFix(fix.ai ? await ask() : null, run, fix); commit(result.run, true); setMessage({ tone: 'info', text: result.note }); }
+    try {
+      const step = await prepareFix(fix.ai ? await ask() : null, run, fix);
+      // The model took a while: apply the repair to the newest run, so what was changed meanwhile is kept (GEN-087).
+      let note = '';
+      commit((current) => { const result = step(current); note = result.note; return result.run; }, true);
+      setMessage({ tone: 'info', text: note });
+    }
     catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(null); }
   };
   const fixEverything = async () => {
@@ -50,7 +57,7 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
     setFixing('all'); setMessage(null);
     try {
       const result = await fixAll(fixList.some((fix) => fix.ai) ? await ask() : null, run, allTexts, (done, total) => setMessage({ tone: 'info', text: `Fixing ${done} of ${total}…` }));
-      commit(result.run, true);
+      commit((current) => result.replay(current), true);
       setMessage(result.failure ? { tone: 'error', text: `${result.notes.length ? `Done so far: ${result.notes.length} repairs. ` : ''}Stopped: ${result.failure}` } : { tone: 'info', text: `${result.notes.length} repairs done. Read the lists again, then approve.` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(null); }
   };
