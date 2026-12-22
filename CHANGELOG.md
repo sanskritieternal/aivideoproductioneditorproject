@@ -2,7 +2,7 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
-## [Unreleased]
+## [4.0.3] - 2026-12-23
 
 ### Fixed
 
