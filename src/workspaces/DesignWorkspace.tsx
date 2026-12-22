@@ -24,8 +24,16 @@ import {
   TextIcon,
   TrashIcon,
 } from '../components/icons';
+import { getBase64FromUrl } from '../utils/helpers';
+import { checkSpend, recordSpend } from '../services/spendGuard';
+import { removeBackgroundWithRembg } from '../services/replicateService';
 import { useLivePage } from '../mcp/livePage';
 import { ActionBar } from '../components/calm/CalmParts';
+import { PriceLine } from '../components/PriceLine';
+import { DESIGN_TEMPLATES, buildDesignFromTemplate, designLineHeight, getDesignTemplate, type DesignTemplateGroup } from '../data/designTemplates';
+import { renderDesignToPng, renderDesignToSvg } from '../services/designRender';
+import { drawPlainPicture, loadPlainPictureModel, plainPictureModels, savePlainPictureModel } from '../services/plainPicture';
+import { loadBrandKits, useActiveBrandKit } from '../services/brandKitStore';
 import './generatorsCalm.css';
 
 interface DesignWorkspaceProps {
@@ -36,8 +44,9 @@ interface DesignWorkspaceProps {
   apiKeyReady?: boolean;
   onAddGeneratedMedia: (item: MediaItem) => void;
   onExportDesign: (dataUrl: string, name: string, sendToTimeline?: boolean) => void | Promise<void>;
-  onGenerateImage?: (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '3:4') => Promise<MediaItem>;
 }
+
+const TEMPLATE_GROUPS: DesignTemplateGroup[] = ['Titles', 'Thumbnails', 'Posts', 'Stories', 'Posters'];
 
 type CanvasAction = {
   id: string;
@@ -57,132 +66,6 @@ const safeFileName = (value: string) =>
     .replace(/^_+|_+$/g, '')
     || 'design';
 
-const loadImage = (url: string): Promise<HTMLImageElement> =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Could not load image layer.'));
-    image.src = url;
-  });
-
-const drawRoundedRect = (
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) => {
-  const r = Math.min(radius, width / 2, height / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + width - r, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
-  ctx.lineTo(x + width, y + height - r);
-  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-  ctx.lineTo(x + r, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-};
-
-const wrapText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number) => {
-  const explicitLines = text.split('\n');
-  const lines: string[] = [];
-  explicitLines.forEach((line) => {
-    const words = line.split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
-      lines.push('');
-      return;
-    }
-    let current = words[0];
-    words.slice(1).forEach((word) => {
-      const candidate = `${current} ${word}`;
-      if (ctx.measureText(candidate).width <= maxWidth) {
-        current = candidate;
-      } else {
-        lines.push(current);
-        current = word;
-      }
-    });
-    lines.push(current);
-  });
-  return lines;
-};
-
-const renderDesignToPng = async (state: DesignCanvasState, mediaItems: MediaItem[]) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(state.width));
-  canvas.height = Math.max(1, Math.round(state.height));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not initialize export canvas.');
-
-  const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
-  ctx.fillStyle = state.background || '#111827';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const elements = [...state.elements]
-    .filter((element) => element.visible !== false)
-    .sort((a, b) => a.zIndex - b.zIndex);
-
-  for (const element of elements) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, element.opacity ?? 1));
-    ctx.translate(element.x + element.width / 2, element.y + element.height / 2);
-    ctx.rotate(((element.rotation || 0) * Math.PI) / 180);
-
-    if (element.type === 'shape') {
-      ctx.fillStyle = element.fill || '#2563EB';
-      ctx.strokeStyle = element.stroke || 'transparent';
-      ctx.lineWidth = element.strokeWidth || 0;
-      if (element.shape === 'ellipse') {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, element.width / 2, element.height / 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if ((element.strokeWidth || 0) > 0) ctx.stroke();
-      } else {
-        drawRoundedRect(ctx, -element.width / 2, -element.height / 2, element.width, element.height, element.borderRadius || 0);
-        ctx.fill();
-        if ((element.strokeWidth || 0) > 0) ctx.stroke();
-      }
-    }
-
-    if (element.type === 'image') {
-      const media = element.mediaId ? mediaById.get(element.mediaId) : null;
-      const url = media?.url || element.imageUrl;
-      if (url) {
-        const image = await loadImage(url);
-        const scale = Math.max(element.width / image.width, element.height / image.height);
-        const drawWidth = image.width * scale;
-        const drawHeight = image.height * scale;
-        ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
-      }
-    }
-
-    if (element.type === 'text') {
-      const fontWeight = element.fontWeight || 'bold';
-      const fontSize = Math.max(8, element.fontSize || 72);
-      ctx.font = `${fontWeight} ${fontSize}px ${element.fontFamily || 'Arial, sans-serif'}`;
-      ctx.fillStyle = element.color || '#FFFFFF';
-      ctx.textAlign = element.textAlign || 'center';
-      ctx.textBaseline = 'middle';
-      const lines = wrapText(ctx, element.text || '', element.width);
-      const lineHeight = fontSize * 1.12;
-      const totalHeight = lineHeight * lines.length;
-      const x = element.textAlign === 'left' ? -element.width / 2 : element.textAlign === 'right' ? element.width / 2 : 0;
-      lines.forEach((line, index) => {
-        ctx.fillText(line, x, -totalHeight / 2 + lineHeight * index + lineHeight / 2);
-      });
-    }
-
-    ctx.restore();
-  }
-
-  return canvas.toDataURL('image/png');
-};
-
 const getGenerationAspectRatio = (preset: DesignCanvasPreset): '1:1' | '16:9' | '9:16' | '3:4' => {
   if (preset === '4:5') return '3:4';
   return preset;
@@ -196,8 +79,12 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
   apiKeyReady,
   onAddGeneratedMedia,
   onExportDesign,
-  onGenerateImage,
 }) => {
+  const kit = useActiveBrandKit();
+  useEffect(() => { void loadBrandKits(); }, []);
+  const [pictureModel, setPictureModel] = useState(loadPlainPictureModel);
+  const models = plainPictureModels();
+  const model = models.find((entry) => entry.id === pictureModel) ?? models[0];
   const stageRef = useRef<HTMLDivElement>(null);
   const design = useMemo(() => normalizeDesignState(designState), [designState]);
   const designRef = useRef(design);
@@ -291,69 +178,20 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
     }));
   };
 
-  const applyTemplate = (kind: 'title' | 'thumbnail' | 'lower-third') => {
-    let next = createDefaultDesignState(design.preset);
-    next = { ...next, background: kind === 'thumbnail' ? '#0F172A' : '#111827', name: design.name };
-    if (kind === 'thumbnail') {
-      next = addDesignElement(next, {
-        type: 'shape',
-        name: 'Accent panel',
-        shape: 'rect',
-        x: Math.round(next.width * 0.06),
-        y: Math.round(next.height * 0.12),
-        width: Math.round(next.width * 0.48),
-        height: Math.round(next.height * 0.76),
-        fill: '#F97316',
-        opacity: 0.92,
-        borderRadius: 32,
-      });
-      next = addDesignElement(next, {
-        type: 'text',
-        name: 'Thumbnail headline',
-        text: 'BIG IDEA',
-        x: Math.round(next.width * 0.09),
-        y: Math.round(next.height * 0.33),
-        width: Math.round(next.width * 0.42),
-        height: Math.round(next.height * 0.26),
-        fontSize: Math.round(next.width * 0.075),
-        textAlign: 'left',
-      });
-    } else if (kind === 'lower-third') {
-      next = addDesignElement(next, {
-        type: 'shape',
-        name: 'Lower third bar',
-        shape: 'rect',
-        x: Math.round(next.width * 0.08),
-        y: Math.round(next.height * 0.72),
-        width: Math.round(next.width * 0.58),
-        height: Math.round(next.height * 0.14),
-        fill: '#111827',
-        opacity: 0.82,
-        borderRadius: 18,
-      });
-      next = addDesignElement(next, {
-        type: 'text',
-        name: 'Name',
-        text: 'Speaker Name',
-        x: Math.round(next.width * 0.12),
-        y: Math.round(next.height * 0.745),
-        width: Math.round(next.width * 0.46),
-        height: Math.round(next.height * 0.08),
-        fontSize: Math.round(next.width * 0.034),
-        textAlign: 'left',
-      });
-    } else {
-      next = addDesignElement(next, {
-        type: 'text',
-        name: 'Title',
-        text: projectName || 'Title Card',
-        x: Math.round(next.width * 0.18),
-        y: Math.round(next.height * 0.38),
-        width: Math.round(next.width * 0.64),
-        height: Math.round(next.height * 0.18),
-        fontSize: Math.round(next.width * 0.052),
-      });
-    }
+  const brandLogo = kit?.logos[0];
+  /** Replaces the canvas with a template in the brand's colours, fonts and logo. */
+  const applyTemplate = (id: string) => {
+    const template = getDesignTemplate(id);
+    if (!template) throw new Error(`Unknown template. Use one of: ${DESIGN_TEMPLATES.map((entry) => entry.id).join(', ')}.`);
+    // The picture on the canvas (or the newest one of the project) goes into the template's picture box.
+    const used = [...design.elements].reverse().find((element) => element.type === 'image' && element.mediaId)?.mediaId;
+    const picture = imageAssets.find((item) => item.id === used) ?? imageAssets[imageAssets.length - 1];
+    const next = buildDesignFromTemplate(template, {
+      identity: kit?.identity, preset: design.preset, name: design.name,
+      logo: brandLogo ? { url: brandLogo.url } : undefined,
+      picture: picture ? { mediaId: picture.id, url: picture.url } : undefined,
+      words: template.id === 'title' && projectName ? { headline: projectName } : undefined,
+    });
     onChange(next);
     return next;
   };
@@ -417,9 +255,8 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
   const generateLayer = async (rawPrompt: string) => {
     const prompt = rawPrompt.trim();
     if (!prompt) throw new Error('Enter a prompt first.');
-    if (!onGenerateImage) throw new Error('Image generation is not available.');
-    if (apiKeyReady === false) throw new Error('Add a Gemini API key first.');
-    const item = await onGenerateImage(prompt, getGenerationAspectRatio(designRef.current.preset));
+    if (model.id === 'imagen' && apiKeyReady === false) throw new Error('Add a Gemini API key first, or choose another picture model.');
+    const item = await drawPlainPicture({ model: model.id, prompt, aspectRatio: getGenerationAspectRatio(designRef.current.preset) });
     onAddGeneratedMedia(item);
     setDesign((current) => addDesignElement(current, {
       type: 'image',
@@ -436,7 +273,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
   };
 
   const handleGenerateAsset = async () => {
-    if (!aiPrompt.trim() || !onGenerateImage) return;
+    if (!aiPrompt.trim()) return;
     setIsGenerating(true);
     setStatus(null);
     try {
@@ -458,6 +295,47 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
     return name;
   };
 
+  const saveSvg = async () => {
+    setIsExporting(true);
+    setStatus(null);
+    try {
+      const svg = await renderDesignToSvg(designRef.current, mediaItems);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+      link.download = `${safeFileName(projectName || designRef.current.name)}_${designRef.current.preset}.svg`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      setStatus('Saved an SVG file. Its text and shapes stay sharp at any print size.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  /** Cuts the background away from the selected picture (paid). The old picture stays in the Media Bin. */
+  const cutOutSelected = async () => {
+    if (selectedElement?.type !== 'image') return;
+    const url = mediaItems.find((item) => item.id === selectedElement.mediaId)?.url || selectedElement.imageUrl;
+    if (!url) return;
+    const layerId = selectedElement.id;
+    setIsGenerating(true);
+    setStatus('Removing the background…');
+    try {
+      const gate = checkSpend({ provider: 'replicate' });
+      if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this.');
+      recordSpend({ provider: 'replicate' });
+      const item = await removeBackgroundWithRembg(await getBase64FromUrl(url));
+      onAddGeneratedMedia(item);
+      setDesign((current) => updateDesignElement(current, layerId, { mediaId: item.id, imageUrl: item.url, fit: 'contain' }));
+      setStatus('Background removed.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleExport = async (sendToTimeline = false) => {
     setIsExporting(true);
     setStatus(null);
@@ -477,8 +355,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
     info: () => ({ status, isGenerating, isExporting }),
     actions: {
       apply_template: (args) => {
-        const kind = args.kind as 'title' | 'thumbnail' | 'lower-third';
-        if (!['title', 'thumbnail', 'lower-third'].includes(kind)) throw new Error('kind must be title, thumbnail or lower-third.');
+        const kind = String(args.kind ?? '');
         const next = applyTemplate(kind);
         return { template: kind, layers: next.elements.map((element) => ({ id: element.id, name: element.name, type: element.type })) };
       },
@@ -518,6 +395,10 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
           >
             <DownloadIcon className="w-4 h-4" />
             Export
+          </button>
+          <button type="button" onClick={() => { void saveSvg(); }} disabled={isExporting} className="app-button app-secondary disabled:opacity-50" title="Save an SVG file for print: text and shapes stay sharp at any size">
+            <DownloadIcon className="w-4 h-4" />
+            SVG
           </button>
           <button
             type="button"
@@ -564,10 +445,18 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
 
             <section>
               <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Templates</h3>
+              <p className="mb-2 text-xs text-fg-muted">{kit ? `In the colours of "${kit.name}". ` : ''}A template replaces the layers on the canvas. All words stay editable.</p>
               <div className="space-y-2">
-                <button type="button" onClick={() => applyTemplate('title')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Title Card</button>
-                <button type="button" onClick={() => applyTemplate('thumbnail')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Thumbnail</button>
-                <button type="button" onClick={() => applyTemplate('lower-third')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Lower Third</button>
+                {TEMPLATE_GROUPS.map((group) => (
+                  <details key={group} className="rounded-lg border border-line" open={group === 'Titles'}>
+                    <summary className="cursor-pointer px-3 py-2 text-sm">{group}</summary>
+                    <div className="grid gap-1 p-2 pt-0">
+                      {DESIGN_TEMPLATES.filter((entry) => entry.group === group).map((entry) => (
+                        <button key={entry.id} type="button" onClick={() => applyTemplate(entry.id)} className="w-full text-left px-3 py-1.5 rounded-lg bg-card hover:bg-raised text-sm">{entry.name} <span className="text-[11px] text-fg-subtle">{entry.anyShape ? 'any shape' : entry.preset}</span></button>
+                      ))}
+                    </div>
+                  </details>
+                ))}
               </div>
             </section>
 
@@ -579,6 +468,12 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                 rows={4}
                 className="w-full rounded-lg border border-line bg-surface p-2 text-sm"
               />
+              <label className="mt-2 block text-xs text-fg-muted">Picture model
+                <select className="mt-1 w-full rounded-lg border border-line bg-surface p-2 text-sm" value={model.id} onChange={(event) => { setPictureModel(event.target.value); savePlainPictureModel(event.target.value); }}>
+                  {models.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                </select>
+              </label>
+              <PriceLine ask={model.price} className="mt-1 block" />
               <button
                 type="button"
                 onClick={handleGenerateAsset}
@@ -657,8 +552,8 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                         className="w-full h-full"
                         style={{
                           background: element.fill || '#2563EB',
-                          borderRadius: element.shape === 'ellipse' ? '999px' : `${element.borderRadius || 0}px`,
-                          border: `${element.strokeWidth || 0}px solid ${element.stroke || 'transparent'}`,
+                          borderRadius: element.shape === 'ellipse' ? '50%' : `${(element.borderRadius || 0) * stageScale}px`,
+                          border: `${(element.strokeWidth || 0) * stageScale}px solid ${element.stroke || 'transparent'}`,
                         }}
                       />
                     )}
@@ -666,18 +561,20 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                       <img
                         src={media?.url || element.imageUrl}
                         alt={element.name}
-                        className="w-full h-full object-cover pointer-events-none"
+                        className={`w-full h-full pointer-events-none ${element.fit === 'contain' ? 'object-contain' : 'object-cover'}`}
+                        style={{ borderRadius: `${(element.borderRadius || 0) * stageScale}px` }}
                         draggable={false}
                       />
                     )}
                     {element.type === 'text' && (
                       <div
-                        className="w-full h-full overflow-hidden flex items-center whitespace-pre-wrap leading-tight"
+                        className="w-full h-full overflow-visible flex items-center whitespace-pre-wrap"
                         style={{
                           color: element.color || '#FFFFFF',
                           fontFamily: element.fontFamily || 'Inter, Arial, sans-serif',
                           fontSize: `${Math.max(8, (element.fontSize || 72) * stageScale)}px`,
                           fontWeight: element.fontWeight || 'bold',
+                          lineHeight: designLineHeight(element.text || ''),
                           justifyContent: element.textAlign === 'left' ? 'flex-start' : element.textAlign === 'right' ? 'flex-end' : 'center',
                           textAlign: element.textAlign || 'center',
                         }}
@@ -829,6 +726,13 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                         <option value="right">Right</option>
                       </select>
                     </>
+                  )}
+
+                  {selectedElement.type === 'image' && (
+                    <div className="grid gap-1">
+                      <button type="button" disabled={isGenerating} onClick={() => { void cutOutSelected(); }} className="app-button app-secondary justify-center disabled:opacity-50">Remove background</button>
+                      <PriceLine ask={{ provider: 'replicate', kind: 'image', model: 'cjwbw/rembg', units: 1 }} />
+                    </div>
                   )}
 
                   {selectedElement.type === 'shape' && (

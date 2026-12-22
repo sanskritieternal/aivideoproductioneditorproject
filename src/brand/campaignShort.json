@@ -1,0 +1,45 @@
+{
+  "id": "campaign-short",
+  "name": "Three points",
+  "category": "business",
+  "aspect": "9:16",
+  "durationSec": 12,
+  "summary": "Your picture and headline, three short points, then one button.",
+  "background": "{{background}}",
+  "fields": [
+    { "id": "photo", "kind": "image", "label": "Picture" },
+    { "id": "headline", "kind": "text", "label": "Headline", "example": "Water that stays cool" },
+    { "id": "line", "kind": "text", "label": "Line under the headline", "example": "A copper bottle made by hand" },
+    { "id": "point1", "kind": "text", "label": "Point 1", "example": "Pure copper inside" },
+    { "id": "point2", "kind": "text", "label": "Point 2", "example": "Fits in your bag" },
+    { "id": "point3", "kind": "text", "label": "Point 3", "example": "Easy to clean" },
+    { "id": "button", "kind": "text", "label": "Button", "example": "See the bottle" },
+    { "id": "background", "kind": "color", "label": "Background", "example": "#1B2430" },
+    { "id": "text", "kind": "color", "label": "Text", "example": "#FFFFFF" },
+    { "id": "main", "kind": "color", "label": "Main colour", "example": "#8A3B12" },
+    { "id": "onMain", "kind": "color", "label": "Text on the main colour", "example": "#FFFFFF" },
+    { "id": "accent", "kind": "color", "label": "Accent", "example": "#F2A65A" }
+  ],
+  "scenes": [
+    { "start": 0, "end": 4, "layers": [
+      { "kind": "image", "src": "{{photo}}", "x": 0, "y": 0, "w": 100, "h": 62, "fit": "cover" },
+      { "kind": "shape", "color": "{{accent}}", "x": 0, "y": 62, "w": 100, "h": 0.8 },
+      { "kind": "text", "text": "{{headline}}", "x": 7, "y": 65, "w": 86, "h": 15, "size": 9, "weight": 800, "color": "{{text}}", "lineHeight": 1.12, "animation": { "type": "fade", "enter": 0.5, "exit": 0.3 } },
+      { "kind": "text", "text": "{{line}}", "x": 7, "y": 81, "w": 86, "h": 9, "size": 4.6, "weight": 400, "color": "{{text}}", "animation": { "type": "fade", "enter": 0.9, "exit": 0.3 } }
+    ] },
+    { "start": 4, "end": 6.4, "background": "{{main}}", "layers": [
+      { "kind": "text", "text": "{{point1}}", "x": 8, "y": 30, "w": 84, "h": 40, "size": 13, "weight": 800, "align": "center", "valign": "middle", "color": "{{onMain}}", "lineHeight": 1.12, "animation": { "type": "fade", "enter": 0.35, "exit": 0.25 } }
+    ] },
+    { "start": 6.4, "end": 8.8, "background": "{{background}}", "layers": [
+      { "kind": "text", "text": "{{point2}}", "x": 8, "y": 30, "w": 84, "h": 40, "size": 13, "weight": 800, "align": "center", "valign": "middle", "color": "{{text}}", "lineHeight": 1.12, "animation": { "type": "fade", "enter": 0.35, "exit": 0.25 } }
+    ] },
+    { "start": 8.8, "end": 10.2, "background": "{{main}}", "layers": [
+      { "kind": "text", "text": "{{point3}}", "x": 8, "y": 30, "w": 84, "h": 40, "size": 13, "weight": 800, "align": "center", "valign": "middle", "color": "{{onMain}}", "lineHeight": 1.12, "animation": { "type": "fade", "enter": 0.3, "exit": 0.2 } }
+    ] },
+    { "start": 10.2, "end": 12, "layers": [
+      { "kind": "text", "text": "{{headline}}", "x": 8, "y": 34, "w": 84, "h": 18, "size": 9, "weight": 800, "align": "center", "valign": "bottom", "color": "{{text}}", "lineHeight": 1.12, "animation": { "type": "fade", "enter": 0.3 } },
+      { "kind": "shape", "color": "{{main}}", "x": 14, "y": 56, "w": 72, "h": 8, "radius": 7, "animation": { "type": "fade", "enter": 0.4 } },
+      { "kind": "text", "text": "{{button}}", "x": 16, "y": 56.5, "w": 68, "h": 7, "size": 5.4, "weight": 700, "align": "center", "valign": "middle", "color": "{{onMain}}", "animation": { "type": "fade", "enter": 0.4 } }
+    ] }
+  ]
+}

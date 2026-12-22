@@ -249,6 +249,8 @@ export type DesignCanvasElement = {
   shape?: DesignShapeKind;
   mediaId?: string;
   imageUrl?: string;
+  /** How a picture sits in its box: 'cover' (the default) fills it, 'contain' shows all of it (logos). */
+  fit?: 'cover' | 'contain';
   prompt?: string;
 };
 
