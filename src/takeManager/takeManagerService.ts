@@ -5,18 +5,19 @@
 
 import type { ShotPrompt } from '../types.ts';
 
-export type TakeKind = 'image' | 'video';
+export type TakeKind = 'image' | 'video' | 'audio';
 
 interface TakeFields {
-  liveKey: 'imageVersions' | 'videoVersions';
-  archiveKey: 'archivedImageVersions' | 'archivedVideoVersions';
-  selectedKey: 'selectedVersionIndex' | 'selectedVideoIndex';
-  urlKey: 'imageUrl' | 'videoUrl';
+  liveKey: 'imageVersions' | 'videoVersions' | 'voiceoverVersions';
+  archiveKey: 'archivedImageVersions' | 'archivedVideoVersions' | 'archivedVoiceoverVersions';
+  selectedKey: 'selectedVersionIndex' | 'selectedVideoIndex' | 'selectedVoiceoverIndex';
+  urlKey: 'imageUrl' | 'videoUrl' | 'voiceoverUrl';
 }
 
 const FIELDS: Record<TakeKind, TakeFields> = {
   image: { liveKey: 'imageVersions', archiveKey: 'archivedImageVersions', selectedKey: 'selectedVersionIndex', urlKey: 'imageUrl' },
   video: { liveKey: 'videoVersions', archiveKey: 'archivedVideoVersions', selectedKey: 'selectedVideoIndex', urlKey: 'videoUrl' },
+  audio: { liveKey: 'voiceoverVersions', archiveKey: 'archivedVoiceoverVersions', selectedKey: 'selectedVoiceoverIndex', urlKey: 'voiceoverUrl' },
 };
 
 const clampIndex = (index: number, length: number): number => {

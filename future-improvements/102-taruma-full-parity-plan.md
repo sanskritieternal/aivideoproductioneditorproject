@@ -1,6 +1,6 @@
 # Plan 102: full feature parity with taruma's four tools
 
-Status: plan only, nothing built yet. Date: 2026-12-22.
+Status: **all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22.
 Follows plan 101 (`future-improvements/101-taruma-tools-gap-analysis.md`), which built three thin first-draft pages (Script Cue Timeline, Choreography Sketchbook, Shot & Take Manager). After live-testing those against a real project, the owner judged them too thin compared to taruma's actual apps and asked for a **full clone of the real feature set** of all four repos, including the one plan 101 skipped (ScriptFlow itself).
 Tracker: APP-970+. Owner decisions below are marked **Owner**.
 
@@ -132,3 +132,25 @@ Each stage below gets its own sub-plan written at Stage 0 of that stage (a short
 ## Tracking upstream changes
 
 Unchanged from plan 101: these are not dependencies, so staying in sync means periodically re-reading their changelogs. See `tracker/OWNER_TODO.md` L-37.
+
+## Result: built 2026-12-22
+
+All 4 stages were built in one pass, at the owner's request to work through them autonomously without stopping to ask between stages, then merge. Branch `claude/plan102-full-parity` (worktree `F:\wt-plan102`). Each stage used 2 parallel agents (logic layer + UI layer, or in Stage 4's case 2 logic agents then a UI agent once their contract was locked), with the orchestrator handling every shared-file edit (new `ShotPrompt`/`types.ts` fields, `fieldGuide.ts`, nav/UI-mode/page-colour registration, `App.tsx` state/save/load/routing, `projectService.ts`'s save slice) sequentially, between and around the agent runs, so no two agents ever touched the same file.
+
+**Stage 1 — Choreography Sketchbook (stageflow parity).** `src/choreography/{types,scoreParser,choreographyStage}.ts` extended (new maneuvers/easing/rig/observer-camera/entity-kind fields, all additive and backward-compatible with the plan-101 score format), `videoExporter.ts` and `scoreLibrary.ts` added, `ChoreographySketchbookWorkspace.tsx` extended with the new controls. 83 tests. The video exporter reuses this app's existing general-purpose `window.electron.playbackCache.render` IPC (already used by another page to turn drawn frames into an MP4 via the bundled ffmpeg) — no new native/IPC code was needed.
+
+**Stage 2 — Script Cue Timeline (SceneFlow parity).** `src/cueTimeline/{types,cueTimelineService}.ts` extended, `aiCueGenerator.ts` added, `ScriptCueTimelineWorkspace.tsx` extended (adds a `scriptText` prop, sourced from the project's Story Bible script). 64 tests. The AI cue generator deliberately improves on SceneFlow's own manual-copy-paste-into-an-external-tool workflow by calling this app's configured text model directly (same pattern as Script Generator's "Find topics about ...").
+
+**Stage 3 — Shot & Take Manager (shotbase parity).** `src/takeManager/takeManagerService.ts` gained a third `'audio'` take kind (new `ShotPrompt` fields `voiceoverVersions`/`archivedVoiceoverVersions`/`selectedVoiceoverIndex`, classified `skipped/media` in `fieldGuide.ts` like their image/video siblings), `shotManagerSearch.ts` and `shotManagerExport.ts` added, `ShotTakeManagerWorkspace.tsx` extended. 79 tests. The audio extension was built and tested to explicitly avoid APP-969's mistake (every select/archive/restore operation keeps `voiceoverUrl` in sync, not just the index).
+
+**Stage 4 — Auteur Script Studio (new page, ScriptFlow parity).** The whole `src/auteurScript/` folder (10 modules: grammar/linter/audit, AI co-writer, version history, script library, export recipes, eval review) plus `AuteurScriptStudioWorkspace.tsx` (6 tab views: Live, Graph, Timeline, Source, Export, Eval). 277 tests. Both AI-powered pieces (co-writing and Eval's clip-vs-script scoring) call this app's existing `geminiService.ts`/`pipelineTextService.ts` integrations directly rather than a hardcoded key, per the owner's decision.
+
+**Verification.** Full suite 6913 pass / 0 fail / 5 pre-existing skips (up from 6550 before this plan). `npx tsc -p tsconfig.build.json --noEmit` clean. `node scripts/audit-ui-pages.mjs` across all 4 pages found 2 real issues on the new Auteur Script Studio page (4 low-contrast inline-tag badges, 2 unnamed read-only textareas) — fixed, re-audited clean. `npm run docs:build`/`guide:bundle` regenerated. Live-checked in the dev server: all 4 pages opened without error in Pro mode; Choreography's shipped example played back and POV-switched cleanly; Script Cue Timeline's script-missing empty state and 4 cue views rendered; Shot & Take Manager's new contents/search/reorder/export controls all present with a correct empty state; Auteur Script Studio's shipped example script parsed with the expected 2 lint warnings and rendered correctly across all 6 views, with the AI buttons correctly showing "Add a Gemini API key in Settings." since none is configured in this dev profile.
+
+**Not done / left for later** (see `tracker/OWNER_TODO.md`):
+- Not checked in the packaged (Electron) app, only the dev server.
+- Not checked against a real project with generated media (a real reference video for Eval, a real multi-take shot list, a real saved choreography score, an actual AI-key-backed run of any of the three AI features) — everything above was checked against the shipped/empty-state content only.
+- stageflow's richer features not attempted: `.glb` model-skin loading, a dedicated score-library search/sort UI (Choreography's library is save/load/delete only), WebM/GIF export formats (Record Video is MP4-only, via the existing IPC), and the full headless-CLI batch-rendering workflow (out of scope per the owner's FFmpeg-not-Playwright decision).
+- SceneFlow's resync is a nearest-occurrence text search, not SceneFlow's own proximity-aware regex implementation exactly; close in spirit, not byte-identical behaviour.
+- ScriptFlow's own AI co-writing is a 7-tool function-calling agent with staged review cards and a lineage/branch map; this build's AI co-writer is simpler (3 direct operations: patch, draft, review-suggestions) and version history has snapshots/restore but no branch/lineage visualization.
+- shotbase's export writes to a folder the user picks; this build's Export dialog downloads files individually through the browser (no generic "write many files to a chosen folder" IPC was found to reuse).

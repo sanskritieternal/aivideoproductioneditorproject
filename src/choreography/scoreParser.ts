@@ -7,25 +7,48 @@
  * Format (a simple line-based DSL, not real YAML — easier to hand-write and hand-parse than
  * YAML while staying human-typeable):
  *
- *   entity <id> <x> <y> <z> [label words...]
+ *   entity <id> <x> <y> <z> [label words...] [kind=character|prop|marker] [style=<word>] [color=#rrggbb]
  *   shot <id> [label words...]
  *     cam <x> <y> <z>
  *     lookAt <x> <y> <z>
  *     focal <mm>
  *     aperture <fstop>
  *     time <startSec> <durationSec>
+ *     maneuver <cut|dolly|arc|swoop|orbit|sweep|spiral|dive|recoil|spline>
+ *     easing <linear|smooth|easeIn|easeOut|cruise|accel|deccel|expo|pop>
+ *     roll <deg>
+ *     revolutions <n>
+ *     direction <cw|ccw>
+ *     waypoint <x> <y> <z>        (repeatable; each occurrence appends a waypoint)
+ *     rig <tripod|track|spline>
+ *     observer                    (no arguments; the cam/lookAt/focal/aperture lines that follow,
+ *                                   up to the next shot/entity line or end of text, set up a second,
+ *                                   independent "observer" camera for this shot instead of the
+ *                                   stage camera)
  *
  * - Leading/trailing whitespace and indentation are ignored; indentation is cosmetic only.
  * - Blank lines are ignored.
  * - A line starting with `#` is a comment and is ignored.
  * - A `cam` / `lookAt` / `focal` / `aperture` / `time` line applies to the most recently started
- *   `shot` line. One outside any `shot` is an error for that line (skipped).
+ *   `shot` line (or, after an `observer` line, to that shot's observer camera instead). One
+ *   outside any `shot` is an error for that line (skipped).
  * - An `entity` or `shot` line with too few / non-numeric numbers is an error for that line (skipped)
  *   and does not start a new entity/shot, so following sub-fields still fail with a clear reason.
+ * - `maneuver` / `easing` / `direction` / `rig` with an unrecognized word are an error for that
+ *   line (skipped), not a silent default — a silently-ignored typo would be worse than an error.
  */
 
 import type { ShotPrompt } from '../types.ts';
-import type { ChoreographyEntity, ChoreographyScore, ChoreographyShotScore } from './types.ts';
+import type {
+  ChoreographyDirection,
+  ChoreographyEasing,
+  ChoreographyEntity,
+  ChoreographyEntityKind,
+  ChoreographyManeuver,
+  ChoreographyRig,
+  ChoreographyScore,
+  ChoreographyShotScore,
+} from './types.ts';
 
 interface ParseResult {
   score: ChoreographyScore;
@@ -39,12 +62,19 @@ const toNumber = (value: string): number => Number(value);
 /** Splits a line into whitespace-separated tokens, keeping it simple (no quoting support). */
 const tokenize = (line: string): string[] => line.trim().split(/\s+/).filter(Boolean);
 
+const MANEUVERS: ChoreographyManeuver[] = ['cut', 'dolly', 'arc', 'swoop', 'orbit', 'sweep', 'spiral', 'dive', 'recoil', 'spline'];
+const EASINGS: ChoreographyEasing[] = ['linear', 'smooth', 'easeIn', 'easeOut', 'cruise', 'accel', 'deccel', 'expo', 'pop'];
+const DIRECTIONS: ChoreographyDirection[] = ['cw', 'ccw'];
+const RIGS: ChoreographyRig[] = ['tripod', 'track', 'spline'];
+const ENTITY_KINDS: ChoreographyEntityKind[] = ['character', 'prop', 'marker'];
+
 export function parseScore(text: string): ParseResult {
   const entities: ChoreographyEntity[] = [];
   const shots: ChoreographyShotScore[] = [];
   const errors: string[] = [];
 
   let currentShot: ChoreographyShotScore | null = null;
+  let inObserverBlock = false;
   let autoEntityIndex = 0;
   let autoShotIndex = 0;
 
@@ -59,6 +89,8 @@ export function parseScore(text: string): ParseResult {
     const keyword = tokens[0]?.toLowerCase();
 
     if (keyword === 'entity') {
+      currentShot = null;
+      inObserverBlock = false;
       const id = tokens[1];
       const [xs, ys, zs] = [tokens[2], tokens[3], tokens[4]];
       if (!id) {
@@ -69,13 +101,52 @@ export function parseScore(text: string): ParseResult {
         errors.push(`Line ${lineNo}: "entity ${id}" needs three numbers for x, y, z, for example "entity ${id} 0 0 0".`);
         return;
       }
-      const label = tokens.slice(5).join(' ') || id;
-      entities.push({ id, label, x: toNumber(xs), y: toNumber(ys), z: toNumber(zs) });
-      currentShot = null;
+
+      const rest = tokens.slice(5);
+      const labelTokens: string[] = [];
+      let kind: ChoreographyEntityKind | undefined;
+      let style: string | undefined;
+      let color: string | undefined;
+      let badKindValue: string | null = null;
+
+      rest.forEach((tok) => {
+        const match = /^([a-zA-Z]+)=(.+)$/.exec(tok);
+        if (!match) {
+          labelTokens.push(tok);
+          return;
+        }
+        const key = match[1].toLowerCase();
+        const value = match[2];
+        if (key === 'kind') {
+          if (ENTITY_KINDS.includes(value as ChoreographyEntityKind)) kind = value as ChoreographyEntityKind;
+          else badKindValue = value;
+        } else if (key === 'style') {
+          style = value;
+        } else if (key === 'color') {
+          color = value;
+        } else {
+          // Not a key this score understands; treat it as part of the label rather than erroring,
+          // since a free-text label is allowed to contain an "=" character.
+          labelTokens.push(tok);
+        }
+      });
+
+      if (badKindValue !== null) {
+        errors.push(`Line ${lineNo}: "kind=${badKindValue}" is not one of ${ENTITY_KINDS.join(', ')}; this line is skipped.`);
+        return;
+      }
+
+      const label = labelTokens.join(' ') || id;
+      const entity: ChoreographyEntity = { id, label, x: toNumber(xs), y: toNumber(ys), z: toNumber(zs) };
+      if (kind) entity.kind = kind;
+      if (style !== undefined) entity.style = style;
+      if (color !== undefined) entity.color = color;
+      entities.push(entity);
       return;
     }
 
     if (keyword === 'shot') {
+      inObserverBlock = false;
       const id = tokens[1] || `shot_${++autoShotIndex}`;
       const label = tokens.slice(2).join(' ') || undefined;
       currentShot = {
@@ -92,6 +163,27 @@ export function parseScore(text: string): ParseResult {
       return;
     }
 
+    if (keyword === 'observer') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "observer" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      if (tokens.length > 1) {
+        errors.push(`Line ${lineNo}: "observer" takes no arguments; this line is skipped.`);
+        return;
+      }
+      inObserverBlock = true;
+      if (!currentShot.observerCamera) {
+        currentShot.observerCamera = {
+          camPos: { x: 0, y: 1.6, z: 5 },
+          lookAt: { x: 0, y: 0, z: 0 },
+          focalLengthMm: 35,
+          apertureStop: 4,
+        };
+      }
+      return;
+    }
+
     if (keyword === 'cam' || keyword === 'lookat') {
       if (!currentShot) {
         errors.push(`Line ${lineNo}: "${tokens[0]}" with no "shot" line above it; this line is skipped.`);
@@ -103,8 +195,9 @@ export function parseScore(text: string): ParseResult {
         return;
       }
       const point = { x: toNumber(xs), y: toNumber(ys), z: toNumber(zs) };
-      if (keyword === 'cam') currentShot.camPos = point;
-      else currentShot.lookAt = point;
+      const target = inObserverBlock && currentShot.observerCamera ? currentShot.observerCamera : currentShot;
+      if (keyword === 'cam') target.camPos = point;
+      else target.lookAt = point;
       return;
     }
 
@@ -118,7 +211,8 @@ export function parseScore(text: string): ParseResult {
           errors.push(`Line ${lineNo}: "focal" needs one number, the focal length in mm.`);
           return;
         }
-        currentShot.focalLengthMm = toNumber(tokens[1]);
+        const target = inObserverBlock && currentShot.observerCamera ? currentShot.observerCamera : currentShot;
+        target.focalLengthMm = toNumber(tokens[1]);
         return;
       }
       if (keyword === 'aperture') {
@@ -126,16 +220,102 @@ export function parseScore(text: string): ParseResult {
           errors.push(`Line ${lineNo}: "aperture" needs one number, the f-stop.`);
           return;
         }
-        currentShot.apertureStop = toNumber(tokens[1]);
+        const target = inObserverBlock && currentShot.observerCamera ? currentShot.observerCamera : currentShot;
+        target.apertureStop = toNumber(tokens[1]);
         return;
       }
-      // time
+      // time: always shot-level, even inside an observer block (shots have one time window).
       if (!isFiniteNumber(tokens[1]) || !isFiniteNumber(tokens[2])) {
         errors.push(`Line ${lineNo}: "time" needs two numbers, the start second and the duration in seconds.`);
         return;
       }
       currentShot.startSec = toNumber(tokens[1]);
       currentShot.durationSec = toNumber(tokens[2]);
+      return;
+    }
+
+    if (keyword === 'maneuver') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "maneuver" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const value = tokens[1];
+      if (!value || !MANEUVERS.includes(value as ChoreographyManeuver)) {
+        errors.push(`Line ${lineNo}: "maneuver" needs one of ${MANEUVERS.join(', ')}.`);
+        return;
+      }
+      currentShot.maneuver = value as ChoreographyManeuver;
+      return;
+    }
+
+    if (keyword === 'easing') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "easing" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const value = tokens[1];
+      if (!value || !EASINGS.includes(value as ChoreographyEasing)) {
+        errors.push(`Line ${lineNo}: "easing" needs one of ${EASINGS.join(', ')}.`);
+        return;
+      }
+      currentShot.easing = value as ChoreographyEasing;
+      return;
+    }
+
+    if (keyword === 'direction') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "direction" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const value = tokens[1]?.toLowerCase();
+      if (!value || !DIRECTIONS.includes(value as ChoreographyDirection)) {
+        errors.push(`Line ${lineNo}: "direction" needs one of ${DIRECTIONS.join(', ')}.`);
+        return;
+      }
+      currentShot.direction = value as ChoreographyDirection;
+      return;
+    }
+
+    if (keyword === 'rig') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "rig" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const value = tokens[1];
+      if (!value || !RIGS.includes(value as ChoreographyRig)) {
+        errors.push(`Line ${lineNo}: "rig" needs one of ${RIGS.join(', ')}.`);
+        return;
+      }
+      currentShot.rig = value as ChoreographyRig;
+      return;
+    }
+
+    if (keyword === 'roll' || keyword === 'revolutions') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "${tokens[0]}" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      if (!isFiniteNumber(tokens[1])) {
+        errors.push(`Line ${lineNo}: "${tokens[0]}" needs one number${keyword === 'roll' ? ', the roll in degrees.' : ', the number of turns.'}`);
+        return;
+      }
+      if (keyword === 'roll') currentShot.roll = toNumber(tokens[1]);
+      else currentShot.revolutions = toNumber(tokens[1]);
+      return;
+    }
+
+    if (keyword === 'waypoint') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "waypoint" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const [xs, ys, zs] = [tokens[1], tokens[2], tokens[3]];
+      if (!isFiniteNumber(xs) || !isFiniteNumber(ys) || !isFiniteNumber(zs)) {
+        errors.push(`Line ${lineNo}: "waypoint" needs three numbers for x, y, z.`);
+        return;
+      }
+      if (!currentShot.waypoints) currentShot.waypoints = [];
+      currentShot.waypoints.push({ x: toNumber(xs), y: toNumber(ys), z: toNumber(zs) });
       return;
     }
 
@@ -161,7 +341,10 @@ export function serializeScore(score: ChoreographyScore): string {
 
   score.entities.forEach((entity) => {
     const labelPart = entity.label && entity.label !== entity.id ? ` ${entity.label}` : '';
-    lines.push(`entity ${entity.id} ${fmt(entity.x)} ${fmt(entity.y)} ${fmt(entity.z)}${labelPart}`);
+    const kindPart = entity.kind ? ` kind=${entity.kind}` : '';
+    const stylePart = entity.style !== undefined ? ` style=${entity.style}` : '';
+    const colorPart = entity.color !== undefined ? ` color=${entity.color}` : '';
+    lines.push(`entity ${entity.id} ${fmt(entity.x)} ${fmt(entity.y)} ${fmt(entity.z)}${labelPart}${kindPart}${stylePart}${colorPart}`);
   });
 
   if (score.entities.length > 0 && score.shots.length > 0) lines.push('');
@@ -174,6 +357,23 @@ export function serializeScore(score: ChoreographyScore): string {
     lines.push(`  focal ${fmt(shot.focalLengthMm)}`);
     lines.push(`  aperture ${fmt(shot.apertureStop)}`);
     lines.push(`  time ${fmt(shot.startSec)} ${fmt(shot.durationSec)}`);
+    if (shot.maneuver !== undefined) lines.push(`  maneuver ${shot.maneuver}`);
+    if (shot.easing !== undefined) lines.push(`  easing ${shot.easing}`);
+    if (shot.roll !== undefined) lines.push(`  roll ${fmt(shot.roll)}`);
+    if (shot.revolutions !== undefined) lines.push(`  revolutions ${fmt(shot.revolutions)}`);
+    if (shot.direction !== undefined) lines.push(`  direction ${shot.direction}`);
+    if (shot.rig !== undefined) lines.push(`  rig ${shot.rig}`);
+    if (shot.waypoints && shot.waypoints.length > 0) {
+      shot.waypoints.forEach((wp) => lines.push(`  waypoint ${fmt(wp.x)} ${fmt(wp.y)} ${fmt(wp.z)}`));
+    }
+    if (shot.observerCamera) {
+      const oc = shot.observerCamera;
+      lines.push('  observer');
+      lines.push(`  cam ${fmt(oc.camPos.x)} ${fmt(oc.camPos.y)} ${fmt(oc.camPos.z)}`);
+      lines.push(`  lookAt ${fmt(oc.lookAt.x)} ${fmt(oc.lookAt.y)} ${fmt(oc.lookAt.z)}`);
+      lines.push(`  focal ${fmt(oc.focalLengthMm)}`);
+      lines.push(`  aperture ${fmt(oc.apertureStop)}`);
+    }
     if (index < score.shots.length - 1) lines.push('');
   });
 

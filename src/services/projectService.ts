@@ -13,6 +13,7 @@ import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPa
 import type { PrevisState } from '../previs/types.ts';
 import type { CueTimelineState } from '../cueTimeline/types.ts';
 import type { ChoreographyState } from '../choreography/types.ts';
+import type { AuteurScriptState } from '../auteurScript/types.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -75,6 +76,7 @@ type ProjectSnapshot = {
   worldGen?: WorldGenerationState | null;
   cueTimeline?: CueTimelineState | null;
   choreography?: ChoreographyState | null;
+  auteurScript?: AuteurScriptState | null;
 };
 
 type ProjectAsset = {
@@ -180,6 +182,7 @@ type ProjectFile = {
   worldGen?: WorldGenerationState | null;
   cueTimeline?: CueTimelineState | null;
   choreography?: ChoreographyState | null;
+  auteurScript?: AuteurScriptState | null;
 };
 
 type ProjectLoadResult = {
@@ -214,6 +217,7 @@ type ProjectLoadResult = {
   worldGen?: WorldGenerationState | null;
   cueTimeline?: CueTimelineState | null;
   choreography?: ChoreographyState | null;
+  auteurScript?: AuteurScriptState | null;
 };
 
 export type ProjectRecoveryInfo = {
@@ -1627,6 +1631,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     worldGen: snapshot.worldGen,
     cueTimeline: snapshot.cueTimeline,
     choreography: snapshot.choreography,
+    auteurScript: snapshot.auteurScript,
   };
   // Keys this build does not know (added by a newer build) are written back unchanged instead of being dropped.
   const passthrough = recalledPassthrough(folderPath) ?? (carryUnknownKeysFrom ? recalledPassthrough(carryUnknownKeysFrom) : undefined);
@@ -1889,6 +1894,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     worldGen: project.worldGen,
     cueTimeline: project.cueTimeline,
     choreography: project.choreography,
+    auteurScript: project.auteurScript,
     recovery: recovery || null,
     schemaStatus,
   };

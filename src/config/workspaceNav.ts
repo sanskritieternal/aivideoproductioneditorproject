@@ -96,6 +96,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: SparklesIcon,
     items: [
       { id: 'SCRIPTFLOW', name: 'ScriptFlow Gen', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
+      { id: 'AUTEUR_SCRIPT_STUDIO', name: 'Auteur Script Studio', description: 'Write and audit a script in the Auteur grammar, with an AI co-writer', icon: ScriptIcon },
       { id: 'BULK_QUEUE', name: 'Bulk queue', description: 'Many prompts to many videos or images', icon: ListIcon },
       { id: 'IMPORT', name: 'Import', description: 'Bring footage and audio in', icon: UploadIcon },
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },

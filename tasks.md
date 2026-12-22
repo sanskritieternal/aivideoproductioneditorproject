@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 119 |
-| Plans in future-improvements/ | 10 of 85 |
-| Completed or closed tracker rows | 809 (listed at the end) |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 120 |
+| Plans in future-improvements/ | 9 of 85 |
+| Completed or closed tracker rows | 810 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,7 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
 | APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
-| APP-970 | App | Suggestion | Owner judged plan 101's three pages too thin compared to taruma's actual apps after a real feature audit, and asked for a full clone of all four repos' real fe… | Pending | Plan only, nothing built; see future-improvements/102-taruma-full-parity-plan.md |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -196,6 +195,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
 | O-318 | Open | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data (every project tried so far had none, so it only showed the correct empty message) | APP-968, APP-969; found and fixed a real bug in Shot & Take Manager (APP-969) while testing 2026-12-22 on `F:\qa-3d-car… |
 | O-319 | Open | After the next release is installed, open Script Generator, Topics and check: the page scrolls to the last topic, the table has a No. column and an Added column, a topic you add shows today's date, A… | Seen live only in the dev server, not in the packaged app; the buttons stay off in the web preview because no text mode… |
+| O-320 | Open | Plan 102's full clone of all four taruma tools (Choreography camera moves/Record Video, Script Cue Timeline's new cue kinds/AI generation, Shot & Take Manager's audio takes/search/reorder/export, and… | APP-970. Built and tested (6913 tests, typecheck and UI-audit clean), live-checked in the dev server against the shippe… |
 
 ## 3. Plans in future-improvements/
 
@@ -215,7 +215,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
 | [100-project-setup-page.md](future-improvements/100-project-setup-page.md) Plan 100: Project Setup page (step 0 of the pipeline) | Built or merged (check the file for leftovers) | built 2026-12-19 on branch claude/project-setup (see "What was built, and where it differs from this plan" at the end). A mockup exists at `future-improvements/mockups/project-setup.html` (v3, owner-… |
 | [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet pack… |
-| [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Open | plan only, nothing built yet. Date: 2026-12-22. |
+| [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Built or merged (check the file for leftovers) | all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -291,7 +291,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>809 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>810 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1025,6 +1025,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-967 | Completed | Long dropdowns (eight choices or more) had no search, so a list of 30 or 50 had to be scrolled |
 | APP-968 | Completed | Add three new pages inspired by taruma's ScriptFlow, SceneFlow, StageFlow and the unbuilt "ShotFlow" (its namesake predecessor is `shotbase… |
 | APP-969 | Completed | In Shot & Take Manager, clicking "Use this one", Archive or Restore updated the take-strip UI and the array/index fields correctly, but nev… |
+| APP-970 | Completed | Owner judged plan 101's three pages too thin compared to taruma's actual apps after a real feature audit, and asked for a full clone of all… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
