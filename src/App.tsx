@@ -10445,6 +10445,7 @@ Or add the new clips after the last one?`,
                     return (
                         <StudioToolHost
                             tool={studioTool}
+                            studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
                             onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}

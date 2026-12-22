@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
+const { needsShaping, complexTextAss } = require('./complex-text');
 const delivery = require('./export-settings');
 const colorMatrix = require('./color-matrix');
 const exportGuard = require('./export-guard');
@@ -1605,7 +1606,15 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     // Titles and chapter cards: drawn over the finished picture for the time each text clip is on the timeline.
     if (hasText) {
         const files = extras.writeTextFiles(textEntries, workDir.dir);
+        // Indian scripts need their letters joined, which drawtext cannot do (complex-text.js).
+        const shaped = textEntries.filter((entry) => needsShaping(entry.content));
+        if (shaped.length) {
+            fs.writeFileSync(path.join(workDir.dir, 'titles.ass'), complexTextAss(shaped, { width, height }), 'utf8');
+            complexFilter.push(`[${canvasLabel}]${assFilter('titles.ass', null)}[canvas_shaped]`);
+            canvasLabel = 'canvas_shaped';
+        }
         textEntries.forEach((entry, index) => {
+            if (shaped.includes(entry)) return;
             const next = `canvas_t${index}`;
             complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.names[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
             canvasLabel = next;

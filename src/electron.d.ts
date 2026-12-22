@@ -149,6 +149,8 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** Edit a moment: cuts a part out for a video-edit model and fits the answer in (electron/moment-edit.js). */
+            momentEdit?: import('./momentEdit/momentRun').MomentBridge;
             /** AI Clipping: the sound of a part of a long video, finished clips and the saved work (electron/clipping-ipc.js). */
             clipping?: {
                 audioPart: (payload: { filePath: string; start: number; seconds: number }) => Promise<{ ok: boolean; base64?: string; mimeType?: string; error?: string }>;

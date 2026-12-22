@@ -5,6 +5,8 @@ import { ReelIcon } from '../reel/reelIcon.ts';
 import { PromoIcon } from '../promo/promoIcon.ts';
 import { ExplainerIcon } from '../explainer/explainerIcon.ts';
 import { ClippingIcon } from '../clipping/clippingIcon.ts';
+import { MusicVideoIcon } from '../musicVideo/musicVideoIcon.ts';
+import type { StudioToolContext } from '../mcp/toolModules.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -29,6 +31,8 @@ export type StudioToolProps = {
   onNavigate: (workspace: string) => void;
   /** Adds a finished file to the media bin and lays it on the timeline at the playhead. */
   onAddToTimeline?: (item: MediaItem) => void;
+  /** The open project, and the project tools that make its shots (Music Video). */
+  studio?: { context: StudioToolContext; tools: Record<string, (args: any) => Promise<unknown>> };
 };
 
 export type StudioToolIcon = React.FC<{ className?: string }>;
@@ -94,6 +98,15 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: ['clipping_'],
     load: () => import('../clipping/ClippingWorkspace'),
+  },
+  {
+    id: 'MUSIC_VIDEO',
+    name: 'Music Video',
+    description: 'Turn a song and its lyrics into shots cut on the beat, with timed lyrics',
+    icon: MusicVideoIcon,
+    group: 'CREATE',
+    mcpPrefixes: ['music_video_'],
+    load: () => import('../musicVideo/MusicVideoWorkspace'),
   },
 ] as const);
 

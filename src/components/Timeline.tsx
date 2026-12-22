@@ -52,6 +52,8 @@ interface TimelineProps {
   onRippleDeleteClip?: () => void;
   /** Opens the lip sync choices for a video clip. */
   onLipSyncClip?: (clipId: string) => void;
+  /** Tools with a window of their own, shown in the right-click menu of a clip. */
+  clipTools?: import('./useClipTools').ClipTool[];
   onSelectClip: (clipId: string | null) => void;
   onSetActiveTrack: (trackId: string) => void;
   onUpdateClip: (updatedClip: TimelineClip) => void;
@@ -161,6 +163,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
     onDeleteClip,
     onRippleDeleteClip,
     onLipSyncClip,
+    clipTools,
     variant = 'classic',
     tool = 'selection',
     hiddenTrackIds,
@@ -1921,6 +1924,8 @@ const Timeline: React.FC<TimelineProps> = (props) => {
         const media = getMediaForItem(clip.mediaId);
         const left = Math.min(clipMenu.x, (typeof window !== 'undefined' ? window.innerWidth : 0) - 240);
         const top = Math.min(clipMenu.y, (typeof window !== 'undefined' ? window.innerHeight : 0) - 320);
+        // The list is long on a video clip: near the bottom of a small window it is moved up, and it scrolls when it still does not fit.
+        const menuTop = Math.max(8, Math.min(top, (typeof window !== 'undefined' ? window.innerHeight : 0) - 560));
         const item = (label: string, action: () => void, options?: { disabled?: boolean; danger?: boolean; icon?: React.ReactNode; shortcut?: string }) => (
           <button
             key={label}
@@ -1935,7 +1940,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
           </button>
         );
         return (
-          <div className="tl-menu" style={{ left, top }} onMouseDown={(event) => event.stopPropagation()} role="menu">
+          <div className="tl-menu" style={{ left, top: menuTop, maxHeight: `calc(100vh - ${menuTop + 8}px)`, overflowY: 'auto' }} onMouseDown={(event) => event.stopPropagation()} role="menu">
             <div className="tl-menu__title">{clip.textConfig?.content || media?.name || 'Clip'}</div>
             {item('Split at playhead', () => onSplitClip(clip.id, playheadPosition), { disabled: !inClip, icon: <ScissorsIcon className="w-3.5 h-3.5" />, shortcut: 'C' })}
             {item('Go to start', () => onPlayheadUpdate(clip.start), { icon: <SkipBackIcon className="w-3.5 h-3.5" /> })}
@@ -1961,6 +1966,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
               );
             })()}
             {onLipSyncClip && media?.type === 'video' && item('Lip sync…', () => onLipSyncClip(clip.id), { disabled: track(clip)?.isLocked })}
+            {media && !clip.textConfig && clipTools?.filter((entry) => entry.media.includes(media.type)).map((entry) => <React.Fragment key={entry.id}>{item(entry.label, () => entry.open(clip.id), { disabled: track(clip)?.isLocked })}</React.Fragment>)}
             {item('Duplicate', () => duplicateClip(clip), { disabled: track(clip)?.isLocked, shortcut: 'Ctrl+D' })}
             {item('Copy', () => copyClip(clip), { shortcut: 'Ctrl+C' })}
             {item('Paste at playhead', () => pasteClip(), { disabled: !timelineClipboard, shortcut: 'Ctrl+V' })}

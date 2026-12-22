@@ -2595,6 +2595,11 @@ body[data-theme="studio"] .app-textarea {
   background: rgba(255, 255, 255, 0.9);
 }
 
+/* The normal line of a field is white, which cannot be seen on a white card. */
+body[data-theme="light"] :is(.app-input, .app-textarea, .app-select):not(:focus) {
+  border-color: var(--app-border);
+}
+
 .app-input::placeholder,
 .app-textarea::placeholder {
   color: var(--app-muted);
