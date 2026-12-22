@@ -20,6 +20,7 @@ import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../compo
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
 import CharacterVoicePicker from '../../components/CharacterVoicePicker';
+import CharacterChatPanel from '../../characterChat/CharacterChatPanel';
 import { withoutVoice } from '../../services/characterVoice';
 import { legacyPatchForPick } from '../../services/characterVoicePicker';
 import ShotLookPanel from '../../components/ShotLookPanel';
@@ -1300,6 +1301,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                                 onChange={(next) => setReferences(prev => prev.map(r => (r.id !== ref.id ? r : next ? { ...r, voiceProfile: next, ...legacyPatchForPick(next) } : withoutVoice(r))))}
                                                                 onOutputFormat={(format) => setReferences(prev => prev.map(r => (r.id === ref.id ? { ...r, elevenLabsOutputFormat: format } : r)))}
                                                             />
+                                                            <CharacterChatPanel character={ref} bible={storyBible} onScript={(script) => updateBible({ script })} />
                                                             <textarea
                                                                 value={ref.backstory || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, backstory: e.target.value } : r))}

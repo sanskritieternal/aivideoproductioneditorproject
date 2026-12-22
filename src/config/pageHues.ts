@@ -8,7 +8,7 @@ const PAGE: Record<string, Hue> = {
   SCRIPTFLOW: 'violet', PROJECT: 'violet',
   EXPORT: 'green',
   DASHBOARD: 'violet', PROJECTS: 'blue', DISTRIBUTION: 'blue', MICRODRAMA: 'pink', ASSET_LIBRARY: 'teal', BRAND_KIT: 'amber', NOTEBOOKLM: 'blue', TEAM: 'green', PLUGINS: 'amber', LOCAL_AI: 'teal',
-  BULK_QUEUE: 'blue', IMPORT: 'green', NODES: 'violet', SET_DESIGN: 'teal', SCENE_MAP: 'green', WORLD_GEN: 'teal', AVATAR: 'amber', REEL_MAKER: 'pink', PROMO_TEMPLATES: 'amber', EXPLAINER_VIDEOS: 'blue', AI_CLIPPING: 'green',
+  BULK_QUEUE: 'blue', IMPORT: 'green', NODES: 'violet', SET_DESIGN: 'teal', SCENE_MAP: 'green', WORLD_GEN: 'teal', AVATAR: 'amber', REEL_MAKER: 'pink', PROMO_TEMPLATES: 'amber', EXPLAINER_VIDEOS: 'blue', AI_CLIPPING: 'green', B_ROLL: 'teal', LAYER_SPLIT: 'pink',
   COMPOSITING: 'violet', POST: 'amber', ANALYSIS: 'teal', AI_ASSISTANT: 'violet', REVIEW: 'pink', REQUESTS: 'blue',
   SCRIPT_CUE_TIMELINE: 'pink', CHOREOGRAPHY: 'green', SHOT_MANAGER: 'teal', AUTEUR_SCRIPT_STUDIO: 'violet',
 };

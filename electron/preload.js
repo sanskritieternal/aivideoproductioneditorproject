@@ -146,6 +146,15 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('stickman:progress', handler);
     },
   },
+  stockVideo: {
+    download: (payload) => ipcRenderer.invoke('stockVideo:download', payload),
+    cancel: (payload) => ipcRenderer.invoke('stockVideo:cancel', payload),
+    onProgress: (callback) => {
+      const handler = (_event, data) => callback(data);
+      ipcRenderer.on('stockVideo:progress', handler);
+      return () => ipcRenderer.removeListener('stockVideo:progress', handler);
+    },
+  },
   clipping: {
     audioPart: (payload) => ipcRenderer.invoke('clipping:audioPart', payload),
     preview: (payload) => ipcRenderer.invoke('clipping:preview', payload),
@@ -359,6 +368,19 @@ contextBridge.exposeInMainWorld('electron', {
     setCredentials: (payload) => ipcRenderer.invoke('publishAccounts:setCredentials', payload),
     connect: (payload) => ipcRenderer.invoke('publishAccounts:connect', payload),
     disconnect: (payload) => ipcRenderer.invoke('publishAccounts:disconnect', payload),
+  },
+  youtube: {
+    list: () => ipcRenderer.invoke('youtube:list'),
+    start: (payload) => ipcRenderer.invoke('youtube:start', payload),
+    resume: (payload) => ipcRenderer.invoke('youtube:resume', payload),
+    stop: (payload) => ipcRenderer.invoke('youtube:stop', payload),
+    remove: (payload) => ipcRenderer.invoke('youtube:remove', payload),
+    pickThumbnail: () => ipcRenderer.invoke('youtube:pickThumbnail'),
+    onProgress: (callback) => {
+      const handler = (_event, upload) => callback(upload);
+      ipcRenderer.on('youtube:progress', handler);
+      return () => ipcRenderer.removeListener('youtube:progress', handler);
+    },
   },
   publishFiles: {
     pickVideo: () => ipcRenderer.invoke('publish:pickVideo'),

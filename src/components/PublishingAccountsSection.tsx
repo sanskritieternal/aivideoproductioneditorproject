@@ -99,12 +99,12 @@ const PlatformCard: React.FC<{ status: PublishAccountStatus; onChanged: (next: P
             spellCheck={false}
             onChange={(event) => setClientId(event.target.value)}
           />
-          {status.needsSecret && (
+          {(status.needsSecret || status.optionalSecret) && (
             <input
               type="password"
               className="app-input"
               aria-label={`${status.name} client secret`}
-              placeholder={status.secretSet ? 'Client secret saved (paste a new one to replace it)' : 'Client secret'}
+              placeholder={status.secretSet ? 'Client secret saved (paste a new one to replace it)' : status.optionalSecret ? 'Client secret (only if the sign-in is refused without it)' : 'Client secret'}
               value={secret}
               autoComplete="off"
               spellCheck={false}
@@ -183,7 +183,7 @@ export const PublishingAccountsSection: React.FC = () => {
     <div className="pk-stack" data-publishing-accounts>
       <div className="settings__head">
         <h3>Publishing accounts</h3>
-        <p className="pk-hint">Sign in to the platforms you publish to. Nothing is posted from here yet; direct posting is not built. Each platform needs its own developer app, whose ID (and secret, where it asks for one) you paste here. Connect opens the platform in your browser and comes back to this computer. Secrets and tokens are kept encrypted by your operating system and are never shown.</p>
+        <p className="pk-hint">Sign in to the platforms you publish to. Videos can be uploaded to YouTube as private, from Distribution or a project's Publishing step; you confirm each one. For the other platforms nothing is posted from the app yet. Each platform needs its own developer app, whose ID (and secret, where it asks for one) you paste here. Connect opens the platform in your browser and comes back to this computer. Secrets and tokens are kept encrypted by your operating system and are never shown.</p>
       </div>
       {loadError && <div className="pk-alert pk-alert--danger">{loadError}</div>}
       {statuses === null && <p className="pk-hint">Reading the accounts…</p>}

@@ -28,6 +28,8 @@ const RULES = {
   sonilo_api_key: ['api.sonilo.com'],
   ltx_api_key: ['api.ltx.video'],
   unsplash_access_key: ['api.unsplash.com'],
+  pexels_api_key: ['api.pexels.com'],
+  pixabay_api_key: ['pixabay.com'],
   sketchfab_token: ['api.sketchfab.com'],
   machgen_api_key: ['api.machgen.ai'],
   byteplus_api_key: ['ark.ap-southeast.bytepluses.com'],

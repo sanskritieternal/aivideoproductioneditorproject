@@ -41,7 +41,7 @@ const META_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
  */
 const PROVIDERS = {
   youtube: {
-    name: 'YouTube', kind: 'oauth', pkce: true, secret: false, clientIdParam: 'client_id',
+    name: 'YouTube', kind: 'oauth', pkce: true, secret: false, optionalSecret: true, clientIdParam: 'client_id',
     idLabel: 'Google client ID', idHint: '…apps.googleusercontent.com',
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth', tokenUrl: 'https://oauth2.googleapis.com/token',
     scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
@@ -245,6 +245,8 @@ const statusOf = (data, platform) => {
     kind: provider ? provider.kind : null,
     supported: Boolean(provider),
     needsSecret: Boolean(provider && provider.secret),
+    // Google's page calls the secret of a desktop app optional, but some apps are refused without it, so it can be pasted (ADD-12).
+    optionalSecret: Boolean(provider && provider.optionalSecret),
     redirectUris: provider && provider.kind === 'oauth' ? redirectUrisFor(platform) : [],
     clientIdSet: provider && provider.kind === 'token' ? Boolean(account) : idSet,
     secretSet: Boolean(credentials.clientSecret),
@@ -270,7 +272,7 @@ const exchangeCode = async ({ fetchImpl, platform, clientId, clientSecret, code,
     redirect_uri: redirectUri,
     grant_type: 'authorization_code',
     ...(provider.pkce ? { code_verifier: verifier } : {}),
-    ...(!basic && provider.secret && clientSecret ? { client_secret: clientSecret } : {}),
+    ...(!basic && (provider.secret || provider.optionalSecret) && clientSecret ? { client_secret: clientSecret } : {}),
   });
   const headers = {
     'content-type': 'application/x-www-form-urlencoded',
