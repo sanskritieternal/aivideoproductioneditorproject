@@ -10,7 +10,10 @@ export type StartChoices = { details: TopicDetails; rules: 'follow' | 'skip'; re
 type Props = {
   row: TopicRow;
   nicheName: string;
+  /** What the film starts with: the niche's setup, with the channel's choices on top when a channel is chosen. */
   setup: NicheSetup;
+  /** The channel the film is for: its characters fill the character box, and its other choices go into the brief. */
+  channel?: { name: string; characters: string[]; mustAvoid: string } | null;
   /** Whether a text model is ready, and why not when it is not. */
   ai: { available: boolean; reason?: string };
   onBack: () => void;
@@ -27,14 +30,15 @@ const linesOf = (text: string): string[] => text.split(/\r?\n/).map((line) => li
  * The page a topic opens when you press Use. Everything is already filled in: the niche's setup (length, audience), episodes as 1,
  * and, when a text model is ready, the characters, moral and must-include for this topic. You only check it and change what you want.
  */
-export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onBack, onSave, onStart }) => {
+export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, channel, ai, onBack, onSave, onStart }) => {
   const key = `${row.typeId}|${row.topic}`;
   const saved = row.details;
+  const source = channel ? `the channel "${channel.name}"` : 'the niche setup';
   const [audience, setAudience] = useState(saved.audience ?? setup.audience);
   const [length, setLength] = useState<LengthPreset>(saved.length ?? 'standard');
   const [seconds, setSeconds] = useState(String(saved.lengthSeconds ?? setup.lengthSeconds ?? '180'));
   const [episodes, setEpisodes] = useState(saved.episodes ?? 1);
-  const [characters, setCharacters] = useState((saved.characters ?? []).join('\n'));
+  const [characters, setCharacters] = useState([...new Set([...(channel?.characters ?? []), ...(saved.characters ?? [])])].join('\n'));
   const [moral, setMoral] = useState(saved.moral ?? '');
   const [mustInclude, setMustInclude] = useState(saved.mustInclude ?? '');
   const [mustAvoid, setMustAvoid] = useState(saved.mustAvoid ?? '');
@@ -46,7 +50,8 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
 
   /** Puts the proposed details into the boxes that are still empty (or all of them when `all`). */
   const apply = (found: ProposedDetails, all: boolean) => {
-    if (all || !characters.trim()) setCharacters(found.characters.join('\n'));
+    // The channel's own characters are never replaced by proposed ones.
+    if ((all && !channel?.characters.length) || !characters.trim()) setCharacters(found.characters.join('\n'));
     if (all || !moral.trim()) setMoral(found.moral);
     if (all || !mustInclude.trim()) setMustInclude(found.mustInclude);
     if (all || !mustAvoid.trim()) setMustAvoid(found.mustAvoid);
@@ -71,7 +76,7 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
     asked.current = key;
     const have = proposed.get(key);
     if (have) { apply(have, false); setFill({ state: 'done' }); return; }
-    const missing = !saved.characters?.length || !saved.moral || !saved.mustInclude || !saved.mustAvoid;
+    const missing = !(saved.characters?.length || channel?.characters.length) || !saved.moral || !saved.mustInclude || !saved.mustAvoid;
     if (ai.available && missing) void ask(false);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,6 +85,12 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
     const out: TopicDetails = { ...saved, audience: audience.trim() === setup.audience ? undefined : audience, length, episodes, characters: castLines, cast: castLines.length || undefined, moral, mustInclude, mustAvoid };
     if (length === 'custom') out.lengthSeconds = Number(seconds); else delete out.lengthSeconds;
     return out;
+  };
+  /** The channel's own characters are not saved with the topic: another channel can use the same topic with its own. */
+  const forTopic = (details: TopicDetails): TopicDetails => {
+    if (!channel?.characters.length) return details;
+    const own = castLines.filter((line) => !channel.characters.includes(line));
+    return { ...details, characters: own.length ? own : undefined, cast: own.length || undefined };
   };
   const badSeconds = length === 'custom' && !(Number(seconds) >= MIN_CUSTOM_SECONDS && Number(seconds) <= MAX_CUSTOM_SECONDS);
 
@@ -95,18 +106,18 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
       <p className={fill.state === 'failed' ? 'sg-warning' : 'sg-hint'} role="status">
         {fill.state === 'working' && 'Filling in the characters, moral and more for this topic…'}
         {fill.state === 'done' && 'Everything below is filled in for this topic. Check it and change what you want; nothing is final until you start the brief.'}
-        {fill.state === 'failed' && `The model could not fill in the details: ${fill.text} The rest is filled in from the niche's setup.`}
-        {fill.state === 'idle' && (ai.available ? 'Filled in from the niche setup. Press "Fill in with AI" for the characters, moral and more.' : `Filled in from the niche setup. Characters, moral and must-include stay empty until a text model is ready (${ai.reason ?? 'Settings'}).`)}
+        {fill.state === 'failed' && `The model could not fill in the details: ${fill.text} The rest is filled in from ${source}.`}
+        {fill.state === 'idle' && (ai.available ? `Filled in from ${source}. Press "Fill in with AI" for the characters, moral and more.` : `Filled in from ${source}. Characters, moral and must-include stay empty until a text model is ready (${ai.reason ?? 'Settings'}).`)}
       </p>
 
       <section className="sg-card" aria-label="Details for this topic">
         <div className="sg-grid sg-grid--brief">
           <label className="sg-field sg-field--wide"><span className="sg-field__label">Audience</span>
             <input className="sg-input" aria-label="Topic audience" value={audience} onChange={(event) => setAudience(event.target.value)} />
-            <span className="sg-example">From the niche setup. Example: Children 4 to 6 and their parents.</span></label>
+            <span className="sg-example">From {source}. Example: Children 4 to 6 and their parents.</span></label>
           <label className="sg-field"><span className="sg-field__label">Length</span>
             <select className="sg-input" aria-label="Topic length" value={length} onChange={(event) => setLength(event.target.value as LengthPreset)}>
-              {LENGTH_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'standard' ? `Standard (${nicheName}: ${setup.lengthSeconds} seconds)` : preset.label}</option>)}
+              {LENGTH_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'standard' ? `Standard (${channel?.name ?? nicheName}: ${setup.lengthSeconds} seconds)` : preset.label}</option>)}
             </select></label>
           {length === 'custom' && (
             <label className="sg-field"><span className="sg-field__label">Custom length (seconds)</span>
@@ -127,11 +138,11 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
             <span className="sg-example">Example: a glowing lantern; a song in the middle.</span></label>
           <label className="sg-field sg-field--wide"><span className="sg-field__label">Must avoid</span>
             <textarea className="sg-input sg-textarea" rows={3} aria-label="Topic must avoid" value={mustAvoid} onChange={(event) => setMustAvoid(event.target.value)} />
-            <span className="sg-example">Example: scary moments; real brands.</span></label>
+            <span className="sg-example">{channel?.mustAvoid ? `The channel also keeps out: ${channel.mustAvoid}` : 'Example: scary moments; real brands.'}</span></label>
         </div>
         <div className="sg-actions">
           <button type="button" className="app-button app-secondary" disabled={!ai.available || fill.state === 'working'} title={ai.available ? 'Ask the text model again; it replaces the characters, moral and the two lists' : ai.reason} onClick={() => { void ask(true); }}>{fill.state === 'working' ? 'Filling in…' : 'Fill in with AI'}</button>
-          <button type="button" className="app-button app-secondary" disabled={badSeconds} onClick={() => onSave(collect())}>Save these details with the topic</button>
+          <button type="button" className="app-button app-secondary" disabled={badSeconds} onClick={() => onSave(forTopic(collect()))}>Save these details with the topic</button>
         </div>
       </section>
 
@@ -151,7 +162,7 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, ai, onB
             <label className="sg-chip"><input type="radio" name="topic-approval" checked={approval === 'step-by-step'} onChange={() => setApproval('step-by-step')} /> Stop after each step</label>
           </fieldset>
         </div>
-        <p className="sg-hint">The setup of {nicheName} fills the brief. The brief opens first, so you can change anything before the steps run.</p>
+        <p className="sg-hint">The setup of {channel ? channel.name : nicheName} fills the brief{channel ? ', with the look, language and music of the channel' : ''}. The brief opens first, so you can change anything before the steps run.</p>
         <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={badSeconds || fill.state === 'working'} onClick={() => onStart({ details: collect(), rules, research, approval })}>Start the brief</button></div>
       </section>
     </div>

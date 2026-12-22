@@ -14,11 +14,18 @@ import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
 import { TopicStartPage, type StartChoices } from './TopicStartPage';
+import { ChannelStrip } from './ChannelStrip';
+import { ChannelEditPage, ChannelStartPage, type ChannelProject } from './ChannelPage';
+import { getCurrentChannelId, setCurrentChannelId } from './currentChannel';
+import {
+  applyChannelToRun, channelForIdeas, channelFromStart, channelSetup, channelTypes, channelsOf, characterLines, emptyChannel, hideTopic, markTopicUsed, newChannelId, putChannel, removeChannel, saveChannels,
+  type Channel, type ChannelStart,
+} from '../../scriptgen/channels.ts';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
 import '../calmBodiesH.css';
 
-type Props = { onOpenWizard: () => void };
+type Props = { onOpenWizard: () => void; /** The open project: a channel can take its characters and narrator from it. */ project?: ChannelProject | null };
 
 const STATE_LABEL: Record<TopicState, string> = { unused: 'Unused', progress: 'In progress', done: 'Done' };
 /** The types the page has already refilled by itself in this window, so a failed or empty answer is not asked for again and again. */
@@ -36,7 +43,7 @@ const SETUP_CHOICES: Array<{ key: keyof NicheSetup; label: string; kind: 'text' 
   { key: 'audience', label: 'Audience', kind: 'long' },
 ];
 
-const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
+const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project }) => {
   const library = useLibrary();
   const [niche, setNiche] = useState('Cartoon');
   const [typeId, setTypeId] = useState('all');
@@ -44,7 +51,10 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [allNiches, setAllNiches] = useState(false);
   const [stateFilter, setStateFilter] = useState<TopicState | 'all'>('all');
   const [newestFirst, setNewestFirst] = useState(false);
-  const [view, setView] = useState<'topics' | 'setup' | 'types'>('topics');
+  const [view, setView] = useState<'topics' | 'setup' | 'types' | 'channel-start' | 'channel'>('topics');
+  const [channelId, setChannelId] = useState(getCurrentChannelId);
+  /** The channel being made or changed. `topicTypes` is the topic list with the starting point's own type; the type is saved together with the channel. */
+  const [channelDraft, setChannelDraft] = useState<{ channel: Channel; isNew: boolean; start?: ChannelStart; topicTypes?: TopicType[] } | null>(null);
   const [picked, setPicked] = useState<TopicRow | null>(null);
   const [newType, setNewType] = useState('');
   const [newTopic, setNewTopic] = useState('');
@@ -56,6 +66,8 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   const list = useMemo(() => topicTypesOf(library.settings), [library.settings]);
+  const channels = useMemo(() => channelsOf(library.settings), [library.settings]);
+  const channel = channels.find((entry) => entry.id === channelId) ?? null;
   const nicheTypes = useMemo(() => typesForNiche(list, niche), [list, niche]);
   const found = useMemo(() => findTopics(list, { niche: allNiches ? 'all' : niche, typeId: allNiches ? 'all' : typeId, query }), [list, niche, typeId, query, allNiches]);
   const states = useMemo(() => new Map(found.map((row) => [`${row.typeId}|${row.topic}`, topicState(row.topic, row.details, library.runs)])), [found, library.runs]);
@@ -68,24 +80,59 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const nicheName = (id: string) => library.niches.find((entry) => entry.id.toLowerCase() === id.toLowerCase())?.name ?? id;
   const runLibrary: RunLibrary = { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules };
 
+  // The settings are read again before every save: asking the model takes a while, and a channel (or another page) may have saved something meanwhile.
   const saveList = async (next: TopicType[]) => {
-    await getScriptGenStore().saveSettings({ ...library.settings, topicTypes: next, topicSeedVersion: TOPIC_SEED_VERSION });
+    const store = getScriptGenStore();
+    await store.saveSettings({ ...await store.getSettings(), topicTypes: next, topicSeedVersion: TOPIC_SEED_VERSION });
     notifyLibraryChanged();
   };
   const saveSetup = async (next: NicheSetup | null) => {
-    const setups = { ...(library.settings.nicheSetups ?? {}) };
+    const store = getScriptGenStore();
+    const settings = await store.getSettings();
+    const setups = { ...(settings.nicheSetups ?? {}) };
     if (next) setups[niche] = next as unknown as Record<string, string>; else delete setups[niche];
-    await getScriptGenStore().saveSettings({ ...library.settings, nicheSetups: setups });
+    await store.saveSettings({ ...settings, nicheSetups: setups });
     notifyLibraryChanged();
   };
 
   const chooseNiche = (id: string) => { setNiche(id); setTypeId('all'); setPicked(null); setNewTopicType(''); };
+  /** Shows the topics of a channel: its niche, and its type when it has only one. */
+  const showChannel = (next: Channel | null) => {
+    setChannelId(next?.id ?? ''); setCurrentChannelId(next?.id ?? ''); setMessage(null);
+    if (!next) return;
+    chooseNiche(next.niche); setAllNiches(false); setQuery('');
+    if (next.typeIds.length === 1) setTypeId(next.typeIds[0]);
+  };
+  const beginChannel = (start: ChannelStart | null) => {
+    if (start) {
+      const made = channelFromStart(start, list, channels);
+      setChannelDraft({ channel: made.channel, isNew: true, start, ...(made.topicTypes !== list ? { topicTypes: made.topicTypes } : {}) });
+    } else setChannelDraft({ channel: emptyChannel(newChannelId(), '', niche), isNew: true });
+    setView('channel');
+  };
+  const saveChannel = async (next: Channel) => {
+    // The starting point's own topics are added only when the channel still uses its niche.
+    if (channelDraft?.start && channelDraft.topicTypes && next.niche === channelDraft.channel.niche) await saveList(channelFromStart(channelDraft.start, list, []).topicTypes);
+    const saved = await saveChannels(getScriptGenStore(), (all) => putChannel(all, next));
+    notifyLibraryChanged();
+    showChannel(saved.find((entry) => entry.id === next.id) ?? null);
+    setChannelDraft(null); setView('topics');
+    notify(`Saved the channel "${next.name.trim()}".`, { tone: 'info' });
+  };
+  const deleteChannel = async (gone: Channel) => {
+    if (!await confirmAction(`Delete the channel "${gone.name}"? Its films and the topics stay. The channel's own choices and characters are lost.`, { title: 'Delete channel', confirmLabel: 'Delete', danger: true })) return;
+    await saveChannels(getScriptGenStore(), (all) => removeChannel(all, gone.id));
+    notifyLibraryChanged();
+    showChannel(null); setChannelDraft(null); setView('topics');
+  };
   const pick = (row: TopicRow) => { setPicked(row); setMessage(null); };
 
   const start = async (choices: StartChoices) => {
     if (!picked) return;
-    const made = runsFromTopic(picked.topic, picked.type, picked.niche, nicheSetupOf(library.settings, picked.niche), { rules: choices.rules, researchMode: choices.research, approvalMode: choices.approval }, runLibrary, choices.details);
+    const runs = runsFromTopic(picked.topic, picked.type, picked.niche, channelSetup(nicheSetupOf(library.settings, picked.niche), channel), { rules: choices.rules, researchMode: choices.research, approvalMode: choices.approval }, runLibrary, choices.details);
+    const made = channel ? runs.map((run) => applyChannelToRun(run, channel, runLibrary)) : runs;
     for (const run of made) await getScriptGenStore().runs.put(run);
+    if (channel) await saveChannels(getScriptGenStore(), (all) => markTopicUsed(all, channel.id, picked.topic));
     setCurrentRunId(made[0].id);
     notifyLibraryChanged();
     if (made.length > 1) notify(`Made ${made.length} runs, one for each episode. Episode 1 is open; the others are on the Runs page.`, { tone: 'info' });
@@ -93,7 +140,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   };
 
   /** Asks the model, or the model with a web search, for new topics in one type, and saves them. */
-  const addMore = async (type: TopicType, how: 'ideas' | 'trending' | 'upcoming', quiet = false) => {
+  const addMore = async (type: TopicType, how: 'ideas' | 'trending' | 'upcoming', quiet = false, forChannel: Channel | null = null) => {
     setBusy(true); if (!quiet) setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
@@ -101,7 +148,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       let count = 0;
       let searchedNote = '';
       if (how === 'ideas') {
-        const ideas = await askForIdeas(askStructuredJson, nicheName(type.niche), type.name, type.topics);
+        const ideas = await askForIdeas(askStructuredJson, nicheName(type.niche), type.name, forChannel ? [...new Set([...forChannel.usedTopics.slice(-20), ...type.topics])] : type.topics, forChannel ? channelForIdeas(forChannel) : '');
         for (const topic of ideas) { next = addTopic(next, type.id, topic); count += 1; }
       } else {
         const { searchTrends } = await import('../../services/trendRuntime');
@@ -196,6 +243,18 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     void addMore(chosenType, how);
   };
 
+  /** Where new ideas for the channel go: the type chosen in the list when it is one of the channel's, or the channel's only type. */
+  const ideaType = (() => {
+    if (!channel) return null;
+    const mine = channelTypes(list, channel);
+    return mine.find((type) => type.id === typeId) ?? (mine.length === 1 ? mine[0] : null);
+  })();
+  const channelLine = channel ? [
+    nicheName(channel.niche), channel.language, channel.lengthSeconds ? `${channel.lengthSeconds} seconds` : '', channel.aspectRatio,
+    library.styles.find((style) => style.id === channel.styleId)?.name ?? '', channel.characters.length ? `${channel.characters.length} character${channel.characters.length === 1 ? '' : 's'}` : '',
+    channel.madeForKids ? 'made for kids' : '', `${channel.usedTopics.length} topic${channel.usedTopics.length === 1 ? '' : 's'} used`,
+  ].filter(Boolean).join(' · ') : '';
+
   const availability = getPipelineTextAvailability();
   const defaults = defaultNicheSetup(niche);
   const customised = Boolean(library.settings.nicheSetups?.[niche]);
@@ -205,6 +264,9 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     if (!library.loaded || !library.settings.topicTypes || (library.settings.topicSeedVersion ?? 1) >= TOPIC_SEED_VERSION) return;
     void saveList(addNewBuiltIns(library.settings.topicTypes));
   }, [library.loaded, library.settings.topicTypes, library.settings.topicSeedVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The channel chosen last time is still chosen: show its topics once the Library is read.
+  useEffect(() => { if (library.loaded && channel) showChannel(channel); }, [library.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A type that runs low is refilled by itself, once for each type in this window, when the page is on and a model is ready.
   useEffect(() => {
@@ -234,11 +296,24 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
         key={`${picked.typeId}|${picked.topic}`}
         row={picked}
         nicheName={nicheName(picked.niche)}
-        setup={nicheSetupOf(library.settings, picked.niche)}
+        setup={channelSetup(nicheSetupOf(library.settings, picked.niche), channel)}
+        channel={channel ? { name: channel.name, characters: characterLines(channel), mustAvoid: channel.mustAvoid } : null}
         ai={availability}
         onBack={() => setPicked(null)}
         onSave={(details) => { void saveList(setTopicDetails(list, picked.typeId, picked.topic, details)); notify('Details saved with the topic.', { tone: 'info' }); }}
         onStart={(choices) => { void start(choices); }}
+      />
+    );
+  }
+  if (view === 'channel-start') return <ChannelStartPage onBack={() => setView('topics')} onStart={beginChannel} />;
+  if (view === 'channel' && channelDraft) {
+    return (
+      <ChannelEditPage
+        key={channelDraft.channel.id}
+        initial={channelDraft.channel} isNew={channelDraft.isNew} note={channelDraft.start?.note}
+        channels={channels} library={library} topicTypes={channelDraft.topicTypes ?? list} project={project}
+        onSave={saveChannel} onDelete={() => deleteChannel(channelDraft.channel)}
+        onBack={() => { setChannelDraft(null); setView('topics'); }}
       />
     );
   }
@@ -335,6 +410,15 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
         ? <p className="sg-hint">Ideas from AI, Find trending and Find upcoming work on <strong>{nicheName(chosenType.niche)}, {chosenType.name}</strong> only.</p>
         : <p className="sg-hint">{needType}</p>}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      <ChannelStrip
+        channels={channels} channel={channel} summary={channelLine} topicTypes={list} busy={busy} ideaType={ideaType} ai={availability}
+        onChoose={(id) => showChannel(channels.find((entry) => entry.id === id) ?? null)}
+        onNew={() => setView('channel-start')}
+        onEdit={() => { if (channel) { setChannelDraft({ channel, isNew: false }); setView('channel'); } }}
+        onUse={pick}
+        onHide={(row) => { if (channel) void saveChannels(getScriptGenStore(), (all) => hideTopic(all, channel.id, row.topic)).then(notifyLibraryChanged); }}
+        onIdeas={(type) => { void addMore(type, 'ideas', false, channel); }}
+      />
       <section className="sg-card" aria-label="Add a topic">
         <h3>Add a topic</h3>
         <div className="sg-grid sg-grid--brief">
@@ -373,7 +457,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
           </label>
         </div>
         <label className="sg-chip"><input type="checkbox" checked={allNiches} onChange={(event) => setAllNiches(event.target.checked)} /> Search every niche</label>
-        <label className="sg-chip"><input type="checkbox" checked={autoRefill} onChange={(event) => { void getScriptGenStore().saveSettings({ ...library.settings, topicAutoRefill: event.target.checked }).then(notifyLibraryChanged); }} /> Add topics by itself when a type has fewer than {LOW_TOPICS} unused (uses your text model)</label>
+        <label className="sg-chip"><input type="checkbox" checked={autoRefill} onChange={(event) => { const on = event.target.checked; const store = getScriptGenStore(); void store.getSettings().then((settings) => store.saveSettings({ ...settings, topicAutoRefill: on })).then(notifyLibraryChanged); }} /> Add topics by itself when a type has fewer than {LOW_TOPICS} unused (uses your text model)</label>
         {!allNiches && lowTypes.length > 0 && (
           <div className="sg-notice" role="status">
             Running low: {lowTypes.map((type) => `${type.name} (${unusedCount(type, library.runs)} unused)`).join(', ')}.

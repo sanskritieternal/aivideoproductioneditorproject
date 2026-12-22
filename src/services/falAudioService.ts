@@ -340,6 +340,16 @@ export const generateSfxWithMirelo = async (
   }));
 };
 
+/** The clip or picture on fal's own storage, where its models can read it. */
+export const uploadToFal = async (source: Blob, name: string): Promise<string> => (await toFalInputUrl(source, { fileName: `${name}-${Date.now()}.${extFromMime(source.type || 'video/mp4')}`, allowDataUri: false }))!;
+/** One long video job that reads an uploaded clip. */
+export const runFalClipJob = async (endpoint: string, input: Record<string, unknown>, uploadUrl: string): Promise<string> => {
+  const output = await runWithUpload(endpoint, input, uploadUrl, { pollIntervalMs: 5000, maxChecks: 720 });
+  const url = (output as { video?: { url?: string } })?.video?.url;
+  if (!url) throw new Error('The model returned no video.');
+  return url;
+};
+
 export type LipSyncRunOptions = {
   modelId: LipSyncModelId;
   /** The part of the video that is used, in seconds. */

@@ -122,6 +122,9 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-veed-lipsync', provider: 'fal', model: 'veed/lipsync', kind: 'video', unitCost: withMargin(0.4), unitLabel: 'minute', label: 'VEED Lipsync' },
     { id: 'fal-heygen-lipsync', provider: 'fal', model: 'fal-ai/heygen/v3/lipsync/precision', kind: 'video', unitCost: withMargin(0.1), unitLabel: 'second', label: 'HeyGen Precision lip sync' },
     { id: 'fal-sync-3', provider: 'fal', model: 'fal-ai/sync-lipsync/v3', kind: 'video', unitCost: withMargin(8), unitLabel: 'minute', label: 'sync-3 lip sync' },
+    { id: 'fal-h3-recast', provider: 'fal', model: 'minimax/h3-max/recast', kind: 'video', unitCost: withMargin(0.2335), unitLabel: 'second', label: 'H3 Max Recast character swap (768p)' },
+    { id: 'fal-kling3-motion-pro', provider: 'fal', model: 'fal-ai/kling-video/v3/pro/motion-control', kind: 'video', unitCost: withMargin(0.168), unitLabel: 'second', label: 'Kling 3 Motion Control Pro' },
+    { id: 'fal-kling3-motion-standard', provider: 'fal', model: 'fal-ai/kling-video/v3/standard/motion-control', kind: 'video', unitCost: withMargin(0.126), unitLabel: 'second', label: 'Kling 3 Motion Control Standard' },
     { id: 'fal-h3-reframe', provider: 'fal', model: 'minimax/h3-max/reframe-video', kind: 'video', unitCost: withMargin(0.08), unitLabel: 'second', label: 'MiniMax H3 Max Reframe (768p)' },
     { id: 'fal-mirelo-sfx-2', provider: 'fal', model: 'mirelo-ai/sfx2.0/video-to-audio', kind: 'audio', unitCost: withMargin(0.015), unitLabel: 'second', label: 'Mirelo SFX 2.0 (each variant)' },
     // Grok Imagine Image on fal.ai is listed at $0.02 per image (fal.ai model page and xAI's own docs, Dec 2026).

@@ -28,6 +28,10 @@ import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, REEL_FORMATS, type ReelF
 import { syncedLines, type ReelVoiceTrack } from './reelVoice';
 import { makeMusicBed, writeMusicBrief, type MusicBrief } from './reelMusic';
 import type { MediaItem } from '../types';
+import { ReelChannelPicker } from './ReelChannelPicker';
+import { reelFromChannel } from './reelChannel';
+import { markTopicUsed, saveChannels, type Channel } from '../scriptgen/channels.ts';
+import { getScriptGenStore, notifyLibraryChanged } from '../workspaces/script-generator/useLibrary';
 
 /**
  * Reel Maker (plan 33, phase 1): a voiced, captioned 1080x1920 reel from a topic or from your own script.
@@ -127,6 +131,13 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
   const [previewT, setPreviewT] = useState(1);
   const jobRef = useRef('');
+  const [channel, setChannel] = useState<Channel | null>(null);
+  const [channelRefresh, setChannelRefresh] = useState(0);
+  /** The channel's voice, kept until the voice list has loaded, and its caption look, kept when the look changes. */
+  const channelVoice = useRef('');
+  const channelCaption = useRef('');
+  /** The topic the script on the page was written from. */
+  const writtenTopic = useRef('');
   const rtl = getReelLanguage(language).rtl;
 
   useEffect(() => {
@@ -137,9 +148,10 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
   const languageVoices = useMemo(() => voices.filter((voice) => voice.locale.toLowerCase().startsWith(`${language}-`)), [voices, language]);
   useEffect(() => {
+    if (channelVoice.current && languageVoices.some((voice) => voice.name === channelVoice.current)) { setVoiceName(channelVoice.current); channelVoice.current = ''; return; }
     if (!languageVoices.some((voice) => voice.name === voiceName)) setVoiceName((languageVoices.find((voice) => voice.gender === 'Female') ?? languageVoices[0])?.name ?? '');
   }, [languageVoices, voiceName]);
-  useEffect(() => setCaptionStyleId(DEFAULT_CAPTION_STYLE[look]), [look]);
+  useEffect(() => setCaptionStyleId(channelCaption.current || DEFAULT_CAPTION_STYLE[look]), [look]);
   useEffect(() => () => { if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); }, []);
 
   // The timeline everything is placed on: the recorded voice, or an estimate of it until there is one. In Synced mode every word shows on its own time.
@@ -341,11 +353,28 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
+  const chooseChannel = (next: Channel | null) => {
+    setChannel(next);
+    channelVoice.current = ''; channelCaption.current = '';
+    if (!next) return;
+    const from = reelFromChannel(next);
+    if (from.language) setLanguage(from.language);
+    if (from.lengthSec) setLengthSec(from.lengthSec);
+    if (from.format) setFormat(from.format);
+    if (from.voice) { channelVoice.current = from.voice; if (voices.length) setVoiceName(from.voice); }
+    setCaptionsOn(from.captionsOn);
+    if (from.captionStyleId) { channelCaption.current = from.captionStyleId; setCaptionStyleId(from.captionStyleId); }
+    if (from.music) setMusicBrief({ prompt: from.music, mood: '' });
+    if (from.audience) setAudience(from.audience);
+    setTrack(null); setResult(null);
+  };
+
   const writeScript = async () => {
     setError(''); setBusy('script');
     try {
-      const request = mode === 'topic' ? { mode: 'topic', topic, language, lengthSec, cta } as const : { mode: 'script', script: scriptText } as const;
+      const request = mode === 'topic' ? { mode: 'topic', topic, language, lengthSec, cta, notes: channel ? reelFromChannel(channel).scriptNotes : undefined } as const : { mode: 'script', script: scriptText } as const;
       changeLines(await makeScriptLines(request, askText));
+      writtenTopic.current = mode === 'topic' ? topic.trim() : '';
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
@@ -376,8 +405,11 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         animation, visuals: visualsForRender(visuals, pictures),
       }, readBytes);
       const done = await bridge.render(payload);
-      if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? track.totalSeconds, added: false });
-      else if (!done.canceled) setError(done.error || 'The reel could not be made.');
+      if (done.ok && done.path) {
+        setResult({ path: done.path, seconds: done.seconds ?? track.totalSeconds, added: false });
+        const made = writtenTopic.current;
+        if (channel && mode === 'topic' && made) void saveChannels(getScriptGenStore(), (all) => markTopicUsed(all, channel.id, made)).then(() => { notifyLibraryChanged(); setChannelRefresh((n) => n + 1); }).catch(() => { /* the reel is made; only the topic mark is missing */ });
+      } else if (!done.canceled) setError(done.error || 'The reel could not be made.');
     } catch (e) { fail(e); } finally { stop(); jobRef.current = ''; setBusy(null); }
   };
 
@@ -419,6 +451,8 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <h1 className="text-base font-semibold text-fg">Reel Maker</h1>
           <p className="text-xs text-fg-muted">A voiced, captioned video (vertical, square or wide) from a topic, your own script or a website. Check every fact before you post it: the writer is told not to invent numbers, prices or offers, but it can still be wrong.</p>
         </header>
+
+        <ReelChannelPicker disabled={busy !== null} refresh={channelRefresh} channelId={channel?.id ?? ''} topic={topic} onChannel={chooseChannel} onTopic={(next) => { setMode('topic'); setTopic(next); }} />
 
         <div className="flex gap-1" role="tablist" aria-label="Where the script comes from">
           {([['topic', 'From a topic'], ['script', 'My own script'], ['site', 'From a website'], ['catalogue', 'From a catalogue']] as const).map(([id, label]) => (
@@ -579,7 +613,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           </div>
           <VoiceSourceSelect onChange={() => { setTrack(null); bumpVoiceSource((n) => n + 1); }} testId="reel-voice-source" />
           <label className="flex flex-col gap-1">Voice (free Edge voices)
-            <select className="app-select" value={voiceName} onChange={(e) => { setVoiceName(e.target.value); setTrack(null); }} disabled={!languageVoices.length} data-testid="reel-voice">
+            <select className="app-select" value={voiceName} onChange={(e) => { channelVoice.current = ''; setVoiceName(e.target.value); setTrack(null); }} disabled={!languageVoices.length} data-testid="reel-voice">
               {languageVoices.length === 0 && <option value="">{voiceNote || 'No voice for this language'}</option>}
               {languageVoices.map((v) => <option key={v.name} value={v.name}>{v.friendlyName || v.name} ({v.gender})</option>)}
             </select>

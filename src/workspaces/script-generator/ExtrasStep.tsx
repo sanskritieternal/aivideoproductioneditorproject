@@ -7,7 +7,7 @@ import { commas, LIMITS_STALE_DAYS, numberWord, youtubeDefinitionOf } from '../.
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { approveAllExtras, customHasText, customIssues, customOf, customWanted, draftCustomWithAi, emptyCustom, withCustom } from '../../scriptgen/extraBuilder.ts';
 import {
-  chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
+  chapterLines, descriptionOf, draftYoutubeWithAi, freshYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
 import { extrasList } from '../../scriptgen/publishing.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
@@ -52,7 +52,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
 
   const update = (patch: Partial<YoutubeExtra>) => commit(withYoutube(run, { ...y, ...patch }));
   const start = () => {
-    const base = { ...emptyYoutube(), videoLanguage: y.videoLanguage };
+    const base = { ...freshYoutube(run), videoLanguage: y.videoLanguage };
     const d = thumbnailDefaults(run);
     commit(withYoutube(run, { ...base, thumbnailShot: d.shot, thumbnailRefs: d.refs }), true);
   };
