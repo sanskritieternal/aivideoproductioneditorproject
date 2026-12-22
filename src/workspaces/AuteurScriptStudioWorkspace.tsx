@@ -71,12 +71,15 @@ const VIEW_TABS: { id: ViewTab; label: string }[] = [
   { id: 'eval', label: 'Eval' },
 ];
 
+// Hand-picked dark shades (not the app's own accent/success/danger tokens, which are too light
+// against white badge text for WCAG AA contrast at this badge size): each gives at least a 7:1
+// contrast ratio against white.
 const TAG_COLORS: Record<InlineTag['kind'], string> = {
-  camera: 'var(--app-accent-strong, #4f46e5)',
-  dialogue: 'var(--app-success, #057857)',
-  foley: '#b8860b',
-  music: '#8a4fb4',
-  onScreenText: 'var(--app-danger, #b42318)',
+  camera: '#3730a3',
+  dialogue: '#065f46',
+  foley: '#92400e',
+  music: '#6b21a8',
+  onScreenText: '#991b1b',
 };
 
 const TAG_LABELS: Record<InlineTag['kind'], string> = {
@@ -161,7 +164,13 @@ const StagingPanel: React.FC<{ blocks: MacroBlock[]; onEditInSource: () => void 
           <span style={{ fontWeight: 600, fontSize: '0.8rem' }}>
             [{block.kind === 'CUSTOM' ? (block.customName || '?') : BLOCK_LABELS[block.kind]}]
           </span>
-          <textarea readOnly value={block.bodyText} rows={3} style={{ ...monoTextareaStyle, resize: 'none' }} />
+          <textarea
+            readOnly
+            value={block.bodyText}
+            rows={3}
+            aria-label={`${block.kind === 'CUSTOM' ? (block.customName || 'Custom') : BLOCK_LABELS[block.kind]} block text`}
+            style={{ ...monoTextareaStyle, resize: 'none' }}
+          />
         </div>
       ))}
     </div>
@@ -230,8 +239,8 @@ type SegmentKind = 'dialogue' | 'camera' | 'foley' | 'music' | 'plain';
 const SEGMENT_COLORS: Record<SegmentKind, string> = {
   dialogue: TAG_COLORS.dialogue,
   camera: TAG_COLORS.camera,
-  foley: '#b8860b',
-  music: '#8a4fb4',
+  foley: TAG_COLORS.foley,
+  music: TAG_COLORS.music,
   plain: 'var(--apple-hairline)',
 };
 
