@@ -2,6 +2,22 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [Unreleased]
+
+### Added
+
+- **Lip sync**: make the person in a clip say a recording, from the Avatar page, a clip's menu on the timeline or a filmed shot. It asks who is in the video first, and the original stays. (APP-989)
+- **AI label**: a film with a changed person gets a small "AI-generated content" label. You can move it or turn it off in Export. (APP-990)
+- **Sarvam voices** for Hindi, Gujarati and nine more languages of India. (APP-991)
+- **Speak as one conversation**: several ElevenLabs voices in one recording. (APP-992)
+- **Sound**: Eleven Music, saved lyrics and tags, beat markers, a search in the sound library, and ambience that repeats without a gap. (APP-993, APP-994)
+
+### Fixed
+
+- Generated music, sound effects, voices and separated stems no longer land on top of clips already on the track: each goes to a free audio track, or a new one (APP-997).
+- Gujarati text with ElevenLabs uses a model that knows Gujarati. (APP-991)
+- Warnings in nine places have their warning colour again. (APP-995)
+
 ## [4.0.4] - 2026-12-23
 
 ### Added

@@ -299,3 +299,29 @@ test('the finished export reports the video encoder, and a lowering setting the 
         handler.setSoundMixdownForTests(undefined);
     }
 });
+
+test('delivery: the AI label is drawn into the picture and the comment is in the file', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 120000 }, async () => {
+    const { dir, project } = makeFixture();
+    const render = (enabled) => renderTimeline(dir, project, {
+        ...baseSettings,
+        filename: enabled ? 'labelled.mp4' : 'plain.mp4',
+        delivery: {
+            outputKind: 'video',
+            range: { start: 0, end: 0.4 },
+            overlays: { aiLabel: { enabled, text: 'AI-generated content', position: 'bottom-left', sizePercent: 8, opacity: 1 } },
+            metadata: { comment: 'AI-generated content: mouth movement changed by AI (LatentSync) in 1 clip.' },
+        },
+    });
+    const paths = [];
+    for (const enabled of [true, false]) {
+        const out = await render(enabled);
+        paths.push(typeof out === 'string' ? out : out.outputPath);
+    }
+    for (const file of paths) assert.match(probe(file), /comment\s*: AI-generated content: mouth movement changed by AI/, 'also without the visible label');
+    // The mean brightness of the bottom-left corner: the label has an opaque black box behind white text.
+    const corner = (file) => {
+        const raw = execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-i', file, '-frames:v', '1', '-vf', 'crop=100:20:8:155,format=gray', '-f', 'rawvideo', '-']);
+        return Buffer.compare(raw, Buffer.alloc(raw.length)) === 0 ? 0 : raw.reduce((sum, value) => sum + value, 0) / raw.length;
+    };
+    assert.ok(Math.abs(corner(paths[0]) - corner(paths[1])) > 15, 'the corner looks different with the label');
+});

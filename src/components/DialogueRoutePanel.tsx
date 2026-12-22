@@ -198,12 +198,12 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
             <ol className="mt-1 flex flex-col gap-1">
               {sequence.shots.map((entry) => (
                 <li key={entry.shot}>
-                  <span className={entry.problem ? 'text-warning' : undefined}>Shot {entry.shot} · {entry.speakerName}: “{entry.text.length > 80 ? `${entry.text.slice(0, 80)}…` : entry.text}”{entry.problem ? ` — ${entry.problem}` : ''}</span>
+                  <span className={entry.problem ? 'text-warn' : undefined}>Shot {entry.shot} · {entry.speakerName}: “{entry.text.length > 80 ? `${entry.text.slice(0, 80)}…` : entry.text}”{entry.problem ? ` — ${entry.problem}` : ''}</span>
                   <span className="block text-fg-subtle">{entry.hint}</span>
                 </li>
               ))}
             </ol>
-            {blocked.length > 0 && <p className="mt-1 text-warning">{blocked.map((speaker) => `${speaker.name}: ${speaker.reason}`).join(' ')}</p>}
+            {blocked.length > 0 && <p className="mt-1 text-warn">{blocked.map((speaker) => `${speaker.name}: ${speaker.reason}`).join(' ')}</p>}
             <p className="mt-1 flex flex-wrap items-center gap-2">
               {hints.length > 0 && <button type="button" className="app-button app-secondary text-[11px]" title="Fills only the screen side, the look and the previous-shot context that are still empty" onClick={() => setShotPrompts((previous) => previous.map((shot) => { const hint = hints.find((entry) => entry.shot === shot.shot); return hint ? { ...shot, ...hint.patch } : shot; }))}>Set up the framing for {hints.length} shot{hints.length === 1 ? '' : 's'}</button>}
               {setMediaItems && toRecord > 0 && blocked.length === 0 && !busy && <button type="button" className="app-button app-primary text-[11px]" onClick={() => { void record(false, numbers); }}>Record this conversation ({toRecord})</button>}
@@ -230,7 +230,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
             {plan.fit.length} speaking shot{plan.fit.length === 1 ? '' : 's'} on {modelName} {plan.fit.length === 1 ? 'takes' : 'take'} the character's recorded voice ({recorded} recorded, {plan.toRecord.length} to go). {limits?.length === 'follows' ? 'The clip is as long as the recording.' : limits?.length === 'fixed' ? `The clip is ${clipSeconds ? `${clipSeconds} s` : 'the film\'s length'}, so each line has to fit it.` : ''}
           </span>
           {tooLong.length > 0 && (
-            <div className="text-xs text-warning" style={{ flexBasis: '100%' }} role="status" data-testid="dialogue-recording-fit">
+            <div className="text-xs text-warn" style={{ flexBasis: '100%' }} role="status" data-testid="dialogue-recording-fit">
               <p>{tooLong.length} line{tooLong.length === 1 ? ' is' : 's are'} too long for {modelName}:</p>
               <ul className="mt-1 flex flex-col gap-1">
                 {tooLong.map((message, index) => {

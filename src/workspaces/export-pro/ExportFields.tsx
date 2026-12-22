@@ -12,6 +12,7 @@ import {
     INTERCHANGE_FORMATS,
     LEVEL_OPTIONS,
     PROFILE_OPTIONS,
+    type AiLabelMode,
     type AudioCodec,
     type DeliverySettings,
     type InterchangeFormat,
@@ -29,6 +30,7 @@ export type FieldEnv = {
     pickFile?: (target: 'overlay' | 'lut') => void;
     /** How many subtitle clips the timeline has, for the captions note. */
     subtitleClipCount?: number;
+    aiChangeCount?: number;
     /** The project has a Sound page mix: the export then uses it as its audio and ignores "Lower music under voices". */
     hasSoundMix?: boolean;
 };
@@ -478,7 +480,7 @@ export const InterchangeFields: React.FC<FieldEnv> = ({ settings, dispatch }) =>
     );
 };
 
-export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElectron, pickFile, subtitleClipCount }) => {
+export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElectron, pickFile, subtitleClipCount, aiChangeCount = 0 }) => {
     const fx = settings.effects;
     const browser = settings.engine === 'browser';
     const reason = browser ? 'Available only with the FFmpeg engine.' : undefined;
@@ -529,6 +531,24 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id="export.settings.effects.lut.pick" disabled={!hasElectron || !pickFile} onClick={() => pickFile?.('lut')}>File…</button>
                 </Field>
             ) : null}
+            <Field
+                label="AI label"
+                stack
+                hint={browser
+                    ? 'The browser engine cannot write the label. Use the FFmpeg engine.'
+                    : `${aiChangeCount ? `AI changed a person in ${aiChangeCount} clip${aiChangeCount === 1 ? '' : 's'} on the timeline.` : 'No clip on the timeline had a person changed by AI in this app.'} The label reads "AI-generated content". With or without it, the file's comment says what was changed. Rules differ by country and platform.`}
+            >
+                <Select
+                    aid="export.settings.effects.aiLabel"
+                    value={fx.aiLabel?.mode ?? 'auto'}
+                    disabled={browser}
+                    options={[{ value: 'auto', label: `Automatic (${aiChangeCount ? 'on' : 'off'} for this film)` }, { value: 'on', label: 'Always on' }, { value: 'off', label: 'Off' }]}
+                    onChange={(mode) => patch(dispatch, 'effects', { aiLabel: { mode: mode as AiLabelMode, position: fx.aiLabel?.position ?? 'bottom-left' } })}
+                />
+                {!browser && (fx.aiLabel?.mode ?? 'auto') !== 'off' ? (
+                    <Select aid="export.settings.effects.aiLabel.position" value={fx.aiLabel?.position ?? 'bottom-left'} options={POSITION_OPTIONS} onChange={(position) => patch(dispatch, 'effects', { aiLabel: { mode: fx.aiLabel?.mode ?? 'auto', position } })} />
+                ) : null}
+            </Field>
             <Field label="Hide corner mark" hint="For clips that carry a small mark in the bottom-right corner, such as the Veo watermark. Blur softens a box there; Crop cuts 5% off every edge and zooms back in. Off leaves the picture as it is.">
                 <Select
                     aid="export.settings.effects.hideCornerMark"

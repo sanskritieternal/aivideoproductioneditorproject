@@ -64,6 +64,7 @@ test('text, voice and music Settings routes are represented', () => {
   assert.equal(findModelCapability('eleven_multilingual_v2', 'settings')?.media, 'voice');
   assert.equal(findModelCapability('lyria2', 'settings')?.media, 'music');
   assert.equal(findModelCapability('sonauto-v3', 'settings')?.media, 'music');
+  assert.equal(findModelCapability('eleven-music', 'settings')?.provider, 'elevenlabs');
 });
 
 test('live catalogs preserve compatibility IDs while adding task metadata', () => {

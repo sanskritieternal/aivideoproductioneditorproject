@@ -50,6 +50,8 @@ interface TimelineProps {
   /** Deletes the selected clip (optionally closing the gap). */
   onDeleteClip?: () => void;
   onRippleDeleteClip?: () => void;
+  /** Opens the lip sync choices for a video clip. */
+  onLipSyncClip?: (clipId: string) => void;
   onSelectClip: (clipId: string | null) => void;
   onSetActiveTrack: (trackId: string) => void;
   onUpdateClip: (updatedClip: TimelineClip) => void;
@@ -158,6 +160,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
     rangeOut = null,
     onDeleteClip,
     onRippleDeleteClip,
+    onLipSyncClip,
     variant = 'classic',
     tool = 'selection',
     hiddenTrackIds,
@@ -1957,6 +1960,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                 </>
               );
             })()}
+            {onLipSyncClip && media?.type === 'video' && item('Lip sync…', () => onLipSyncClip(clip.id), { disabled: track(clip)?.isLocked })}
             {item('Duplicate', () => duplicateClip(clip), { disabled: track(clip)?.isLocked, shortcut: 'Ctrl+D' })}
             {item('Copy', () => copyClip(clip), { shortcut: 'Ctrl+C' })}
             {item('Paste at playhead', () => pasteClip(), { disabled: !timelineClipboard, shortcut: 'Ctrl+V' })}

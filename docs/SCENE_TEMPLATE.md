@@ -323,6 +323,7 @@ This appendix is rebuilt from the app source by the build script. Do not edit be
 | `voiceChangerEnabled?` | boolean |  |
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | This shot's own voice source; unset follows the project's. |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). |
+| `aiChange?` | AiChangeRecord | Set once a take of this shot was changed by an AI model that alters a person (lip sync, character swap); every clip made from the shot carries it into the export. |
 | `voiceoverUrl?` | string |  |
 | `voiceoverVersions?` | string[] |  |
 | `archivedVoiceoverVersions?` | string[] | Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). |
@@ -823,6 +824,7 @@ Source: `src/data/productionLibraries.ts`
 <!-- BEGIN GENERATED: enums -->
 | Type | Values | What it is |
 |---|---|---|
+| AiChangeKind | `lip-sync`, `character-swap` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
 | BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
 | BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
@@ -881,7 +883,7 @@ Source: `src/data/productionLibraries.ts`
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
 | TurnaroundViewKey | `front`, `frontLeft`, `side`, `back`, `frontRight`, `sideRight` | The views of a character turnaround (Look tab). Order is the order shown on the sheet. |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
-| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
+| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sarvam`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
 | Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
 | WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |

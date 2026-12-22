@@ -9,6 +9,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../../types';
 import SoundWorkspace from '../../SoundWorkspace';
+import type { SequenceMarker } from '../../edit-pro/markers.ts';
+import { buildMusicInfo } from '../../../services/musicInfo.ts';
 import { encodeWav } from '../engine/wav.ts';
 import { createSoundMix, type SoundMix } from '../model.ts';
 import { collectStudioTools, type StudioToolContext } from '../../../mcp/toolModules.ts';
@@ -42,8 +44,10 @@ const makeMusic = (seconds: number) => {
     const trem = 0.7 + 0.3 * Math.sin(2 * Math.PI * 0.5 * t);
     let a = 0, b = 0;
     notes.forEach((f, k) => { const s = Math.sin(2 * Math.PI * f * t + k); a += s * (k % 2 ? 0.6 : 1); b += s * (k % 2 ? 1 : 0.6); });
-    l[i] = 0.07 * trem * a;
-    r[i] = 0.07 * trem * b;
+    // a kick at 120 beats a minute, so the beat markers have something to find
+    const kick = 0.4 * Math.exp(-(t % 0.5) / 0.05) * Math.sin(2 * Math.PI * 60 * (t % 0.5));
+    l[i] = 0.07 * trem * a + kick;
+    r[i] = 0.07 * trem * b + kick;
   }
   return [l, r];
 };
@@ -64,7 +68,7 @@ const makeRoom = (seconds: number) => {
 
 const media: MediaItem[] = [
   { id: 'm-dialog', name: 'Dialogue scene 4 (TTS).wav', type: 'audio', url: wavUrl(makeDialog(16)), source: 'generated', generatedBy: 'ElevenLabs Voiceover', duration: 16 },
-  { id: 'm-music', name: 'Score Cue 1.wav', type: 'audio', url: wavUrl(makeMusic(26)), source: 'generated', generatedBy: 'Lyria 2 Music', duration: 26 },
+  { id: 'm-music', name: 'Score Cue 1.wav', type: 'audio', url: wavUrl(makeMusic(26)), source: 'generated', generatedBy: 'Sonauto v3 Music', duration: 26, prompt: 'Warm synth chords, 120 bpm', musicInfo: buildMusicInfo({ provider: 'Sonauto', model: 'v3-preview', lyrics: '[Verse]\nA test line', tags: ['synth', 'warm'] }) },
   { id: 'm-sfx', name: 'Impacts.wav', type: 'audio', url: wavUrl(makeHits(5)), source: 'generated', generatedBy: 'Lyria 2 SFX', duration: 5 },
   { id: 'm-room', name: 'Room tone hall.wav', type: 'audio', url: wavUrl(makeRoom(26)), source: 'upload', duration: 26 },
 ];
@@ -97,6 +101,7 @@ const Lab: React.FC = () => {
     if (view === 'fairlight' || view === 'protools' || view === 'studio') m.ui.view = view;
     return m;
   });
+  const [markers, setMarkers] = useState<SequenceMarker[]>([]);
   const [playhead, setPlayhead] = useState(0);
   const [isPlaying, setPlaying] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -120,8 +125,8 @@ const Lab: React.FC = () => {
   }, [isPlaying]);
 
   // MCP sound tools against the lab state (for agent-style checks in the browser)
-  const stateRef = useRef({ clips, tracks, items, mix, playhead, selected });
-  stateRef.current = { clips, tracks, items, mix, playhead, selected };
+  const stateRef = useRef({ clips, tracks, items, mix, playhead, selected, markers });
+  stateRef.current = { clips, tracks, items, mix, playhead, selected, markers };
   const ctx = useMemo<StudioToolContext>(() => ({
     getState: () => ({
       activeWorkspace: 'SOUND', timelineClips: stateRef.current.clips, timelineTracks: stateRef.current.tracks, mediaItems: stateRef.current.items,
@@ -177,6 +182,8 @@ const Lab: React.FC = () => {
         currentProjectPath={null}
         soundMix={mix}
         onSoundMixChange={setMix}
+        sequenceMarkers={markers}
+        onSequenceMarkersChange={setMarkers}
       />
     </div>
   );

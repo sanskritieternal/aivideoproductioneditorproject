@@ -446,6 +446,7 @@ import type { ShotContextReference } from '../../types';
 import type { FilmingContextVideoSuggestion } from '../../services/geminiEmbeddingService';
 import type { StudioToolContext } from '../../mcp/toolModules';
 import { getModelDefaultSeconds, setModelDefaultSeconds } from '../../services/modelDefaultSeconds';
+import { ShotLipSyncButton } from '../../components/ShotLipSyncButton';
 
 export type FilmingPhaseProps = {
   activeKlingPanelShotId: number;
@@ -2017,6 +2018,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                             {shot.videoUrl ? 'Attach another existing clip' : 'Attach existing clip'}
                                                                         </button>
                                                                         <span className="text-[10px] text-fg-subtle">Copies into the project; no generation or approval change.</span>
+                                                                        {!shot.isFilming && <ShotLipSyncButton shot={shot} setShotPrompts={setShotPrompts} />}
                                                                     </div>
                                                                 </div>
                                                                 {shot.videoUrl && !shot.isFilming && (

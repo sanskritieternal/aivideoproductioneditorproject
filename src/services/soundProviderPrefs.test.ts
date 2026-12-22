@@ -44,6 +44,17 @@ test('manual sound choices are saved per project and take priority over new defa
   });
 });
 
+test('Eleven Music can be the default and the choice of one project', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'gemini', voice: 'elevenlabs', music: 'eleven-music' });
+    assert.equal(resolveSoundProviders('project-a').music, 'eleven-music');
+    saveSoundProviderPref('project-a', { music: 'lyria2' });
+    saveSoundProviderPref('project-b', { music: 'eleven-music' });
+    assert.equal(resolveSoundProviders('project-a').music, 'lyria2');
+    assert.deepEqual(readSoundProviderPrefs('project-b'), { music: 'eleven-music' });
+  });
+});
+
 test('invalid saved choices are ignored and project path wins over name', () => {
   withStorage({ sound_provider_prefs_v1: JSON.stringify({ project: { voice: 'unknown', music: 'unknown' } }) }, () => {
     assert.deepEqual(readSoundProviderPrefs('project'), {});

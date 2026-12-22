@@ -7,20 +7,29 @@ import { isTalkingPictureModel } from '../../data/talkingPictures.ts';
 import { guardPaidTools } from '../paidGuard.ts';
 import type { AvatarProfile, MediaItem } from '../../types';
 import { AVATAR_MODEL_MODES, DEFAULT_AVATAR_VIDEO_SETTINGS, checkAvatarVideoInput, type AvatarModelMode, type AvatarVideoInput } from '../../services/avatarModes.ts';
+import { LIP_SYNC_MODELS } from '../../services/lipSync.ts';
+import { LIKENESS_ANSWERS, checkLikeness, type LikenessAnswer } from '../../services/aiChange.ts';
+import type { LipSyncRequest, LipSyncResult } from '../../services/lipSyncRun';
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { mediaInputSchema, payloadToDataUrl, pickMediaUrl, urlToPayload } from '../mediaInput.ts';
 import { createServiceLoader } from '../serviceLoader.ts';
 import { registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
 type AvatarServices = {
+  lipSync: (request: Omit<LipSyncRequest, 'source' | 'voice'> & { videoUrl: string; videoName: string; mediaId?: string; audioUrl: string }) => Promise<LipSyncResult>;
   generateAvatarVideo: (input: AvatarVideoInput) => Promise<MediaItem>;
   generateSpeechWithElevenLabs: (text: string, opts?: { voiceId?: string; modelId?: string; outputFormat?: string }) => Promise<MediaItem>;
   fetchElevenLabsVoices: () => Promise<Array<{ voice_id: string; name: string; category?: string }>>;
 };
 
 export const avatarServices = createServiceLoader<AvatarServices>(async () => {
-  const [generation, eleven] = await Promise.all([import('../../services/avatarGeneration.ts'), import('../../services/elevenLabsService.ts')]);
+  const [generation, eleven, lipSync, helpers] = await Promise.all([import('../../services/avatarGeneration.ts'), import('../../services/elevenLabsService.ts'), import('../../services/lipSyncRun.ts'), import('../../utils/helpers.ts')]);
   return {
+    lipSync: async ({ videoUrl, videoName, mediaId, audioUrl, ...rest }) => lipSync.runLipSync({
+      ...rest,
+      source: { name: videoName, url: videoUrl, start: 0, seconds: await helpers.getVideoDuration(videoUrl), ...(mediaId ? { mediaId } : {}) },
+      voice: lipSync.urlVoice('agent', 'recording', audioUrl),
+    }),
     generateAvatarVideo: generation.generateAvatarVideo,
     generateSpeechWithElevenLabs: eleven.generateSpeechWithElevenLabs,
     fetchElevenLabsVoices: eleven.fetchElevenLabsVoices,
@@ -127,6 +136,38 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
         const item = await (await avatarServices.get()).generateSpeechWithElevenLabs(str(args, 'text'), voiceOpts(args));
         ctx.actions.addMediaItem(item);
         return { mediaItem: mediaSummary(item) };
+      },
+    },
+    {
+      name: 'avatar_lip_sync',
+      description:
+        `Make a person in a video say a recording (Avatar, "Lip sync"). The new clip is added to the media bin with the recording as its sound; the original stays. likeness is the user's own answer to "Who is in the video?": ask the user, never assume it. A real person who has not agreed is refused. Models: ${LIP_SYNC_MODELS.map((model) => model.id).join(', ')}.`,
+      writes: true,
+      cost: 'paid',
+      parameters: {
+        type: 'object',
+        properties: {
+          ...mediaInputSchema('video', 'Video of the person'),
+          ...mediaInputSchema('audio', 'Recording they should say'),
+          model: { type: 'string', enum: LIP_SYNC_MODELS.map((model) => model.id), description: `Default ${LIP_SYNC_MODELS[0].id}.` },
+          likeness: { type: 'string', enum: LIKENESS_ANSWERS.map((answer) => answer.id), description: 'own: the user is in the video. agreed: the person agreed (needs person). synthetic: an AI-made or drawn character. not-agreed: stops.' },
+          person: { type: 'string', description: 'Name of the person who agreed. Saved in the project, never written into the exported file.' },
+        },
+        required: ['likeness'],
+      },
+      handler: async (args, ctx) => {
+        const check = checkLikeness(args.likeness as LikenessAnswer, typeof args.person === 'string' ? args.person : '');
+        if (!check.consent || !LIKENESS_ANSWERS.some((answer) => answer.id === args.likeness)) throw new Error(check.message || 'likeness must be own, agreed, synthetic or not-agreed.');
+        const videoUrl = pickMediaUrl(ctx, args, 'video');
+        const audioUrl = pickMediaUrl(ctx, args, 'audio');
+        if (!videoUrl || !audioUrl) throw new Error('Pass a video and a recording (videoMediaId and audioMediaId, or a path or URL).');
+        const model = LIP_SYNC_MODELS.find((entry) => entry.id === (args.model ?? LIP_SYNC_MODELS[0].id));
+        if (!model) throw new Error(`model must be one of ${LIP_SYNC_MODELS.map((entry) => entry.id).join(', ')}.`);
+        const source = ctx.getState().mediaItems.find((item) => item.id === args.videoMediaId);
+        const services = await avatarServices.get();
+        const { item, note } = await services.lipSync({ videoUrl, videoName: source?.name || 'video', mediaId: source?.id, audioUrl, modelId: model.id, consent: check.consent });
+        ctx.actions.addMediaItem(item);
+        return { item: mediaSummary(item), ...(note ? { note } : {}), exportLabel: 'The export shows an "AI-generated content" label by default while this clip is in the film.' };
       },
     },
     {

@@ -4,7 +4,7 @@ import { VOICE_PROFILE_ENGINES, lockVoice, withReference, type CharacterVoicePro
 import { engineProblem, legacyPatchForPick, switchEngine, withModel, withVoice, type VoiceEnvironment } from './characterVoicePicker.ts';
 
 const NOW = '2026-12-09T10:00:00.000Z';
-const ready: VoiceEnvironment = { keys: { gemini: true, elevenlabs: true, replicate: true }, desktop: () => true, azureReady: true, customProblem: null };
+const ready: VoiceEnvironment = { keys: { gemini: true, elevenlabs: true, replicate: true, sarvam: true }, desktop: () => true, azureReady: true, customProblem: null };
 const profile = (extra: Partial<CharacterVoiceProfile> = {}): CharacterVoiceProfile => ({ ...lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 10, pitch: -5, volume: 3 }, {}, NOW), ...extra });
 
 test('every engine the Voice page has is one the picker can switch to, each with a starting voice', () => {
@@ -70,6 +70,7 @@ test('each engine says what is missing, and says nothing when it is ready', () =
   assert.match(engineProblem('gemini', none)!, /Gemini key/);
   assert.match(engineProblem('elevenlabs', none)!, /ElevenLabs key/);
   assert.match(engineProblem('minimax', none)!, /Replicate key/);
+  assert.match(engineProblem('sarvam', none)!, /Sarvam key/);
   assert.equal(engineProblem('custom', none), 'Add a voice server.');
 });
 

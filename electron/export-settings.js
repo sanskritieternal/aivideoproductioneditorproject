@@ -125,6 +125,7 @@ const normalizeDeliveryOptions = (raw = {}) => {
     const tc = overlaysIn.timecode || {};
     const name = overlaysIn.name || {};
     const image = overlaysIn.image || {};
+    const aiLabel = overlaysIn.aiLabel || {};
     const lut = input.outputLut || {};
     const meta = input.metadata || {};
 
@@ -167,6 +168,13 @@ const normalizeDeliveryOptions = (raw = {}) => {
                 position: normalizePosition(name.position, 'top-left'),
                 sizePercent: clamp(finite(name.sizePercent, 3.5), 1, 20),
                 opacity: clamp(finite(name.opacity, 0.6), 0, 1),
+            },
+            aiLabel: {
+                enabled: outputKind !== 'audio' && Boolean(aiLabel.enabled) && typeof aiLabel.text === 'string' && aiLabel.text.trim().length > 0,
+                text: typeof aiLabel.text === 'string' ? aiLabel.text.slice(0, 80) : '',
+                position: normalizePosition(aiLabel.position, 'bottom-left'),
+                sizePercent: clamp(finite(aiLabel.sizePercent, 2.6), 1.5, 20),
+                opacity: clamp(finite(aiLabel.opacity, 0.55), 0, 1),
             },
             image: {
                 enabled: Boolean(image.enabled) && typeof image.path === 'string' && image.path.trim().length > 0,
@@ -269,7 +277,7 @@ const drawtextBase = ({ position, sizePercent, opacity, height, fontFile }) => {
 
 /**
  * Filters applied to the composed program (after all clips): range trim, output LUT,
- * style pass, timecode and name burn-ins. Returns an ordered list of filter bodies.
+ * style pass, timecode, name and AI label burn-ins. Returns an ordered list of filter bodies.
  */
 const buildFinalVideoChain = ({ range, fps, width, height, hideCornerMark, outputLut, overlays, styleFilter, fontFile }) => {
     const chain = [];
@@ -292,6 +300,11 @@ const buildFinalVideoChain = ({ range, fps, width, height, hideCornerMark, outpu
     const name = overlays?.name;
     if (name?.enabled && name.text) {
         chain.push(`drawtext=text='${escapeDrawtext(name.text)}':${drawtextBase({ ...name, height, fontFile })}`);
+    }
+    // The font size follows the height; on a tall frame (9:16) that would be too wide, so the shorter side decides.
+    const aiLabel = overlays?.aiLabel;
+    if (aiLabel?.enabled && aiLabel.text) {
+        chain.push(`drawtext=text='${escapeDrawtext(aiLabel.text)}':${drawtextBase({ ...aiLabel, height: Math.min(Number(height) || 1080, Number(width) || 1920), fontFile })}`);
     }
     return chain;
 };

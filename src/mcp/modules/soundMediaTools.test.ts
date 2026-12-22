@@ -22,6 +22,7 @@ setSoundAudioServices({
   soundEffect: async (...args) => { calls.push({ service: 'soundEffect', args }); return fakeItem(`sf-${calls.length}`, 'sfx.mp3', 3); },
   sonautoMusic: async (...args) => { calls.push({ service: 'sonauto', args }); return fakeItem(`so-${calls.length}`, 'song.mp3', 30); },
   sonautoAvailable: async () => true,
+  elevenMusic: async (...args) => { calls.push({ service: 'elevenMusic', args }); return { ...fakeItem(`em-${calls.length}`, 'eleven.mp3', 60), musicInfo: { provider: 'ElevenLabs', model: 'music_v2_5' } }; },
   demucs: async (...args) => { calls.push({ service: 'demucs', args }); return ['vocals', 'drums', 'bass', 'other'].map((n, i) => fakeItem(`st-${i}-${calls.length}`, `${n}.wav`, 8)); },
   samAudio: async (...args) => {
     calls.push({ service: 'sam', args });
@@ -306,4 +307,18 @@ test('sound_generate_sfx with Mirelo: videoPath, duration capped at 10 s, placeA
     assert.equal(withoutPrompt.ok, false, 'a description is still needed');
   } finally {
     env.mcp.dispose();  }
+});
+
+test('Eleven Music: a prompt or parts, a bad part spends nothing; a sound effect can loop', async () => {
+  const env = await setup();
+  const made = await env.mcp.call('sound_generate_music', { prompt: 'folk', provider: 'eleven-music', duration: 5, confirm: true });
+  assert.deepEqual([made.provider, calls.at(-1)?.args], ['eleven-music', ['folk', { instrumental: true, seconds: 5 }]]);
+  assert.equal((made.musicInfo as { model: string }).model, 'music_v2_5');
+  await env.mcp.call('sound_generate_music', { prompt: 'folk', provider: 'eleven-music', parts: [{ text: '[Verse]', seconds: 10, styles: ['soft'] }], confirm: true });
+  assert.deepEqual(calls.at(-1)?.args[1], { parts: [{ text: '[Verse]', seconds: 10, styles: ['soft'], avoid: [] }] });
+  const before = calls.length;
+  assert.equal((await env.mcp.call('sound_generate_music', { prompt: 'folk', provider: 'eleven-music', parts: [{ text: ' ', seconds: 10 }], confirm: true })).ok, false);
+  assert.equal(calls.length, before);
+  await env.mcp.call('sound_generate_sfx', { prompt: 'wind', duration: 20, loop: true, confirm: true });
+  assert.deepEqual(calls.at(-1)?.args[1], { duration: 20, loop: true });
 });

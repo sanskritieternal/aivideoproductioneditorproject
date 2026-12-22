@@ -46,6 +46,7 @@ export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
   { id: 'runway', label: 'Runway', kind: 'direct', media: ['video'], keyStorage: 'runway_api_key', status: 'integrated' },
   { id: 'ltx', label: 'LTX', kind: 'direct', media: ['video'], keyStorage: 'ltx_api_key', status: 'integrated' },
   { id: 'elevenlabs', label: 'ElevenLabs', kind: 'direct', media: ['voice', 'transcription', 'music', 'sound'], keyStorage: 'elevenlabs_api_key', status: 'integrated' },
+  { id: 'sarvam', label: 'Sarvam', kind: 'direct', media: ['voice'], keyStorage: 'sarvam_api_key', baseUrl: 'https://api.sarvam.ai', status: 'integrated', notes: 'Bulbul v3: speech in ten Indian languages and Indian English, on the Voice page. Not run with a real key yet.' },
   { id: 'sonauto', label: 'Sonauto', kind: 'direct', media: ['music'], keyStorage: 'sonauto_api_key', status: 'integrated' },
   { id: 'sonilo', label: 'Sonilo', kind: 'direct', media: ['music', 'sound'], keyStorage: 'sonilo_api_key', status: 'integrated' },
   { id: 'minimax', label: 'MiniMax', kind: 'aggregator', media: ['voice'], keyStorage: 'replicate_api_key', status: 'integrated', notes: 'Runs through Replicate today, so it uses the Replicate key.' },

@@ -6,6 +6,8 @@ test('the length is kept between 0.5 and 30 seconds, and left out when it is not
   assert.equal(buildSoundEffectBody('rain', 90).duration_seconds, 30);
   assert.equal(buildSoundEffectBody('rain', 0.1).duration_seconds, 0.5);
   assert.equal('duration_seconds' in buildSoundEffectBody('rain'), false);
+  assert.equal(buildSoundEffectBody('rain', 20, true).loop, true);
+  assert.equal('loop' in buildSoundEffectBody('rain', 20, false), false);
   assert.throws(() => buildSoundEffectBody('  '), /Describe the sound/);
 });
 
@@ -19,6 +21,7 @@ test('one request goes to the sound effect model, and the real length is saved a
   assert.match(calls[0].url, /\/v1\/sound-generation\?/);
   assert.deepEqual(calls[0].body, { text: 'door slam', model_id: SOUND_EFFECT_MODEL, duration_seconds: 6 });
   assert.equal(item.duration, 5.5);
+  assert.equal(item.prompt, 'door slam', 'saved, so the sound can be found by its description');
   assert.equal(used[0].units, 5.5 / 60);
 });
 

@@ -7,9 +7,9 @@
 | Part | Count |
 |---|---|
 | Script-package bible fields | 125 |
-| Typed record shapes (src/types.ts) | 154 |
-| Enumerations (src/types.ts) | 65 |
-| Catalogs (presets and libraries) | 1412 |
+| Typed record shapes (src/types.ts) | 155 |
+| Enumerations (src/types.ts) | 66 |
+| Catalogs (presets and libraries) | 1417 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -304,6 +304,20 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `wordTimingSource?` | 'edge' \| 'transcript' \| 'sound' | Where wordTimings came from: the Edge voice itself, or a transcription of the clip. | field |
 | `speechRuns?` | Array<{ start: number; end: number }> | Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). | field |
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). | field |
+| `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). | field |
+| `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). | field |
+
+#### `AiChangeRecord`
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `kind` | AiChangeKind |  | field |
+| `provider` | string |  | field |
+| `model` | string | The model's name as shown in the app. | field |
+| `at` | string |  | field |
+| `consent` | { basis: 'own' \| 'agreed' \| 'synthetic'; person?: string; at: string } | Who agreed. Stays in the project; never written into an exported file. | field |
+| `sourceMediaId?` | string | The clip it was made from; it is kept. | field |
+| `sourceName?` | string |  | field |
 
 #### `MediaProvenance`
 
@@ -1684,6 +1698,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `voiceChangerEnabled?` | boolean |  | field |
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | This shot's own voice source; unset follows the project's. | field |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). | field |
+| `aiChange?` | AiChangeRecord | Set once a take of this shot was changed by an AI model that alters a person (lip sync, character swap); every clip made from the shot carries it into the export. | field |
 | `voiceoverUrl?` | string |  | field |
 | `voiceoverVersions?` | string[] |  | field |
 | `archivedVoiceoverVersions?` | string[] | Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). | field |
@@ -2399,6 +2414,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 
 | Type | Values | What it is |
 |---|---|---|
+| AiChangeKind | `lip-sync`, `character-swap` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
 | BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
 | BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
@@ -2457,7 +2473,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
 | TurnaroundViewKey | `front`, `frontLeft`, `side`, `back`, `frontRight`, `sideRight` | The views of a character turnaround (Look tab). Order is the order shown on the sheet. |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
-| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
+| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sarvam`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
 | Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
 | WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |
@@ -2984,6 +3000,7 @@ Source: `src/data/productionLibraries.ts`
 | replicate-edit | replicate | edit | withMargin(0.042) | image | Replicate Edit (avg) |
 | fal-edit | fal | edit | withMargin(0.075) | request | FAL Edit (avg/request) |
 | elevenlabs-audio | elevenlabs | audio | withMargin(0.12) | minute | ElevenLabs Audio (~1k chars) |
+| sarvam-audio | sarvam | audio | withMargin(0.034) | minute | Sarvam voice (30 rupees per 10,000 characters, ~1k a minute) |
 | sonauto-audio | sonauto | audio | withMargin(0.06) | clip | Sonauto Song (estimated/track) |
 | xai-image | xai | image | withMargin(0.07) | image | xAI Grok Image (avg) |
 | xai-video | xai | video | withMargin(0.05) | second | xAI Grok Video (avg/sec) |
@@ -3071,6 +3088,10 @@ Source: `src/data/productionLibraries.ts`
 | fal-pixverse-c1-ref | fal | fal-ai/pixverse/c1/reference-to-video | video | withMargin(0.05) | second | FAL PixVerse C1 Reference-to-Video (720p base) |  |
 | fal-aurora | fal | fal-ai/creatify/aurora | video | withMargin(0.14) | second | FAL Creatify Aurora (720p) |  |
 | fal-h3-lip-sync | fal | minimax/h3-max/lip-sync/image-to-video | video | withMargin(0.08) | second | MiniMax H3 Max Lip Sync (768p) |  |
+| fal-latentsync | fal | fal-ai/latentsync | video | withMargin(0.2) | clip | LatentSync lip sync (up to 40 s) |  |
+| fal-veed-lipsync | fal | veed/lipsync | video | withMargin(0.4) | minute | VEED Lipsync |  |
+| fal-heygen-lipsync | fal | fal-ai/heygen/v3/lipsync/precision | video | withMargin(0.1) | second | HeyGen Precision lip sync |  |
+| fal-sync-3 | fal | fal-ai/sync-lipsync/v3 | video | withMargin(8) | minute | sync-3 lip sync |  |
 | fal-h3-reframe | fal | minimax/h3-max/reframe-video | video | withMargin(0.08) | second | MiniMax H3 Max Reframe (768p) |  |
 | fal-mirelo-sfx-2 | fal | mirelo-ai/sfx2.0/video-to-audio | audio | withMargin(0.015) | second | Mirelo SFX 2.0 (each variant) |  |
 | fal-grok-image-t2i | fal | xai/grok-imagine-image | image | withMargin(0.02) | image | FAL Grok Imagine Image T2I |  |

@@ -5,7 +5,7 @@
 The Voice page turns text into speech. You can add the clips to Media, to the timeline or under storyboard shots.
 
 ## What you can do here
-- Choose an engine: Edge neural voices (free), Azure, Windows, Local (offline), Gemini, ElevenLabs, MiniMax or a custom server.
+- Choose an engine: Edge neural voices (free), Azure, Windows, Local (offline), Gemini, Sarvam (Indian languages), ElevenLabs, MiniMax or a custom server.
 - Type text or use **Import script file**.
 - Make one clip, one per paragraph or one per line.
 - Give characters fixed voices with **Character voices**.
@@ -27,7 +27,10 @@ The Voice page turns text into speech. You can add the clips to Media, to the ti
 - Edge, Windows, Local, speaker tools and offline transcription need the desktop app.
 - Edge voices need no key but use an unofficial Microsoft service that can change.
 - Local voices are installed once, about 126 MB.
-- Azure, Gemini, ElevenLabs and MiniMax need their keys. Paid engines use provider credits.
+- **Sarvam** speaks Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia and Indian English. It takes the language from the letters of your text. It has not been tried with a real key yet.
+- **Speak as one conversation** (ElevenLabs, when the text has two or more speakers): all speakers are in one recording, so they react to each other. Use **Speak** when you want each line as its own clip. Not tried with a real key yet.
+- Gujarati text with ElevenLabs is spoken with Eleven v3, because the default model does not know Gujarati.
+- Azure, Gemini, Sarvam, ElevenLabs and MiniMax need their keys. Paid engines use provider credits.
 - Voice history is kept by the desktop app.
 - With the custom server engine, you can pick a voice endpoint saved in Settings, AI providers. An agent can list the saved endpoints (never their keys) and pick one too. For one outside your computer and network it must confirm first.
 - **Import script file** takes Word (.docx), PDF, EPUB and text files. A book with more than 4,000 words asks which chapters to load, and the contents page and Gutenberg header pages are left out. A PDF set in two columns is read one column after the other. Footnotes (smaller numbered notes at the foot of a page) move to a last chapter called **Footnotes**; untick it if you do not want them spoken. A speckled scan is cleaned before it is read. Check the text, because unusual layouts can still come out in the wrong order.

@@ -7,8 +7,9 @@ import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokPro
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { trackTask } from './taskCenter';
 import { hasExpression, hasTuning, sanitizeTuning, voiceSettingsFor, type ElevenTuning } from './elevenLabsSettings';
-import { fetchSpeechModels } from './elevenLabsModels';
+import { fetchSpeechModels, speechModelFor } from './elevenLabsModels';
 import type { Expression } from './voiceMood';
+import { DIALOGUE_MODEL, dialogueParts, speakDialogue, type DialogueTurn } from './elevenDialogue';
 
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
@@ -72,7 +73,7 @@ const generateSpeechWithElevenLabsInner = async (
   const managedProxy = shouldUseByokProxy('elevenlabs');
   assertProviderOutputReady('elevenlabs', Boolean(key), managedProxy);
   const voiceId = opts?.voiceId || DEFAULT_VOICE_ID;
-  const modelId = opts?.modelId || DEFAULT_MODEL_ID;
+  const modelId = speechModelFor(opts?.modelId, text);
   const outputFormat = opts?.outputFormat || DEFAULT_OUTPUT_FORMAT;
   // A mood or speed in the line changes the voice's own settings for this line; the managed proxy has no route for reading them, so there the line is spoken as usual.
   // A model that takes no style setting (the account's model list says which) gets no change of speed, stability and style.
@@ -182,6 +183,23 @@ const generateSpeechWithElevenLabsInner = async (
     duration,
   };
 };
+
+/** Several speakers in one recording. More than one item when the conversation is longer than one request may be. */
+export const generateDialogue = (turns: Array<DialogueTurn & { shown?: string; speaker?: string | null }>, onPart?: (done: number, total: number) => void): Promise<MediaItem[]> => trackTask({
+  label: 'ElevenLabs conversation', kind: 'audio', provider: 'elevenlabs', estimatedMs: 60_000, message: 'Speaking the conversation…',
+}, async () => {
+  const files = await speakDialogue(turns, { apiKey: getElevenLabsKeyOptional() || '', onPart });
+  const parts = dialogueParts(turns) as Array<typeof turns>;
+  return Promise.all(files.map(async (file, index): Promise<MediaItem> => {
+    const url = registerBlobUrl(file);
+    const duration = await getVideoDuration(url).catch(() => undefined);
+    recordUsage({ provider: 'elevenlabs', model: DIALOGUE_MODEL, kind: 'audio', units: Math.max(0.01, (duration || 0) / 60), unitLabel: 'minute', note: 'ElevenLabs conversation' });
+    return {
+      id: `elevenlabs-dialogue-${Date.now()}-${index}`, name: `conversation${files.length > 1 ? `_${index + 1}` : ''}.mp3`, type: 'audio', url, source: 'generated', generatedBy: 'ElevenLabs conversation (Eleven v3)',
+      prompt: parts[index].map((turn) => `${turn.speaker ? `${turn.speaker}: ` : ''}${turn.shown ?? turn.text}`).join('\n'), duration,
+    };
+  }));
+});
 
 export const generateSpeechWithElevenLabs = async (
   text: string,

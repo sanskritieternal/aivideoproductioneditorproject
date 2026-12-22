@@ -309,6 +309,17 @@ test('corner mark: normalizeDeliveryOptions defaults to off, keeps blur/crop, re
     assert.deepEqual(ds.CORNER_MARK_MODES, ['off', 'blur', 'crop']);
 });
 
+test('AI label: normalised, drawn last, sized by the shorter side, never on a sound file', () => {
+    const raw = { overlays: { aiLabel: { enabled: true, text: 'AI-generated content', position: 'bottom-left' } } };
+    const o = ds.normalizeDeliveryOptions(raw);
+    assert.equal(o.overlays.aiLabel.enabled, true);
+    const tall = ds.buildFinalVideoChain({ range: null, fps: 30, width: 1080, height: 1920, overlays: o.overlays });
+    assert.match(tall.at(-1), /drawtext=text='AI-generated content'/);
+    assert.match(tall.at(-1), /fontsize=28/);
+    assert.equal(ds.normalizeDeliveryOptions({ ...raw, outputKind: 'audio' }).overlays.aiLabel.enabled, false);
+    assert.equal(ds.normalizeDeliveryOptions({}).overlays.aiLabel.enabled, false);
+});
+
 test('corner mark: the filter comes right after the trim and before the LUT, style and burn-ins', () => {
     const base = { range: { start: 0, end: 2, duration: 2 }, fps: 25, width: 1920, height: 1080, outputLut: { enabled: true, path: '/luts/a.cube' }, styleFilter: 'hue=s=0', overlays: ds.normalizeDeliveryOptions({ overlays: { name: { enabled: true, text: 'A' } } }).overlays, fontFile: null };
     const off = ds.buildFinalVideoChain({ ...base, hideCornerMark: 'off' });
