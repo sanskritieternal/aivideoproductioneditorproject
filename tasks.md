@@ -196,7 +196,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-318 | Open | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data (every project tried so far had none, so it only showed the correct empty message) | APP-968, APP-969; found and fixed a real bug in Shot & Take Manager (APP-969) while testing 2026-12-22 on `F:\qa-3d-car… |
 | O-319 | Open | After the next release is installed, open Script Generator, Topics and check: the page scrolls to the last topic, the table has a No. column and an Added column, a topic you add shows today's date, A… | Seen live only in the dev server, not in the packaged app; the buttons stay off in the web preview because no text mode… |
 | O-321 | Open | Version numbers: the next build you keep should be **4.0.0** (new rule: 100 builds per minor series, 10 per major series). Check the first build with the new number, and tell me if you want the old t… | APP-971. Changelog backfilled, test added, rule written down. Nothing is tagged or pushed. |
-| O-322 | Open | After the next release is installed, with a text model set, open Topics, press Use on a topic and check the model fills the characters, moral and must include (the web preview had no model, so this w… | See GEN-084, GEN-085, GEN-086 |
+| O-322 | Open | After the next release is installed, with a text model set, open Topics, press Use on a topic and check the model fills the characters, moral and must include (in the dev server it was only seen with… | See GEN-084, GEN-085, GEN-086 |
 
 ## 3. Plans in future-improvements/
 
