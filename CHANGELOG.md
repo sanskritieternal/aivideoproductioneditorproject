@@ -2,6 +2,12 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## [Unreleased]
+
+### Fixed
+
+- Script Generator, **Wizard**: work done in the few seconds after a step was approved could be lost. When the film folder finished writing, the Wizard saved the copy of the film it had started with, which wiped anything changed meanwhile (for example extras the model had just drafted). The late result is now added to the newest copy. The Extras drafts work the same way. (GEN-087)
+
 ## [4.0.1] - 2026-12-22
 
 ### Added

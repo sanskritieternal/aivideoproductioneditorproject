@@ -30,6 +30,7 @@ import RulesCard from './RulesCard';
 import ResearchModeCard from './ResearchModeCard';
 import FromDescriptionCard from './FromDescriptionCard';
 import { useFilmFolder } from './useFilmFolder';
+import { applyRunChange, type RunChange } from './runUpdate';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
@@ -63,13 +64,15 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<Run | null>(null);
+  /** The newest run this page holds. A change made from a function starts from this, not from the run a slow job began with. */
+  const latest = useRef<Run | null>(null);
 
   const runLibrary: RunLibrary = useMemo(() => ({ niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules }), [library.niches, library.structures, library.styles, library.settings.frameRules]);
 
   // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
   useEffect(() => {
-    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(openingStep(saved.approved, saved.step)); }
-    if (!runId) setDraft(null);
+    if (saved && (!draft || draft.id !== saved.id)) { latest.current = saved; setDraft(saved); setMessage(null); setViewStep(openingStep(saved.approved, saved.step)); }
+    if (!runId) { latest.current = null; setDraft(null); }
   }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flush = async () => {
@@ -80,7 +83,10 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   };
   useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const commit = (next: Run, immediate = false) => {
+  const commit = (change: RunChange, immediate = false) => {
+    const next = applyRunChange(latest.current ?? draft, change);
+    if (!next) return;
+    latest.current = next;
     setDraft(next);
     pending.current = next;
     if (timer.current) clearTimeout(timer.current);

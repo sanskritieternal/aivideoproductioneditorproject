@@ -5,12 +5,13 @@ import { packageFiles } from '../../scriptgen/package.ts';
 import { folderBridge } from '../../scriptgen/packageView.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
+import type { RunChange } from './runUpdate';
 
 /**
  * Keeps the film's folder up to date (GEN-064): each time a step is approved the files of the approved steps are written into
  * `<master folder>/<film>/script/`. The master folder is asked once, the first time a film needs it. Desktop only; on the web build nothing happens.
  */
-export const useFilmFolder = (run: Run | null, library: Library, commit: (next: Run, immediate?: boolean) => void): void => {
+export const useFilmFolder = (run: Run | null, library: Library, commit: (next: RunChange, immediate?: boolean) => void): void => {
   const lastWritten = useRef('');
   const asking = useRef(false);
   const key = run ? `${run.id}:${run.approved.join(',')}` : '';
@@ -34,7 +35,8 @@ export const useFilmFolder = (run: Run | null, library: Library, commit: (next: 
         }
         const written = await writeFilmFiles(run, packageFiles(run, library.settings.presetAliases, library.extras), master, bridge);
         lastWritten.current = key;
-        if (run.folder !== written.folder) commit({ ...run, folder: written.folder }, true);
+        // The write took a while: put the folder on the newest run, not on the copy this effect started with (GEN-087).
+        if (run.folder !== written.folder) commit((current) => (current.folder === written.folder ? current : { ...current, folder: written.folder }), true);
         if (written.written.length) notify(`Wrote ${written.written.length} script file${written.written.length === 1 ? '' : 's'} to ${written.folder}${String.fromCharCode(92)}script.`, { tone: 'info' });
       } catch (error) {
         notify(error instanceof Error ? error.message : String(error), { tone: 'error' });
