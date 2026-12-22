@@ -64,6 +64,8 @@ export type AvatarVideoInput = {
   /** kling-26: optional start frame; the avatar image is used when omitted. */
   startImage?: Payload | null;
   settings?: AvatarVideoSettings;
+  /** wan-replace: the answer to "Who is in the video?" (checkLikeness). */
+  consent?: import('./aiChange.ts').LikenessConsent;
   onStatus?: (message: string) => void;
 };
 

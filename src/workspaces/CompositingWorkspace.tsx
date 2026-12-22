@@ -1,4 +1,6 @@
 import { PriceLine } from '../components/PriceLine';
+import LikenessConsentCard from '../components/LikenessConsentCard';
+import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem } from '../types';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
@@ -523,9 +525,17 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     }
   };
 
-  const handleAnimateReplace = async () => {
+  const [animateLikeness, setAnimateLikeness] = useState<LikenessAnswer | ''>('');
+  const [animatePerson, setAnimatePerson] = useState('');
+  useEffect(() => { setAnimateLikeness(''); setAnimatePerson(''); }, [motionVideo, motionVideoUrl]);
+  const handleAnimateReplace = async (given?: { answer: LikenessAnswer; person: string }) => {
     if ((!motionVideo && !motionVideoUrl) || !characterImage) {
       setAnimateStatus('Upload a motion clip and a character image.');
+      return;
+    }
+    const likeness = checkLikeness(given?.answer ?? animateLikeness, given?.person ?? animatePerson);
+    if (!likeness.ok) {
+      setAnimateStatus(likeness.message ?? 'Say who is in the video first.');
       return;
     }
     setIsAnimateRunning(true);
@@ -546,6 +556,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           refertNum: animateSettings.refertNum,
           mergeAudio: animateSettings.mergeAudio,
           goFast: animateSettings.goFast,
+          consent: likeness.consent,
         }
       );
       const itemWithMeta = { ...item, generatedBy: 'Wan Animate Replace' };
@@ -969,9 +980,10 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 Fast mode
               </label>
             </div>
+            <LikenessConsentCard answer={animateLikeness} person={animatePerson} onAnswer={setAnimateLikeness} onPerson={setAnimatePerson} />
             <button
               className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={handleAnimateReplace}
+              onClick={() => void handleAnimateReplace()}
               disabled={isAnimateRunning || !readyForGeneration}
             >
               {isAnimateRunning ? 'Processing...' : 'Generate Composite Video'}

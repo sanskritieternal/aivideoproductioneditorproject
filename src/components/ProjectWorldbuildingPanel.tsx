@@ -79,6 +79,21 @@ import {
   UserCircleIcon,
   XIcon,
 } from './icons';
+import LookCompare from './LookCompare';
+import type { LookOption } from '../services/lookCompare';
+import type { PriceAsk } from '../services/priceLine';
+
+/** Comparing looks and reading one out of a picture. Drawing and reading cost provider credits. */
+export type LookTools = {
+  scene: string;
+  price: PriceAsk;
+  /** The project's own Visual Style text, which goes ahead of the World look. */
+  visualStyle: string;
+  render: (scene: string, look: LookOption) => Promise<string>;
+  /** Saves the picture of the chosen look as the project's style frame. */
+  keepPicture: (url: string, label: string) => Promise<void>;
+  read: (picture: { base64: string; mimeType: string }) => Promise<{ label: string; prompt: string; avoid?: string }>;
+};
 
 type ProjectWorldbuildingPanelProps = {
   value?: WorldbuildingState;
@@ -93,6 +108,7 @@ type ProjectWorldbuildingPanelProps = {
   conceptCount: number;
   /** Asks the project's text model for lore the script implies. Costs provider credits. */
   onSuggestLore?: () => Promise<LoreSuggestion[]>;
+  lookTools?: LookTools;
 };
 
 type LoreSuggestState = { status: 'idle' | 'loading' | 'ready' | 'error'; items: LoreSuggestion[]; picked: number[]; message?: string };
@@ -319,6 +335,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   scriptReady,
   conceptCount,
   onSuggestLore,
+  lookTools,
 }) => {
   const world = useMemo(() => value ?? createDefaultWorldbuildingState(), [value]);
   // The world as of the latest render, for handlers that wait on a question before they write.
@@ -516,6 +533,33 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     }
     setLookDraft(null);
     setLookNotice('');
+  };
+  const [comparing, setComparing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [lookToolNotice, setLookToolNotice] = useState('');
+  /** The look of a picture opens as a draft: the user reads it, changes it and saves it. */
+  const readLook = async (file?: File) => {
+    if (!file || !lookTools || reading) return;
+    setReading(true);
+    setLookToolNotice('');
+    try {
+      const picture = await readThumbnail(file, 1024);
+      const [head, base64] = picture.split(',');
+      const look = await lookTools.read({ base64, mimeType: /^data:([^;]+)/.exec(head)?.[1] ?? 'image/jpeg' });
+      openLookEditor({ id: newCustomLookId(), ...look, imageUrl: await readThumbnail(file) });
+    } catch (error) {
+      setLookToolNotice(`The look could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { setReading(false); }
+  };
+  const lockLook = async (look: LookOption, url: string) => {
+    updateWorld({ lookStyleIds: [look.id] });
+    setComparing(false);
+    try {
+      await lookTools?.keepPicture(url, look.label);
+      setLookToolNotice(`${look.label} is now the look of this project, and its picture is the style frame.`);
+    } catch (error) {
+      setLookToolNotice(`${look.label} is now the look of this project, but its picture could not be saved: ${error instanceof Error ? error.message : String(error)}`);
+    }
   };
   const deleteLook = (id: string) => {
     updateWorld({
@@ -1173,8 +1217,30 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               <h3>Visual look <small>{selectedIds.length}/{MAX_LOOK_STYLES}</small></h3>
               <p>Pick up to {MAX_LOOK_STYLES} looks that define how this world should be rendered: your own or from the library. They are added to every image prompt, after the project's Visual Style.</p>
             </div>
-            {selectedIds.length > 0 && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => updateWorld({ lookStyleIds: [] })}>Clear</button>}
+            <div className="wb-actions">
+              {lookTools && !comparing && <button type="button" className="wb-btn" onClick={() => setComparing(true)}>Compare looks</button>}
+              {lookTools && (
+                <label className={`wb-btn ${reading ? 'opacity-60' : ''}`} title="A vision model describes the colours, light and texture. The result opens as a new look that you can change. It may cost credits.">
+                  {reading ? 'Reading…' : 'Look from a picture'}
+                  <input type="file" accept="image/*" className="sr-only" disabled={reading} aria-label="Picture to read the look from" onChange={(event) => { void readLook(event.target.files?.[0]); event.target.value = ''; }} />
+                </label>
+              )}
+              {selectedIds.length > 0 && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => updateWorld({ lookStyleIds: [] })}>Clear</button>}
+            </div>
           </div>
+          {lookToolNotice && <p className="wb-hint" role="status">{lookToolNotice}</p>}
+          {lookTools && comparing && (
+            <LookCompare
+              looks={[...customLooks, ...STYLE_PRESETS].map(({ id, label, prompt, ...rest }) => ({ id, label, prompt, avoid: 'avoid' in rest ? rest.avoid as string | undefined : undefined }))}
+              startWith={selectedIds.filter((id) => !missingLookIds.includes(id))}
+              scene={lookTools.scene}
+              price={lookTools.price}
+              visualStyle={lookTools.visualStyle}
+              onRender={lookTools.render}
+              onLock={(look, url) => { void lockLook(look, url); }}
+              onClose={() => setComparing(false)}
+            />
+          )}
           <div className="wb-look-group">
             <h4>Your looks <small>{customLooks.length}</small></h4>
             <div className="wb-style-grid">

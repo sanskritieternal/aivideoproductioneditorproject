@@ -5,6 +5,7 @@
  * and "add result to timeline". CompositingWorkspace calls this hook once
  * (above its comp-mode early return); actions run the page's own handlers.
  */
+import { LIKENESS_ANSWERS, checkLikeness, type LikenessAnswer } from '../../services/aiChange';
 import { useRef } from 'react';
 import { useLivePage } from '../../mcp/livePage';
 import type { LiveSetting } from '../../mcp/livePageCore';
@@ -38,7 +39,7 @@ export type CompositingAiLiveProps = {
   openPoseStatus: string | null; openPoseResult: MediaItem | null; handleGenerateOpenPose: () => Promise<void>;
   setMotionVideoUrl: Setter<string | null>; setMotionVideo: Setter<File | null>; setCharacterImage: Setter<File | null>;
   animateSettings: Record<string, unknown>; setAnimateSettings: Setter<never>;
-  animateStatus: string | null; animateResult: MediaItem | null; handleAnimateReplace: () => Promise<void>;
+  animateStatus: string | null; animateResult: MediaItem | null; handleAnimateReplace: (given?: { answer: LikenessAnswer; person: string }) => Promise<void>;
   // Reframe
   setReframeVideoMediaId: Setter<string>; setReframeVideoSource: Setter<never>; setReframeVideoUrl: Setter<string | null>; setReframeVideoFile: Setter<File | null>;
   reframePrompt: string; setReframePrompt: Setter<string>; reframeAspect: string; setReframeAspect: Setter<never>;
@@ -198,10 +199,13 @@ export function useCompositingAiLiveCommands(props: CompositingAiLiveProps): voi
         await openTool('pose', waitForCommit);
         return run(() => p().openPoseStatus, () => p().openPoseResult, () => p().handleGenerateOpenPose(), waitForCommit);
       },
-      animate_replace: async (_args, { waitForCommit }) => {
+      animate_replace: async (args, { waitForCommit }) => {
         needsKeys();
+        const given = { answer: args.likeness as LikenessAnswer, person: String(args.person ?? '') };
+        const check = checkLikeness(LIKENESS_ANSWERS.some((entry) => entry.id === given.answer) ? given.answer : '', given.person);
+        if (!check.ok) throw new Error(check.message);
         await openTool('pose', waitForCommit);
-        return run(() => p().animateStatus, () => p().animateResult, () => p().handleAnimateReplace(), waitForCommit);
+        return run(() => p().animateStatus, () => p().animateResult, () => p().handleAnimateReplace(given), waitForCommit);
       },
       reframe: async (_args, { waitForCommit }) => {
         needsKeys();

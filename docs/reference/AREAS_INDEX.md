@@ -7,7 +7,7 @@
 | Area | Source files | Missing sources | Record types named | Agent tools named | Screen fields checked |
 |---|---|---|---|---|---|
 | [Project work](01-project-work.md) | 63 | - | 38 | 4 | 4 |
-| [Script Generator](02-script-generator.md) | 127 | - | 18 | 0 | 8 |
+| [Script Generator](02-script-generator.md) | 131 | - | 18 | 0 | 8 |
 | [Microdrama](03-microdrama.md) | 1 | - | 4 | 0 | 0 |
 | [Dashboard](04-dashboard.md) | 1 | - | 3 | 0 | 0 |
 | [Projects](05-projects.md) | 1 | - | 1 | 0 | 0 |
@@ -29,7 +29,7 @@
 | [Create: Set Design](21-set-design.md) | 8 | - | 15 | 0 | 1 |
 | [Create: Scene Map](22-scene-map.md) | 1 | - | 6 | 0 | 2 |
 | [Create: World](23-world.md) | 1 | - | 4 | 0 | 0 |
-| [Create: Avatar](24-avatar.md) | 1 | - | 2 | 0 | 1 |
+| [Create: Avatar](24-avatar.md) | 1 | - | 3 | 0 | 1 |
 | [Create: Voice](25-voice.md) | 1 | - | 3 | 0 | 0 |
 | [Create: Sound](26-sound.md) | 29 | - | 7 | 0 | 1 |
 | [Scene Wall](27-scene-wall.md) | 1 | - | 6 | 0 | 0 |

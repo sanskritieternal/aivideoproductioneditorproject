@@ -18,6 +18,7 @@
 - `src/scriptgen/briefAi.ts`
 - `src/scriptgen/briefExamples.ts`
 - `src/scriptgen/cartoonFixture.ts`
+- `src/scriptgen/channels.ts`
 - `src/scriptgen/checker/appQa.ts`
 - `src/scriptgen/checker/cameraGrammar.ts`
 - `src/scriptgen/checker/core.ts`
@@ -93,6 +94,8 @@
 - `src/workspaces/script-generator/AgentRouteNotice.tsx`
 - `src/workspaces/script-generator/BibleRulesBox.tsx`
 - `src/workspaces/script-generator/BibleStep.tsx`
+- `src/workspaces/script-generator/ChannelPage.tsx`
+- `src/workspaces/script-generator/ChannelStrip.tsx`
 - `src/workspaces/script-generator/CheckFolderCard.tsx`
 - `src/workspaces/script-generator/CheckStep.tsx`
 - `src/workspaces/script-generator/CustomExtraForm.tsx`
@@ -126,6 +129,7 @@
 - `src/workspaces/script-generator/TopicStartPage.tsx`
 - `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
+- `src/workspaces/script-generator/currentChannel.ts`
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/kitWriter.ts`
 - `src/workspaces/script-generator/projectLink.ts`

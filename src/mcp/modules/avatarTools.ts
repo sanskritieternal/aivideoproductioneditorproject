@@ -9,6 +9,8 @@ import type { AvatarProfile, MediaItem } from '../../types';
 import { AVATAR_MODEL_MODES, DEFAULT_AVATAR_VIDEO_SETTINGS, checkAvatarVideoInput, type AvatarModelMode, type AvatarVideoInput } from '../../services/avatarModes.ts';
 import { LIP_SYNC_MODELS } from '../../services/lipSync.ts';
 import { LIKENESS_ANSWERS, checkLikeness, type LikenessAnswer } from '../../services/aiChange.ts';
+import { SWAP_MODELS, swapModel, type SwapModelId, type SwapResolution } from '../../services/characterSwap.ts';
+import type { LikenessConsent } from '../../services/aiChange.ts';
 import type { LipSyncRequest, LipSyncResult } from '../../services/lipSyncRun';
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { mediaInputSchema, payloadToDataUrl, pickMediaUrl, urlToPayload } from '../mediaInput.ts';
@@ -17,6 +19,7 @@ import { registerStudioToolModule, str, type StudioToolContext, type StudioToolM
 
 type AvatarServices = {
   lipSync: (request: Omit<LipSyncRequest, 'source' | 'voice'> & { videoUrl: string; videoName: string; mediaId?: string; audioUrl: string }) => Promise<LipSyncResult>;
+  swapCharacter: (request: { videoUrl: string; videoName: string; mediaId?: string; start?: number; seconds?: number; people: Array<{ name: string; imageUrl: string; replaces?: string }>; modelId: SwapModelId; resolution: SwapResolution; prompt: string; consent: LikenessConsent }) => Promise<MediaItem>;
   generateAvatarVideo: (input: AvatarVideoInput) => Promise<MediaItem>;
   generateSpeechWithElevenLabs: (text: string, opts?: { voiceId?: string; modelId?: string; outputFormat?: string }) => Promise<MediaItem>;
   fetchElevenLabsVoices: () => Promise<Array<{ voice_id: string; name: string; category?: string }>>;
@@ -30,6 +33,7 @@ export const avatarServices = createServiceLoader<AvatarServices>(async () => {
       source: { name: videoName, url: videoUrl, start: 0, seconds: await helpers.getVideoDuration(videoUrl), ...(mediaId ? { mediaId } : {}) },
       voice: lipSync.urlVoice('agent', 'recording', audioUrl),
     }),
+    swapCharacter: async (request) => (await import('../../services/characterSwapRun.ts')).swapWholeClip(request),
     generateAvatarVideo: generation.generateAvatarVideo,
     generateSpeechWithElevenLabs: eleven.generateSpeechWithElevenLabs,
     fetchElevenLabsVoices: eleven.fetchElevenLabsVoices,
@@ -171,6 +175,53 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
       },
     },
     {
+      name: 'avatar_swap_character',
+      description:
+        `Put a saved character in the place of a person in a clip (Avatar, "Swap character"). The new clip is added to the media bin with the sound of the original; the original stays. Long clips are divided at their cuts and joined again. likeness is the user's own answer to "Who is in the video?": ask the user, never assume it. Models: ${SWAP_MODELS.map((model) => `${model.id} (${model.use}, ${model.minSeconds} s or longer)`).join(', ')}.`,
+      writes: true,
+      cost: 'paid',
+      parameters: {
+        type: 'object',
+        properties: {
+          ...mediaInputSchema('video', 'Video with the person to replace'),
+          characters: { type: 'array', items: { type: 'string' }, description: 'Ids or names of project characters with a picture (project_list_references) or saved avatars. Several only with h3-recast: they replace people from left to right.' },
+          replaces: { type: 'array', items: { type: 'string' }, description: 'Optional, in the same order: who each character replaces, for example "the woman on the left".' },
+          model: { type: 'string', enum: SWAP_MODELS.map((model) => model.id), description: `Default ${SWAP_MODELS[0].id}.` },
+          resolution: { type: 'string', enum: ['768P', '1080P'], description: 'h3-recast only. Default 768P.' },
+          start: { type: 'number', description: 'Start of the used part in seconds. Default 0.' },
+          seconds: { type: 'number', description: 'Length of the used part. Default: to the end.' },
+          prompt: { type: 'string', description: 'Extra words.' },
+          likeness: { type: 'string', enum: LIKENESS_ANSWERS.map((answer) => answer.id), description: 'own: the user is in the video. agreed: the person agreed (needs person). synthetic: an AI-made or drawn character. not-agreed: stops.' },
+          person: { type: 'string', description: 'Name of the person who agreed. Saved in the project, never written into the exported file.' },
+          characterIsAllowed: { type: 'boolean', description: 'True only when the user confirmed that the new character is made up, or is a person who agreed to be shown this way.' },
+        },
+        required: ['characters', 'likeness', 'characterIsAllowed'],
+      },
+      handler: async (args, ctx) => {
+        const check = checkLikeness(args.likeness as LikenessAnswer, typeof args.person === 'string' ? args.person : '');
+        if (!check.consent || !LIKENESS_ANSWERS.some((answer) => answer.id === args.likeness)) throw new Error(check.message || 'likeness must be own, agreed, synthetic or not-agreed.');
+        if (args.characterIsAllowed !== true) throw new Error('Ask the user whether the new character is made up or is a person who agreed to be shown this way.');
+        const videoUrl = pickMediaUrl(ctx, args, 'video');
+        if (!videoUrl) throw new Error('Pass a video (videoMediaId, or a path or URL).');
+        const known = [...(getExtra(ctx, 'references') ?? []).filter((item) => item.type === 'character'), ...avatarsOf(ctx)];
+        const replaces = Array.isArray(args.replaces) ? args.replaces : [];
+        const people = (Array.isArray(args.characters) ? args.characters : []).map((wanted, index) => {
+          const found = known.find((item) => item.id === wanted || item.name === wanted);
+          if (!found?.imageUrl) throw new Error(`There is no character or avatar "${String(wanted)}" with a picture.`);
+          return { name: found.name, imageUrl: found.imageUrl, ...(typeof replaces[index] === 'string' ? { replaces: replaces[index] as string } : {}) };
+        });
+        const source = ctx.getState().mediaItems.find((item) => item.id === args.videoMediaId);
+        const services = await avatarServices.get();
+        const item = await services.swapCharacter({
+          videoUrl, videoName: source?.name || 'video', mediaId: source?.id, people, modelId: swapModel(String(args.model ?? SWAP_MODELS[0].id)).id, consent: check.consent,
+          resolution: args.resolution === '1080P' ? '1080P' : '768P', prompt: typeof args.prompt === 'string' ? args.prompt : '',
+          ...(typeof args.start === 'number' ? { start: args.start } : {}), ...(typeof args.seconds === 'number' ? { seconds: args.seconds } : {}),
+        });
+        ctx.actions.addMediaItem(item);
+        return { item: mediaSummary(item), exportLabel: 'The export shows an "AI-generated content" label by default while this clip is in the film.' };
+      },
+    },
+    {
       name: 'avatar_generate_video',
       description:
         'Generate an avatar video ("Generate") and add it to the media bin. Modes: omni-human / aurora-fal (talking avatar; needs audio or voiceText, voiceText costs an extra ElevenLabs call), wan-replace (needs a video to put the avatar into), wan-i2v and kling-26 (need a prompt), kling-motion (needs prompt and a motion video). Settings override the page defaults (avatar_list).',
@@ -188,6 +239,8 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
           ...mediaInputSchema('audio', 'Speech audio'),
           ...mediaInputSchema('video', 'Video to replace (wan-replace) or motion video (kling-motion)'),
           ...mediaInputSchema('startFrame', 'kling-26 start frame (default: the avatar image)'),
+          likeness: { type: 'string', enum: LIKENESS_ANSWERS.map((answer) => answer.id), description: 'wan-replace only, required there: the user\'s own answer to "Who is in the video?" Ask, never assume.' },
+          person: { type: 'string', description: 'wan-replace: name of the person who agreed.' },
           settings: { type: 'object', description: 'wanResolution 720|480, wanFps, wanRefertNum 1|5, wanMergeAudio, wanGoFast, wanFrames, wanInterpolate, klingAspect 16:9|9:16|1:1, klingDuration 5|10, klingAudio, klingMode std|pro, klingKeepSound, klingOrientation image|video, auroraResolution 720p|480p.' },
         },
         required: ['avatarId', 'mode'],
@@ -205,6 +258,8 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
         // Validate before spending anything.
         const problem = checkAvatarVideoInput({ mode, prompt, audio: usesAudio && (audioUrl || voiceText) ? { base64: '', mimeType: '' } : null, video: videoUrl ? { base64: '', mimeType: '' } : null });
         if (problem) throw new Error(problem);
+        const likeness = mode === 'wan-replace' ? checkLikeness(LIKENESS_ANSWERS.some((answer) => answer.id === args.likeness) ? args.likeness as LikenessAnswer : '', typeof args.person === 'string' ? args.person : '') : null;
+        if (likeness && !likeness.ok) throw new Error(likeness.message);
         const services = await avatarServices.get();
         let voiceover: MediaItem | null = null;
         let audio = null;
@@ -224,6 +279,7 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
           audio,
           video: videoUrl ? await urlToPayload(videoUrl, 'video/mp4') : null,
           startImage: startUrl ? await urlToPayload(startUrl, 'image/png') : null,
+          ...(likeness?.consent ? { consent: likeness.consent } : {}),
           settings: (args.settings && typeof args.settings === 'object' ? args.settings : {}) as AvatarVideoInput['settings'],
         });
         ctx.actions.addMediaItem(item);

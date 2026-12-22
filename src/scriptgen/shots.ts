@@ -481,7 +481,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     '- yaw (-180 to 180) and pitch (-60 to 60): the camera angle in degrees; 0 and 0 for a straight view.',
     `- movement, one of: ${ids(CAMERA_MOVEMENT_PRESETS)}; motionPrompt: how the shot moves, in a short sentence (speed and feel).`,
     '- music: the music cue for the scene (style, mood, tempo); write it on the first shot of each scene and leave it empty on the others. sfx: sounds and ambience of this shot, one line.',
-    suggestedMusic.length ? `  Music styles suggested for this niche, as a starting point for the cue: ${suggestedMusic.map((style) => `"${musicCueFor(style)}"`).join('; ')}.` : '',
+    run.channel?.music ? `  The channel "${run.channel.name}" always uses this music: "${run.channel.music}". Start every music cue from it and change only the mood or tempo to fit the scene.` : suggestedMusic.length ? `  Music styles suggested for this niche, as a starting point for the cue: ${suggestedMusic.map((style) => `"${musicCueFor(style)}"`).join('; ')}.` : '',
     `- transition: how the shot ends, one of: ${TRANSITION_IDS.join(', ')}, or an empty string.`,
     SHOT_FIELDS_PROMPT,
     list.some((s) => script.scenes[s.sceneIndex].characters.some((code) => parseOutfits(bible.characters.find((x) => x.id === code)?.fields.outfits ?? '').outfits.length))

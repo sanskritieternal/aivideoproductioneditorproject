@@ -58,7 +58,7 @@ test('an alias that points to an id the app does not have is not used', () => {
 test('the step 7 page hands the Library\'s aliases to the preview and to the import, as step 5 and the export do', () => {
   const page = readFileSync(new URL('../workspaces/script-generator/ImportStep.tsx', import.meta.url), 'utf8');
   assert.match(page, /previewImport\(run, state, aliases, extras\)/);
-  assert.match(page, /applyImport\(run, into, aliases, extras\)/);
+  assert.match(page, /applyImport\(run, into, aliases, extras, channel\)/);
   assert.doesNotMatch(page, /previewImport\(run, state, undefined/);
   assert.doesNotMatch(page, /applyImport\(run, into, undefined/);
 });

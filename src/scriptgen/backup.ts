@@ -1,7 +1,9 @@
 // Storage: export everything the Script Generator keeps as one JSON file, and restore it. Also the model test and the name of the
 // run backup made before "Redo all with AI". Plain functions only (they run under node's test runner).
 
+import { channelsOf } from './channels.ts';
 import type { ScriptGenStore } from './store.ts';
+import { topicTypesOf } from './topics.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 
 export const BACKUP_KIND = 'script-generator-backup';
@@ -63,7 +65,7 @@ export const parseBackup = (text: string): BackupFile => {
 };
 
 export type RestoreResult = {
-  restored: { niches: number; structures: number; styles: number; extras: number; music: number; runs: number; variations: number };
+  restored: { niches: number; structures: number; styles: number; extras: number; music: number; runs: number; variations: number; channels: number; topics: number };
   /** Names of items left as they are because they were edited in the app and differ from the backup. */
   kept: string[];
 };
@@ -75,7 +77,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  * unless `overwrite` is set. An item that is already the same is not counted.
  */
 export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, options: { overwrite?: boolean } = {}): Promise<RestoreResult> => {
-  const restored = { niches: 0, structures: 0, styles: 0, extras: 0, music: 0, runs: 0, variations: 0 };
+  const restored = { niches: 0, structures: 0, styles: 0, extras: 0, music: 0, runs: 0, variations: 0, channels: 0, topics: 0 };
   const kept: string[] = [];
   const apply = async <T extends Stamped>(items: T[], repo: { get: (id: string) => Promise<T | null>; put: (item: T) => Promise<void> }, key: keyof typeof restored, isRun = false) => {
     for (const item of items) {
@@ -104,6 +106,33 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
       if (typeof to !== 'string' || (settings.presetAliases?.[from] && !options.overwrite)) continue;
       settings.presetAliases = { ...(settings.presetAliases ?? {}), [from]: to };
     }
+    // The person's own topic types, topics and default setups. A type that is there already gets the topics it does not have.
+    if (backup.settings.topicTypes?.length) {
+      const types = [...topicTypesOf(settings)];
+      for (const type of backup.settings.topicTypes) {
+        const at = types.findIndex((entry) => entry.id === type.id);
+        if (at < 0) { types.push(type); restored.topics += type.topics.length; continue; }
+        const missing = type.topics.filter((topic) => !types[at].topics.includes(topic));
+        if (!missing.length) continue;
+        const details = Object.fromEntries(missing.flatMap((topic) => (type.details?.[topic] ? [[topic, type.details[topic]]] : [])));
+        types[at] = { ...types[at], topics: [...types[at].topics, ...missing], details: { ...(types[at].details ?? {}), ...details } } as typeof types[number];
+        restored.topics += missing.length;
+      }
+      settings.topicTypes = types;
+    }
+    for (const [niche, setup] of Object.entries(backup.settings.nicheSetups ?? {})) {
+      if (settings.nicheSetups?.[niche] && !options.overwrite) continue;
+      settings.nicheSetups = { ...(settings.nicheSetups ?? {}), [niche]: setup };
+    }
+    const channels = channelsOf(settings);
+    for (const channel of channelsOf(backup.settings)) {
+      const at = channels.findIndex((entry) => entry.id === channel.id);
+      if (at >= 0 && same(channels[at], channel)) continue;
+      if (at >= 0 && !options.overwrite) { kept.push(channel.name); continue; }
+      if (at >= 0) channels[at] = channel; else channels.push(channel);
+      restored.channels += 1;
+    }
+    if (channels.length) settings.channels = channels;
     if (backup.music?.length) settings.musicSeeded = true;
     if (options.overwrite) {
       if (backup.settings.frameRules) settings.frameRules = backup.settings.frameRules;
@@ -116,8 +145,8 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
 
 export const restoreSummary = (result: RestoreResult): string => {
   const r = result.restored;
-  const total = r.niches + r.structures + r.styles + r.extras + r.music + r.runs + r.variations;
-  const parts = [`${r.niches} niches`, `${r.structures} structures`, `${r.styles} styles`, `${r.extras} extras`, `${r.music} music styles`, `${r.runs} runs`, `${r.variations} variations`];
+  const total = r.niches + r.structures + r.styles + r.extras + r.music + r.runs + r.variations + r.channels + r.topics;
+  const parts = [`${r.niches} niches`, `${r.structures} structures`, `${r.styles} styles`, `${r.extras} extras`, `${r.music} music styles`, `${r.runs} runs`, `${r.variations} variations`, `${r.channels} channels`, `${r.topics} topics`];
   const left = result.kept.length ? ` ${result.kept.length} you had edited were left alone: ${result.kept.slice(0, 5).join(', ')}${result.kept.length > 5 ? '…' : ''}.` : '';
   return `Restored ${total} item(s): ${parts.join(', ')}.${left}`;
 };

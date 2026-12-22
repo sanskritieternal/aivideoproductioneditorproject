@@ -13,7 +13,7 @@ import type { ReelAnimation } from './visuals.ts';
  */
 
 export type ReelScriptRequest =
-  | { mode: 'topic'; topic: string; language: ReelLanguageId; lengthSec: number; cta?: string }
+  | { mode: 'topic'; topic: string; language: ReelLanguageId; lengthSec: number; cta?: string; notes?: string }
   | { mode: 'script'; script: string };
 
 /** Topic mode asks the model; own-script mode never does: the text is only cut into lines. */

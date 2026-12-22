@@ -5,6 +5,7 @@
 Reel Maker builds a voiced, captioned video in a vertical, square or wide shape.
 
 ## What you can do here
+- Choose a **Channel** you made on the Topics page. It sets the language, length, shape, voice, captions and music words, and **Next topic of the channel** lists topics it has not used yet. After the video is made, its topic counts as used. The list is hidden until you have a channel.
 - Start **From a topic**, **My own script**, **From a website** or **From a catalogue**.
 - Choose language, length, look, brand colour and voice.
 - If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.
@@ -23,6 +24,7 @@ Reel Maker builds a voiced, captioned video in a vertical, square or wide shape.
 7. Press **Add to the project** to put it in the media bin.
 
 ## Good to know
+- A channel whose films are longer than 90 seconds, or in a language Reel Maker does not have (for example Gujarati), leaves that choice to you, and the page says so.
 - Recording uses the free Edge voices. Making videos needs the desktop app.
 - Writing scripts needs a text model set up in Settings.
 - **Make the music** uses Lyria 2 (about 30 seconds, repeated when the reel is longer), needs a Replicate key and uses credit.

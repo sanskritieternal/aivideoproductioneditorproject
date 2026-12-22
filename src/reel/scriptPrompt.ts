@@ -9,14 +9,15 @@ import { pickKeyWords, targetWordCount } from './linePlanner.ts';
 export const TRUTHFULNESS_RULE =
   'Use only facts the user gave you or that are common knowledge and certain. Do not invent statistics, prices, discounts, offers, guarantees, awards, reviews, quotes or names. If a fact is not given, leave it out or speak in general terms.';
 
-export type ScriptPromptInput = { topic: string; language: string; lengthSec: number; cta?: string };
+export type ScriptPromptInput = { topic: string; language: string; lengthSec: number; cta?: string; /** Tone, audience and what to keep out, when a channel is chosen. */ notes?: string };
 
-export const buildReelScriptPrompt = ({ topic, language, lengthSec, cta }: ScriptPromptInput): string => {
+export const buildReelScriptPrompt = ({ topic, language, lengthSec, cta, notes }: ScriptPromptInput): string => {
   const lang = getReelLanguage(language);
   const words = targetWordCount(lengthSec, language);
   return [
     `Write the spoken script of a ${lengthSec}-second vertical video reel in ${lang.name}.`,
     `Topic: ${topic.trim()}`,
+    ...(notes?.trim() ? [notes.trim()] : []),
     `Length: about ${words} spoken words in total (a person reads it in ${lengthSec} seconds). Do not go over ${Math.round(words * 1.1)}.`,
     'Shape: a hook of one short line that makes people stay, then the body in short lines, then a call to action.',
     cta?.trim() ? `Call to action, use this meaning: ${cta.trim()}` : 'Call to action: one short, honest line (follow, save, try it). Do not promise anything.',

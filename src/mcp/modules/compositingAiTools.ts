@@ -6,6 +6,7 @@
  * Runs through useCompositingAiLiveCommands / useRelightLiveCommands /
  * useNodeStudioLiveCommands.
  */
+import { LIKENESS_ANSWERS } from '../../services/aiChange.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { createLivePageModule } from '../livePageTools.ts';
 import { registerStudioToolModule, type StudioToolContext } from '../toolModules.ts';
@@ -47,7 +48,7 @@ export const COMPOSITING_AI_TOOL_MODULE = createLivePageModule({
     { name: 'corridorkey_prepare', description: 'Keyer: prepare the CorridorKey checkout (corridorKeyRepoPath) — installs its Python environment with uv (desktop app, local).' },
     { name: 'corridorkey_run', description: 'Keyer: run CorridorKey on key_source (+ optional key_alpha) with corridorKeyOptions; writes keyed media/EXRs into the project and adds them to the media bin (local, no credits).' },
     { name: 'openpose', description: 'Pose: extract an OpenPose skeleton image from the openpose input (Replicate).', cost: 'paid', producesMedia: true },
-    { name: 'animate_replace', description: 'Pose & Replace: Wan 2.2 Animate Replace puts the character image into the motion video (Replicate, per second).', cost: 'paid', producesMedia: true },
+    { name: 'animate_replace', description: 'Pose & Replace: Wan 2.2 Animate Replace puts the character image into the motion video (Replicate, per second). likeness is required.', parameters: { likeness: { type: 'string', enum: LIKENESS_ANSWERS.map((answer) => answer.id), description: 'The user\'s own answer to "Who is in the video?": ask, never assume. own, agreed (needs person), synthetic, not-agreed (stops).' }, person: { type: 'string', description: 'Name of the person who agreed.' } }, required: ['likeness'], cost: 'paid', producesMedia: true },
     { name: 'reframe', description: 'Reframe: MiniMax H3 Max turns the reframe video (up to 300 s) into reframeAspect at reframeResolution, optional prompt (FAL, per second).', cost: 'paid', producesMedia: true },
     { name: 'kling_bridge', description: 'Kling Bridge: Kling O3 Pro video from start frame (background) to end frame (overlay), optional reference video (motion), klingBridgePrompt/Duration/Aspect (FAL, per second).', cost: 'paid', producesMedia: true },
     { name: 'add_result_to_timeline', description: 'Put a tool result on the timeline at the playhead ("Add to timeline").', parameters: { result: { type: 'string', enum: ['layer', 'pose', 'animate', 'reframe', 'kling'] } }, required: ['result'] },

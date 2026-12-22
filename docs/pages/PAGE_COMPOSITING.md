@@ -21,6 +21,7 @@ Use this page to combine several pictures or clips into one shot. The bottom bar
 5. Press **Render → Media** to add the result to the Media Bin.
 
 ## Good to know
+- **Pose & Replace** asks who is in the video before it changes a person. Without an answer nothing is sent.
 - Render → Media makes a video in the desktop app. In a browser it saves a PNG still.
 - AI tools need API keys from Settings and can cost credits. This includes Reframe (MiniMax H3 Max) and Kling O3.
 - Green screen keying with CorridorKey works only in the desktop app and needs a local CorridorKey folder that you select.

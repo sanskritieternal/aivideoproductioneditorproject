@@ -13,6 +13,10 @@ Prices are from the price list in the app; look at the price line next to the bu
 
 - [ ] Lip sync (Avatar, Lip sync tab): an 8 s clip and a short recording with LatentSync. The mouth follows the voice and the new clip has the same length.
 - [ ] Lip sync on the timeline: the new take is in the same place, and the export shows the AI label.
+- [ ] Swap character, H3 Max Recast, 768p: a 5 s clip with one person and one project character (about $1.20). The scene stays, the person is your character, the sound is the original.
+- [ ] Swap character, Kling 3 Motion Control Standard: a 3 s clip (about $0.40). Your character copies the movement.
+- [ ] Swap character with a clip of 20 s or more with a cut in it: the parts join without a jump and the length is the same.
+- [ ] World, Look, "Compare looks": two looks on one scene (two pictures), then "Use for the project".
 - [ ] Avatar, MiniMax H3 Max Lip Sync: a short portrait and a 5 s voice give a talking clip.
 - [ ] Compositing, Reframe: an 8 s clip from 16:9 to 9:16.
 - [ ] Sound, SFX, Mirelo 2.0: with a video clip selected, the sound follows the clip.

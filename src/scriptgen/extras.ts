@@ -21,11 +21,18 @@ export const emptyYoutube = (): YoutubeExtra => ({
   aiDisclosure: 'required', aiDisclosureReason: '', byHand: [],
 });
 
-export const youtubeOf = (run: Run): YoutubeExtra => run.extras?.youtube ?? { ...emptyYoutube(), videoLanguage: (run.brief.narrationLanguage || '').split(/[\s(]/)[0] };
+const KIDS_REASON = 'The channel makes films for children.';
+/** The form before anything is written: the film's language, and "made for kids" when its channel is for children. */
+export const freshYoutube = (run: Run): YoutubeExtra => ({
+  ...emptyYoutube(), videoLanguage: (run.brief.narrationLanguage || '').split(/[\s(]/)[0],
+  ...(run.channel?.madeForKids ? { madeForKids: 'yes' as const, madeForKidsReason: KIDS_REASON } : {}),
+});
+
+export const youtubeOf = (run: Run): YoutubeExtra => run.extras?.youtube ?? freshYoutube(run);
 /** True when the user or the model has written anything into the YouTube extra (an empty form that was only started does not count). */
 export const youtubeHasText = (y: YoutubeExtra | null | undefined): boolean => Boolean(y && (
   y.titles.some((t) => t.trim()) || y.reason.trim() || y.intro.trim() || y.covers.length || y.caution.trim() || y.hashtags.length || y.tags.length
-  || y.thumbnailText.trim() || y.thumbnailPrompt.trim() || y.pinnedComment.trim() || y.category.trim() || y.madeForKidsReason.trim() || y.aiDisclosureReason.trim() || y.byHand.length));
+  || y.thumbnailText.trim() || y.thumbnailPrompt.trim() || y.pinnedComment.trim() || y.category.trim() || (y.madeForKidsReason.trim() && y.madeForKidsReason !== KIDS_REASON) || y.aiDisclosureReason.trim() || y.byHand.length));
 
 export const withYoutube = (run: Run, youtube: YoutubeExtra, now: string = new Date().toISOString()): Run => ({ ...run, extras: { ...(run.extras ?? { youtube: null }), youtube }, updatedAt: now });
 
@@ -153,6 +160,7 @@ export const buildYoutubePrompt = (run: Run, context: ExtrasAiContext): string =
     '- intro: two lines that say what the viewer will learn (search words first). covers: three to five short lines on what the film covers. caution: a caution the script itself gives, in its words, or an empty string.',
     `- hashtags: ${numberWord(3)} to ${numberWord(limits.hashtagsWarnOver)}, each starting with #, no spaces. tags: ${numberWord(limits.tagsAimMin)} to ${numberWord(limits.tagsAimMax)}, most specific first (topic, named people and texts, then the niche).`,
     '- thumbnailShot: the shot number; thumbnailRefs: the codes to use; thumbnailText: two to four words; thumbnailPrompt: an image prompt that leaves room for the text and ends with the look of the film.',
+    run.channel?.madeForKids ? '- The channel is made for kids: madeForKids is yes.' : '',
     '- pinnedComment: one question that invites viewers to answer from their own experience; no link, no fact.',
     '- videoLanguage, category (a YouTube category), madeForKids (yes or no) with madeForKidsReason, aiDisclosure (required, not required or decide at upload) with aiDisclosureReason. byHand: anything the user must choose or confirm.',
   ].filter((l) => l !== '').join('\n');
@@ -202,8 +210,10 @@ export const mergeAiYoutube = (run: Run, answer: unknown, limits: YoutubeLimits 
   if (text(data.videoLanguage, 40)) next.videoLanguage = text(data.videoLanguage, 40);
   if (text(data.category, 60)) next.category = text(data.category, 60);
   const kids = text(data.madeForKids, 10).toLowerCase();
-  if (kids === 'yes' || kids === 'no') next.madeForKids = kids; else if (kids) ignored.push(`madeForKids "${kids}" is not yes or no, so it was left as it was`);
-  if (text(data.madeForKidsReason, 300)) next.madeForKidsReason = text(data.madeForKidsReason, 300);
+  // The channel decides this one: a model that thinks otherwise does not change it.
+  const decided = Boolean(run.channel?.madeForKids);
+  if (decided) { if (kids === 'no') ignored.push('madeForKids "no": the channel is set as made for kids, so it stayed as it was'); } else if (kids === 'yes' || kids === 'no') next.madeForKids = kids; else if (kids) ignored.push(`madeForKids "${kids}" is not yes or no, so it was left as it was`);
+  if (text(data.madeForKidsReason, 300) && !(decided && kids !== 'yes')) next.madeForKidsReason = text(data.madeForKidsReason, 300);
   const disclosure = text(data.aiDisclosure, 30).toLowerCase();
   if (disclosure === 'required' || disclosure === 'not required' || disclosure === 'decide at upload') next.aiDisclosure = disclosure; else if (disclosure) ignored.push(`aiDisclosure "${disclosure}" is not one of the three answers, so it was left as it was`);
   if (text(data.aiDisclosureReason, 300)) next.aiDisclosureReason = text(data.aiDisclosureReason, 300);
