@@ -89,4 +89,4 @@ body[data-theme="light"] .sp-input, body[data-theme="light"] .sp-select { backgr
 body[data-theme="light"] .sp-tl-name.sp-sel { background: rgb(79 70 229 / 0.14); }
 body[data-theme="light"] .sp-shots tr.sp-sel td { background: rgb(79 70 229 / 0.10); }
 /* Overlays sit on the always-dark plan canvas, so they keep the dark palette's text. */
-body[data-theme="light"] .sp-hud, body[data-theme="light"] .sp-hud__chip, body[data-theme="light"] .sp-empty__card { --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-line: #2e3339; --sp-accent: #4cc2ff; color: #e6e6e6; }
+body[data-theme="light"] .sp-hint, body[data-theme="light"] .sp-status, body[data-theme="light"] .sp-hud, body[data-theme="light"] .sp-hud__chip, body[data-theme="light"] .sp-empty__card { --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-line: #2e3339; --sp-accent: #4cc2ff; color: #e6e6e6; }

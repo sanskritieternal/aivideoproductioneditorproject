@@ -1151,6 +1151,7 @@ ipcMain.handle('localAgents:activityText', async () => localAgents.getActivityTe
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
+require('./pacing-measure').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
 require('./trend-fetch').register({ ipcMain })

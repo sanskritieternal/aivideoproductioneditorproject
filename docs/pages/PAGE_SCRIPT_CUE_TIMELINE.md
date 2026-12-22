@@ -20,6 +20,16 @@ Script Cue Timeline loads a reference video and lets you mark time-coded cues on
 - Press **Generate cues with AI** to have this app's own configured text model read the whole script and propose a list of cues (label, category and an anchoring quote from the script). It never invents timecodes — new cues come in at 0:00 to 0:00, the same way auto-filled cues do, so you set the real start and end yourself. The button is grayed out until a text model is chosen and ready in Settings.
 - Press **Resync cues** after the script text changes to re-find each cue's anchored quote in the new text and keep cues lined up with the lines they came from.
 
+## Does the clip show the script?
+This panel compares the loaded clip with the script. It needs a Gemini API key, because Gemini watches the whole clip with its sound. The price stands beside the button.
+1. Choose what to compare with: the whole script, the text you selected in the script panel, or one shot. One check takes at most 80 parts.
+2. Press **Check**. Each part of the script is marked **Shown**, **Partly shown**, **Missing** or **Not checked** (the model gave no answer).
+3. A time marked **Suggested** comes from the model and is not a cue. Press it to look at that moment. Press **Confirm time** when it is right; then it becomes a cue. **Confirm all** does this for every suggested time.
+4. A cue that already has a time is never changed, also when you run the check again.
+5. If the model is wrong, choose the right result in the list. For a missing part press **Yes, missing**.
+6. Choose the shot to make again and press **Send to Requests**. All parts you confirmed as missing or partly shown go into one request on the Requests page.
+Things that happen in the clip but are not in the script are listed below the parts. The model can be wrong, so look at the clip before you confirm.
+
 ## Categories and colors
 - Every cue can be given a category: Dialogue, Action, Camera, Shot, Audio, VFX, Transition or Environment. Each has its own color, shown as a small dot or left-border wherever the cue appears.
 - A cue with no category is shown as "Uncategorized".

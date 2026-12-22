@@ -331,6 +331,11 @@ contextBridge.exposeInMainWorld('electron', {
     },
     reply: (payload) => ipcRenderer.send('studioTools:result', payload),
   },
+  // Compare pace (electron/pacing-measure.js): cut times, loudness and talking spans of a local video.
+  pacing: {
+    measure: (payload) => ipcRenderer.invoke('pacing:measure', payload),
+    cancel: (payload) => ipcRenderer.invoke('pacing:cancel', payload),
+  },
   analysisTools: {
     pickPictures: (payload) => ipcRenderer.invoke('analysisTools:pickPictures', payload),
     checkPictures: (payload) => ipcRenderer.invoke('analysisTools:checkPictures', payload),

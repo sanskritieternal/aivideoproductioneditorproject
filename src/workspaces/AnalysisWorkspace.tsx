@@ -9,6 +9,7 @@ import { notify } from '../services/appDialogs';
 import ImageToPromptTool from '../analysisTools/ImageToPromptTool';
 import VideoMasterPromptTool from '../analysisTools/VideoMasterPromptTool';
 import VideoBreakdownTool from '../analysisTools/VideoBreakdownTool';
+import ComparePaceTool from '../analysisTools/ComparePaceTool';
 import type { ProjectLink } from '../analysisTools/projectLink';
 
 const ANALYSIS_MODEL_PRO = 'gemini-3.1-pro-preview';
@@ -1038,16 +1039,17 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
     );
 };
 
-type AnalysisTab = 'reaction' | 'image' | 'master' | 'breakdown';
+type AnalysisTab = 'reaction' | 'image' | 'master' | 'breakdown' | 'pace';
 const ANALYSIS_TABS: Array<{ id: AnalysisTab; label: string; note: string }> = [
     { id: 'reaction', label: 'Viewer reaction', note: 'How viewers will react (Quick Scan, Deep Analysis, audio, audience)' },
     { id: 'image', label: 'Image to prompt', note: 'One generation prompt for each picture, as a table' },
     { id: 'master', label: 'Video master prompt', note: 'One structured prompt from a few frames of a video' },
     { id: 'breakdown', label: 'Video breakdown', note: 'A shot list from the cuts of a video' },
+    { id: 'pace', label: 'Compare pace', note: 'Shot length, talking time, hook and ending of videos beside your episode' },
 ];
 
 /**
- * The Analysis page: the viewer-reaction analysis it always had, and three prompt tools on tabs (APP-158): bulk image to prompt,
+ * The Analysis page: the viewer-reaction analysis it always had, and more tools on tabs (APP-158): bulk image to prompt,
  * video master prompt and video breakdown. A tab that was opened stays mounted while another is shown, so a run in progress
  * (or the table of a finished one) is not lost when the user looks at another tab.
  */
@@ -1082,6 +1084,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceTabsProps> = ({ onOpenBulkQue
                 {pane('image', <ImageToPromptTool onOpenBulkQueue={onOpenBulkQueue} onOpenSettings={onOpenSettings} />)}
                 {pane('master', <VideoMasterPromptTool onOpenBulkQueue={onOpenBulkQueue} onOpenSettings={onOpenSettings} />)}
                 {pane('breakdown', <VideoBreakdownTool projectLink={projectLink} onOpenSettings={onOpenSettings} />)}
+                {pane('pace', <ComparePaceTool shots={projectLink?.shotPrompts} />)}
             </div>
         </div>
     );

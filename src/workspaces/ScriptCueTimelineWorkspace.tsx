@@ -25,6 +25,7 @@ import {
   type ScriptCueCategory,
 } from '../cueTimeline/types.ts';
 import { generateCuesFromScript } from '../cueTimeline/aiCueGenerator.ts';
+import { MatchReportPanel, type NewRequest } from '../cueTimeline/MatchReportPanel';
 import { askStructuredJson } from '../services/geminiService';
 import { getPipelineTextAvailability } from '../services/pipelineTextService.ts';
 
@@ -41,6 +42,8 @@ interface ScriptCueTimelineWorkspaceProps {
   shotPrompts: ShotPrompt[];
   /** The project's screenplay/script text, plain text. May be empty or missing for a project with no script yet. */
   scriptText?: string;
+  /** Adds a change request on the Requests page and gives back its id. */
+  onCreateRequest?: (input: NewRequest, shot: ShotPrompt) => string;
 }
 
 const DEFAULT_CUE_WINDOW_SEC = 3;
@@ -108,7 +111,7 @@ const CategorySelect: React.FC<{ value?: ScriptCueCategory; onChange: (value: Sc
   </select>
 );
 
-const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({ state, onChange, shotPrompts, scriptText }) => {
+const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({ state, onChange, shotPrompts, scriptText, onCreateRequest }) => {
   const safeState = state ?? EMPTY_CUE_TIMELINE_STATE;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scriptPanelRef = useRef<HTMLPreElement | null>(null);
@@ -651,6 +654,17 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
           </>
         ) : null}
       </section>
+
+      <MatchReportPanel
+        state={safeState}
+        onChange={onChange}
+        scriptText={scriptText ?? ''}
+        selection={scriptSelection}
+        shots={shotPrompts}
+        getDuration={() => videoRef.current?.duration || 0}
+        onSeek={handleSeek}
+        onCreateRequest={onCreateRequest}
+      />
 
       {selectedCue ? (
         <section className="app-card">

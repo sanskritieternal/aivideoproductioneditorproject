@@ -66,11 +66,46 @@ export interface CueTimingBuffers {
 
 export const DEFAULT_TIMING_BUFFERS: CueTimingBuffers = { globalBeforeSec: 0, globalAfterSec: 0 };
 
+/** 'unchecked' = the model gave no answer for this part. */
+export type MatchStatus = 'shown' | 'partly' | 'missing' | 'unchecked';
+
+/** One part of the script in the match report. Its times are suggestions until `checked`. */
+export interface MatchPart {
+  id: string;
+  quote: string;
+  startIndex?: number;
+  endIndex?: number;
+  category?: ScriptCueCategory;
+  status: MatchStatus;
+  startSec?: number;
+  endSec?: number;
+  /** What the model saw, in one sentence. */
+  seen?: string;
+  /** The user confirmed the result. */
+  checked?: boolean;
+  cueId?: string;
+  requestId?: string;
+}
+
+export interface MatchReport {
+  createdAt: string;
+  model: string;
+  videoName: string;
+  durationSec: number;
+  /** Set when the clip was compared with one shot. */
+  shotId?: string;
+  parts: MatchPart[];
+  /** Events in the clip that are in no script part. */
+  extra: Array<{ startSec: number; endSec: number; what: string }>;
+}
+
 export interface CueTimelineState {
   videoSource: CueVideoSource | null;
   cues: ScriptCue[];
   /** Optional project-level visibility buffers. Absent means no buffer (today's exact behavior). */
   timingBuffers?: CueTimingBuffers;
+  /** The last comparison of the script with the clip. Absent in older projects. */
+  matchReport?: MatchReport;
 }
 
 export const EMPTY_CUE_TIMELINE_STATE: CueTimelineState = { videoSource: null, cues: [] };
