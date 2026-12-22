@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { RunChange } from './runUpdate';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
@@ -16,7 +17,7 @@ import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 type Tab = 'world' | 'direction' | 'places' | 'characters' | 'props';
 // The tab each completeness section is edited on.
 const TAB_OF: Record<BibleSectionKey, Tab> = { basics: 'world', moodboard: 'world', world: 'world', look: 'direction', direction: 'direction', places: 'places', characters: 'characters', props: 'props' };
@@ -78,7 +79,8 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
       const { askStructuredJson } = await import('../../services/geminiService');
       const niche = run.snapshots.niche ?? null;
       const result = await draftBibleSection(askStructuredJson, section, run, { niche, structure: run.snapshots.structure });
-      commit(withBible(run, result.bible), true);
+      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
+      commit((current) => withBible(current, result.bible), true);
       setMessage({ tone: 'info', text: `Drafted ${section === 'world' ? 'the world and the direction' : section}. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -93,7 +95,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = await redoBibleCharacter(askStructuredJson, run, { niche: run.snapshots.niche ?? null, structure: run.snapshots.structure }, id);
-      commit(withBible(run, result.bible), true);
+      commit((current) => withBible(current, result.bible), true);
       setMessage({ tone: 'info', text: `Drafted ${name} again. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.slice(0, 4).join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

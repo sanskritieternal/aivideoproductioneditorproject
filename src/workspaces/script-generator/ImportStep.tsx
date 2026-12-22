@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
 import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type ImportTargetId } from '../../scriptgen/importTarget.ts';
@@ -9,7 +10,7 @@ import type { ExtraDefinition, Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
 export type ProjectArea = 'script' | 'storyboard' | 'publishing';
-type Props = { run: Run; aliases?: Record<string, string>; /** The Library's extras: the finished extras of the builder go to the project's Publishing tab. */ extras?: readonly ExtraDefinition[]; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
+type Props = { run: Run; aliases?: Record<string, string>; /** The Library's extras: the finished extras of the builder go to the project's Publishing tab. */ extras?: readonly ExtraDefinition[]; commit: (next: RunChange, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
 
 export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, project, onOpenProject, onOpenRuns }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
@@ -65,7 +66,8 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
       const result = applyImport(run, into, aliases, extras);
       project.apply(result.state);
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
-      commit(approveImport(run, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
+      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
+      commit((current) => approveImport(current, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
       notify(`Imported ${counts.shots} shots and ${counts.references} references into "${intoName}".`, { tone: 'success' });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

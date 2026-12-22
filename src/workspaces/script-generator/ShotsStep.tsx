@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
@@ -24,7 +25,7 @@ import { useAgentRoute } from './AgentRouteNotice';
 import { listKnowledge } from '../../knowledge/registry';
 import { AUDIO_POLICIES } from '../../services/audioPolicy';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
 const Choose: React.FC<{ label: string; value: string; options: PresetOption[]; disabled: boolean; blank?: string; onChange: (value: string) => void }> = ({ label, value, options, disabled, blank = 'No hint', onChange }) => (
   <label className="sg-field"><span className="sg-field__label">{label}</span>
@@ -78,7 +79,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = await redoShotWithAi(askStructuredJson, run, key, { niche, music: library.music });
-      commit(withShots(run, result.shots), true);
+      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
+      commit((latest) => withShots(latest, result.shots), true);
       setMessage({ tone: 'info', text: `Wrote ${label} again. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -96,7 +98,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
         setBusy(String(chapter));
         const result = await draftShotsWithAi(askStructuredJson, current, chapter, { niche, music: library.music });
         current = withShots(current, result.shots);
-        commit(current, true);
+        commit((latest) => withShots(latest, result.shots), true);
       }
       setMessage({ tone: 'info', text: 'Wrote the shots of every chapter again. Read them before you approve.' });
     } catch (error) {
@@ -112,7 +114,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche, music: library.music });
-      commit(withShots(run, result.shots), true);
+      commit((latest) => withShots(latest, result.shots), true);
       setMessage({ tone: 'info', text: `Drafted the shots of chapter ${chapter + 1}. Read them before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

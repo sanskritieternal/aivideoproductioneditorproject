@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { bibleOf } from '../../scriptgen/bible.ts';
@@ -13,7 +14,7 @@ import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
 export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   const script = scriptOf(run);
@@ -64,9 +65,12 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = kind === 'plan' ? await draftPlanWithAi(askStructuredJson, run, { niche }) : await draftChapterWithAi(askStructuredJson, run, kind, { niche });
-      const redrafted = withScript(run, result.script);
       // The chapter's scenes are new; the scenes of other chapters keep their written shots even if their numbers shifted.
-      commit(kind === 'plan' ? redrafted : withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(script.scenes, result.script.scenes, kind))), true);
+      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
+      commit((current) => {
+        const redrafted = withScript(current, result.script);
+        return kind === 'plan' ? redrafted : withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(script.scenes, result.script.scenes, kind)));
+      }, true);
       setMessage({ tone: 'info', text: `${kind === 'plan' ? 'Drafted the chapter plan.' : `Drafted chapter ${kind + 1}.`} Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
