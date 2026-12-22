@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.297] - 2026-12-22
+
 ### Added
 
 - Three new pages: **Script Cue Timeline** (Review) loads a reference or final-render video, lets you mark time-coded cues against the script and can auto-fill cues from a shot's existing take reviews. **Choreography Sketchbook** (Create) is a text-first camera-blocking sketchpad: type a short score and watch it play on a simple 3D stage with a camera frustum and depth-of-field planes, with a one-way import from your storyboard. **Shot & Take Manager** (Project) is a by-shot grid of every picture and clip take, with drag-to-reorder and Archive/Restore (archiving never deletes a take, only sets it aside).
