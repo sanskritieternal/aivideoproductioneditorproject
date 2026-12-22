@@ -9,11 +9,11 @@ import { SAMPLE_LINES } from './voiceHear.ts';
 import { compareSpoken } from './voiceQc.ts';
 import { speechLevelDb } from './voiceSample.ts';
 
-export type TestEngineId = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
-export const TEST_ENGINES: TestEngineId[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'];
+export type TestEngineId = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'sarvam' | 'elevenlabs' | 'minimax' | 'custom';
+export const TEST_ENGINES: TestEngineId[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'sarvam', 'elevenlabs', 'minimax', 'custom'];
 export const TEST_ENGINE_LABELS: Record<TestEngineId, string> = {
   edge: 'Edge neural voices (free)', azure: 'Azure neural voices', windows: 'Windows voices', local: 'Local voices (offline)', gemini: 'Gemini voices',
-  elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Custom server',
+  sarvam: 'Sarvam (Indian languages)', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Custom server',
 };
 export const TEST_LANGUAGES = [{ code: 'en', name: 'English' }, { code: 'hi', name: 'Hindi' }, { code: 'gu', name: 'Gujarati' }] as const;
 export type TestLanguage = typeof TEST_LANGUAGES[number]['code'];
@@ -33,7 +33,7 @@ export type EngineEnv = {
   serverProblem: string | null;
   /** A custom server outside the network is a paid service. */
   serverMetered: boolean;
-  keys: { gemini: boolean; elevenlabs: boolean; replicate: boolean };
+  keys: { gemini: boolean; elevenlabs: boolean; replicate: boolean; sarvam?: boolean };
 };
 export type EngineProbe = { engine: TestEngineId; label: string; ready: boolean; why?: string; paid: boolean };
 
@@ -49,6 +49,7 @@ export const probeEngines = (env: EngineEnv): EngineProbe[] => TEST_ENGINES.map(
   }
   if (engine === 'gemini') return probe(env.keys.gemini, 'Add your Gemini key in Settings.', true);
   if (engine === 'elevenlabs') return probe(env.keys.elevenlabs, 'Add your ElevenLabs key in Settings.', true);
+  if (engine === 'sarvam') return probe(Boolean(env.keys.sarvam), 'Add your Sarvam key in Settings.', true);
   if (engine === 'minimax') return probe(env.keys.replicate, 'MiniMax speaks through Replicate: add your Replicate key in Settings.', true);
   return probe(!env.serverProblem, env.serverProblem || 'Set up the custom server first.', env.serverMetered);
 });

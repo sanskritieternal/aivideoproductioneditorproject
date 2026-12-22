@@ -9,6 +9,7 @@ The Avatar page keeps a library of characters and presenters and makes videos fr
 - Pick a saved avatar, or delete one.
 - Choose a model: OmniHuman, MiniMax H3 Max Lip Sync or Creatify Aurora (avatar plus audio), Wan Animate Replace (video plus avatar), Wan 2.2 Animate, Kling 2.6, or Kling Motion Control.
 - Upload audio, or type voiceover text and press **Generate Voiceover**.
+- Open the **Lip sync** tab to make a person in a video say a recording.
 - Set model options such as resolution, length or aspect ratio when they appear.
 
 ## Steps
@@ -20,7 +21,17 @@ The Avatar page keeps a library of characters and presenters and makes videos fr
 5. Press **Generate**.
 6. Find the finished video in the Media Bin.
 
+## Lip sync
+1. Open the **Lip sync** tab and choose a video from the Media Bin or from your computer.
+2. Choose the recording they should say: one from the Media Bin, or a file.
+3. Choose a model. The price for your clip is shown.
+4. Answer **Who is in the video?** Only yourself, a person who agreed, or an AI-made or drawn character can be changed. The answer is saved with the new clip.
+5. Start. The new clip has the same length as the part you used, and it goes to the Media Bin. Your original is not changed.
+
+You can also start lip sync from a clip's menu on the Edit page, or on a filmed shot in Project, Filming. There the new take replaces the old one in its place, and the old one stays.
+
 ## Good to know
+- Lip sync uses your FAL key. It has not been tried with a real key yet, so start with a short clip. The export shows an **AI-generated content** label for such clips unless you turn it off on the Export page.
 - The preview of the chosen avatar is at the top of the settings, and **Generate** is in the bar above the page. The settings for the chosen model are below the preview.
 - The video models run through Replicate or FAL, so the matching key must be set in Settings.
 - Voiceover uses ElevenLabs and needs an ElevenLabs API key, or one of your own voice endpoints from Settings, AI providers (shown in the **Voice Model** list). The avatar video models need an audio track, and an endpoint cannot take audio in, so only the voiceover step can use your endpoint.

@@ -42,6 +42,7 @@ import { canCheckDelivery, keepMarksFor, sanitizeFindings, sanitizeSkipped, type
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
 import { projectChanged, resetForProject, titleForFolderName } from './export-pro/projectReset';
 import type { ExportDispatch } from './export-pro/ExportFields';
+import { aiChangesInFilm } from '../services/aiChange';
 import type { ExportViewModel } from './export-pro/ExportViewShared';
 import ExportViewer from './export-pro/ExportViewer';
 import PremiereExportView from './export-pro/PremiereExportView';
@@ -396,7 +397,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (!folder) throw new Error('Save the project in a folder before exporting.');
         if (job.kind === 'interchange') throw new Error('Interchange jobs are not rendered.');
         // The kit is read when the job renders, so a job queued earlier gets the kit as it is now.
-        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime, toExportBrand(brandKitRef.current));
+        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime, toExportBrand(brandKitRef.current), aiChangesInFilm(clips, media, job.kind === 'still' ? { start: job.stillTime ?? job.range.start, end: (job.stillTime ?? job.range.start) + 0.001 } : job.range));
         const setProgress = (percent: number) => onProgress(percent, '');
         const setRenderDetail = (detail: string) => onProgress(-1, detail);
 
@@ -673,6 +674,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         dispatch,
         hasElectron,
         hasSoundMix: Boolean(soundMix),
+        aiChangeCount: aiChangesInFilm(timelineClips, mediaItems).length,
         subtitleClipCount: timelineClips.filter((clip) => clip.subtitleSegment && String(clip.textConfig?.content ?? '').trim()).length,
         pickFolder: hasElectron ? () => { void pickFolder(); } : undefined,
         pickFile: hasElectron ? (target) => { void pickFile(target); } : undefined,

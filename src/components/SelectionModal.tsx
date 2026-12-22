@@ -171,7 +171,7 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                                 </div>
 
                                 {preset.note && (
-                                    <div className="absolute top-2 left-2 whitespace-nowrap rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-warning" title={preset.note}>
+                                    <div className="absolute top-2 left-2 whitespace-nowrap rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-warn" title={preset.note}>
                                         May not work
                                     </div>
                                 )}

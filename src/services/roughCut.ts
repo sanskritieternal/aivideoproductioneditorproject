@@ -168,7 +168,7 @@ const overlaps = (clips: TimelineClip[], trackId: string, start: number, end: nu
  * the clip file on the shot but not a library item). The length is measured afterwards by withMeasuredDurations.
  * `sourceUrl` is the saved file of a clip still held as video data.
  */
-export const shotClipMedia = (shot: { shot: number; videoUrl?: string | null; description?: string }, sourceUrl?: string): MediaItem | null => {
+export const shotClipMedia = (shot: { shot: number; videoUrl?: string | null; description?: string; aiChange?: MediaItem['aiChange'] }, sourceUrl?: string): MediaItem | null => {
   if (!shot.videoUrl) return null;
   return {
     id: `video-shot-${shot.shot}-${Date.now()}`,
@@ -178,6 +178,7 @@ export const shotClipMedia = (shot: { shot: number; videoUrl?: string | null; de
     ...(sourceUrl ? { sourceUrl } : {}),
     source: 'generated',
     duration: 0,
+    ...(shot.aiChange ? { aiChange: shot.aiChange } : {}),
   } as MediaItem;
 };
 

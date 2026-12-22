@@ -69,6 +69,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   imageUrl: S('media'), imageVersions: S('media'), archivedImageVersions: S('media'), selectedVersionIndex: S('media'), startFrameUrl: S('media'), endFrameUrl: S('media'), sketchUrl: S('media'),
   videoUrl: S('media'), videoVersions: S('media'), archivedVideoVersions: S('media'), selectedVideoIndex: S('media'), motionReferenceUrl: S('media'), openPoseSourceUrl: S('media'),
   openPoseReferenceUrl: S('media'), voiceoverUrl: S('media'), voiceoverVersions: S('media'), archivedVoiceoverVersions: S('media'), selectedVoiceoverIndex: S('media'),
+  // Made by lip sync and character swap from a filmed take: a script has no filmed take.
+  aiChange: S('runtime'),
   shotManagerNote: S('set-in-app'), shotManagerCaption: S('set-in-app'),
   generatedBy: S('runtime'), isGenerating: S('runtime'), isEditing: S('runtime'), isSketching: S('runtime'), aiFeedback: S('runtime'), cinematographyCritique: S('runtime'),
   isFilming: S('runtime'), isAngleGenerating: S('runtime'), motionPromptIsGenerating: S('runtime'), openPoseIsGenerating: S('runtime'), voiceoverIsGenerating: S('runtime'),

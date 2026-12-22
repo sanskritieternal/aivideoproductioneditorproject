@@ -163,6 +163,12 @@ export function freeTrackAbove(clips: CutClip[], tracks: CutTrack[], baseTrackId
     return video.slice(baseIndex + 1).find((track) => !track.isLocked && isRangeFree(clips, track.id, start, end)) || null;
 }
 
+/** The wanted audio track when nothing plays there over [start, end], else the first unlocked one that is free, else null (make a new track). */
+export function freeAudioTrack<T extends CutTrack>(clips: CutClip[], tracks: T[], wantedId: string | null, start: number, end: number): T | null {
+    const free = tracks.filter((track) => track.type === 'audio' && !track.isLocked && isRangeFree(clips, track.id, start, end));
+    return free.find((track) => track.id === wantedId) || free[0] || null;
+}
+
 /* ─── Clip construction ─── */
 
 export function createClip<T extends CutClip>(source: EditSource, trackId: string, start: number, id: string): T {

@@ -4,6 +4,7 @@
  * MCP tools (not done here — App.tsx owns tool registration).
  */
 import {
+    AI_LABEL_MODES,
     applyPreset,
     constrainVideo,
     CORNER_MARK_MODES,
@@ -84,6 +85,7 @@ const patchSettings = (settings: DeliverySettings, section: SettingsSection, pat
         merged[key] = isPlain(base) && isPlain(value) ? { ...(base as object), ...(value as object) } : value;
     }
     // Only a known corner-mark choice is kept; anything else leaves the current one.
+    if (section === 'effects' && 'aiLabel' in patch && !AI_LABEL_MODES.includes((patch.aiLabel as { mode?: never } | null)?.mode as never)) merged.aiLabel = current.aiLabel;
     if (section === 'effects' && 'hideCornerMark' in patch && !CORNER_MARK_MODES.includes(patch.hideCornerMark as never)) merged.hideCornerMark = current.hideCornerMark ?? 'off';
     const next = { ...settings, [section]: merged } as DeliverySettings;
     if (section === 'video') next.video = constrainVideo(next.video);

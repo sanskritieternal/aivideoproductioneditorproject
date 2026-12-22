@@ -9,7 +9,7 @@ export type PickerEngine = (typeof VOICE_PROFILE_ENGINES)[number];
 /** What the picker needs to know about this computer to say whether an engine can speak. Passed in so the checks are testable. */
 export type VoiceEnvironment = {
   /** Which provider keys are saved on this computer. */
-  keys: { gemini: boolean; elevenlabs: boolean; replicate: boolean };
+  keys: { gemini: boolean; elevenlabs: boolean; replicate: boolean; sarvam?: boolean };
   /** Whether the desktop app's bridge for this engine is there (Edge, Azure, Windows and Local voices run through it). */
   desktop: (engine: PickerEngine) => boolean;
   azureReady: boolean;
@@ -23,6 +23,7 @@ export const engineProblem = (engine: PickerEngine, env: VoiceEnvironment): stri
   if (engine === 'azure' && !env.azureReady) return 'Add your Azure Speech key and region on the Voice page first.';
   if (engine === 'gemini' && !env.keys.gemini) return 'No Gemini key is saved on this computer. Add it in Settings, AI providers.';
   if (engine === 'elevenlabs' && !env.keys.elevenlabs) return 'No ElevenLabs key is saved on this computer. Add it in Settings, AI providers.';
+  if (engine === 'sarvam' && !env.keys.sarvam) return 'No Sarvam key is saved on this computer. Add it in Settings, AI providers.';
   if (engine === 'minimax' && !env.keys.replicate) return 'MiniMax voices use your Replicate key, and none is saved on this computer. Add it in Settings, AI providers.';
   if (engine === 'custom') return env.customProblem;
   return null;

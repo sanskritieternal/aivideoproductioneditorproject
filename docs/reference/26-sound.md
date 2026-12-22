@@ -7,9 +7,13 @@
 ## Source files
 
 - `src/workspaces/SoundWorkspace.tsx`
+- `src/workspaces/sound-pro/BeatMarkers.tsx`
+- `src/workspaces/sound-pro/ElevenMusicParts.tsx`
+- `src/workspaces/sound-pro/MusicInfoCard.tsx`
 - `src/workspaces/sound-pro/SoundBrowser.tsx`
 - `src/workspaces/sound-pro/audioServices.ts`
 - `src/workspaces/sound-pro/automation.ts`
+- `src/workspaces/sound-pro/beats.ts`
 - `src/workspaces/sound-pro/commands.ts`
 - `src/workspaces/sound-pro/dev/soundLab.tsx`
 - `src/workspaces/sound-pro/editOps.ts`
@@ -22,6 +26,7 @@
 - `src/workspaces/sound-pro/engine/wav.ts`
 - `src/workspaces/sound-pro/falSoundRuns.ts`
 - `src/workspaces/sound-pro/model.ts`
+- `src/workspaces/sound-pro/soundSearch.ts`
 - `src/workspaces/sound-pro/ui/ChannelStrip.tsx`
 - `src/workspaces/sound-pro/ui/InsertEditor.tsx`
 - `src/workspaces/sound-pro/ui/Panels.tsx`
@@ -67,6 +72,8 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `wordTimingSource?` | 'edge' \| 'transcript' \| 'sound' | Where wordTimings came from: the Edge voice itself, or a transcription of the clip. |
 | `speechRuns?` | Array<{ start: number; end: number }> | Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). |
 | `provenance?` | MediaProvenance | Where a generated item came from (e.g. a still cut out of a Burst Frame video). |
+| `aiChange?` | AiChangeRecord | Set when an AI model changed a person in this clip (lip sync, character swap). |
+| `musicInfo?` | { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string } | Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). |
 
 > 3 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 
@@ -262,6 +269,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `voiceChangerEnabled?` | boolean |  |
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | This shot's own voice source; unset follows the project's. |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). |
+| `aiChange?` | AiChangeRecord | Set once a take of this shot was changed by an AI model that alters a person (lip sync, character swap); every clip made from the shot carries it into the export. |
 | `voiceoverUrl?` | string |  |
 | `voiceoverVersions?` | string[] |  |
 | `archivedVoiceoverVersions?` | string[] | Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). |

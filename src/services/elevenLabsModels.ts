@@ -12,6 +12,15 @@ import { LANGUAGES, dominantScript, type Language } from './voiceTranslate.ts';
 /** The model the Voice page has always used. */
 export const DEFAULT_SPEECH_MODEL = 'eleven_multilingual_v2';
 
+/** The model for Gujarati: ElevenLabs lists the language only for Eleven v3 and later (its model page, read 2026-12-22). */
+export const GUJARATI_SPEECH_MODEL = 'eleven_v3';
+
+/** The model a text is spoken with: the chosen one, except that Gujarati is never sent to the default model, which reads it as another language. */
+export const speechModelFor = (chosen: string | undefined, text: string): string => {
+  const model = chosen?.trim() || DEFAULT_SPEECH_MODEL;
+  return model === DEFAULT_SPEECH_MODEL && /[\u0A80-\u0AFF]/.test(text) ? GUJARATI_SPEECH_MODEL : model;
+};
+
 export type SpeechModel = {
   id: string;
   name: string;

@@ -123,6 +123,7 @@ import { onStudioConnectActivity } from './services/studioConnectService';
 import LiveConversation from './components/LiveConversation';
 import type { ProjectHubStudioAutomationBindings } from './workspaces/ProjectHubWorkspace';
 import { normalizeMarkers, type SequenceMarker } from './workspaces/edit-pro/markers';
+import { freeAudioTrack } from './workspaces/cut-pro/editOps';
 import { linkedPartners, splitLinkedClips } from './workspaces/edit-pro/editOps';
 import { isLinkedSelectionEnabled } from './workspaces/edit-pro/linkedSelection';
 import { collectStudioTools, subscribeStudioToolModules, type StudioState, type StudioToolContext } from './mcp/toolModules';
@@ -4803,13 +4804,17 @@ It may have been moved or deleted.`);
         return `${applied.summary}${warningText}`;
     };
 
+    // Several sounds can be placed in one go (separated stems): each must see where the ones before it went.
+    const placingRef = useRef({ clips: timelineClips, tracks: timelineTracks });
+    placingRef.current = { clips: timelineClips, tracks: timelineTracks };
     const appendMediaToTimeline = (media: MediaItem, placement?: { trackId?: string; startTime?: number; sourceIn?: number; sourceOut?: number }) => {
         if (isSvgPicture(media)) {
             notify('An SVG picture cannot be added to the Timeline. Download it and convert it to a PNG, JPEG or WebP first.');
             return;
         }
-        const track = resolveTimelineTrackForMedia(media, placement?.trackId);
-        if (!track) {
+        const atPlayhead = media.type === 'audio' && !placement?.trackId && typeof placement?.startTime === 'number';
+        let track = resolveTimelineTrackForMedia(media, placement?.trackId);
+        if (!track && !atPlayhead) {
             if (!placement?.trackId) {
                 const trackType = getTrackTypeForMedia(media);
                 notify(`No unlocked ${trackType} track available.`);
@@ -4824,11 +4829,26 @@ It may have been moved or deleted.`);
         const sourceDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, sourceOut - sourceIn);
         const clipId = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-        setActiveTrackId(track.id);
+        if (atPlayhead) {
+            const start = Math.max(0, placement!.startTime!);
+            const placing = placingRef.current;
+            track = freeAudioTrack(placing.clips, placing.tracks, track?.id ?? null, start, start + sourceDuration);
+            if (!track) {
+                const added = createTimelineTrack('audio', placing.tracks);
+                track = added;
+                setTimelineTracks((prev) => [...prev, added]);
+                placing.tracks = [...placing.tracks, added];
+            }
+            placing.clips = [...placing.clips, { id: clipId, mediaId: media.id, trackId: track.id, start, end: start + sourceDuration } as TimelineClip];
+        }
+        if (!track) return;
+        const trackId = track.id;
+
+        setActiveTrackId(trackId);
         // Worked out from the latest list, so several items added in one go (separated stems) all stay.
         setTimelineClips((clips) => {
             const lastClipEnd = clips
-                .filter(c => c.trackId === track.id)
+                .filter(c => c.trackId === trackId)
                 .reduce((max, c) => Math.max(max, c.end), 0);
             const start = typeof placement?.startTime === 'number'
                 ? Math.max(0, placement.startTime)
@@ -4836,7 +4856,7 @@ It may have been moved or deleted.`);
             return [...clips, normalizeClipTiming({
                 id: clipId,
                 mediaId: media.id,
-                trackId: track.id,
+                trackId,
                 start,
                 end: start + sourceDuration,
                 duration: sourceDuration,
@@ -10039,6 +10059,8 @@ Or add the new clips after the last one?`,
             case 'SOUND': return (
                 <SoundWorkspace
                     {...commonProps}
+                    sequenceMarkers={sequenceMarkers}
+                    onSequenceMarkersChange={setSequenceMarkers}
                     soundMix={mcpExtras.soundMix}
                     onSoundMixChange={handleSoundMixChange}
                     apiKeyReady={apiKeyReady}
@@ -10143,7 +10165,7 @@ Or add the new clips after the last one?`,
                     onConsumeSeed={() => setPhotoSeedImage(null)}
                 />
             );
-            case 'AVATAR': return <AvatarWorkspace avatars={avatars} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
+            case 'AVATAR': return <AvatarWorkspace avatars={avatars} mediaItems={mediaItems} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
             case 'TRIM': return <TrimWorkspace {...commonProps} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'POST': return <PostWorkspace {...commonProps} onUpdateFilters={updateClipFilters} storyBible={storyBible} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'COMPOSITING': return (

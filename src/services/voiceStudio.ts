@@ -17,14 +17,15 @@ import {
   serverHostLabel, voiceServerFailureMessage, voiceServerIsMetered, voiceServerProblem, type ServerVoice, type StoredServerKey, type VoiceServerSettings,
 } from './voiceServer';
 
-export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
-export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'];
+export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'sarvam' | 'elevenlabs' | 'minimax' | 'custom';
+export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'sarvam', 'elevenlabs', 'minimax', 'custom'];
 export const VOICE_ENGINE_LABELS: Record<VoiceEngine, string> = {
   edge: 'Edge neural voices (free)',
   azure: 'Azure neural voices',
   windows: 'Windows voices',
   local: 'Local voices (offline)',
   gemini: 'Gemini voices',
+  sarvam: 'Sarvam (Indian languages)',
   elevenlabs: 'ElevenLabs',
   minimax: 'MiniMax',
   custom: 'Custom server',
@@ -35,6 +36,7 @@ export const VOICE_ENGINE_NOTES: Record<VoiceEngine, string> = {
   windows: "Voices built into Windows: free, offline and always available, but plainer. Other languages need that language's Windows speech pack.",
   local: 'Free neural voices that run on this computer with no internet and no key (Kokoro, English and Hindi). Installed once, about 126 MB, on your word. Slower than real time on a computer without a strong graphics card.',
   gemini: 'Uses your Gemini key. 30 expressive voices that read most languages.',
+  sarvam: 'Uses your Sarvam key. 37 voices for Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia and Indian English; the language is taken from the letters of the text.',
   elevenlabs: 'Uses your ElevenLabs key and credits. Your own and library voices.',
   minimax: 'Uses your Replicate key (MiniMax Speech 02 HD).',
   custom: 'Your own voice server: VoiceStudio, voxwell, Mirli or any server with an OpenAI-style speech route, on this computer, your network or the cloud. Free when it runs on your side; a service outside your network is treated as paid.',
@@ -356,6 +358,25 @@ const synthesizeWithServer = async (text: string, settings: VoiceSettings): Prom
   };
 };
 
+/** One clip from Sarvam (sarvamVoice.ts builds the request and checks the answer). */
+const synthesizeWithSarvam = async (text: string, settings: VoiceSettings): Promise<MediaItem> => {
+  const { SARVAM_KEY_STORAGE, SARVAM_MODEL, sarvamVoiceLabel, speakWithSarvam } = await import('./sarvamVoice');
+  const { trackTask } = await import('./taskCenter');
+  const { recordUsage } = await import('../utils/usageTracker');
+  const voice = settings.voice?.trim() || DEFAULT_VOICE_FOR.sarvam;
+  const bytes = await trackTask({ label: 'Sarvam voice', kind: 'audio', provider: 'sarvam', estimatedMs: 20_000, message: 'Generating voice…' },
+    () => speakWithSarvam(text, { apiKey: window.localStorage.getItem(SARVAM_KEY_STORAGE) || '', voice, rate: settings.rate }));
+  const url = bytesToUrl(bytes, 'audio/wav');
+  let duration: number | undefined;
+  try { duration = await getVideoDuration(url); } catch { duration = undefined; }
+  recordUsage({ provider: 'sarvam', model: SARVAM_MODEL, kind: 'audio', units: Math.max(0.01, text.length / 1000), unitLabel: 'minute', note: `Sarvam voice, ${text.length} characters` });
+  return {
+    id: `sarvam-tts-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: `${sarvamVoiceLabel(voice)}_${slug(text)}.wav`,
+    type: 'audio', url, source: 'generated', generatedBy: `Sarvam ${sarvamVoiceLabel(voice)}`, prompt: text, duration,
+  };
+};
+
 /** The voices the custom server lists (its voices route), or a sentence saying why not. */
 export const fetchServerVoices = async (): Promise<ServerVoice[]> => {
   // A picked voice endpoint speaks instead of the server address, so the list is its list (APP-598).
@@ -398,6 +419,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   if (!clean) throw new Error('There is no text to speak.');
   if (settings.engine === 'custom') return synthesizeWithServer(clean, settings);
   if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows' || settings.engine === 'local') return synthesizeDesktop(settings.engine, clean, settings);
+  if (settings.engine === 'sarvam') return synthesizeWithSarvam(clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(clean, voice || 'Kore', undefined, settings.style);

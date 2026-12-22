@@ -3,6 +3,7 @@ import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineTrack
 import type { SharedSequenceProps } from '../components/EditorPageShell';
 import { PlayIcon, PauseIcon } from '../components/icons';
 import { ActionBar } from '../components/calm/CalmParts';
+import type { SequenceMarker } from './edit-pro/markers';
 import SoundBrowser from './sound-pro/SoundBrowser';
 import { normalizeSoundMix, type SoundMix, type SoundView } from './sound-pro/model';
 import { useSoundCommands } from './sound-pro/useSoundCommands';
@@ -42,6 +43,9 @@ interface SoundWorkspaceProps extends SharedSequenceProps {
   /** Project extension `soundMix` (stored in project.json); local state is used when the host does not pass it. */
   soundMix?: unknown;
   onSoundMixChange?: (mix: SoundMix) => void;
+  /** The timeline markers; with the change handler the selected music clip can get beat markers. */
+  sequenceMarkers?: SequenceMarker[];
+  onSequenceMarkersChange?: (markers: SequenceMarker[]) => void;
 }
 
 const VIEWS: Array<[SoundView, string, string]> = [
@@ -195,6 +199,8 @@ const SoundWorkspace: React.FC<SoundWorkspaceProps> = (props) => {
       currentProjectName={props.currentProjectName}
       currentProjectPath={currentProjectPath}
       library={{ assets: library.assets, isLoading: library.isLoading, error: library.error ?? null }}
+      markers={props.sequenceMarkers}
+      onMarkersChange={props.onSequenceMarkersChange}
     />
   );
 

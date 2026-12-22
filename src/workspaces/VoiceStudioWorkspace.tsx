@@ -21,7 +21,7 @@ import {
 import {
   assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, lineWithMood, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
-import { acceptsCues, describeCues, describeDelivery, moodProblem, usesAudioTags } from '../services/voiceMood';
+import { acceptsCues, audioTagsText, deliveryTags, describeCues, describeDelivery, moodProblem, usesAudioTags } from '../services/voiceMood';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, entryApplies, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationContext,
   pronunciationScope, pronunciationsToJson, savePronunciations, scopeChoices, withScope, type PronunciationEntry, type PronunciationScope,
@@ -45,7 +45,10 @@ import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
 import { describeTrims, loadTrimChoice, saveTrimChoice, trimClip, type ClipTrim } from '../services/voiceTrim';
 import { speakQuestionNote } from '../services/elevenLabsAccount';
 import { MAX_COMPARE, SAMPLE_MODE_LABELS, hearKey, sampleTextFor, toggleCompare, type SampleMode } from '../services/voiceHear';
-import { DEFAULT_SPEECH_MODEL, fetchSpeechModels, modelLabel, modelLanguageNote, type SpeechModel } from '../services/elevenLabsModels';
+import { DIALOGUE_MODEL, dialogueProblem } from '../services/elevenDialogue';
+import { generateDialogue } from '../services/elevenLabsService';
+import { SARVAM_KEY_STORAGE, SARVAM_VOICES, sarvamVoiceLabel } from '../services/sarvamVoice';
+import { DEFAULT_SPEECH_MODEL, fetchSpeechModels, modelLabel, modelLanguageNote, speechModelFor, type SpeechModel } from '../services/elevenLabsModels';
 import { convertClipVoice } from '../services/voiceConvertClip';
 import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
@@ -126,7 +129,7 @@ type Clip = {
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
 
-const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
+const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', sarvam: 'Sarvam', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
 const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
@@ -363,6 +366,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (settings.engine === 'windows') return windowsVoices.map((voice) => ({ id: voice.name, label: `${voice.name.replace(/^Microsoft\s+/, '')} · ${voice.locale}`, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'local') return (localStatus?.voices || []).map((voice) => ({ id: voice.id, label: voice.label, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'gemini') return GEMINI_ALL_VOICES.map((voice) => ({ id: voice, label: voice }));
+    if (settings.engine === 'sarvam') return SARVAM_VOICES.map((voice) => ({ id: voice, label: sarvamVoiceLabel(voice) }));
     if (settings.engine === 'elevenlabs') return elevenVoices.map((voice) => ({ id: voice.voice_id, label: voice.name, gender: voice.labels?.gender }));
     return [];
   }, [settings.engine, edgeVoices, windowsVoices, localStatus, elevenVoices]);
@@ -508,6 +512,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
     if (engine === 'windows' && !voice) return 'Choose a Windows voice.';
     if (engine === 'local' && localStatus && !localStatus.installed) return 'Install the offline voice first: open the Local voices tab and press Install.';
+    if (engine === 'sarvam' && !window.localStorage.getItem(SARVAM_KEY_STORAGE)?.trim()) return 'Add your Sarvam key in Settings, AI providers.';
     if (engine === 'custom') return customVoiceProblem();
     return null;
   };
@@ -700,6 +705,33 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     }));
     report(outcome, 'clip');
     void checkNewLinesAgainstReferences(batch.map((clip, index) => ('item' in outcome.results[index] ? { ...clip, item: outcome.results[index].item } : clip)));
+  };
+
+  /** The speakers in one recording, so they answer each other (ElevenLabs Text to Dialogue). The lines stay as separate clips when made with Speak. */
+  const conversation = settings.engine === 'elevenlabs' && speakerMode && speakers.length > 1 ? scriptLines.map((line) => {
+    const plan = planVoiceLine(lineWithMood(line), { ...settings, model: DIALOGUE_MODEL });
+    const match = line.speaker && useCharacterVoices ? speakerCharacters[line.speaker] : null;
+    return {
+      text: audioTagsText(plan.spoken, deliveryTags(parseDirectives(lineWithMood(line)).delivery)), shown: plan.shown, speaker: line.speaker,
+      voiceId: match ? (match.profile.engine === 'elevenlabs' ? match.profile.voice : '') : voiceForLine(line, speakerVoices, settings.voice),
+    };
+  }).filter((turn) => turn.text.trim()) : [];
+  const conversationProblem = conversation.length ? dialogueProblem(conversation) : null;
+  const speakConversation = async () => {
+    const characters = conversation.reduce((sum, turn) => sum + turn.text.length, 0);
+    if (!(await confirmAction(`The whole conversation is spoken in one recording with ElevenLabs. About ${characters.toLocaleString()} characters are sent and use your credits.`, { title: 'Speak as one conversation?', confirmLabel: 'Speak it' }))) return;
+    setBusy('Speaking the conversation…');
+    try {
+      const files = await generateDialogue(conversation, (done, total) => { if (total > 1) setBusy(`Speaking part ${done + 1} of ${total}…`); });
+      const batch = (batchCounter.current += 1);
+      const text = conversation.map((turn) => `${turn.speaker ? `${turn.speaker}: ` : ''}${turn.shown}`).join('\n');
+      setClips((previous) => [...files.map((item, line): Clip => ({ id: item.id, batch, line, text: files.length > 1 ? `Part ${line + 1} of ${files.length}: ${item.prompt}` : text, status: 'done', item, engine: 'elevenlabs', takes: [item], take: 0 })), ...previous]);
+      notify(files.length > 1 ? `The conversation is ready in ${files.length} parts.` : 'The conversation is ready.', { tone: 'success' });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
   };
 
   const addToMedia = (clip: Clip) => {
@@ -1045,11 +1077,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   );
   const words = wordCount(script.shown);
   // A voice for another language than the text (Devanagari text with an English voice) reads it badly: say so.
-  const elevenModel = speechModelList.find((entry) => entry.id === (settings.model || DEFAULT_SPEECH_MODEL));
+  const elevenModel = speechModelList.find((entry) => entry.id === speechModelFor(settings.model, script.shown));
   const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice)
     : settings.engine === 'elevenlabs' ? modelLanguageNote(elevenModel, script.shown, speechModelList) : null;
   /** The ElevenLabs model a clip was made with: the one its voice recorded (empty means the account default), and only a clip with no record takes the page's choice. */
-  const clipModel = (clip: Clip, engine: string): string => (clip.voice ? clip.voice.model || DEFAULT_SPEECH_MODEL : (engine === settings.engine ? settings.model : undefined) || DEFAULT_SPEECH_MODEL);
+  const clipModel = (clip: Clip, engine: string): string => speechModelFor(clip.voice ? clip.voice.model : engine === settings.engine ? settings.model : undefined, clip.text);
   /** How a clip's line was said when it holds a mood or a speed: what changed for the engine it was made with, or that the engine ignores it. */
   const deliveryNote = (clip: Clip): string => {
     const engine = clip.voice?.engine || clip.engine || settings.engine;
@@ -1424,6 +1456,18 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </div>
           )}
 
+          {settings.engine === 'sarvam' && (
+            <div className="grid min-h-0 grid-cols-2 gap-1 overflow-y-auto" data-testid="sarvam-voices">
+              {SARVAM_VOICES.map((voice) => (
+                <div key={voice} className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs ${settings.voice === voice ? 'border-accent/40 bg-accent/10' : 'border-fg/10'}`}>
+                  <button type="button" className="flex-1 text-left" onClick={() => update({ voice })} aria-pressed={settings.voice === voice}>{sarvamVoiceLabel(voice)}</button>
+                  {trayToggle(voice)}
+                  <button type="button" className="app-button text-[11px]" title="Play a sample (uses credits)" disabled={Boolean(sampling)} onClick={() => void playSample(voice)}>{sampling === voice ? '…' : <PlayIcon className="h-3 w-3" />}</button>
+                </div>
+              ))}
+            </div>
+          )}
+
           {settings.engine === 'elevenlabs' && (
             <div className="flex min-h-0 flex-col gap-1">
               <label className="flex flex-col gap-1 text-[11px] text-fg-muted">Model
@@ -1563,6 +1607,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               )}
             </div>
           )}
+          {conversation.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-fg/10 p-2 text-[11px] text-fg-muted" data-testid="voice-conversation">
+              <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || Boolean(conversationProblem)} onClick={() => void speakConversation()}>Speak as one conversation</button>
+              <span className="min-w-0 flex-1">{conversationProblem || 'All speakers in one recording (Eleven v3), so they react to each other. You cannot move single lines afterwards.'}</span>
+            </div>
+          )}
           <VoiceSelfTestBox page={{ engine: settings.engine, voice: settings.voice }} />
           <SpeakerToolsBox status={speakerStatus} onStatus={setSpeakerStatus} desktop={isSpeakerBridgeAvailable()} />
           <LocalWhisperBox status={whisperStatus} onStatus={setWhisperStatus} desktop={isLocalWhisperBridgeAvailable()} />
@@ -1679,7 +1729,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <Slider label="Volume" value={settings.volume} min={-50} max={50} unit="%" onChange={(volume) => update({ volume })} />
             </div>
           )}
-          {(settings.engine === 'minimax' || settings.engine === 'custom') && <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />}
+          {(settings.engine === 'minimax' || settings.engine === 'custom' || settings.engine === 'sarvam') && <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />}
           {settings.engine === 'windows' && (
             <div className="grid grid-cols-2 gap-3 rounded-lg border border-fg/10 p-2">
               <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />

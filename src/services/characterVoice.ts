@@ -4,7 +4,7 @@
 
 import { describeReference, sanitizeReference, type VoiceReference } from './voiceReference.ts';
 
-export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'sarvam', 'elevenlabs', 'minimax', 'custom'] as const;
 export const ENGINE_NAMES: Record<string, string> = {
   edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
 };

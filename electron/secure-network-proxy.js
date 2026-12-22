@@ -32,7 +32,7 @@ const EXACT_HOSTS = new Set([
   'api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'api.deepseek.com',
   'api.moonshot.ai', 'api.moonshot.cn', 'open.bigmodel.cn', 'api.z.ai',
   'dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com', 'api.mistral.ai',
-  'api.deepgram.com', 'api.minimax.io', 'api.minimaxi.com',
+  'api.sarvam.ai', 'api.deepgram.com', 'api.minimax.io', 'api.minimaxi.com',
 ]);
 const HOST_SUFFIXES = [
   '.replicate.delivery', '.fal.media', '.googleapis.com',

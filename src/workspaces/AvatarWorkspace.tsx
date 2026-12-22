@@ -1,5 +1,6 @@
 import { PriceLine } from '../components/PriceLine';
 import type { PriceAsk } from '../services/priceLine';
+import LipSyncTab from './avatar/LipSyncTab';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -20,6 +21,7 @@ import type { EndpointModelId } from '../services/aiProviderDefaults';
 import { generateWithEndpoint } from '../services/endpointGenerate';
 
 interface AvatarWorkspaceProps {
+  mediaItems?: MediaItem[];
   avatars: AvatarProfile[];
   onUpdateAvatars: React.Dispatch<React.SetStateAction<AvatarProfile[]>>;
   onAddGeneratedMedia?: (item: MediaItem) => void;
@@ -76,8 +78,15 @@ const urlToAudioPayload = async (url: string) => {
   return { base64, mimeType: mimeType || 'audio/mpeg' };
 };
 
-const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvatars, onAddGeneratedMedia }) => {
+type AvatarTab = 'avatar' | 'lip-sync';
+const AVATAR_TABS: Array<{ id: AvatarTab; label: string; hint: string }> = [
+  { id: 'avatar', label: 'Talking avatar', hint: 'A picture speaks, or takes part in a scene.' },
+  { id: 'lip-sync', label: 'Lip sync', hint: 'A person in a video says your recording.' },
+];
+
+const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems = [], onUpdateAvatars, onAddGeneratedMedia }) => {
   useModelPrefs();
+  const [tab, setTab] = useState<AvatarTab>('avatar');
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(avatars[0]?.id ?? null);
   const [newAvatarName, setNewAvatarName] = useState('');
   const [newAvatarFile, setNewAvatarFile] = useState<File | null>(null);
@@ -357,7 +366,13 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   return (
     <div className="studio-workspace avatar-workspace h-full p-6 bg-panel text-fg overflow-auto">
-      <ActionBar title="AI Avatar Studio" hint="Generate lectures, podcasts, and animated scenes.">
+      <ActionBar title="AI Avatar Studio" hint={AVATAR_TABS.find((entry) => entry.id === tab)!.hint}>
+        <div role="tablist" aria-label="Avatar tools" className="flex gap-1">
+          {AVATAR_TABS.map((entry) => (
+            <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} className={`app-button ${tab === entry.id ? 'app-primary' : 'app-secondary'}`} onClick={() => setTab(entry.id)}>{entry.label}</button>
+          ))}
+        </div>
+        {tab === 'avatar' && <>
         {status && <span className="text-xs text-accent" role="status">{status}</span>}
         <PriceLine ask={avatarPrice} />
         <button
@@ -367,8 +382,10 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         >
           {isGenerating ? 'Generating...' : 'Generate'}
         </button>
+        </>}
       </ActionBar>
-      <div className="flex flex-col lg:flex-row gap-6">
+      {tab === 'lip-sync' && <LipSyncTab mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />}
+      <div className={tab === 'avatar' ? 'flex flex-col lg:flex-row gap-6' : 'hidden'}>
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
           <div className="bg-card/70 border border-line rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-4">

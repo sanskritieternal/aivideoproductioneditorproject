@@ -52,7 +52,7 @@ const PremiereExportView: React.FC<{ vm: ExportViewModel }> = ({ vm }) => {
     const { settings } = state;
     const kind = state.selectedDestination;
     const fps = settings.video.fps;
-    const env: FieldEnv = { settings, dispatch, hasElectron: vm.hasElectron, pickFolder: vm.pickFolder, pickFile: vm.pickFile, subtitleClipCount: vm.subtitleClipCount, hasSoundMix: vm.hasSoundMix };
+    const env: FieldEnv = { settings, dispatch, hasElectron: vm.hasElectron, pickFolder: vm.pickFolder, pickFile: vm.pickFile, subtitleClipCount: vm.subtitleClipCount, aiChangeCount: vm.aiChangeCount, hasSoundMix: vm.hasSoundMix };
     const open = (id: string) => !state.collapsed[`${kind}.${id}`];
     const toggle = (id: string) => () => dispatch('export.section.toggle', { section: `${kind}.${id}` });
     const summary = queueSummary(state.queue);

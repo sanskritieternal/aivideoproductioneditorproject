@@ -8,7 +8,8 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 - Switch between **Fairlight**, **Pro Tools** and **Studio** views.
 - Play the timeline and add tracks with **+ Track**.
 - Under **Generate**, make **Voice**, **Music**, **SFX** or **Stems**.
-- Browse project and library audio under **Library**.
+- Browse project and library audio under **Library**, and search it by name or by the description it was made from. **Timeline** puts a sound from another project on this timeline.
+- Select a music clip in Studio view and press **Add beat markers**.
 - Use the **Mastering** tab.
 - In Studio view, set stem levels, press **Assign Stems**, **Duck Music Under Dialog** or **Measure Mix**, and save with **Mixdown as WAV**.
 
@@ -23,7 +24,11 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 
 ## Good to know
 - Voice uses ElevenLabs or MiniMax. MiniMax runs through Replicate. With a voice endpoint saved in Settings, AI providers, **Your voice endpoint** is a third choice.
-- Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. Lyria 2 always makes about 30 seconds; for Sonauto you choose about how long the song should be. SFX from a description uses ElevenLabs (0.5 to 30 seconds) and needs your ElevenLabs key.
+- Music uses Google Lyria 2, Sonauto v3 or Eleven Music. Sonauto needs its own API key; Eleven Music uses your ElevenLabs key. Lyria 2 always makes about 30 seconds; for Sonauto you choose about how long the song should be. SFX from a description uses ElevenLabs (0.5 to 30 seconds) and needs your ElevenLabs key.
+- **Eleven Music** makes 3 seconds to 10 minutes. Tick **Write the song in parts, with lyrics** to give each part its own words, length (3 to 120 seconds) and style. Its price is not in the app's price list, so check it at ElevenLabs.
+- Tick **Loop** for an ambience such as rain or a busy street. The end of the sound runs into its start, so you can repeat the clip on the timeline.
+- After a song is made you see its tags and lyrics, when the provider sends them, and a licence note. They are saved with the song and shown again under **Library**. The note points to the provider's own terms; your plan with the provider decides if you may use the song commercially.
+- **Add beat markers** listens to the selected audio clip on your computer, for free. Choose every beat, every 2nd or every 4th. It works best on music with a clear, steady beat; when none is found it adds nothing. You see the markers on the timeline of the **Edit page**. **Remove all beat markers** takes away only these markers.
 - **Separate stems** uses Demucs and needs connected API keys.
 - Generation and stem separation can use provider credits.
 - A line under each button shows what it costs, from the price list.

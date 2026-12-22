@@ -79,3 +79,31 @@ test('paid avatar tools refuse without confirm and spend nothing', async () => {
     mcp.dispose();
   }
 });
+
+test('avatar_lip_sync asks for the likeness answer before anything runs, and saves who agreed', async () => {
+  const { ctx, state } = createTestContext({ extras: { avatars: [] } });
+  const mcp = await createMcpHarness(ctx);
+  const refused = async (args: Record<string, unknown>, why: RegExp) => { const answer = await mcp.call('avatar_lip_sync', args); assert.equal(answer.ok, false); assert.match(JSON.stringify(answer), why); };
+  const seen: Array<Record<string, unknown>> = [];
+  avatarServices.override({
+    lipSync: async (request) => {
+      seen.push(request as unknown as Record<string, unknown>);
+      return { item: { id: 'new', name: 'talk (lip sync)', type: 'video', url: 'blob:new', source: 'generated' } as never, note: '', silent: false };
+    },
+  });
+  try {
+    const media = { videoUrl: 'https://example.com/a.mp4', audioUrl: 'https://example.com/a.wav', confirm: true };
+    await refused({ ...media, likeness: 'not-agreed' }, /agreement/);
+    await refused({ ...media, likeness: 'agreed' }, /name of the person/);
+    await refused({ ...media, likeness: 'sure' }, /likeness must be|likeness/);
+    await refused({ ...media, likeness: 'own', confirm: false }, /confirm/);
+    assert.equal(seen.length, 0, 'nothing was sent');
+    await mcp.call('avatar_lip_sync', { ...media, likeness: 'agreed', person: 'Asha' });
+    assert.equal(seen[0].modelId, 'latentsync');
+    assert.equal((seen[0].consent as { person: string }).person, 'Asha');
+    assert.ok(state.mediaItems.some((item) => item.id === 'new'));
+  } finally {
+    avatarServices.override(null);
+    mcp.dispose();
+  }
+});

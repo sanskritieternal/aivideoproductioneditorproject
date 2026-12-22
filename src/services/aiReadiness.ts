@@ -19,7 +19,7 @@ export const TASK_PROVIDERS: Readonly<Record<AiTaskId, readonly string[]>> = {
   image: ['gemini', 'fal', 'replicate', 'xai', 'higgsfield', 'machgen'],
   video: ['gemini', 'fal', 'replicate', 'xai', 'higgsfield', 'machgen'],
   voice: ['elevenlabs', 'replicate'],
-  music: ['replicate', 'sonauto'],
+  music: ['replicate', 'sonauto', 'elevenlabs'],
   subtitles: ['gemini', 'elevenlabs', 'deepgram'],
   text: ['gemini', 'openai-api', 'anthropic', 'openrouter', 'deepseek', 'moonshot', 'zai', 'xai'],
 };
@@ -95,12 +95,14 @@ const defaultNeed = (task: AiTaskId, input: ReadinessInput): { providerId?: stri
     if (defaults.voice === 'custom') return { label: 'Your voice endpoint', custom: true };
     if (defaults.voice === 'minimax') return { providerId: 'replicate', label: 'MiniMax voice (Replicate key)' };
     const engine = VOICE_DEFAULT_CHOICES.find((choice) => choice.id === defaults.voice);
+    if (defaults.voice === 'sarvam') return { providerId: 'sarvam', label: 'Sarvam voice' };
     // A Voice-page engine that needs no key here (Edge, Windows, offline) or whose key lives on the Voice page (Azure) cannot be checked from Settings.
     if (engine && engine.id !== 'elevenlabs' && engine.id !== 'gemini') return { label: engine.label, unchecked: engine.note || 'This engine is set up on the Voice page; this page cannot tell if it is.' };
     if (engine?.id === 'gemini') return { providerId: 'gemini', label: engine.label };
     return { providerId: 'elevenlabs', label: labelOf(input, 'elevenlabs') };
   }
   if (task === 'music') {
+    if (defaults.music === 'eleven-music') return { providerId: 'elevenlabs', label: 'Eleven Music' };
     return defaults.music === 'sonauto-v3'
       ? { providerId: 'sonauto', label: 'Sonauto v3' }
       : { providerId: 'replicate', label: 'Lyria 2 (Replicate key)' };

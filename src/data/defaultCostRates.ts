@@ -13,6 +13,7 @@ export const DEFAULT_COST_RATES: CostRate[] = [
     { id: 'replicate-edit', provider: 'replicate', kind: 'edit', unitCost: withMargin(0.042), unitLabel: 'image', label: 'Replicate Edit (avg)' },
     { id: 'fal-edit', provider: 'fal', kind: 'edit', unitCost: withMargin(0.075), unitLabel: 'request', label: 'FAL Edit (avg/request)' },
     { id: 'elevenlabs-audio', provider: 'elevenlabs', kind: 'audio', unitCost: withMargin(0.12), unitLabel: 'minute', label: 'ElevenLabs Audio (~1k chars)' },
+    { id: 'sarvam-audio', provider: 'sarvam', kind: 'audio', unitCost: withMargin(0.034), unitLabel: 'minute', label: 'Sarvam voice (30 rupees per 10,000 characters, ~1k a minute)' },
     { id: 'sonauto-audio', provider: 'sonauto', kind: 'audio', unitCost: withMargin(0.06), unitLabel: 'clip', label: 'Sonauto Song (estimated/track)' },
     { id: 'xai-image', provider: 'xai', kind: 'image', unitCost: withMargin(0.07), unitLabel: 'image', label: 'xAI Grok Image (avg)' },
     { id: 'xai-video', provider: 'xai', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'xAI Grok Video (avg/sec)' },
@@ -117,6 +118,10 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-pixverse-c1-ref', provider: 'fal', model: 'fal-ai/pixverse/c1/reference-to-video', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'FAL PixVerse C1 Reference-to-Video (720p base)' },
     { id: 'fal-aurora', provider: 'fal', model: 'fal-ai/creatify/aurora', kind: 'video', unitCost: withMargin(0.14), unitLabel: 'second', label: 'FAL Creatify Aurora (720p)' },
     { id: 'fal-h3-lip-sync', provider: 'fal', model: 'minimax/h3-max/lip-sync/image-to-video', kind: 'video', unitCost: withMargin(0.08), unitLabel: 'second', label: 'MiniMax H3 Max Lip Sync (768p)' },
+    { id: 'fal-latentsync', provider: 'fal', model: 'fal-ai/latentsync', kind: 'video', unitCost: withMargin(0.2), unitLabel: 'clip', label: 'LatentSync lip sync (up to 40 s)' },
+    { id: 'fal-veed-lipsync', provider: 'fal', model: 'veed/lipsync', kind: 'video', unitCost: withMargin(0.4), unitLabel: 'minute', label: 'VEED Lipsync' },
+    { id: 'fal-heygen-lipsync', provider: 'fal', model: 'fal-ai/heygen/v3/lipsync/precision', kind: 'video', unitCost: withMargin(0.1), unitLabel: 'second', label: 'HeyGen Precision lip sync' },
+    { id: 'fal-sync-3', provider: 'fal', model: 'fal-ai/sync-lipsync/v3', kind: 'video', unitCost: withMargin(8), unitLabel: 'minute', label: 'sync-3 lip sync' },
     { id: 'fal-h3-reframe', provider: 'fal', model: 'minimax/h3-max/reframe-video', kind: 'video', unitCost: withMargin(0.08), unitLabel: 'second', label: 'MiniMax H3 Max Reframe (768p)' },
     { id: 'fal-mirelo-sfx-2', provider: 'fal', model: 'mirelo-ai/sfx2.0/video-to-audio', kind: 'audio', unitCost: withMargin(0.015), unitLabel: 'second', label: 'Mirelo SFX 2.0 (each variant)' },
     // Grok Imagine Image on fal.ai is listed at $0.02 per image (fal.ai model page and xAI's own docs, Dec 2026).

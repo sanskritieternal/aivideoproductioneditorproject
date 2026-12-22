@@ -31,7 +31,7 @@
 | [Create: World](23-world.md) | 1 | - | 4 | 0 | 0 |
 | [Create: Avatar](24-avatar.md) | 1 | - | 2 | 0 | 1 |
 | [Create: Voice](25-voice.md) | 1 | - | 3 | 0 | 0 |
-| [Create: Sound](26-sound.md) | 24 | - | 7 | 0 | 1 |
+| [Create: Sound](26-sound.md) | 29 | - | 7 | 0 | 1 |
 | [Scene Wall](27-scene-wall.md) | 1 | - | 6 | 0 | 0 |
 | [Edit: Timeline](28-edit.md) | 23 | - | 16 | 0 | 1 |
 | [Edit: Photo](29-photo.md) | 28 | - | 1 | 0 | 0 |
@@ -42,7 +42,7 @@
 | [Review](34-review.md) | 1 | - | 12 | 0 | 1 |
 | [Review: Analysis](35-review-analysis.md) | 1 | - | 3 | 0 | 0 |
 | [Review: Requests](36-review-requests.md) | 1 | - | 4 | 0 | 0 |
-| [Deliver: Export](37-deliver.md) | 18 | - | 3 | 0 | 1 |
+| [Deliver: Export](37-deliver.md) | 18 | - | 4 | 0 | 1 |
 
 
 ## Workspace screens not linked to an area

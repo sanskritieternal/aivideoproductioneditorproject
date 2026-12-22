@@ -47,7 +47,7 @@ const assLook = (args: Record<string, unknown>): AssLook => {
   const shape = CAPTION_SHAPES[args.shape as CaptionShape];
   return { ...(shape ? { width: shape.width, height: shape.height } : {}), ...(args.karaoke === false ? { karaoke: false } : {}) };
 };
-const ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+const ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'sarvam', 'elevenlabs', 'minimax', 'custom'] as const;
 
 /** The character an agent means by a name or an id: the same rules as a speaker name in a script (the name, or its first word when only one fits). */
 const findCharacter = (references: ReferenceItem[], wanted: string): ReferenceItem | null => {

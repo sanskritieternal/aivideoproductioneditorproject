@@ -1986,7 +1986,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         audioEntries: delivery.filterEntriesForRange(renderPlan.audioEntries, range),
         textEntries: delivery.filterEntriesForRange(renderPlan.textEntries || [], range),
         styleFilter: buildStyleFilter(String(settings?.styleTransferPreset || 'none'), Number(settings?.styleTransferStrength) || 0),
-        fontFile: options.overlays.timecode.enabled || options.overlays.name.enabled ? resolveOverlayFontFile() : null,
+        fontFile: options.overlays.timecode.enabled || options.overlays.name.enabled || options.overlays.aiLabel.enabled ? resolveOverlayFontFile() : null,
     };
 
     const requestedCodec = normalizeOutputCodec(settings?.videoCodec || 'h264');

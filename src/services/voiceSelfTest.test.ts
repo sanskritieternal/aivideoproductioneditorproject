@@ -21,13 +21,13 @@ const sound = (parts: Array<['quiet' | 'tone', number, number?]>, rate = RATE): 
 
 const env = (over: Partial<EngineEnv> = {}): EngineEnv => ({
   desktop: { edge: true, azure: true, windows: true, local: true }, azureCredentials: true, serverProblem: null, serverMetered: false,
-  keys: { gemini: true, elevenlabs: true, replicate: true }, ...over,
+  keys: { gemini: true, elevenlabs: true, replicate: true, sarvam: true }, ...over,
 });
 
 test('each engine says whether it can be tried, why not, and whether it would spend credits', () => {
   const ready = probeEngines(env());
   assert.deepEqual(ready.map((probe) => [probe.engine, probe.ready, probe.paid]), [
-    ['edge', true, false], ['azure', true, true], ['windows', true, false], ['local', true, false], ['gemini', true, true], ['elevenlabs', true, true], ['minimax', true, true], ['custom', true, false],
+    ['edge', true, false], ['azure', true, true], ['windows', true, false], ['local', true, false], ['gemini', true, true], ['sarvam', true, true], ['elevenlabs', true, true], ['minimax', true, true], ['custom', true, false],
   ]);
   const browser = probeEngines(env({ desktop: {}, azureCredentials: false, keys: { gemini: false, elevenlabs: false, replicate: false }, serverProblem: 'Enter the speech route.' }));
   const why = Object.fromEntries(browser.map((probe) => [probe.engine, probe.why]));
@@ -38,6 +38,7 @@ test('each engine says whether it can be tried, why not, and whether it would sp
   assert.match(String(why.gemini), /Gemini key/);
   assert.match(String(why.elevenlabs), /ElevenLabs key/);
   assert.match(String(why.minimax), /Replicate key/);
+  assert.match(String(why.sarvam), /Sarvam key/);
   assert.equal(why.custom, 'Enter the speech route.');
   assert.ok(browser.every((probe) => !probe.ready));
   assert.match(String(probeEngines(env({ azureCredentials: false })).find((probe) => probe.engine === 'azure')!.why), /Azure Speech key and region/);

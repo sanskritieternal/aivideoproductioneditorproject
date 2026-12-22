@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 834 (listed at the end) |
+| Completed or closed tracker rows | 842 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,6 +49,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
+| APP-996 | App | Issue | Sonauto moved its developer pages to treblo.com | Pending | Found 2026-12-23, not checked live |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -292,7 +293,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>834 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>842 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1047,6 +1048,14 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-986 | Completed | Security warnings for `mammoth` (reads DOCX) and `vite` |
 | APP-987 | Completed | The Sampler node did nothing but was offered and used in every new graph |
 | APP-988 | Completed | Text of 8 and 9 px on the project steps, Images, Nodes, Microdrama and others |
+| APP-989 | Completed | Lip sync for any clip: Avatar tab, timeline clip menu and filmed shots |
+| APP-990 | Completed | Consent question and AI label when a person in a clip is changed by AI |
+| APP-991 | Completed | Sarvam voices for Hindi, Gujarati and other Indian languages |
+| APP-992 | Completed | Speak a script with several speakers as one conversation (ElevenLabs) |
+| APP-993 | Completed | Sound library search and looped ambience |
+| APP-994 | Completed | Eleven Music, saved lyrics and tags, licence note and beat markers |
+| APP-995 | Completed | Warnings in nine places were shown in the normal text colour |
+| APP-997 | Completed | Generated music, effects, voices and stems were placed on top of clips already on the track |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

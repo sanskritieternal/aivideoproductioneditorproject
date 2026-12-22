@@ -12,6 +12,7 @@ import {
   generateSpeechWithMinimax,
   separateAudioWithDemucs,
 } from '../../services/replicateService';
+import { ELEVEN_MUSIC_MODEL, ELEVEN_MUSIC_SECONDS, generateMusicWithElevenLabs, hasElevenMusicKey } from '../../services/elevenMusicService';
 import { generateMusicWithSonauto, hasSonautoApiKey } from '../../services/sonautoService';
 import { fileToBase64, getBase64FromUrl } from '../../utils/helpers';
 import type { LibraryAsset } from '../../hooks/useLibraryAssets';
@@ -21,6 +22,12 @@ import { subscribeAiProviderDefaults } from '../../services/aiProviderDefaults';
 import { SAM_AUDIO_PRESETS, resolveSamAudioPrompt } from '../../services/falAudioHelpers';
 import { confirmAction } from '../../services/appDialogs';
 import { checkSpend, recordSpend } from '../../services/spendGuard';
+import type { MusicProviderDefault } from '../../services/aiProviderDefaults';
+import type { SequenceMarker } from '../edit-pro/markers';
+import { BeatMarkers } from './BeatMarkers';
+import { ElevenMusicParts, newPart, type PartDraft } from './ElevenMusicParts';
+import { MusicInfoCard } from './MusicInfoCard';
+import { soundMatches } from './soundSearch';
 import { getSoundAudioServices, type SamAudioServiceOptions } from './audioServices';
 import {
   MIRELO_MAX_SECONDS,
@@ -53,10 +60,12 @@ export interface SoundBrowserProps {
   currentProjectName?: string | null;
   currentProjectPath?: string | null;
   library: { assets: LibraryAsset[]; isLoading: boolean; error: string | null };
+  markers?: SequenceMarker[];
+  onMarkersChange?: (markers: SequenceMarker[]) => void;
 }
 
 type VoiceProvider = 'elevenlabs' | 'minimax' | 'custom';
-type MusicProvider = 'lyria2' | 'sonauto-v3';
+type MusicProvider = MusicProviderDefault;
 type BrowserTab = 'generate' | 'library' | 'master';
 type GenerateTool = 'voice' | 'music' | 'sfx' | 'stems';
 type SfxModel = 'elevenlabs' | 'mirelo';
@@ -74,6 +83,9 @@ const PICKING_UP = 'This request is already running at fal: fetching its result.
 const PICKED_UP = ' Picked up the job already running at fal; nothing new was counted.';
 /** Reads once, however often it is asked. */
 const once = <T,>(read: () => Promise<T>) => { let value: Promise<T> | null = null; return () => (value ??= read()); };
+
+const MUSIC_LABELS: Record<MusicProvider, string> = { lyria2: 'Lyria 2 Music', 'sonauto-v3': 'Sonauto v3 Music', 'eleven-music': 'Eleven Music' };
+const commaList = (text: string) => text.split(',').map((word) => word.trim()).filter(Boolean);
 
 const GENERATE_TOOLS: Array<{ id: GenerateTool; label: string }> = [
   { id: 'voice', label: 'Voice' },
@@ -112,8 +124,10 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
   const [musicDuration, setMusicDuration] = useState(60);
   const [musicProvider, setMusicProvider] = useState<MusicProvider>(() => resolveSoundProviders(providerScope).music);
   const [sonautoInstrumental, setSonautoInstrumental] = useState(true);
+  const [musicParts, setMusicParts] = useState<PartDraft[] | null>(null);
   const [sfxPrompt, setSfxPrompt] = useState('');
   const [sfxDuration, setSfxDuration] = useState(6);
+  const [sfxLoop, setSfxLoop] = useState(false);
 
   const [demucsFile, setDemucsFile] = useState<File | null>(null);
   const [demucsUrl, setDemucsUrl] = useState('');
@@ -148,12 +162,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
   /* Library + mastering sources */
   const filteredLibraryAudio = useMemo(() => {
-    const term = librarySearch.trim().toLowerCase();
-    return libraryAssets.filter((asset) => {
-      if (asset.kind !== 'audio' || !asset.url) return false;
-      if (!term) return true;
-      return asset.name.toLowerCase().includes(term) || asset.projectName.toLowerCase().includes(term);
-    });
+    return libraryAssets.filter((asset) => asset.kind === 'audio' && asset.url && soundMatches(asset, librarySearch));
   }, [libraryAssets, librarySearch]);
 
   const projectAudio = useMemo(() => {
@@ -164,6 +173,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
       return true;
     });
   }, [generated, mediaItems]);
+  const filteredProjectAudio = useMemo(() => projectAudio.filter((item) => soundMatches(item, librarySearch)), [projectAudio, librarySearch]);
 
   const masteringAudioSources = useMemo<AudioMasteringSourceOption[]>(() => {
     const seen = new Set<string>();
@@ -223,7 +233,11 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
   const handleGenerateMusic = async (kind: 'music' | 'sfx') => {
     const prompt = kind === 'music' ? musicPrompt : sfxPrompt;
-    if (!prompt.trim()) { setStatus(`Add a ${kind} prompt first.`); return; }
+    const parts = kind === 'music' && musicProvider === 'eleven-music' && musicParts
+      ? musicParts.map((part) => ({ text: part.text, seconds: part.seconds, styles: commaList(part.styles), avoid: commaList(part.avoid) }))
+      : undefined;
+    if (!prompt.trim() && !parts) { setStatus(`Add a ${kind} prompt first.`); return; }
+    if (kind === 'music' && musicProvider === 'eleven-music' && !hasElevenMusicKey()) { setStatus('Eleven Music needs your ElevenLabs key. Add it in Settings first.'); return; }
     if (kind === 'music' && musicProvider === 'sonauto-v3' && !hasSonautoApiKey()) { setStatus('Add a Sonauto API key in Settings to generate with Sonauto.'); return; }
     if (kind === 'sfx' && !hasSoundEffectKey()) { setStatus('Sound effects are made with ElevenLabs. Add your ElevenLabs key in Settings first.'); return; }
     if (kind === 'music' && musicProvider === 'lyria2' && apiKeyReady === false) { setStatus('Connect your API keys to generate audio.'); return; }
@@ -232,8 +246,10 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     try {
       const item = kind === 'music' && musicProvider === 'sonauto-v3'
         ? await generateMusicWithSonauto(prompt, { instrumental: sonautoInstrumental, seconds: musicDuration, onStatus: (message) => setStatus(message) })
-        : kind === 'music' ? await generateMusicWithLyria2(prompt) : await generateSoundEffect(prompt, { duration: sfxDuration });
-      handleAddGenerated(item, kind === 'music' ? (musicProvider === 'sonauto-v3' ? 'Sonauto v3 Music' : 'Lyria 2 Music') : 'ElevenLabs SFX');
+        : kind === 'music' && musicProvider === 'eleven-music'
+          ? await generateMusicWithElevenLabs(prompt, { seconds: musicDuration, instrumental: sonautoInstrumental, parts })
+          : kind === 'music' ? await generateMusicWithLyria2(prompt) : await generateSoundEffect(prompt, { duration: sfxDuration, loop: sfxLoop });
+      handleAddGenerated(item, kind === 'music' ? MUSIC_LABELS[musicProvider] : 'ElevenLabs SFX');
       setStatus(`${kind === 'music' ? 'Music' : 'SFX'} ${placeOnTimeline ? 'placed at the playhead.' : 'added to the project.'}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : `${kind} generation failed.`);
@@ -358,6 +374,15 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
   /* ─── Browser (left) ─── */
 
+  const addLibrarySound = (asset: LibraryAsset) => {
+    if (!asset.url) return;
+    onAddToTimeline?.(mediaItems.find((item) => item.url === asset.url)
+      ?? { id: `media-lib-${Date.now().toString(36)}`, name: asset.name, type: 'audio', url: asset.url, source: 'upload', duration: asset.duration, prompt: asset.prompt, generatedBy: asset.generatedBy });
+    setStatus(`“${asset.name}” placed at the playhead.`);
+  };
+
+  const latestSong = generated.find((item) => item.musicInfo);
+
   const generatePanel = (
     <div className="fl-gen">
       <div className="fl-gen__tools" role="tablist" aria-label="Generate">
@@ -408,16 +433,24 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           }} className="app-select">
             <option value="lyria2">Google Lyria 2 · 30 s cue</option>
             <option value="sonauto-v3">Sonauto v3 · full song</option>
+            <option value="eleven-music">Eleven Music · 3 s to 10 min, with parts</option>
           </select>
-          <textarea value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} placeholder="Style, tempo, mood, instruments…" rows={4} className="app-textarea" />
+          <textarea value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} placeholder={musicProvider === 'eleven-music' && musicParts ? 'Style of the whole song (optional)' : 'Style, tempo, mood, instruments…'} rows={4} className="app-textarea" />
           {musicProvider === 'lyria2' ? (
             <p className="fl-form__hint">Lyria 2 always makes about 30 seconds. Trim or repeat it on the timeline.</p>
-          ) : (
-            <><label className="fl-form__inline">Length, about<select value={musicDuration} onChange={(event) => setMusicDuration(Number(event.target.value))} className="app-select">{[30, 60, 90, 120, 150, 180, 210, 240, 270].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}</select></label>
+          ) : musicProvider === 'eleven-music' ? (<>
+            <label className="fl-form__check"><input type="checkbox" data-automation-id="sound-music-parts" checked={musicParts !== null} onChange={(event) => setMusicParts(event.target.checked ? [newPart()] : null)} />Write the song in parts, with lyrics</label>
+            {musicParts ? <ElevenMusicParts parts={musicParts} onChange={setMusicParts} /> : (<>
+              <label className="fl-form__inline">Length<input type="number" min={ELEVEN_MUSIC_SECONDS.min} max={ELEVEN_MUSIC_SECONDS.max} value={musicDuration} onChange={(event) => setMusicDuration(Number(event.target.value) || 60)} className="app-input" /><span>s</span></label>
+              <label className="fl-form__check"><input type="checkbox" checked={sonautoInstrumental} onChange={(event) => setSonautoInstrumental(event.target.checked)} />Instrumental</label>
+            </>)}
+          </>) : (
+            <><label className="fl-form__inline">Length, about<select value={Math.min(270, Math.max(30, Math.round(musicDuration / 30) * 30))} onChange={(event) => setMusicDuration(Number(event.target.value))} className="app-select">{[30, 60, 90, 120, 150, 180, 210, 240, 270].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}</select></label>
             <label className="fl-form__check"><input type="checkbox" checked={sonautoInstrumental} onChange={(event) => setSonautoInstrumental(event.target.checked)} />Instrumental</label></>
           )}
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-music" onClick={() => handleGenerateMusic('music')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate music'}</button>
-          <PriceLine ask={musicProvider === 'lyria2' ? { provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 } : { provider: 'sonauto', kind: 'audio', model: 'v3-preview', units: 1 }} />
+          <PriceLine ask={musicProvider === 'lyria2' ? { provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 } : musicProvider === 'eleven-music' ? { provider: 'elevenlabs', kind: 'audio', model: ELEVEN_MUSIC_MODEL } : { provider: 'sonauto', kind: 'audio', model: 'v3-preview', units: 1 }} />
+          {latestSong && <><p className="fl-form__hint">Last song: {latestSong.name}</p><MusicInfoCard key={latestSong.id} item={latestSong} open /></>}
         </div>
       )}
 
@@ -430,6 +463,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           {sfxModel === 'elevenlabs' ? (<>
           <textarea value={sfxPrompt} onChange={(event) => setSfxPrompt(event.target.value)} placeholder="Whoosh, impact, rain on a tin roof…" rows={4} className="app-textarea" />
           <label className="fl-form__inline">Duration<input type="number" min={0.5} max={30} step={0.5} value={sfxDuration} onChange={(event) => setSfxDuration(Number(event.target.value) || 6)} onBlur={() => setSfxDuration(clampEffectSeconds(sfxDuration))} className="app-input" /><span>s</span></label>
+          <label className="fl-form__check"><input type="checkbox" data-automation-id="sound-sfx-loop" checked={sfxLoop} onChange={(event) => setSfxLoop(event.target.checked)} />Loop: the end runs into the start, for ambience</label>
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-sfx" onClick={() => handleGenerateMusic('sfx')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate SFX'}</button>
           <PriceLine ask={{ provider: 'elevenlabs', kind: 'audio', model: SOUND_EFFECT_MODEL, units: sfxDuration / 60 }} />
           </>) : (<>
@@ -495,37 +529,43 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     <div className="fl-library">
       <label className="fx-search">
         <SearchIcon className="fx-search__icon" />
-        <input type="search" value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search audio" aria-label="Search audio" />
+        <input type="search" value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search by name or description" aria-label="Search audio by name or description" />
       </label>
       {libraryError && <div className="fl-form__hint" style={{ color: 'var(--app-warm)' }}>{libraryError}</div>}
       <div className="fl-library__section">Project</div>
       <div className="fl-library__list">
-        {projectAudio.map((item) => (
+        {filteredProjectAudio.map((item) => (
           <div key={item.id} className="fl-library__item">
             <div className="fl-library__item-head">
               <AudioIcon className="w-3.5 h-3.5" />
               <span title={item.name}>{item.name}</span>
               {item.duration ? <small>{formatTimecode(item.duration).slice(3)}</small> : null}
             </div>
+            {item.prompt && <p className="text-[11px] text-fg-muted truncate" title={item.prompt}>{item.prompt}</p>}
             <audio controls preload="none" src={item.url} />
+            <MusicInfoCard item={item} />
             <div className="fl-library__item-actions">
               {onAddToTimeline && <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={() => onAddToTimeline(item)}><AddIcon className="w-3 h-3" />Timeline</button>}
               <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setDemucsUrl(item.url); setDemucsFile(null); setBrowserTab('generate'); setGenerateTool('stems'); }}>Stems</button>
             </div>
           </div>
         ))}
+        {projectAudio.length > 0 && filteredProjectAudio.length === 0 && <div className="fl-form__hint">No sound in this project matches your search.</div>}
         {projectAudio.length === 0 && <div className="fl-form__hint">No audio in this project yet — generate some or import it on the Media page.</div>}
       </div>
       <div className="fl-library__section">Library</div>
       <div className="fl-library__list">
         {filteredLibraryAudio.map((asset) => (
-          <button key={asset.id} type="button" className="fl-library__asset" onClick={() => { if (asset.url) { setDemucsUrl(asset.url); setDemucsFile(null); } }} title="Use as stem source">
+          <div key={asset.id} className="flex items-center gap-1">
+          <button type="button" className="fl-library__asset flex-1 min-w-0" onClick={() => { if (asset.url) { setDemucsUrl(asset.url); setDemucsFile(null); } }} title="Use as stem source">
             <PlayIcon className="w-3 h-3" />
             <span>
               <strong>{asset.name}</strong>
-              <small>{asset.projectName}</small>
+              <small>{asset.projectName}{asset.prompt ? ` · ${asset.prompt.slice(0, 80)}` : ''}</small>
             </span>
           </button>
+          {onAddToTimeline && <button type="button" className="edit-text-btn edit-text-btn--outline" aria-label={`Put ${asset.name} on the timeline`} onClick={() => addLibrarySound(asset)}><AddIcon className="w-3 h-3" />Timeline</button>}
+          </div>
         ))}
         {filteredLibraryAudio.length === 0 && !libraryLoading && <div className="fl-form__hint">No library audio found.</div>}
         {libraryLoading && <div className="fl-form__hint">Loading library…</div>}
@@ -556,6 +596,9 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           </div>
         )}
       </div>
+      {selectedClip && selectedClipMedia?.type === 'audio' && props.onMarkersChange && (
+        <BeatMarkers clip={selectedClip} media={selectedClipMedia} markers={props.markers ?? []} onChange={props.onMarkersChange} onStatus={setStatus} />
+      )}
       {status && <div className="fl-browser__status" role="status">{status}</div>}
     </div>
   );
