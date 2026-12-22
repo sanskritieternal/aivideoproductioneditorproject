@@ -30,7 +30,7 @@ export const AFTER_STEPS: AfterStep[] = [
   },
   {
     id: 'clipping', name: 'Clipping', about: 'Cuts short vertical clips for posts from a finished episode.', result: 'The clips are new videos. The episode stays as it is.',
-    needs: 'long-video', opens: { page: 'REEL_MAKER', label: 'Open Reel Maker' }, price: null,
+    needs: 'long-video', opens: { page: 'AI_CLIPPING', label: 'Open AI Clipping' }, price: null,
   },
 ];
 
