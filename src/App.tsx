@@ -10401,6 +10401,7 @@ Or add the new clips after the last one?`,
                             onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                            onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
                         />
                     );
                 }

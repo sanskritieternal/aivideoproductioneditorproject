@@ -4,6 +4,7 @@ import type { UIMode } from '../config/uiModes.ts';
 import { ReelIcon } from '../reel/reelIcon.ts';
 import { PromoIcon } from '../promo/promoIcon.ts';
 import { ExplainerIcon } from '../explainer/explainerIcon.ts';
+import { ClippingIcon } from '../clipping/clippingIcon.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -26,6 +27,8 @@ export type StudioToolProps = {
   onOpenSettings: () => void;
   /** Switches the editor to another page by its workspace id. */
   onNavigate: (workspace: string) => void;
+  /** Adds a finished file to the media bin and lays it on the timeline at the playhead. */
+  onAddToTimeline?: (item: MediaItem) => void;
 };
 
 export type StudioToolIcon = React.FC<{ className?: string }>;
@@ -82,6 +85,15 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: [],
     load: () => import('../explainer/ExplainerWorkspace'),
+  },
+  {
+    id: 'AI_CLIPPING',
+    name: 'AI Clipping',
+    description: 'Turn a long video into short clips: the best moments, cropped, captioned and never cut in a word',
+    icon: ClippingIcon,
+    group: 'CREATE',
+    mcpPrefixes: ['clipping_'],
+    load: () => import('../clipping/ClippingWorkspace'),
   },
 ] as const);
 
