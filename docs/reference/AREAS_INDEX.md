@@ -49,6 +49,7 @@
 
 These screens are not in the area list yet. Add them to AREAS in the script if they need a file.
 
+- `AuteurScriptStudioWorkspace.tsx`
 - `ChangelogWorkspace.tsx`
 - `ChoreographySketchbookWorkspace.tsx`
 - `DesignSystemWorkspace.tsx`

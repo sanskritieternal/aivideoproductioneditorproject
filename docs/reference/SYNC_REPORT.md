@@ -4,15 +4,18 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 2 |
+| New | 5 |
 | Removed | 0 |
 | Changed | 1 |
 
 
 ## New
 
-- `type:ShotPrompt.archivedImageVersions`
-- `type:ShotPrompt.archivedVideoVersions`
+- `type:ShotPrompt.archivedVoiceoverVersions`
+- `type:ShotPrompt.selectedVoiceoverIndex`
+- `type:ShotPrompt.shotManagerCaption`
+- `type:ShotPrompt.shotManagerNote`
+- `type:ShotPrompt.voiceoverVersions`
 
 ## Changed
 
@@ -28,4 +31,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1366 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3165 |
+| Snapshot items | 3170 |

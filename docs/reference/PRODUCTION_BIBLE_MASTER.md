@@ -1684,6 +1684,11 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | This shot's own voice source; unset follows the project's. | field |
 | `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). | field |
 | `voiceoverUrl?` | string |  | field |
+| `voiceoverVersions?` | string[] |  | field |
+| `archivedVoiceoverVersions?` | string[] | Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). | field |
+| `selectedVoiceoverIndex?` | number |  | internal state |
+| `shotManagerNote?` | string | Free-text note on this shot, for the Shot & Take Manager page (plan 102, inspired by shotbase). | field |
+| `shotManagerCaption?` | string | Free-text caption shown with the in-use picture or clip on the Shot & Take Manager page (plan 102). | field |
 | `voiceoverIsGenerating?` | boolean |  | field |
 | `speakerType?` | 'narrator' \| 'character' | Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. | field |
 | `voiceoverDurationSeconds?` | number | Planned voiceover length before the shot is placed on the Timeline (where clip duration becomes authoritative). | field |
