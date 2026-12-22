@@ -805,6 +805,36 @@
     "docs/reference/AREAS_INDEX.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-23_011931",
+   "time": "2026-12-22T19:49:31.431Z",
+   "version": "4.0.2",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "16954467",
+   "counts": {
+    "new": 48,
+    "removed": 1,
+    "changed": 6
+   },
+   "files": [
+    "docs/BIBLE_TEMPLATE.md",
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/reference/01-project-work.md",
+    "docs/reference/02-script-generator.md",
+    "docs/reference/03-microdrama.md",
+    "docs/reference/06-distribution.md",
+    "docs/reference/07-moodboard.md",
+    "docs/reference/10-research.md",
+    "docs/reference/20-nodes.md",
+    "docs/reference/27-scene-wall.md",
+    "docs/reference/33-color.md",
+    "docs/reference/34-review.md",
+    "docs/reference/36-review-requests.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

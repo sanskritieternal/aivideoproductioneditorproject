@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ConceptPhase block of the render. Everything it reads comes in as props.
+import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { picturePrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
@@ -684,6 +685,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
     const setupChips: SetupChip[] = [
         { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
         { id: 'model', label: 'Model', value: modelLabel, on: setupOpen },
+        { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)), on: setupOpen },
         ...(hasImageSize ? [{ id: 'size', label: 'Size', value: imageSize, on: setupOpen }] : []),
     ];
     return (

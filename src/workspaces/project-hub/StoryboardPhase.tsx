@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { picturePrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
@@ -796,6 +797,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             { id: 'format', label: 'Format', value: String(referenceAspectRatio) },
                                             { id: 'model', label: 'Image model', value: String(referenceModelOptions().find(o => o.id === referenceImageModel)?.label ?? referenceImageModel) },
                                             { id: 'size', label: 'Size', value: String(imageSize) },
+                                            { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)) },
                                             { id: 'camera', label: 'Camera', value: CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto' },
                                             { id: 'lens', label: 'Lens', value: LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto' },
                                         ]}

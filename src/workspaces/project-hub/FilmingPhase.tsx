@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { filmingPrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
@@ -744,6 +745,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     const setupChips: SetupChip[] = [
         { id: 'model', label: 'Model', value: modelLabel, on: drawerOpen && setupTab === 'model' },
         { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(videoModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
+        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(videoModel, resolvedSeconds)) },
         { id: 'resolution', label: 'Resolution', value: storyBible.videoResolution ? String(storyBible.videoResolution) : 'engine default' },
         { id: 'frames', label: 'Frame mode', value: frameModeLabel },
         { id: 'voice', label: 'Voice', value: voiceSourceLabel, on: drawerOpen && setupTab === 'voice' },

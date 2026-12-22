@@ -131,6 +131,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `plotBeats` | string |  |
 | `script` | string |  |
 | `scriptRevisions?` | ScriptRevision[] |  |
+| `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. |
 | `productionGuidelines` | string |  |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
 | `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |

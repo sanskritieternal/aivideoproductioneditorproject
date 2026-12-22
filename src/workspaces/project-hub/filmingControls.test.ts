@@ -90,7 +90,7 @@ test('the hidden-when-off rule is kept: filming tools show only when generation 
 });
 
 test('plan 96 follow-up: every setup chip opens the drawer on its tab and focuses its control', () => {
-  for (const id of ['model', 'seconds', 'resolution', 'frames', 'voice', 'characters', 'memory']) {
+  for (const id of ['model', 'seconds', 'cost', 'resolution', 'frames', 'voice', 'characters', 'memory']) {
     assert.ok(setupTargetForChip(id), `chip ${id} has a target`);
   }
   assert.equal(setupTargetForChip('seconds')?.tab, 'model');

@@ -12,7 +12,7 @@ let activeRates: CostRate[] = [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES];
 export const setPriceRates = (rates: CostRate[]): void => { activeRates = rates; };
 
 export type PriceAsk =
-  /** By the name the provider's API takes. `units` is in the unit of the price list (seconds, pictures, clips); left out = the price per unit is shown. */
+  /** By the name the provider's API takes. `units` is in the unit of the price list (seconds, pictures, clips); left out or 0 = the price per unit is shown. */
   | { provider: UsageProvider; kind: UsageKind; model?: string; units?: number }
   /** By the name shown on the page. Pictures count one; a video counts `seconds`. */
   | { label: string; kind: 'image' | 'video'; seconds?: number }
@@ -31,8 +31,11 @@ export const priceText = (ask: PriceAsk, rates: CostRate[] = activeRates): strin
   const rate = rates.find((entry) => entry.provider === ask.provider && entry.kind === ask.kind && (ask.model ? entry.model === ask.model : !entry.model));
   if (!rate) return UNKNOWN_PRICE;
   const each = rate.unitCost / APP_MARGIN;
-  if (ask.units === undefined || !Number.isFinite(ask.units)) return `Cost: $${Number(each.toFixed(3))} a ${rate.unitLabel}`;
+  if (!ask.units || !Number.isFinite(ask.units)) return `Cost: $${Number(each.toFixed(3))} a ${rate.unitLabel}`;
   const units = Math.max(0, ask.units);
   const amount = rate.unitLabel === 'second' ? `${Math.round(units * 10) / 10} s` : `${Math.round(units * 10) / 10} ${rate.unitLabel}${units === 1 ? '' : 's'}`;
   return `Cost: ${money(each * units)} for ${amount}`;
 };
+
+/** The same line for a "Cost" chip, which has its own label. */
+export const priceChip = (ask: PriceAsk, rates: CostRate[] = activeRates): string => (priceText(ask, rates) === UNKNOWN_PRICE ? 'not in the price list' : priceText(ask, rates).replace(/^Cost: /, ''));
