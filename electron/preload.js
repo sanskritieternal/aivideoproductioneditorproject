@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('electron', {
   media: {
     stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
     stripAudioData: (payload) => ipcRenderer.invoke('media:stripAudioData', payload),
+    cutVideoData: (payload) => ipcRenderer.invoke('media:cutVideoData', payload),
     joinClips: (payload) => ipcRenderer.invoke('media:joinClips', payload),
     stabilize: (payload) => ipcRenderer.invoke('media:stabilize', payload),
     audioStats: (payload) => ipcRenderer.invoke('media:audioStats', payload),

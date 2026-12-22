@@ -1,4 +1,6 @@
-import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
+import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration } from "@google/genai";
+import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
+import { interactionMedia, nanoBanana3Request, omniVideoRequest, speechRequest, speechWavBytes } from './geminiInteractions.ts';
 import { withModelFallback } from './geminiModelFallback.ts';
 import { geminiClientOptions } from './geminiBaseUrl.ts';
 import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService.ts';
@@ -125,12 +127,12 @@ const getAiClient = () => {
 };
 
 const shouldUseReplicateForGoogleModels = () => getGoogleModelProvider() === 'replicate';
-const GEMINI_NANO_BANANA_2_IMAGE_MODEL = 'gemini-3.1-flash-image-preview';
-export const GEMINI_NANO_BANANA_21_IMAGE_MODEL = 'gemini-nano-banana-2.1';
-export type GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview' | 'gemini-3-pro-image-preview' | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL;
-const GEMINI_3_PRO_IMAGE_MODEL = 'gemini-3-pro-image-preview';
-const GEMINI_TEXT_MODEL_PRO = 'gemini-3.1-pro-preview';
-const GEMINI_TEXT_MODEL_FLASH = 'gemini-3.1-flash-preview';
+const GEMINI_NANO_BANANA_2_IMAGE_MODEL = GEMINI_MODEL.image;
+export const GEMINI_NANO_BANANA_21_IMAGE_MODEL = GEMINI_MODEL.image21;
+export type GeminiReferenceImageModel = typeof GEMINI_MODEL.image | typeof GEMINI_MODEL.imagePro | typeof GEMINI_MODEL.image21;
+const GEMINI_3_PRO_IMAGE_MODEL = GEMINI_MODEL.imagePro;
+const GEMINI_TEXT_MODEL_PRO = GEMINI_MODEL.textPro;
+const GEMINI_TEXT_MODEL_FLASH = GEMINI_MODEL.textFlash;
 
 /**
  * Midjourney refused a prompt. Rewrite the description so it passes content
@@ -492,34 +494,23 @@ const generateVideoWithVeoInner = async (
     onProgress: (message: string) => void,
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
-    model: string = 'gemini-omni-1.1-flash',
+    model: string = GEMINI_MODEL.video,
     resolution?: '720p' | '1080p',
     generateAudio?: boolean,
     usage?: UsageTag,
     durationSeconds?: number
 ): Promise<MediaItem> => {
-    if (model !== 'gemini-omni-1.1-flash' && (model === 'veo-3.1-fast-generate-preview' || model === 'veo-3.1-generate-preview')) {
+    if (model !== GEMINI_MODEL.video && (model === 'veo-3.1-fast-generate-preview' || model === 'veo-3.1-generate-preview')) {
         return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress, resolution, generateAudio, usage, durationSeconds);
     }
-    if (model !== 'gemini-omni-1.1-flash') {
+    if (model !== GEMINI_MODEL.video) {
         throw new Error(`Unsupported Gemini video model: ${model}.`);
     }
     onProgress('Generating video with Gemini Omni Flash...');
-    const input = referenceImage
-        ? [{ type: 'image' as const, data: referenceImage.base64, mime_type: referenceImage.mimeType as 'image/png' | 'image/jpeg' | 'image/webp' }, { type: 'text' as const, text: prompt }]
-        : prompt;
-    const interaction = await getAiClient().interactions.create({
-        model,
-        input,
-        response_format: { type: 'video', aspect_ratio: aspectRatio },
-    });
-    const result = interaction as typeof interaction & {
-        output_video?: { data?: string };
-        steps?: Array<{ type?: string; content?: Array<{ type?: string; data?: string }> }>;
-    };
+    const interaction = await getAiClient().interactions.create(omniVideoRequest({ prompt, aspectRatio, startImage: referenceImage, resolution, seconds: durationSeconds }));
+    const result = interaction as { status?: string };
     if (result.status === 'failed') throw new Error('Gemini Omni Flash video generation failed.');
-    const videoData = result.output_video?.data
-        || result.steps?.filter((step) => step.type === 'model_output').flatMap((step) => step.content || []).find((output) => output.type === 'video')?.data;
+    const videoData = interactionMedia(interaction, 'video')?.data;
     if (!videoData) throw new Error(`Gemini Omni Flash returned no video (status: ${result.status}).`);
     const binary = atob(videoData);
     const bytes = new Uint8Array(binary.length);
@@ -537,22 +528,22 @@ export const generateVideoWithVeo = (
     onProgress: (message: string) => void,
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
-    model: string = 'gemini-omni-1.1-flash',
+    model: string = GEMINI_MODEL.video,
     resolution?: '720p' | '1080p',
     generateAudio?: boolean,
     usage?: UsageTag,
-    /** Clip length in seconds for the Veo models on Replicate (4, 6 or 8; the nearest is sent). Ignored by Gemini Omni Flash. */
+    /** Clip length in seconds: 3 to 15 for Gemini Omni Flash (8 when left out), 4, 6 or 8 for the Veo models on Replicate (the nearest is sent). */
     durationSeconds?: number
 ): Promise<MediaItem> => {
     // The Veo-via-Replicate path (generateVideoWithVeoReplicate) already opens its own,
     // cancellable Task Center entry; wrapping it here too used to show a second, uncancellable
     // card for the same job. Only Gemini Omni Flash (a single request, no task of its own) needs
     // this wrapper.
-    if (model !== 'gemini-omni-1.1-flash') {
+    if (model !== GEMINI_MODEL.video) {
         return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model, resolution, generateAudio, usage, durationSeconds);
     }
     return trackTask({ label: 'Gemini Omni Flash', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
-        generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model, undefined, undefined, usage));
+        generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model, resolution, undefined, usage, durationSeconds));
 };
 
 const generateImageWithNanoInner = async (
@@ -675,48 +666,39 @@ export const generateImageWithGemini3Pro = (prompt: string, aspectRatio: string,
     trackTask({ label: 'Gemini 3 Pro Image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating…' }, () =>
         generateImageWithGemini3ProInner(prompt, aspectRatio, imageSize, usage));
 
-const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> => {
+const generateImageWithNanoBanana3Inner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
-        throw new Error('Imagen is only available via Gemini. Switch Google models to Gemini in settings.');
+        throw new Error('Nano Banana 3 is only available via Gemini. Switch Google models to Gemini in settings.');
     }
     const ai = getAiClient();
-    const response: GenerateImagesResponse = await withRetry(() => ai.models.generateImages({
-        model: 'imagen-4.0-generate-001',
-        prompt: prompt,
-        config: {
-            numberOfImages: 1,
-            outputMimeType: 'image/jpeg',
-            aspectRatio,
-        },
-    }));
-
-    const base64ImageBytes: string | undefined = response.generatedImages?.[0]?.image?.imageBytes;
-    if (!base64ImageBytes) {
-        throw new Error("Imagen generation failed.");
+    const picture = interactionMedia(await withRetry(() => ai.interactions.create(nanoBanana3Request({ prompt, aspectRatio }))), 'image');
+    if (!picture) {
+        throw new Error("Nano Banana 3 returned no picture.");
     }
-    const imageUrl = `data:image/jpeg;base64,${base64ImageBytes}`;
+    const imageUrl = `data:${picture.mimeType};base64,${picture.data}`;
     const item: MediaItem = {
-        id: `imagen-${Date.now()}`,
-        name: `imagen_${prompt.slice(0, 15)}.jpg`,
+        id: `nano3-${Date.now()}`,
+        name: `nano_banana_3_${prompt.slice(0, 15)}.${picture.mimeType === 'image/jpeg' ? 'jpg' : 'png'}`,
         type: 'image',
         url: imageUrl,
         source: 'generated',
     };
     recordUsage({
         provider: 'gemini',
-        model: 'imagen-4.0-generate-001',
+        model: GEMINI_MODEL.image3,
         kind: 'image',
         units: 1,
         unitLabel: 'image',
-        note: 'Imagen generation',
+        note: 'Nano Banana 3 image generation',
         ...usageFields(usage),
     });
     return item;
 };
 
-export const generateImageWithImagen = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> =>
-    trackTask({ label: 'Imagen 4', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' }, () =>
-        generateImageWithImagenInner(prompt, aspectRatio, usage));
+/** Nano Banana 3. It took the place of Imagen 4, which Google stopped on 17 August 2026; the app's model id is still `imagen`, so saved projects keep working. */
+export const generateImageWithNanoBanana3 = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4', usage?: UsageTag): Promise<MediaItem> =>
+    trackTask({ label: 'Nano Banana 3', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' }, () =>
+        generateImageWithNanoBanana3Inner(prompt, aspectRatio, usage));
 
 const getApiKey = () => {
     const envKey = process.env.API_KEY;
@@ -1273,7 +1255,7 @@ export const relightImageWithGemini3Pro = async (
         prompt,
         [],
         image,
-        'gemini-3-pro-image-preview',
+        'gemini-3-pro-image',
         { aspectRatio, imageSize }
     );
 };
@@ -1947,10 +1929,8 @@ export const analyzeScriptForReferences = async (script: string): Promise<Script
     } as const;
 
     const modelCandidates = [
-        'gemini-2.5-flash',
+        'gemini-3.5-flash-lite',
         GEMINI_TEXT_MODEL_FLASH,
-        'gemini-1.5-flash',
-        'gemini-2.5-pro',
         GEMINI_TEXT_MODEL_PRO,
     ];
 
@@ -2061,10 +2041,8 @@ ${excerpt}
     } as const;
 
     const modelCandidates = [
-        'gemini-2.5-flash',
+        'gemini-3.5-flash-lite',
         GEMINI_TEXT_MODEL_FLASH,
-        'gemini-1.5-flash',
-        'gemini-2.5-pro',
         GEMINI_TEXT_MODEL_PRO,
     ];
 
@@ -2153,8 +2131,8 @@ export const generateScriptWithMode = async (
     const runGenerate = async (targetMode: 'fast' | 'slow') => {
         const fast = targetMode === 'fast';
         const candidates = fast
-            ? [GEMINI_TEXT_MODEL_FLASH, 'gemini-2.5-flash', 'gemini-2.5-flash-preview', 'gemini-1.5-flash']
-            : [GEMINI_TEXT_MODEL_PRO, 'gemini-2.5-pro', 'gemini-1.5-pro'];
+            ? [GEMINI_TEXT_MODEL_FLASH, 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+            : [GEMINI_TEXT_MODEL_PRO, GEMINI_TEXT_MODEL_FLASH];
         let lastError: unknown;
 
         for (const modelName of candidates) {
@@ -3660,7 +3638,7 @@ const generateImageWithReferencesInner = async (
     prompt: string,
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
-    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
+    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image',
     config?: { aspectRatio?: string, imageSize?: string, usage?: UsageTag }
 ): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
@@ -3772,7 +3750,7 @@ export const generateImageWithReferences = (
     prompt: string,
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
-    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
+    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image',
     config?: { aspectRatio?: string, imageSize?: string, usage?: UsageTag }
 ): Promise<MediaItem> => trackTask(
     { label: 'Reference-guided image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating with references…' },
@@ -3957,7 +3935,7 @@ export const generateSoundEffect = async (description: string, duration: number,
     const prompt = `(Sound Effect Simulation): ${description}`;
 
     try {
-        const item = await generateSpeechWithTTS(prompt, undefined, undefined, usage);
+        const item = await generateSpeechWithTTS(prompt, undefined, usage);
         item.name = `SFX: ${description}`;
         item.duration = duration; // Override duration
         return item;
@@ -3966,72 +3944,14 @@ export const generateSoundEffect = async (description: string, duration: number,
     }
 };
 
-export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[], voiceName = 'Kore', usage?: UsageTag): Promise<MediaItem> => {
+/** `style` is how the text is said ("very sadly"); it is sent beside the text and is not read aloud. */
+export const generateSpeechWithTTS = async (prompt: string, voiceName = 'Kore', usage?: UsageTag, style?: string): Promise<MediaItem> => {
     const ai = getAiClient();
-    const speechConfig: any = { responseModalities: [Modality.AUDIO] };
-    if (multiSpeaker && multiSpeaker.length > 0) {
-        speechConfig.speechConfig = {
-            multiSpeakerVoiceConfig: {
-                speakerVoiceConfigs: multiSpeaker.map(s => ({
-                    speaker: s.speaker,
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: s.voice } }
-                }))
-            }
-        };
-    } else {
-        speechConfig.speechConfig = {
-            voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
-            },
-        };
-    }
-
-    const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
-        model: "gemini-2.5-flash-preview-tts",
-        contents: [{ parts: [{ text: prompt }] }],
-        config: speechConfig,
-    }));
-
-    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!base64Audio) {
+    const audio = interactionMedia(await withRetry(() => ai.interactions.create(speechRequest({ text: prompt, voice: voiceName, style }))), 'audio');
+    if (!audio) {
         throw new Error("Speech generation failed to produce audio data.");
     }
-
-    const pcmData = decode(base64Audio);
-    // Helper `createWavBlob` assumed to be available locally or re-implemented
-    const createWavBlob = (pcmData: Uint8Array, sampleRate: number, numChannels: number, bitsPerSample: number): Blob => {
-        const dataSize = pcmData.length;
-        const buffer = new ArrayBuffer(44 + dataSize);
-        const view = new DataView(buffer);
-
-        const writeString = (offset: number, str: string) => {
-            for (let i = 0; i < str.length; i++) {
-                view.setUint8(offset + i, str.charCodeAt(i));
-            }
-        };
-
-        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
-        const blockAlign = numChannels * (bitsPerSample / 8);
-
-        writeString(0, 'RIFF');
-        view.setUint32(4, 36 + dataSize, true);
-        writeString(8, 'WAVE');
-        writeString(12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, numChannels, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, byteRate, true);
-        view.setUint16(32, blockAlign, true);
-        view.setUint16(34, bitsPerSample, true);
-        writeString(36, 'data');
-        view.setUint32(40, dataSize, true);
-        new Uint8Array(buffer, 44).set(pcmData);
-
-        return new Blob([buffer], { type: 'audio/wav' });
-    };
-
-    const audioBlob = createWavBlob(pcmData, 24000, 1, 16);
+    const audioBlob = new Blob([speechWavBytes(new Uint8Array(decode(audio.data)))], { type: 'audio/wav' });
     const audioUrl = registerBlobUrl(audioBlob);
 
     let duration: number | undefined;
@@ -4043,7 +3963,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
 
     recordUsage({
         provider: 'gemini',
-        model: 'gemini-2.5-flash-preview-tts',
+        model: GEMINI_MODEL.speech,
         kind: 'audio',
         units: Math.max(0.01, (duration || 0) / 60),
         unitLabel: 'minute',
@@ -4272,7 +4192,7 @@ export const generateMoviePoster = async (bible: StoryBible, references: Referen
     // Using Gemini 3 Pro Image for best text rendering capabilities
     const ai = getAiClient();
     const imageResponse: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
-        model: 'gemini-3-pro-image-preview',
+        model: 'gemini-3-pro-image',
         contents: { parts: [{ text: imagePrompt }] },
         config: {
             imageConfig: {
@@ -4359,9 +4279,8 @@ export const generateTextWithGemini3Pro = async (prompt: string): Promise<string
 
 const DIRECTOR_FAST_MODEL_CANDIDATES = [
     GEMINI_TEXT_MODEL_FLASH,
-    'gemini-2.5-flash',
+    'gemini-3.6-flash',
     GEMINI_TEXT_MODEL_PRO,
-    'gemini-2.5-pro',
 ];
 
 const DIRECTOR_SCENE_BY_SCENE_RESPONSE_SCHEMA = {

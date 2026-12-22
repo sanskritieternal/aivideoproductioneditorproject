@@ -43,7 +43,7 @@ export type CostInput = {
   requests: number;
   /** Pictures sent in all (a request can carry several). */
   pictures: number;
-  /** What carries the requests: "Gemini · gemini-3.1-flash-preview", "Claude Code", "Local model · qwen3.5". */
+  /** What carries the requests: "Gemini · gemini-3.8-flash", "Claude Code", "Local model · qwen3.5". */
   routeLabel: string;
   routeKind: 'gemini' | 'claude-code' | 'local' | 'other';
   /** Optional extra line, for example the cap that applied. */

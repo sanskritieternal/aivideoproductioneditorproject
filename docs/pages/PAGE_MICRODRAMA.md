@@ -13,14 +13,15 @@ Microdrama helps you plan short vertical drama episodes. It has three tabs: "Scr
 
 ## Steps
 1. Open the "Screenplay (Hook Formula)" tab and write the three parts.
-2. Press "Save Screenplay to Project Bible".
+2. Press "Use as the Project Script" when the episode should become the script of the project.
 3. Open "Video Prompt Formula", choose a subgenre and engine, and describe the shot.
 4. Press "Inject into Storyboard / Shot List" to add it as a new shot in the project.
 5. Open "Mobile EQ & Audio", set the values and press "Inject Audio Specifications into Guidelines".
 
 ## Good to know
 - The preset buttons insert fixed sample text. They do not call an AI model and cost nothing.
-- Saving the screenplay replaces the project script.
+- What you write is saved with the project as you type. It stays apart from the project script.
+- When the project already has another script, the page shows both side by side and asks. If you press "Replace it", the old script is kept as a version in Project Space.
 - The checklist looks for certain words and text length. It is only a hint.
 - The prompt templates contain some fixed wording (the Kling one mentions rain, for example). Read the prompt before you use it.
 - The audio tab writes notes into the production guidelines. It does not process any sound.

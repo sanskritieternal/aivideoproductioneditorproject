@@ -630,7 +630,7 @@ export enum EffectType {
   GEMINI_3_PRO_IMAGE = 'Generate Image (Gemini 3 Pro)',
   NANO_EDIT = 'Edit Image (Flash)',
   TTSGEN = 'Generate Speech (TTS)',
-  IMAGEN_GEN = 'Generate Image (Imagen)',
+  IMAGEN_GEN = 'Generate Image (Nano Banana 3)',
   VIDEO_FROM_IMAGE = 'Generate Video from Image',
   NATIVE_SOLID_COLOR = 'Solid Color',
   CHROMA_KEY = 'Chroma Key',
@@ -1388,6 +1388,8 @@ export type StoryBible = {
   plotBeats: string;
   script: string;
   scriptRevisions?: ScriptRevision[];
+  /** The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. */
+  microdrama?: import('./workspaces/microdramaScript').MicrodramaParts;
   productionGuidelines: string;
   selectedStyle?: string;
   /** The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. */

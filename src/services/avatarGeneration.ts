@@ -1,5 +1,5 @@
 /**
- * Avatar video generation (Create › Avatar): one entry point for the six
+ * Avatar video generation (Create › Avatar): one entry point for all the
  * model modes. AvatarWorkspace and the MCP avatar_ tools both call it.
  * Every mode is a paid provider call.
  */
@@ -11,7 +11,7 @@ import {
   generateVideoWithWanAnimateReplace,
   generateVideoWithWanI2V,
 } from './replicateService';
-import { generateVideoWithFalCreatifyAurora } from './falAiService';
+import { generateVideoWithFalCreatifyAurora, generateVideoWithFalH3LipSync } from './falAiService';
 
 import { DEFAULT_AVATAR_VIDEO_SETTINGS, checkAvatarVideoInput, type AvatarVideoInput } from './avatarModes';
 
@@ -66,6 +66,9 @@ export async function generateAvatarVideo(input: AvatarVideoInput): Promise<Medi
         prompt: prompt || undefined,
         resolution: s.auroraResolution,
       });
+    case 'h3-lipsync-fal':
+      status('Generating MiniMax H3 Max Lip Sync video...');
+      return generateVideoWithFalH3LipSync(input.avatarImage, input.audio!, { resolution: s.h3Resolution });
     default:
       throw new Error(`Unknown avatar mode ${String(input.mode)}.`);
   }

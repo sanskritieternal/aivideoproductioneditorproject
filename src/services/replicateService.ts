@@ -1,7 +1,7 @@
 
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
-import { unfinishedJob } from './providerJobLedger.ts';
-import { isProviderCancel, providerFetch } from './providerAbort.ts';
+import { providerFetch } from './providerAbort.ts';
+import { ReplicateHttpError, nextModelOnly, nextShapeOnly, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
@@ -380,75 +380,7 @@ const mapWan27ImageSize = (
     return `${roundedWidth}*${roundedHeight}`;
 };
 
-const waitForPredictionDirect = async (url: string, token: string, maxAttempts = 60, isCancelled?: () => boolean): Promise<any> => {
-    let attempts = 0;
-    while (attempts < maxAttempts) {
-        if (isCancelled?.()) throw new Error('Cancelled.');
-        const response = await providerFetch(proxyUrl(url), {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            },
-        });
-
-        if (!response.ok) {
-            // Handle rate limits or temporary errors
-            if (response.status === 429 || response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                attempts++;
-                continue;
-            }
-            throw new Error(`Replicate Polling Error: ${response.statusText}`);
-        }
-
-        const prediction = await response.json();
-
-        if (prediction.status === 'succeeded') {
-            return prediction.output;
-        } else if (prediction.status === 'failed' || prediction.status === 'canceled') {
-            throw new Error(`Replicate Prediction Failed: ${prediction.error}`);
-        }
-
-        // Wait 1s before polling again
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        attempts++;
-    }
-    throw unfinishedJob('Replicate', url.split('/').pop() || url);
-};
-
-const waitForPredictionViaByok = async (url: string, maxAttempts = 60, isCancelled?: () => boolean): Promise<any> => {
-    let attempts = 0;
-    while (attempts < maxAttempts) {
-        if (isCancelled?.()) throw new Error('Cancelled.');
-        const prediction = await byokProxyJson<any>({
-            provider: 'replicate',
-            url,
-            method: 'GET',
-            usage: {
-                kind: 'other',
-                model: 'replicate/poll',
-                units: 1,
-            },
-            meta: {
-                billable: false,
-                note: 'Replicate prediction polling',
-            },
-        });
-
-        if (prediction?.status === 'succeeded') {
-            return prediction.output;
-        }
-        if (prediction?.status === 'failed' || prediction?.status === 'canceled') {
-            throw new Error(`Replicate Prediction Failed: ${prediction?.error || 'Unknown error'}`);
-        }
-
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        attempts += 1;
-    }
-    throw unfinishedJob('Replicate', url.split('/').pop() || url);
-};
-
-const runReplicateViaByok = async (model: string, input: any, isCancelled?: () => boolean): Promise<any> => {
+const replicateCreateRequest = (model: string, input: any) => {
     const modelParts = model.split('/');
     const owner = modelParts[0];
     const nameWithVersion = modelParts.slice(1).join('/');
@@ -456,85 +388,73 @@ const runReplicateViaByok = async (model: string, input: any, isCancelled?: () =
     const [name, version] = versionSeparator
         ? nameWithVersion.split(versionSeparator)
         : [nameWithVersion, undefined];
-    const apiUrl = version
-        ? 'https://api.replicate.com/v1/predictions'
-        : `https://api.replicate.com/v1/models/${owner}/${name}/predictions`;
-    const payload = version ? { version, input } : { input };
+    return {
+        url: version
+            ? 'https://api.replicate.com/v1/predictions'
+            : `https://api.replicate.com/v1/models/${owner}/${name}/predictions`,
+        body: version ? { version, input } : { input },
+    };
+};
 
-    const prediction = await byokProxyJson<any>({
-        provider: 'replicate',
-        url: apiUrl,
-        method: 'POST',
-        body: payload,
-        usage: buildReplicateUsage(model, input),
-        meta: {
-            billable: true,
-            note: `Replicate generation ${normalizeReplicateModelForUsage(model)}`,
+const byokTransport = (model: string, input: any): ReplicateTransport => {
+    const request = replicateCreateRequest(model, input);
+    return {
+        create: () => byokProxyJson<any>({
+            provider: 'replicate',
+            url: request.url,
+            method: 'POST',
+            body: request.body,
+            usage: buildReplicateUsage(model, input),
+            meta: {
+                billable: true,
+                note: `Replicate generation ${normalizeReplicateModelForUsage(model)}`,
+            },
+        }),
+        check: (url) => byokProxyJson<any>({
+            provider: 'replicate',
+            url,
+            method: 'GET',
+            usage: { kind: 'other', model: 'replicate/poll', units: 1 },
+            meta: { billable: false, note: 'Replicate prediction polling' },
+        }),
+    };
+};
+
+const directTransport = (model: string, input: any, token: string): ReplicateTransport => {
+    const request = replicateCreateRequest(model, input);
+    const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+    return {
+        create: async () => {
+            const response = await providerFetch(proxyUrl(request.url), { method: 'POST', headers, body: JSON.stringify(request.body) });
+            if (response.ok) return response.json();
+            const errorText = await response.text().catch(() => '');
+            throw new ReplicateHttpError(`Replicate API Error (${response.status}): ${errorText}${providerKeyHint('Replicate', token, response.status)}`, response.status);
         },
-    });
-
-    if (!prediction?.urls?.get) {
-        throw new Error('Replicate did not return a polling URL.');
-    }
-    // Video predictions routinely run well past 60s; poll kind-aware callers pass a longer budget.
-    return waitForPredictionViaByok(prediction.urls.get, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
+        check: async (url) => {
+            const response = await providerFetch(proxyUrl(url), { headers });
+            if (response.ok) return response.json();
+            throw new ReplicateHttpError(`Replicate Polling Error: ${response.statusText || response.status}`, response.status);
+        },
+    };
 };
 
 const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean, onCreated?: (cancel: () => void) => void): Promise<any> => {
     const token = getReplicateKeyOptional();
-    if (!token && shouldUseByokProxy('replicate')) {
-        return runReplicateViaByok(model, input, isCancelled);
-    }
-    if (!token) {
+    const managed = !token && shouldUseByokProxy('replicate');
+    if (!token && !managed) {
         throw new Error("Replicate API Token is missing. Please add it in settings.");
     }
-
-    const modelParts = model.split('/');
-    const owner = modelParts[0];
-    const nameWithVersion = modelParts.slice(1).join('/');
-    const versionSeparator = nameWithVersion.includes('@') ? '@' : nameWithVersion.includes(':') ? ':' : null;
-    const [name, version] = versionSeparator
-        ? nameWithVersion.split(versionSeparator)
-        : [nameWithVersion, undefined];
-    const apiUrl = version
-        ? 'https://api.replicate.com/v1/predictions'
-        : `https://api.replicate.com/v1/models/${owner}/${name}/predictions`;
-    const maxRetries = 3;
-    let attempt = 0;
-
-    while (true) {
-        const body = version
-            ? JSON.stringify({ version, input })
-            : JSON.stringify({ input });
-        const predictionResponse = await providerFetch(proxyUrl(apiUrl), {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            },
-            body,
-        });
-
-        if (predictionResponse.ok) {
-            const prediction = await predictionResponse.json();
-            // Lets Stop on a shot tell Replicate to drop the prediction (plan 99). Plain fetch: the run's own abort signal must not cancel this request.
-            const cancelUrl = prediction?.urls?.cancel || (prediction?.id ? `https://api.replicate.com/v1/predictions/${prediction.id}/cancel` : '');
-            if (cancelUrl) onCreated?.(() => { fetch(proxyUrl(cancelUrl), { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } }).catch(() => undefined); });
-            // Video predictions routinely run well past 60s; poll kind-aware callers pass a longer budget.
-            return await waitForPredictionDirect(prediction.urls.get, token, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
-        }
-
-        const errorText = await predictionResponse.text().catch(() => '');
-        const status = predictionResponse.status;
-        const retryable = status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
-        if (!retryable || attempt >= maxRetries) {
-            throw new Error(`Replicate API Error (${status}): ${errorText}${providerKeyHint('Replicate', token, status)}`);
-        }
-
-        const delay = Math.min(1000 * Math.pow(2, attempt), 8000);
-        await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 500));
-        attempt += 1;
-    }
+    return runReplicateJob({
+        model,
+        input,
+        transport: token ? directTransport(model, input, token) : byokTransport(model, input),
+        maxChecks: replicateMaxChecks(model),
+        isCancelled,
+        // Lets Stop on a shot tell Replicate to drop the prediction (plan 99). Plain fetch: the run's own abort signal must not cancel this request.
+        onJob: token
+            ? ({ cancelUrl }) => onCreated?.(() => { fetch(proxyUrl(cancelUrl), { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } }).catch(() => undefined); })
+            : undefined,
+    });
 };
 
 const describeReplicateModel = (model: string) => {
@@ -542,13 +462,34 @@ const describeReplicateModel = (model: string) => {
     return name.split(/[@:]/)[0].replace(/-/g, ' ').replace(/^\w/, (char) => char.toUpperCase());
 };
 
-const replicateTaskKind = (model: string): TaskKind => {
-    const normalized = model.toLowerCase();
-    if (normalized.includes('3d') || normalized.includes('rodin')) return '3d';
-    if (normalized.includes('video') || normalized.includes('veo') || normalized.includes('kling') || normalized.includes('wan') || normalized.includes('seedance') || normalized.includes('ltx')) return 'video';
-    if (normalized.includes('whisper') || normalized.includes('audio') || normalized.includes('music')) return 'audio';
-    return 'image';
+const PICTURE_CHECKS = 300;
+const SOUND_CHECKS = 900;
+const VIDEO_CHECKS = 900;
+const LONG_CHECKS = 3600;
+
+/** What each model makes and how many checks (about one a second) to wait for it. Listed per model: a name like "omni-human" says neither. */
+const MODEL_WAIT: Record<keyof typeof MODELS, readonly [TaskKind, number]> = {
+    FLUX_PRO: ['image', PICTURE_CHECKS], FLUX_SCHNELL: ['image', PICTURE_CHECKS], FLUX_2_KLEIN_9B_BASE: ['image', PICTURE_CHECKS], FLUX_2_TURBO: ['image', PICTURE_CHECKS],
+    Z_IMAGE_TURBO: ['image', PICTURE_CHECKS], Z_IMAGE_TURBO_LORA: ['image', PICTURE_CHECKS], Z_IMAGE_TURBO_IMG2IMG: ['image', PICTURE_CHECKS], Z_IMAGE_TURBO_INPAINT: ['image', PICTURE_CHECKS], Z_IMAGE: ['image', PICTURE_CHECKS],
+    SEEDREAM_45: ['image', PICTURE_CHECKS], WAN_2_7_IMAGE_PRO: ['image', PICTURE_CHECKS], NANO_BANANA_PRO: ['image', PICTURE_CHECKS], FLUX_2_PRO: ['image', PICTURE_CHECKS], FLUX_FILL: ['image', PICTURE_CHECKS],
+    QWEN_IMAGE_EDIT: ['image', PICTURE_CHECKS], QWEN_IMAGE_2512: ['image', PICTURE_CHECKS], QWEN_EDIT_MULTIANGLE: ['image', PICTURE_CHECKS], FIRERED_IMAGE_EDIT: ['image', PICTURE_CHECKS],
+    GEMINI_3_PRO_IMAGE: ['image', PICTURE_CHECKS], GPT_IMAGE_1_5: ['image', PICTURE_CHECKS], RUNWAY_GEN4_TURBO: ['image', PICTURE_CHECKS],
+    CONTROLNET: ['image', PICTURE_CHECKS], CONTROLNET_SCRIBBLE: ['image', PICTURE_CHECKS], CONTROLNET_NORMAL: ['image', PICTURE_CHECKS], OPENPOSE: ['image', PICTURE_CHECKS],
+    DPT_DEPTH: ['image', PICTURE_CHECKS], MIDAS_DEPTH: ['image', PICTURE_CHECKS], GFPGAN: ['image', PICTURE_CHECKS], RESTOREFORMER: ['image', PICTURE_CHECKS], REMBG: ['image', PICTURE_CHECKS],
+    REAL_ESRGAN: ['image', PICTURE_CHECKS], CRYSTAL_UPSCALER: ['image', SOUND_CHECKS], CLARITY_UPSCALER: ['image', SOUND_CHECKS], TOPAZ_UPSCALER: ['image', SOUND_CHECKS],
+    GEMINI_2_5_FLASH_TEXT: ['other', PICTURE_CHECKS], GEMINI_2_5_PRO_TEXT: ['other', PICTURE_CHECKS], GEMINI_3_1_PRO_TEXT: ['other', PICTURE_CHECKS], GPT_5_NANO: ['other', PICTURE_CHECKS],
+    SEEDANCE_1_5_PRO: ['video', VIDEO_CHECKS], VEO_3_1_FAST: ['video', VIDEO_CHECKS], VEO_3_1: ['video', VIDEO_CHECKS], KLING_V2_5_TURBO_PRO: ['video', VIDEO_CHECKS], KLING_V2_6: ['video', VIDEO_CHECKS],
+    WAN_2_2_I2V_FAST: ['video', VIDEO_CHECKS], LTX_2_FAST: ['video', VIDEO_CHECKS], LTX_2_3_FAST: ['video', VIDEO_CHECKS], LTX_2_3_PRO: ['video', VIDEO_CHECKS], LTX_AUDIO_TO_VIDEO: ['video', VIDEO_CHECKS], P_VIDEO: ['video', VIDEO_CHECKS],
+    KLING_V2_6_MOTION_CONTROL: ['video', LONG_CHECKS], WAN_2_2_ANIMATE_REPLACE: ['video', LONG_CHECKS], OMNI_HUMAN: ['video', LONG_CHECKS],
+    CRYSTAL_VIDEO_UPSCALER: ['video', LONG_CHECKS], BRIA_VIDEO_UPSCALER: ['video', LONG_CHECKS], TOPAZ_VIDEO_UPSCALER: ['video', LONG_CHECKS], RIFE: ['video', LONG_CHECKS],
+    MINIMAX_SPEECH_02_HD: ['audio', SOUND_CHECKS], LYRIA_2: ['audio', SOUND_CHECKS], DEMUCS: ['audio', SOUND_CHECKS],
+    RODIN_3D: ['3d', VIDEO_CHECKS],
 };
+const WAIT_BY_MODEL = new Map<string, readonly [TaskKind, number]>((Object.keys(MODELS) as (keyof typeof MODELS)[]).map((key) => [MODELS[key], MODEL_WAIT[key]]));
+
+const replicateTaskKind = (model: string): TaskKind => WAIT_BY_MODEL.get(model)?.[0] ?? 'image';
+/** A model that is not in the list (a person's own model) may be anything, so it gets the video wait. */
+const replicateMaxChecks = (model: string): number => WAIT_BY_MODEL.get(model)?.[1] ?? VIDEO_CHECKS;
 
 const runReplicate = async (model: string, input: any): Promise<any> => {
     const kind = replicateTaskKind(model);
@@ -644,8 +585,9 @@ export const generateTextWithGemini3ProReplicate = async (
                 const output = await runReplicate(model, payload);
                 const text = coerceTextOutput(output);
                 if (text) return text;
+                throw new Error(`${describeReplicateModel(model)} returned no text.`); // a finished, paid job: not sent again in another shape
             } catch (error) {
-                lastError = error;
+                lastError = nextModelOnly(error);
             }
         }
     }
@@ -684,9 +626,9 @@ export const generateTextWithGpt5NanoReplicate = async (
             const output = await runReplicate(MODELS.GPT_5_NANO, payload);
             const text = coerceTextOutput(output);
             if (text) return text;
+            throw new Error('GPT-5 Nano returned no text.');
         } catch (error) {
-            if (isProviderCancel(error)) throw error;
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -732,7 +674,7 @@ export const generateSpeechWithMinimax = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -775,7 +717,7 @@ export const generateMusicWithLyria2 = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -820,7 +762,7 @@ export const generateImageWithRunwayGen4Turbo = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -863,7 +805,7 @@ export const generateDepthMapWithDpt = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('Depth map generation failed.');
@@ -903,7 +845,7 @@ export const removeBackgroundWithRembg = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('Background removal failed.');
@@ -943,7 +885,7 @@ export const restoreFaceWithGfpgan = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('GFPGAN restore failed.');
@@ -983,7 +925,7 @@ export const restoreFaceWithRestoreFormer = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('RestoreFormer failed.');
@@ -1023,7 +965,7 @@ export const interpolateVideoWithRife = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('RIFE interpolation failed.');
@@ -1071,7 +1013,7 @@ export const separateAudioWithDemucs = async (
             });
             return items;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     throw lastError || new Error('Demucs separation failed.');
@@ -1116,7 +1058,7 @@ const runControlNet = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -1192,7 +1134,7 @@ export const generateModelWithRodin = async (
             });
             return item;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -1273,7 +1215,7 @@ export const generateImageWithFluxKlein = async (
     try {
         output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, initialPayload);
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
         const fallbackPayload: Record<string, any> = {
             prompt,
@@ -1343,7 +1285,7 @@ export const generateImageWithFlux2Turbo = async (
     try {
         output = await runReplicate(MODELS.FLUX_2_TURBO, initialPayload);
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
         const fallbackPayload: Record<string, any> = {
             prompt,
@@ -1409,7 +1351,7 @@ export const generateImageWithZTurbo = async (
     try {
         output = await runReplicate(modelId, { ...basePayload, width, height });
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         output = await runReplicate(modelId, basePayload);
     }
 
@@ -1458,7 +1400,7 @@ export const generateImageWithZImage = async (
     try {
         output = await runReplicate(modelId, { ...basePayload, width, height });
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         try {
             output = await runReplicate(modelId, basePayload);
         } catch (error) {
@@ -1523,7 +1465,7 @@ export const generateImageWithZTurboImg2Img = async (
     try {
         output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, { ...basePayload, width, height });
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, basePayload);
     }
 
@@ -1571,7 +1513,7 @@ export const generateImageWithGptImage15 = async (
         }
         output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         try {
             const payload: Record<string, any> = {
                 prompt,
@@ -1583,7 +1525,7 @@ export const generateImageWithGptImage15 = async (
             }
             output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
         } catch (cancelCheck) {
-            if (isProviderCancel(cancelCheck)) throw cancelCheck;
+            nextShapeOnly(cancelCheck);
             const size = `${width}x${height}`;
             try {
                 const payload: Record<string, any> = {
@@ -1595,7 +1537,7 @@ export const generateImageWithGptImage15 = async (
                 }
                 output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
             } catch (cancelCheck) {
-                if (isProviderCancel(cancelCheck)) throw cancelCheck;
+                nextShapeOnly(cancelCheck);
                 const payload: Record<string, any> = {
                     prompt,
                     size,
@@ -1705,7 +1647,7 @@ export const generateImageWithGemini3ProReplicate = async (
             output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextModelOnly(error);
         }
     }
 
@@ -1716,7 +1658,7 @@ export const generateImageWithGemini3ProReplicate = async (
                 output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
                 break;
             } catch (error) {
-                lastError = error;
+                lastError = nextShapeOnly(error);
             }
         }
     }
@@ -1784,7 +1726,7 @@ export const generateImageWithNanoBananaPro = async (
             output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -1864,7 +1806,7 @@ export const generateImageWithGemini3ProReplicateOnly = async (
             output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
 
@@ -2248,7 +2190,7 @@ export const upscaleImage = async (
             output = await runReplicate(MODELS.REAL_ESRGAN, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2295,7 +2237,7 @@ export const upscaleImageWithCrystal = async (
             output = await runReplicate(MODELS.CRYSTAL_UPSCALER, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2343,7 +2285,7 @@ export const upscaleImageWithClarity = async (
             output = await runReplicate(MODELS.CLARITY_UPSCALER, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2394,7 +2336,7 @@ export const upscaleImageWithTopaz = async (
             output = await runReplicate(MODELS.TOPAZ_UPSCALER, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2442,7 +2384,7 @@ export const upscaleVideoWithCrystal = async (
             output = await runReplicate(MODELS.CRYSTAL_VIDEO_UPSCALER, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2539,7 +2481,7 @@ export const upscaleVideoWithTopaz = async (
             output = await runReplicate(MODELS.TOPAZ_VIDEO_UPSCALER, payload);
             break;
         } catch (error) {
-            lastError = error;
+            lastError = nextShapeOnly(error);
         }
     }
     if (!output) {
@@ -2815,7 +2757,7 @@ export const generateVideoWithVeoReplicate = async (
     try {
         output = await runReplicate(modelId, basePayload);
     } catch (cancelCheck) {
-        if (isProviderCancel(cancelCheck)) throw cancelCheck;
+        nextShapeOnly(cancelCheck);
         const fallbackPayload: Record<string, any> = { prompt };
         if (imageUri) {
             fallbackPayload.image = imageUri;

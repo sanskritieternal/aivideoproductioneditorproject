@@ -113,7 +113,7 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), videoResolution: W('3_Production_Bible.md'), commercialSubject: W('3_Production_Bible.md'),
   customCamera: S('set-in-app'), voiceSource: S('set-in-app'), dialogueVoice: S('set-in-app'), narratorVoice: S('set-in-app'), projectLanguage: W('3_Production_Bible.md'), chainLongShots: W('1_Brief.md (Setup lines)'), musicMix: W('1_Brief.md (Setup lines)'), narrationClipSound: S('set-in-app'), frameMode: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
-  scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
+  scriptRevisions: S('runtime'), microdrama: S('set-in-app'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
   characters: S('legacy'), moodboard: S('legacy'),
 };
 

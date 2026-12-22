@@ -188,7 +188,7 @@ const transcribeAskingTheService = async (audio: TranscriptionAudioInput): Promi
   if (getTranscriptionProvider() === 'deepgram') return transcribeWithDeepgram(audio);
   if (getTranscriptionProvider() === 'local-whisper') return (await import('./localWhisper')).transcribeLocally(audio);
   const { transcribeAudioWithWordTimings: transcribeWithGemini } = await import('./geminiService.ts');
-  const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.1-flash-preview' };
+  const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.8-flash' };
 };
 
 /** Bumped whenever the offline reading changes so that kept answers made by the older reading are not reused: v3 = sherpa 2.x, v4 = repeated-sentence and repeated-word checks (APP-543, APP-553). */
@@ -196,7 +196,7 @@ export const LOCAL_WHISPER_READING_VERSION = 'v4';
 
 /** The name a kept transcript is filed under: by provider, and for the offline reading also by model, reading version and language. */
 export const transcriptModelKey = (provider: string, localModel: string, localLanguage: string): string =>
-  provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'deepgram' ? DEEPGRAM_MODEL_ID : provider === 'local-whisper' ? `whisper-${localModel}-int8-${LOCAL_WHISPER_READING_VERSION}${localLanguage ? `-${localLanguage}` : ''}` : 'gemini-3.1-flash-preview';
+  provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'deepgram' ? DEEPGRAM_MODEL_ID : provider === 'local-whisper' ? `whisper-${localModel}-int8-${LOCAL_WHISPER_READING_VERSION}${localLanguage ? `-${localLanguage}` : ''}` : 'gemini-3.8-flash';
 
 /**
  * What the selected provider heard in the audio. The same audio, provider, model and key terms are answered once and kept between sessions

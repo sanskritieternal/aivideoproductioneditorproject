@@ -5,6 +5,10 @@ import { apiReadiness, findEndpointChoice, isEndpointModelId, listEndpointChoice
 import { endpointPictureSupport, endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
 import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
+import { isTalkingPictureModel } from '../data/talkingPictures';
+import { GEMINI_MODEL } from '../data/modelLifecycle';
+import { OMNI_DURATIONS } from '../services/geminiInteractions';
+import { ModelStopNote } from '../components/ModelStopNote';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
 import type { FilmLookSettings } from '../services/filmLook';
@@ -38,6 +42,7 @@ import {
 } from '../services/replicateService';
 import {
   generateVideoWithFalCreatifyAurora,
+  generateVideoWithFalH3LipSync,
   generateVideoWithFalGrokImagineI2V,
   generateVideoWithFalHappyHorseImage,
   generateVideoWithFalHappyHorseText,
@@ -158,6 +163,7 @@ type VideoModelId =
   | 'pixverse-c1-ref-fal'
   | 'grok-imagine-i2v-fal'
   | 'aurora-fal'
+  | 'h3-lipsync-fal'
   | 'kling-motion'
   | 'ltx'
   | 'ltx-23-fast'
@@ -231,6 +237,7 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'pixverse-c1-ref-fal', label: 'PixVerse C1 Reference', provider: 'FAL', supportsImage: true },
   { id: 'grok-imagine-i2v-fal', label: 'Grok Imagine (Image-to-Video)', provider: 'FAL', supportsImage: true, requiresImage: true },
   { id: 'aurora-fal', label: 'Creatify Aurora (Avatar)', provider: 'FAL', supportsImage: true, requiresImage: true },
+  { id: 'h3-lipsync-fal', label: 'MiniMax H3 Max Lip Sync', provider: 'FAL', supportsImage: true, requiresImage: true },
   { id: 'kling-motion', label: 'Kling 2.6 Motion Control', provider: 'Replicate', supportsImage: true, requiresImage: true },
   { id: 'ltx', label: 'LTX 2 Fast', provider: 'Replicate', supportsImage: true },
   { id: 'ltx-23-fast', label: 'LTX 2.3 Fast', provider: 'Replicate', supportsImage: true, supportsEndFrame: true },
@@ -381,6 +388,7 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   'pixverse-c1-ref-fal': ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16', '3:2', '2:3'],
   'grok-imagine-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'aurora-fal': ['16:9', '9:16', '1:1'],
+  'h3-lipsync-fal': ['16:9', '9:16', '1:1'],
   'kling-motion': ['16:9', '9:16', '1:1'],
   ltx: ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'ltx-23-fast': ['16:9', '9:16'],
@@ -416,7 +424,7 @@ const legacyResolution = (value: string): VideoResolution | null => {
 
 const getFixedVideoOutputLabel = (modelId: VideoModelId) => {
   if (modelId === 'seedance' || modelId === 'kling-25' || modelId === 'kling-motion') return 'Provider default';
-  if (modelId === 'aurora-fal' || modelId === 'pixverse-c1-ref-fal' || modelId === 'grok-imagine-i2v-fal') return '720p';
+  if (isTalkingPictureModel(modelId) || modelId === 'pixverse-c1-ref-fal' || modelId === 'grok-imagine-i2v-fal') return '720p';
   if (modelId === 'seedance-2-fal' || modelId === 'seedance-2-omni-fal') return '720p';
   if (modelId === 'wan-i2v') return 'Source-driven';
   if (modelId === 'ltx-audio') return 'Set by the model';
@@ -439,7 +447,7 @@ const catalogPricing = (id: string): VideoModelPricing => {
 
 const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   auto: { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/image-to-video' },
-  'gemini-omni': { provider: 'gemini', kind: 'video', model: 'gemini-omni-1.1-flash' },
+  'gemini-omni': { provider: 'gemini', kind: 'video', model: GEMINI_MODEL.video },
   'veo-fast': { provider: 'replicate', kind: 'video', model: 'google/veo-3.1-fast' },
   veo: { provider: 'replicate', kind: 'video', model: 'google/veo-3.1' },
   'grok-video': { provider: 'xai', kind: 'video', model: 'grok-imagine-video' },
@@ -479,6 +487,7 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   'pixverse-c1-ref-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/pixverse/c1/reference-to-video' },
   'grok-imagine-i2v-fal': { provider: 'fal', kind: 'video', model: 'xai/grok-imagine-video/image-to-video' },
   'aurora-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/creatify/aurora' },
+  'h3-lipsync-fal': { provider: 'fal', kind: 'video', model: 'minimax/h3-max/lip-sync/image-to-video' },
   'kling-motion': { provider: 'replicate', kind: 'video', model: 'kwaivgi/kling-v2.6-motion-control' },
   ltx: { provider: 'replicate', kind: 'video', model: 'lightricks/ltx-2-fast' },
   'ltx-23-fast': { provider: 'replicate', kind: 'video', model: 'lightricks/ltx-2.3-fast' },
@@ -492,7 +501,7 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   ...FACT_COVERED_DURATION_OPTIONS,
   auto: { supported: true, options: [4, 5, 6, 8, 10, 12, 15], fallback: 5 },
   'custom-video': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30], fallback: 5 },
-  'gemini-omni': { supported: false, options: [5], fallback: 5 },
+  'gemini-omni': { supported: true, options: [...OMNI_DURATIONS], fallback: 5 },
   'grok-video': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
   seedance: { supported: false, options: [5], fallback: 5 },
   'seedance-2-fal': { supported: true, options: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 10 },
@@ -531,6 +540,7 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'pixverse-c1-ref-fal': { supported: true, options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'grok-imagine-i2v-fal': { supported: true, options: [3, 5, 6, 8, 10, 12, 15], fallback: 6 },
   'aurora-fal': { supported: false, options: [8], fallback: 8 },
+  'h3-lipsync-fal': { supported: false, options: [8], fallback: 8 },
 };
 
 const closestDurationOption = (options: number[], requested: number, fallback: number) => {
@@ -794,8 +804,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsElements = supportsElementImages || supportsKlingAdvanced;
   const needsMotionRef = modelId === 'kling-motion' || (modelId === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
   const supportsMotionReference = needsMotionRef || modelId === 'kling-o3-pro-fal' || isSeedanceOmni(modelId);
-  const needsAudio = modelOption?.requiresAudio === true || modelId === 'aurora-fal';
-  const supportsAudioInput = modelOption?.supportsAudio === true || modelId === 'aurora-fal';
+  const needsAudio = modelOption?.requiresAudio === true || isTalkingPictureModel(modelId);
+  const supportsAudioInput = modelOption?.supportsAudio === true || isTalkingPictureModel(modelId);
   const supportsEndFrame = modelOption?.supportsEndFrame === true
     || modelId === 'kling-o3-pro-fal'
     || modelId === 'kling-v3-pro-i2v-fal';
@@ -1404,7 +1414,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           }, { onProgress: setStatus });
           break;
         case 'gemini-omni':
-          item = await generateVideoWithVeo(shapedPrompt, (message) => setStatus(message), aspectRatio === '9:16' ? '9:16' : '16:9', veoStartReference, 'gemini-omni-1.1-flash');
+          item = await generateVideoWithVeo(shapedPrompt, (message) => setStatus(message), aspectRatio === '9:16' ? '9:16' : '16:9', veoStartReference, GEMINI_MODEL.video, resolutionApi as '720p' | '1080p', undefined, undefined, normalizedDurationSeconds);
           break;
         case 'veo-fast':
           item = await generateVideoWithVeo(
@@ -1714,6 +1724,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             prompt: shapedPrompt,
             resolution: resolutionApi as '480p' | '720p',
           });
+          break;
+        case 'h3-lipsync-fal':
+          if (!reference) throw new Error('MiniMax H3 Max Lip Sync requires a reference image.');
+          if (!audioReference) throw new Error('MiniMax H3 Max Lip Sync requires an audio track.');
+          item = await generateVideoWithFalH3LipSync(reference, audioReference, { resolution: resolutionApi });
           break;
         case 'kling-motion':
           if (!reference || !motionReference) throw new Error('Kling Motion Control requires image + video.');
@@ -2054,6 +2069,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </p>
                 </div>
               <div>
+                <ModelStopNote id={modelId} className="mb-2" />
                 <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Video Engine</label>
                 <select aria-label="Video Engine"
                   value={modelId}

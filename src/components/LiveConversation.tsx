@@ -1,6 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI, LiveServerMessage, Modality, Blob as GenAIBlob, FunctionDeclaration } from '@google/genai';
+import React, { useEffect, useRef, useState } from 'react';
+import { GoogleGenAI, type FunctionDeclaration } from '@google/genai';
 import { decode, encode, decodeAudioData } from '../utils/helpers';
+import { recordUsage } from '../utils/usageTracker';
+import { geminiClientOptions } from '../services/geminiBaseUrl';
+import { EMPTY_LIVE_TEXT, LIVE_DOLLARS_PER_MINUTE, liveConfig, startLiveConversation, type LiveMicrophone, type LiveSession } from '../services/liveConversation';
+import { GEMINI_MODEL } from '../data/modelLifecycle';
 import { AudioIcon } from './icons';
 
 interface LiveConversationProps {
@@ -11,169 +15,98 @@ interface LiveConversationProps {
   systemInstruction?: string;
 }
 
-const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClose, directorTools, directorToolExecutor, systemInstruction }) => {
-  const [isConnected, setIsConnected] = useState(false);
-  const [transcription, setTranscription] = useState<{ user: string; model: string; history: string[] }>({ user: '', model: '', history: [] });
+type Microphone = LiveMicrophone & { stream: MediaStream; context: AudioContext };
+
+const openMicrophone = async (): Promise<Microphone> => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const context = new AudioContext({ sampleRate: 16000 });
+  return { stream, context, stop: () => { stream.getTracks().forEach((track) => track.stop()); if (context.state !== 'closed') void context.close(); } };
+};
+
+const listen = (microphone: Microphone, onSound: (data: string) => void) => {
+  const source = microphone.context.createMediaStreamSource(microphone.stream);
+  const processor = microphone.context.createScriptProcessor(4096, 1, 1);
+  processor.onaudioprocess = (event) => {
+    const samples = event.inputBuffer.getChannelData(0);
+    onSound(encode(new Uint8Array(Int16Array.from(samples, (value) => Math.max(-1, Math.min(1, value)) * 32767).buffer)));
+  };
+  source.connect(processor);
+  processor.connect(microphone.context.destination);
+};
+
+/** Plays the answer's pieces one after the other; `silence` cuts what is still queued. */
+const createSpeaker = () => {
+  const context = new AudioContext({ sampleRate: 24000 });
+  const playing = new Set<AudioBufferSourceNode>();
+  let next = 0;
+  let queue = Promise.resolve();
+  let turn = 0;
+  return {
+    play: (data: string) => {
+      const mine = turn;
+      queue = queue.then(async () => {
+        if (mine !== turn || context.state === 'closed') return;
+        const buffer = await decodeAudioData(decode(data), context, 24000, 1);
+        if (mine !== turn) return;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.addEventListener('ended', () => playing.delete(source));
+        next = Math.max(next, context.currentTime);
+        source.start(next);
+        next += buffer.duration;
+        playing.add(source);
+      }).catch((error) => console.warn('A piece of the spoken answer could not be played', error));
+    },
+    silence: () => { turn += 1; next = 0; playing.forEach((source) => source.stop()); playing.clear(); },
+    close: () => { if (context.state !== 'closed') void context.close(); },
+  };
+};
+
+const LiveConversation: React.FC<LiveConversationProps> = ({ onClose, directorTools, directorToolExecutor, systemInstruction }) => {
+  const [status, setStatus] = useState<'off' | 'starting' | 'on'>('off');
+  const [transcription, setTranscription] = useState(EMPTY_LIVE_TEXT);
   const [error, setError] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const talkRef = useRef<{ stop(): void } | null>(null);
+  // The timeline changes while the conversation runs: a tool must act on what is there now.
+  const executorRef = useRef(directorToolExecutor);
+  executorRef.current = directorToolExecutor;
 
-  const sessionPromiseRef = useRef<Promise<any> | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const outputAudioContextRef = useRef<AudioContext | null>(null);
-  const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const sourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
-  const nextStartTimeRef = useRef(0);
+  useEffect(() => () => talkRef.current?.stop(), []);
 
-  useEffect(() => {
-    // Cleanup on component unmount
-    return () => {
-        stopConversation();
-    };
-  }, []);
+  const stop = () => talkRef.current?.stop();
 
-  const stopConversation = () => {
-    sessionPromiseRef.current?.then(session => session.close());
-    sessionPromiseRef.current = null;
-
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-
-    scriptProcessorRef.current?.disconnect();
-    scriptProcessorRef.current = null;
-
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-    }
-    audioContextRef.current = null;
-
-    if (outputAudioContextRef.current && outputAudioContextRef.current.state !== 'closed') {
-        outputAudioContextRef.current.close();
-    }
-    outputAudioContextRef.current = null;
-
-    sourcesRef.current.forEach(source => source.stop());
-    sourcesRef.current.clear();
-
-    if (isConnected) {
-        setIsConnected(false);
-    }
-  };
-
-  const startConversation = async () => {
-    if (!apiKeyReady) {
-      setError("API Key not ready.");
-      return;
-    }
+  const start = () => {
     setError(null);
-    setTranscription({ user: '', model: '', history: [] });
-
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
-        outputAudioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-
-        const outputNode = outputAudioContextRef.current.createGain();
-        outputNode.connect(outputAudioContextRef.current.destination);
-
-        sessionPromiseRef.current = ai.live.connect({
-            model: 'gemini-2.5-flash-native-audio-preview-09-2025',
-            callbacks: {
-                onopen: () => {
-                    setIsConnected(true);
-                    const source = audioContextRef.current!.createMediaStreamSource(stream);
-                    const scriptProcessor = audioContextRef.current!.createScriptProcessor(4096, 1, 1);
-                    scriptProcessorRef.current = scriptProcessor;
-
-                    scriptProcessor.onaudioprocess = (audioProcessingEvent) => {
-                        const inputData = audioProcessingEvent.inputBuffer.getChannelData(0);
-                        const pcmBlob: GenAIBlob = {
-                            data: encode(new Uint8Array(new Int16Array(inputData.map(x => x * 32768)).buffer)),
-                            mimeType: 'audio/pcm;rate=16000',
-                        };
-                        sessionPromiseRef.current?.then((session) => {
-                            session.sendRealtimeInput({ media: pcmBlob });
-                        });
-                    };
-                    source.connect(scriptProcessor);
-                    scriptProcessor.connect(audioContextRef.current!.destination);
-                },
-                onmessage: async (message: LiveServerMessage) => {
-                    if (message.serverContent?.inputTranscription) {
-                        setTranscription(prev => ({ ...prev, user: message.serverContent.inputTranscription.text }));
-                    }
-                    if (message.serverContent?.outputTranscription) {
-                         setTranscription(prev => ({ ...prev, model: message.serverContent.outputTranscription.text }));
-                    }
-                    if (message.serverContent?.turnComplete) {
-                        setTranscription(prev => ({
-                            user: '', model: '',
-                            history: [...prev.history, `You: ${prev.user}`, `AI: ${prev.model}`]
-                        }));
-                        setActiveTool(null);
-                    }
-
-                    // Handle Tool Calls
-                    if (message.toolCall) {
-                        for (const fc of message.toolCall.functionCalls) {
-                            setActiveTool(fc.name);
-                            let result: any = { success: false, message: "Tool not found" };
-                            if (directorToolExecutor && directorToolExecutor[fc.name]) {
-                                try {
-                                    result = await directorToolExecutor[fc.name](fc.args);
-                                } catch(e) {
-                                    result = { success: false, message: (e as Error).message };
-                                }
-                            }
-                            sessionPromiseRef.current?.then(session => {
-                                session.sendToolResponse({
-                                    functionResponses: {
-                                        id: fc.id,
-                                        name: fc.name,
-                                        response: { result },
-                                    }
-                                });
-                            });
-                        }
-                    }
-
-                    const audioData = message.serverContent?.modelTurn?.parts[0]?.inlineData?.data;
-                    if (audioData && outputAudioContextRef.current) {
-                        nextStartTimeRef.current = Math.max(nextStartTimeRef.current, outputAudioContextRef.current.currentTime);
-                        const audioBuffer = await decodeAudioData(decode(audioData), outputAudioContextRef.current, 24000, 1);
-                        const source = outputAudioContextRef.current.createBufferSource();
-                        source.buffer = audioBuffer;
-                        source.connect(outputNode);
-                        source.addEventListener('ended', () => { sourcesRef.current.delete(source); });
-                        source.start(nextStartTimeRef.current);
-                        nextStartTimeRef.current += audioBuffer.duration;
-                        sourcesRef.current.add(source);
-                    }
-                },
-                onerror: (e: ErrorEvent) => {
-                    setError(`Connection Error: ${e.message}`);
-                    stopConversation();
-                },
-                onclose: () => {
-                    stopConversation();
-                },
-            },
-            config: {
-                responseModalities: [Modality.AUDIO],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' }}},
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-                tools: directorTools ? [{ functionDeclarations: directorTools }] : undefined,
-                systemInstruction: systemInstruction || "You are a video editor assistant. Help the user edit their timeline.",
-            },
-        });
-
-    } catch (err) {
-        setError(`Failed to start session: ${(err as Error).message}`);
-    }
+    setTranscription(EMPTY_LIVE_TEXT);
+    setStatus('starting');
+    const speaker = createSpeaker();
+    talkRef.current = startLiveConversation({
+      readKey: () => (process.env.API_KEY || localStorage.getItem('gemini_api_key') || '').trim(),
+      openMicrophone,
+      listen: (microphone, onSound) => listen(microphone as Microphone, onSound),
+      connect: async (apiKey, callbacks) => {
+        const ai = new GoogleGenAI({ apiKey, httpOptions: { ...geminiClientOptions().httpOptions, apiVersion: 'v1beta' } });
+        const request = liveConfig(directorTools, systemInstruction);
+        return await ai.live.connect({ ...request, callbacks } as unknown as Parameters<typeof ai.live.connect>[0]) as unknown as LiveSession;
+      },
+      play: speaker.play,
+      silence: speaker.silence,
+      runTool: async (name, args) => {
+        const tool = executorRef.current?.[name];
+        return tool ? await tool(args) : { success: false, message: 'Tool not found' };
+      },
+      onText: setTranscription,
+      onOpen: () => setStatus('on'),
+      onTool: setActiveTool,
+      onEnd: (reason, minutes) => {
+        speaker.close();
+        setStatus('off');
+        setError(reason || null);
+        if (minutes > 0) recordUsage({ provider: 'gemini', model: GEMINI_MODEL.live, kind: 'audio', units: Math.round(minutes * 100) / 100, unitLabel: 'minute', note: 'Live Director Mode' });
+      },
+    });
   };
 
   return (
@@ -184,7 +117,7 @@ const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClos
             <AudioIcon className="w-6 h-6 text-accent" />
             <h2 className="text-xl font-bold">Live Director Mode</h2>
           </div>
-          <button onClick={onClose} className="text-fg-muted hover:text-fg">&times;</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-fg-muted hover:text-fg">&times;</button>
         </header>
 
         <div className="flex-grow p-4 overflow-y-auto flex flex-col relative">
@@ -205,19 +138,19 @@ const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClos
               </div>
           )}
 
-          {error && <p className="text-danger text-center mt-4">{error}</p>}
+          {error && <p role="alert" className="text-danger text-center mt-4">{error}</p>}
         </div>
 
         <div className="p-4 border-t border-line text-center">
             <button
-              onClick={isConnected ? stopConversation : startConversation}
-              className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${isConnected ? 'bg-danger-fill hover:brightness-110' : 'bg-success-fill hover:brightness-110'}`}
+              onClick={status === 'off' ? start : stop}
+              className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${status !== 'off' ? 'bg-danger-fill hover:brightness-110' : 'bg-success-fill hover:brightness-110'}`}
             >
-                <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-white animate-pulse' : 'bg-green-200'}`}></div>
-                {isConnected ? 'Stop Director Mode' : 'Start Director Mode'}
+                <div className={`w-3 h-3 rounded-full ${status === 'on' ? 'bg-white animate-pulse' : 'bg-green-200'}`}></div>
+                {status === 'on' ? 'Stop Director Mode' : status === 'starting' ? 'Connecting… press to cancel' : 'Start Director Mode'}
             </button>
             <p className="text-xs text-fg-muted mt-2">
-                Try saying: "Split this clip", "Mute music", or "Zoom in".
+                Try saying: "Split this clip", "Mute music", or "Zoom in". Your voice goes to Google Gemini Live: about {(LIVE_DOLLARS_PER_MINUTE * 100).toFixed(1)} US cents a minute at most, on your own key.
             </p>
         </div>
       </div>

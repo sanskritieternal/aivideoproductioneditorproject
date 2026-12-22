@@ -2,6 +2,7 @@
  * Which AI answers in the Assistant: the provider list, the models offered under each, and the
  * choice a conversation starts with. Pure, so the picker's rules can be tested without the app.
  */
+import { currentModelId } from '../data/modelLifecycle.ts';
 import type { LocalAgentId, LocalAgentInfo } from './localAgentsService.ts';
 
 export type AssistantProviderId = 'gemini' | 'local' | LocalAgentId;
@@ -22,7 +23,7 @@ const DEFAULT_MODEL: AssistantModelOption = { id: '', label: 'Default' };
 export const GEMINI_ASSISTANT_MODELS: AssistantModelOption[] = [
   { id: '', label: 'Default (by mode)' },
   { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro' },
-  { id: 'gemini-3.1-flash-preview', label: 'Gemini 3.1 Flash' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
 ];
 
 /**
@@ -79,9 +80,9 @@ export const resolveAssistantBackend = (
 ): AssistantBackendChoice => {
   const known = (id: string | undefined): id is AssistantProviderId => providers.some((provider) => provider.id === id) || id === 'gemini' || id === 'local' || isAgent(id || '');
   // Conversations saved before the picker existed always carried "gemini"; only another value proves a choice.
-  if (thread && known(thread.provider) && (thread.providerChosen || thread.provider !== 'gemini')) return { provider: thread.provider, model: thread.model || '' };
+  if (thread && known(thread.provider) && (thread.providerChosen || thread.provider !== 'gemini')) return { provider: thread.provider, model: currentModelId(thread.model || '') };
   const usable = (id: AssistantProviderId) => providers.some((provider) => provider.id === id && provider.available);
-  if (lastChoice && usable(lastChoice.provider)) return { provider: lastChoice.provider, model: lastChoice.model || '' };
+  if (lastChoice && usable(lastChoice.provider)) return { provider: lastChoice.provider, model: currentModelId(lastChoice.model || '') };
   if (usable('gemini')) return { provider: 'gemini', model: '' };
   if (usable('local')) return { provider: 'local', model: '' };
   const ready = agents.filter((agent) => usable(agent.id));

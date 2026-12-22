@@ -1111,7 +1111,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
                     prompt,
                     refs,
                     undefined,
-                    model === 'gemini-pro' ? 'gemini-3-pro-image-preview' : model === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview',
+                    model === 'gemini-pro' ? 'gemini-3-pro-image' : model === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image',
                     { aspectRatio: modelAspectRatio, imageSize }
                 );
         }

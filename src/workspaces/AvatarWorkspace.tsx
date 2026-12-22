@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
+import { isTalkingPictureModel } from '../data/talkingPictures';
+import { ModelStopNote } from '../components/ModelStopNote';
 import { AvatarProfile, MediaItem } from '../types';
 import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGeneration';
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
@@ -39,6 +41,7 @@ const VOICE_MODEL_OPTIONS = defineModelCatalog(['avatar-workspace', 'assistant']
 const AVATAR_MODEL_OPTIONS: Array<{ id: ModelMode; label: string; provider: string; task: 'image-to-video' | 'video-to-video'; audio?: 'required' }> = defineModelCatalog(['avatar-workspace', 'assistant'], 'video', [
   { id: 'omni-human', label: 'OmniHuman (avatar + audio)', provider: 'Replicate', task: 'image-to-video', audio: 'required' },
   { id: 'aurora-fal', label: 'Creatify Aurora (avatar + audio)', provider: 'FAL', task: 'image-to-video', audio: 'required' },
+  { id: 'h3-lipsync-fal', label: 'MiniMax H3 Max Lip Sync (avatar + audio)', provider: 'FAL', task: 'image-to-video', audio: 'required' },
   { id: 'wan-replace', label: 'Wan Animate Replace (video + avatar)', provider: 'Replicate', task: 'video-to-video' },
   { id: 'wan-i2v', label: 'Wan 2.2 Animate (image to video)', provider: 'Replicate', task: 'image-to-video' },
   { id: 'kling-26', label: 'Kling 2.6 (text or image)', provider: 'Replicate', task: 'image-to-video' },
@@ -115,6 +118,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   const [klingKeepSound, setKlingKeepSound] = useState(true);
   const [klingOrientation, setKlingOrientation] = useState<'image' | 'video'>('image');
   const [auroraResolution, setAuroraResolution] = useState<'720p' | '480p'>('720p');
+  const [h3Resolution, setH3Resolution] = useState<'480p' | '720p' | '1080p' | '1440p'>('720p');
 
   const [status, setStatus] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -159,7 +163,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   }, [audioUrl]);
 
   useEffect(() => {
-    const needsVoice = modelMode === 'omni-human' || modelMode === 'aurora-fal' || isEndpointModelId(modelMode, 'video');
+    const needsVoice = modelMode === 'omni-human' || isTalkingPictureModel(modelMode) || isEndpointModelId(modelMode, 'video');
     if (!needsVoice || voiceStatus !== 'idle') return;
     setVoiceStatus('loading');
     fetchElevenLabsVoices()
@@ -259,7 +263,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     }
     if (!onAddGeneratedMedia) return;
 
-    if (modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode) {
+    if (modelMode === 'omni-human' || isTalkingPictureModel(modelMode) || endpointMode) {
       if (!audioFile && !audioUrl && !voiceText.trim()) {
         notify('Please upload an audio file or enter voiceover text.');
         return;
@@ -292,7 +296,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         }
         return null;
       };
-      const needsAudio = modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode;
+      const needsAudio = modelMode === 'omni-human' || isTalkingPictureModel(modelMode) || endpointMode;
       const audioPayload = needsAudio ? await resolveAudioPayload() : null;
       if (needsAudio && !audioPayload) {
         notify('Please provide audio or voiceover text.');
@@ -322,7 +326,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         settings: {
           wanResolution, wanFps, wanRefertNum, wanMergeAudio, wanGoFast, wanFrames, wanInterpolate,
           klingAspect, klingDuration, klingAudio, klingMode, klingKeepSound, klingOrientation,
-          auroraResolution,
+          auroraResolution, h3Resolution,
         },
         onStatus: setStatus,
       });
@@ -462,11 +466,12 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   {avatarEndpoints.map((option) => <option key={option.id} value={option.id}>{option.label} (your endpoint)</option>)}
                 </select>
                 {findModelCapability(modelMode, 'avatar-workspace') && <span className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelMode, 'avatar-workspace')!)}</span>}
+                <ModelStopNote id={modelMode} />
               </div>
             </div>
 
             <div className="mt-5 grid md:grid-cols-2 gap-4">
-              {(modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode) && (
+              {(modelMode === 'omni-human' || isTalkingPictureModel(modelMode) || endpointMode) && (
                 <div className="md:col-span-2 space-y-3">
                   <label className="text-sm text-fg-muted flex items-center gap-2">
                     <UploadIcon className="w-4 h-4" />
@@ -599,6 +604,23 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                     <option value="720p">720p</option>
                     <option value="480p">480p</option>
                   </select>
+                </div>
+              )}
+
+              {modelMode === 'h3-lipsync-fal' && (
+                <div>
+                  <label className="text-xs text-fg-muted uppercase tracking-wide">Resolution</label>
+                  <select aria-label="Resolution"
+                    value={h3Resolution}
+                    onChange={(e) => setH3Resolution(e.target.value as typeof h3Resolution)}
+                    className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
+                  >
+                    <option value="480p">480p</option>
+                    <option value="720p">768p</option>
+                    <option value="1080p">1080p</option>
+                    <option value="1440p">2K</option>
+                  </select>
+                  <p className="mt-1 text-xs text-fg-subtle">The recording must be 5 seconds to 15 minutes long. This model takes no prompt.</p>
                 </div>
               )}
 

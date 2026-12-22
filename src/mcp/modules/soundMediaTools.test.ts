@@ -275,7 +275,7 @@ test('sound_generate_sfx with Mirelo: clip offset/length, first candidate on the
     assert.equal(onTimeline.length, 1);
     assert.equal(onTimeline[0].start, 20, 'at the clip start');
     assert.equal(env.mix()?.tracks[onTimeline[0].trackId!]?.role, 'effects');
-    assert.equal(env.state.mediaItems.filter((m) => m.generatedBy === 'Mirelo SFX 1.5').length, 3);
+    assert.equal(env.state.mediaItems.filter((m) => m.generatedBy === 'Mirelo SFX 2.0').length, 3);
   } finally {
     env.mcp.dispose();
   }

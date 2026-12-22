@@ -850,6 +850,11 @@ ipcMain.handle('media:stripAudioData', async (_event, { data, mimeType } = {}) =
   try { return await stripAudioFromData({ data, mimeType, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
+const { cutVideoFromData } = require('./cut-video');
+ipcMain.handle('media:cutVideoData', async (_event, { data, mimeType, start, seconds } = {}) => {
+  try { return await cutVideoFromData({ data, mimeType, start, seconds, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
 const { joinClipsFromData } = require('./join-clips');
 ipcMain.handle('media:joinClips', async (_event, { clips, seconds } = {}) => {
   try { return await joinClipsFromData({ clips, seconds, ffmpegPath: ffmpegBinaryPath }); }

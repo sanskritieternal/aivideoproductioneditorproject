@@ -2,8 +2,10 @@
  * The Veo and Gemini Omni models of Make Video and the Project hub, by the id both use, and the model name the Gemini and Replicate
  * calls take (APP-457). The hub used the API names as its ids; it now uses the page ids like everything else.
  */
+import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
+
 export const VEO_API_MODEL = {
-  'gemini-omni': 'gemini-omni-1.1-flash',
+  'gemini-omni': GEMINI_MODEL.video,
   'veo-fast': 'veo-3.1-fast-generate-preview',
   veo: 'veo-3.1-generate-preview',
 } as const;

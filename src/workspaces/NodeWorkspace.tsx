@@ -39,7 +39,7 @@ import {
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
 import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, NodeJobRecord, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
+import { generateImageWithGemini3Pro, generateImageWithNanoBanana3, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, isCustomVideoAdapterReady } from '../services/customVideoAdapter';
 import { isCodexTextReady } from '../services/pipelineTextService';
@@ -2805,15 +2805,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     switch (modelLabel) {
       case 'VEO Studio Image':
         return generateVeoStudioImage({ prompt, aspectRatio: ratio, images: reference ? [reference] : [] });
-      case 'Imagen':
-        return generateImageWithImagen(prompt, ratio as any);
+      case 'Nano Banana 3':
+        return generateImageWithNanoBanana3(prompt, ratio as any);
       case 'Gemini 3 Pro':
         if (reference) {
           return generateImageWithReferences(
             prompt,
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
-            'gemini-3-pro-image-preview',
+            'gemini-3-pro-image',
             { aspectRatio: ratio, imageSize: size }
           );
         }
@@ -2824,7 +2824,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             prompt,
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
-            'gemini-3.1-flash-image-preview',
+            'gemini-3.1-flash-image',
             { aspectRatio: ratio, imageSize: size }
           );
         }

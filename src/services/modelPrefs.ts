@@ -6,6 +6,7 @@
  * changes a saved project, and a picker always keeps the model that is
  * currently selected visible so an old project still opens as it was saved.
  */
+import { isModelStopped } from '../data/modelLifecycle.ts';
 import { HOSTED_TEXT_MODELS } from './hostedTextModels.ts';
 import {
   MODEL_CAPABILITY_RECORDS,
@@ -179,6 +180,8 @@ export const isModelOptionVisible = (
   records: readonly ModelCapabilityRecord[] = MODEL_CAPABILITY_RECORDS,
 ): boolean => {
   if (optionId === selectedId) return true;
+  // Past its stop date a model leaves every list; a saved project still shows the one it was made with.
+  if (isModelStopped(optionId)) return false;
   const record = records.find((item) => item.aliases[entryPoint]?.includes(optionId));
   return !record || isModelEnabled(record.key, prefs);
 };

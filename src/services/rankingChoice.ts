@@ -4,6 +4,7 @@
  * page's per-project UI prefs). "inherit" follows the default; "embeddings" keeps today's Gemini embedding ranking.
  * Ranking reads text only, so any text model could serve; the list starts with the providers that have an adapter.
  */
+import { currentModelId } from '../data/modelLifecycle.ts';
 import type { TextProviderId } from './referenceRankingProviders.ts';
 
 export type RankingModelOption = { provider: TextProviderId; model: string; label: string };
@@ -21,8 +22,8 @@ export const TEXT_PROVIDER_LABELS: Record<TextProviderId, string> = {
 
 /** Listed, not yet run live (plan 49 convention). Each needs one real ranking before it counts as verified. */
 export const RANKING_MODELS: readonly RankingModelOption[] = [
-  { provider: 'gemini', model: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-  { provider: 'gemini', model: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  { provider: 'gemini', model: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
+  { provider: 'gemini', model: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
   { provider: 'openai', model: 'gpt-5-nano', label: 'OpenAI gpt-5-nano' },
   { provider: 'anthropic', model: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
@@ -51,7 +52,9 @@ export const parseRankingSelection = (raw: unknown): RankingSelection => {
   if (raw === 'embeddings' || raw === 'inherit') return raw;
   if (raw && typeof raw === 'object') {
     const provider = (raw as { provider?: unknown }).provider;
-    const model = (raw as { model?: unknown }).model;
+    const saved = (raw as { model?: unknown }).model;
+    // A choice saved for a model that has stopped follows it to its replacement (data/modelLifecycle.ts).
+    const model = provider === 'gemini' && typeof saved === 'string' ? currentModelId(saved) : saved;
     if (typeof provider === 'string' && typeof model === 'string' && isOfferedRankingModel(provider, model)) {
       return { provider: provider as TextProviderId, model };
     }

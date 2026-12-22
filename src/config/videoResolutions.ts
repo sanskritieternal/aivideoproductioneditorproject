@@ -39,6 +39,7 @@ const SPECS: Record<string, VideoResolutionSpec> = {
   'grok-video': { options: ['480p', '720p'], default: '720p' },
   'grok-imagine-i2v-fal': { options: ['480p', '720p'], default: '720p' },
   'aurora-fal': { options: ['480p', '720p'], default: '720p' },
+  'h3-lipsync-fal': { options: ['480p', '720p', '1080p', '1440p'], default: '720p', api: { '480p': '480P', '720p': '768P', '1440p': '2K' } },
   'seedance-2-fal': { options: ['480p', '720p'], default: '720p' },
   'seedance-2-omni-fal': { options: ['480p', '720p'], default: '720p' },
   'seedance-25-t2v-fal': { options: ['480p', '720p', '1080p'], default: '720p' },
@@ -55,6 +56,7 @@ const SPECS: Record<string, VideoResolutionSpec> = {
   'pixverse-c1-ref-fal': { options: ['720p', '1080p'], default: '720p' },
   // Veo 3.1 and Veo 3.1 Fast through Replicate take 720p or 1080p. The app has always asked for 720p, so that stays the default.
   veo: { options: ['720p', '1080p'], default: '720p' },
+  'gemini-omni': { options: ['720p', '1080p'], default: '720p' },
   'veo-fast': { options: ['720p', '1080p'], default: '720p' },
   ltx: { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
   'ltx-23-fast': { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },

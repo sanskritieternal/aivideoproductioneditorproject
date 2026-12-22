@@ -1,6 +1,8 @@
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
+import { assertModelRuns } from '../data/modelLifecycle.ts';
+import { h3LipSyncResolution } from '../data/talkingPictures.ts';
 import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger.ts';
 import { checkSpend } from './spendGuard.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
@@ -41,7 +43,7 @@ const MODELS = {
     HAPPY_HORSE_T2V: 'alibaba/happy-horse/text-to-video',
     HAPPY_HORSE_I2V: 'alibaba/happy-horse/image-to-video',
     GROK_IMAGINE_IMAGE_EDIT: 'xai/grok-imagine-image/edit',
-    LUMA_RAY_2_REFRAME: 'fal-ai/luma-dream-machine/ray-2/reframe',
+    MINIMAX_H3_REFRAME: 'minimax/h3-max/reframe-video',
     KLING_O3_PRO_I2V: 'fal-ai/kling-video/o3/pro/image-to-video',
     KLING_O3_PRO_REFERENCE_V2V: 'fal-ai/kling-video/o3/pro/reference-to-video',
     KLING_V3_PRO_I2V: 'fal-ai/kling-video/v3/pro/image-to-video',
@@ -50,6 +52,7 @@ const MODELS = {
     SEEDANCE_2_REFERENCE: 'bytedance/seedance-2.0/reference-to-video',
     PIXVERSE_C1_REFERENCE_TO_VIDEO: 'fal-ai/pixverse/c1/reference-to-video',
     CREATIFY_AURORA: 'fal-ai/creatify/aurora',
+    MINIMAX_H3_LIP_SYNC: 'minimax/h3-max/lip-sync/image-to-video',
     GROK_IMAGINE_I2V: 'xai/grok-imagine-video/image-to-video',
     SEEDANCE_25_T2V: 'bytedance/seedance-2.5/text-to-video',
     SEEDANCE_25_I2V: 'bytedance/seedance-2.5/image-to-video',
@@ -286,6 +289,7 @@ type FalQueueStatus = {
 };
 
 const runFal = async (model: string, input: Record<string, any>) => {
+    assertModelRuns(model);
     const task = startTask({ label: describeFalModel(model), kind: falTaskKind(model), provider: 'fal', modelId: model, estimatedMs: falEstimateMs(model), message: 'Generating…' });
     try {
         const output = await runFalInner(model, input);
@@ -475,6 +479,7 @@ export const runFalQueue = async (
     input: Record<string, any>,
     opts?: { pollIntervalMs?: number; maxChecks?: number }
 ) => {
+    assertModelRuns(model);
     // Cancel from the Activity drawer: flag the poll loop and tell fal's queue to drop the request.
     let cancelUrl: string | null = null;
     let cancelled = false;
@@ -1261,58 +1266,36 @@ export const editImageWithFalGrokImagine = async (
     };
 };
 
-export type FalLumaRay2ReframeAspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '21:9' | '9:21';
+export type FalReframeAspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '21:9' | '9:21';
 
-export const generateVideoWithFalLumaRay2Reframe = async (
+/** MiniMax H3 Max Reframe: a clip of 0.25 to 300 s in another shape. It took the place of Luma Ray 2 Reframe, which fal no longer serves. */
+export const reframeVideoWithFalH3 = async (
     video: { base64: string; mimeType: string },
     opts?: {
         usage?: UsageTag;
-        aspectRatio?: FalLumaRay2ReframeAspectRatio;
+        aspectRatio?: FalReframeAspectRatio;
         prompt?: string;
-        image?: { base64: string; mimeType: string };
-        gridPositionX?: number;
-        gridPositionY?: number;
-        xStart?: number;
-        xEnd?: number;
-        yStart?: number;
-        yEnd?: number;
+        resolution?: '480p' | '768p' | '1080p';
     }
 ): Promise<MediaItem> => {
     const input: Record<string, any> = {
         video_url: toDataUri(video),
         aspect_ratio: opts?.aspectRatio || '9:16',
+        resolution: opts?.resolution || '768p',
     };
     const prompt = typeof opts?.prompt === 'string' ? opts.prompt.trim() : '';
     if (prompt) {
         input.prompt = prompt;
     }
-    if (opts?.image) {
-        input.image_url = toDataUri(opts.image);
-    }
 
-    const integerFields: Array<[string, number | undefined]> = [
-        ['grid_position_x', opts?.gridPositionX],
-        ['grid_position_y', opts?.gridPositionY],
-        ['x_start', opts?.xStart],
-        ['x_end', opts?.xEnd],
-        ['y_start', opts?.yStart],
-        ['y_end', opts?.yEnd],
-    ];
-    integerFields.forEach(([key, value]) => {
-        const normalized = toOptionalInteger(value);
-        if (normalized !== undefined) {
-            input[key] = normalized;
-        }
-    });
-
-    const output = await runFalQueue(MODELS.LUMA_RAY_2_REFRAME, input, {
+    const output = await runFalQueue(MODELS.MINIMAX_H3_REFRAME, input, {
         pollIntervalMs: 5000,
         maxChecks: 180,
     });
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
-        throw new Error('FAL Luma Ray 2 Reframe returned no video.');
+        throw new Error('MiniMax H3 Max Reframe returned no video.');
     }
 
     const videoUrl = urls[0];
@@ -1325,17 +1308,17 @@ export const generateVideoWithFalLumaRay2Reframe = async (
 
     recordUsage({
         provider: 'fal',
-        model: MODELS.LUMA_RAY_2_REFRAME,
+        model: MODELS.MINIMAX_H3_REFRAME,
         kind: 'video',
         units: resolvedDuration || 0,
         unitLabel: 'second',
-        note: 'FAL Luma Ray 2 Reframe video',
+        note: 'MiniMax H3 Max Reframe video',
         ...usageFields(opts?.usage),
     });
 
     return {
-        id: `fal-luma-reframe-${Date.now()}`,
-        name: `fal_luma_reframe_${Date.now()}.mp4`,
+        id: `fal-h3-reframe-${Date.now()}`,
+        name: `fal_h3_reframe_${Date.now()}.mp4`,
         type: 'video',
         url: videoUrl,
         source: 'generated',
@@ -1623,6 +1606,42 @@ export const generateVideoWithFalKlingV3Text = async (
         url: videoUrl,
         source: 'generated',
         duration: resolvedDuration,
+    };
+};
+
+/**
+ * MiniMax H3 Max Lip Sync: one picture speaks a recording of 5 s to 15 min. It takes no prompt. The run can take minutes, so it goes
+ * through the queue: a stopped app picks the same job up again.
+ */
+export const generateVideoWithFalH3LipSync = async (
+    image: { base64: string; mimeType: string },
+    audio: { base64: string; mimeType: string },
+    opts?: { usage?: UsageTag; resolution?: string },
+): Promise<MediaItem> => {
+    const output = await runFalQueue(MODELS.MINIMAX_H3_LIP_SYNC, {
+        image_url: toDataUri(image),
+        audio_url: toDataUri(audio),
+        resolution: h3LipSyncResolution(opts?.resolution),
+    }, { pollIntervalMs: 5000, maxChecks: 720 });
+    const videoUrl = collectFalVideoUrls(output)[0];
+    if (!videoUrl) throw new Error('MiniMax H3 Max Lip Sync returned no video.');
+    const duration = await getVideoDuration(videoUrl).catch(() => 0);
+    recordUsage({
+        provider: 'fal',
+        model: MODELS.MINIMAX_H3_LIP_SYNC,
+        kind: 'video',
+        units: duration || 0,
+        unitLabel: 'second',
+        note: 'MiniMax H3 Max Lip Sync video',
+        ...usageFields(opts?.usage),
+    });
+    return {
+        id: `fal-h3-lipsync-${Date.now()}`,
+        name: `fal_h3_lip_sync_${Date.now()}.mp4`,
+        type: 'video',
+        url: videoUrl,
+        source: 'generated',
+        duration: duration || undefined,
     };
 };
 

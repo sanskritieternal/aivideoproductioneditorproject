@@ -1,8 +1,7 @@
 // How a line is said: a mood ("worried", "very angry", "whispering") or a speed becomes a change of the voice's controls.
 //   - Edge, Azure and Windows have speed, pitch and volume (Windows no pitch); MiniMax and a custom server have speed only.
 //   - ElevenLabs has no pitch or volume: a mood changes its speed and how steady (stability) and how exaggerated (style) the voice is.
-//   - Gemini has none of these, but it is told in plain words how to say a line ("Say very sadly: …", the way its speech guide does):
-//     a mood becomes a short adverbial phrase in front of the text.
+//   - Gemini has none of these, but it takes a style instruction beside the text ("very sadly"): a mood becomes a short adverbial phrase there.
 //   - ElevenLabs Eleven v3 (and later) takes no stability or style but is directed with bracketed audio tags ("[whispers] …", "[excited] …"), its own
 //     documented way: a mood becomes one tag in front of the text. The other ElevenLabs models keep the speed, stability and style above.
 //   Any other engine never gets a mood as words, so it is never read aloud.
@@ -243,9 +242,6 @@ export const describeCues = (cues: string[] | undefined, engine: string, modelId
     ? `Sound cues ${names}: sent to Eleven v3 where they stand (it acts on them as it sees fit)`
     : `Sound cues ${names}: left out, this voice does not act on them (Eleven v3 does)`;
 };
-
-/** What Gemini is sent: the line told how to be said ("Say sadly: …"), or the line itself when there is nothing to tell. */
-export const geminiSpeechText = (text: string, style: string | undefined): string => (style && style.trim() ? `Say ${style.trim()}: ${text}` : text);
 
 /**
  * The voice settings with a line's delivery added. Edge, Azure and Windows get speed, pitch and volume (-50 to +100 %, -50 to +50 Hz,

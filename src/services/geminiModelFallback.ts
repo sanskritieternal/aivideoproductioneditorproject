@@ -1,18 +1,19 @@
 import type { GoogleGenAI } from '@google/genai';
+import { GEMINI_MODEL, currentModelId } from '../data/modelLifecycle.ts';
 import { withProviderKeyHint } from './providerKeyHint.ts';
 
 /**
  * Model names in Google's API move (preview suffixes, new generations) and not
  * every key sees every model. When a call fails with "model not found", the
  * client asks the API which models the key can use, picks the closest one from
- * the same family and retries once; the substitution is remembered for the
+ * the same family and retries once (a name that Google has stopped, see data/modelLifecycle.ts, is swapped before the call); the substitution is remembered for the
  * session so later calls go straight to the working model.
  */
 
 const CHAINS: Record<'flash' | 'pro' | 'image', string[]> = {
-  flash: ['gemini-3.1-flash-preview', 'gemini-3-flash-preview', 'gemini-3-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-preview-09-2025', 'gemini-2.0-flash'],
-  pro: ['gemini-3.1-pro-preview', 'gemini-3-pro-preview', 'gemini-3-pro', 'gemini-2.5-pro', 'gemini-2.5-pro-preview-06-05'],
-  image: ['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-2.0-flash-preview-image-generation'],
+  flash: [GEMINI_MODEL.textFlash, 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'],
+  pro: [GEMINI_MODEL.textPro, GEMINI_MODEL.textFlash],
+  image: [GEMINI_MODEL.imagePro, GEMINI_MODEL.image, 'gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image'],
 };
 
 const familyOf = (model: string): keyof typeof CHAINS | null => {
@@ -74,9 +75,10 @@ export const withModelFallback = (ai: GoogleGenAI): GoogleGenAI => {
   const models = ai.models as unknown as { generateContent: (params: { model: string }) => Promise<unknown> };
   const original = models.generateContent.bind(ai.models);
   models.generateContent = async (params: { model: string }) => {
-    const requested = params?.model;
+    // A saved project or setting can still name a model that Google has stopped.
+    const requested = params?.model ? currentModelId(params.model) : params?.model;
     const known = requested ? resolved.get(requested) : undefined;
-    const first = known ? { ...params, model: known } : params;
+    const first = known || requested ? { ...params, model: known || requested } : params;
     // A 401, 402 or 403 gets the key's last four characters added, so a stale key in Settings can be told apart.
     const keyHint = (error: unknown) => withProviderKeyHint(error, 'Google Gemini', (ai as unknown as { apiKey?: string }).apiKey);
     try {

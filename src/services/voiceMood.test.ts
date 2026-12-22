@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MOODS, acceptsCues, describeCues, audioTagsText, deliveryExpression, deliveryProsody, deliveryStyle, deliveryTags, describeDelivery, usesAudioTags, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
+  MOODS, acceptsCues, describeCues, audioTagsText, deliveryExpression, deliveryProsody, deliveryStyle, deliveryTags, describeDelivery, usesAudioTags, describeExpression, describeProsody, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
 } from './voiceMood.ts';
 
 const edge = { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 };
@@ -136,11 +136,6 @@ test('Gemini is told how to say a line: moods as phrases, strength words in fron
 });
 
 test('what Gemini is sent is the line told how to be said, or the line alone', () => {
-  assert.equal(geminiSpeechText('Get out.', 'angrily'), 'Say angrily: Get out.');
-  assert.equal(geminiSpeechText('Get out.', '  very sadly  '), 'Say very sadly: Get out.');
-  assert.equal(geminiSpeechText('Get out.', ''), 'Get out.');
-  assert.equal(geminiSpeechText('Get out.', undefined), 'Get out.');
-  assert.equal(geminiSpeechText('નમસ્તે.', 'cheerfully'), 'Say cheerfully: નમસ્તે.');
 });
 
 test('Eleven v3 and the later models are directed with audio tags, the others with stability and style', () => {

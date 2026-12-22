@@ -3,6 +3,7 @@ import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngi
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { useModelPrefs } from '../components/ModelPicker';
+import { isTalkingPictureModel } from '../data/talkingPictures';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../services/referencePromptRules';
@@ -78,7 +79,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
@@ -757,8 +758,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isTextOnlyVideoModel = videoModel === 'grok-video' || videoModel === 'seedance-25-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'flux-3-t2v-fal' || videoModel === 'happy-horse-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
-    const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal');
-    const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio';
+    const supportsAudioDrivenFilmingModel = isTalkingPictureModel(videoModel) || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal');
+    const requiresShotAudio = isTalkingPictureModel(videoModel) || videoModel === 'ltx-audio';
     const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-25-i2v-fal';
     const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>(() => (storedUiPrefs.aspectRatio as AspectRatioOption | undefined) || '16:9');
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
@@ -2111,7 +2112,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } else if (isHiggsfieldImageModel(selectedReferenceModel)) {
             image = await generateImageWithHiggsfield(selectedReferenceModel, prompt, { aspectRatio });
         } else if (selectedReferenceModel === 'imagen') {
-            image = await generateImageWithImagen(prompt, modelAspectRatio);
+            image = await generateImageWithNanoBanana3(prompt, modelAspectRatio);
         } else if (selectedReferenceModel === 'gemini-pro') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             image = refs.length > 0
@@ -2119,7 +2120,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     prompt,
                     refs,
                     undefined,
-                    'gemini-3-pro-image-preview',
+                    'gemini-3-pro-image',
                     { aspectRatio: modelAspectRatio, imageSize }
                 )
                 : await generateImageWithGemini3Pro(prompt, modelAspectRatio, imageSize);
@@ -2186,7 +2187,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const baseRef = baseImageUrl ? [await getBase64FromUrl(baseImageUrl)] : [];
             image = await generateWithLocalImageModel(selectedReferenceModel, prompt, modelAspectRatio, baseRef);
         } else if (selectedReferenceModel === 'gemini-flash' || selectedReferenceModel === 'nano-21') {
-            const nanoModel = selectedReferenceModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
+            const nanoModel = selectedReferenceModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image';
             const refs = await buildMoodboardReferences(baseImageUrl);
             image = refs.length > 0
                 ? await generateImageWithReferences(
@@ -4014,7 +4015,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 reviewedCount: 0,
                 summary: 'No rendered shots available for Gemini Continuity Review.',
                 shotReviews: [],
-                model: 'gemini-embedding-2-preview',
+                model: 'gemini-embedding-2',
             };
         }
 

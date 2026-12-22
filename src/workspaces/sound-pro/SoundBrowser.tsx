@@ -303,7 +303,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
       // the first variant may go to the timeline; the others are alternatives and stay in the project
       items.slice(1).forEach((item) => handleAddGenerated(item, undefined, false));
       handleAddGenerated(items[0]);
-      setStatus(`Variant 1 ${placedWhere()}; ${items.length - 1} more in the project.${pickedUp ? PICKED_UP : ''}`);
+      setStatus(`Variant 1 ${placedWhere()}${items.length > 1 ? `; ${items.length - 1} more in the project` : ''}.${pickedUp ? PICKED_UP : ''}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Mirelo SFX failed.');
     } finally {
@@ -420,7 +420,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
         <div className="fl-form">
           <select value={sfxModel} onChange={(event) => setSfxModel(event.target.value as SfxModel)} className="app-select" aria-label="Sound effects model" data-automation-id="sound-sfx-model">
             <option value="lyria2">Lyria 2 · from a description</option>
-            <option value="mirelo">Mirelo SFX 1.5 · follows the selected video clip</option>
+            <option value="mirelo">Mirelo SFX 2.0 · follows the selected video clip</option>
           </select>
           {sfxModel === 'lyria2' ? (<>
           <textarea value={sfxPrompt} onChange={(event) => setSfxPrompt(event.target.value)} placeholder="Whoosh, impact, rain on a tin roof…" rows={4} className="app-textarea" />
@@ -435,7 +435,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           </p>
           <textarea value={mireloPrompt} onChange={(event) => setMireloPrompt(event.target.value)} placeholder="Optional: steer the effects (footsteps on gravel, distant thunder…)" rows={3} className="app-textarea" />
           <label className="fl-form__inline">Duration<input type="number" min={1} max={MIRELO_MAX_SECONDS} step={0.5} value={mireloDuration} onChange={(event) => setMireloSeconds(Number(event.target.value) || null)} onBlur={() => { if (mireloSeconds !== null) setMireloSeconds(clampMireloSeconds(mireloSeconds)); }} className="app-input" /><span>s</span></label>
-          <label className="fl-form__inline">Variants<input type="number" min={2} max={8} value={mireloVariants} onChange={(event) => setMireloVariants(clampMireloVariants(Number(event.target.value)))} className="app-input" /></label>
+          <label className="fl-form__inline">Variants<input type="number" min={1} max={4} value={mireloVariants} onChange={(event) => setMireloVariants(clampMireloVariants(Number(event.target.value)))} className="app-input" /></label>
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-mirelo" onClick={handleMirelo} disabled={isRunning || !mireloClip}>{isRunning ? 'Generating…' : 'Generate from video…'}</button>
           </>)}
         </div>

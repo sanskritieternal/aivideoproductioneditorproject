@@ -9,12 +9,12 @@
 import { getPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider.ts';
 import { planAnalysisRoute, readAnalysisRouteState, type AnalysisRouteState } from '../services/analysisRouting.ts';
 
-export const IMAGE_MODEL_FLASH = 'gemini-3.1-flash-preview';
+export const IMAGE_MODEL_FLASH = 'gemini-3.8-flash';
 
 export type ImageRoute = {
   ready: boolean;
   kind: 'gemini' | 'claude-code' | 'local' | 'other';
-  /** Shown on the page and written to the CSV's model column, for example "Claude Code" or "Gemini · gemini-3.1-flash-preview". */
+  /** Shown on the page and written to the CSV's model column, for example "Claude Code" or "Gemini · gemini-3.8-flash". */
   label: string;
   /** Why it cannot run. Empty when ready. */
   reason: string;

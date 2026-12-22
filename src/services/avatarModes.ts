@@ -2,11 +2,12 @@
  * Avatar model modes, settings and input checks (no provider imports, so the
  * MCP tools and tests can use them without loading the services).
  */
-export type AvatarModelMode = 'omni-human' | 'wan-replace' | 'wan-i2v' | 'kling-26' | 'kling-motion' | 'aurora-fal';
+export type AvatarModelMode = 'omni-human' | 'wan-replace' | 'wan-i2v' | 'kling-26' | 'kling-motion' | 'aurora-fal' | 'h3-lipsync-fal';
 
 export const AVATAR_MODEL_MODES: Array<{ id: AvatarModelMode; label: string; needs: Array<'audio' | 'video' | 'prompt'>; provider: string }> = [
   { id: 'omni-human', label: 'OmniHuman (talking avatar from audio)', needs: ['audio'], provider: 'replicate' },
   { id: 'aurora-fal', label: 'Creatify Aurora (talking avatar from audio)', needs: ['audio'], provider: 'fal' },
+  { id: 'h3-lipsync-fal', label: 'MiniMax H3 Max Lip Sync (talking avatar from audio)', needs: ['audio'], provider: 'fal' },
   { id: 'wan-replace', label: 'Wan Animate Replace (put the avatar into a video)', needs: ['video'], provider: 'replicate' },
   { id: 'wan-i2v', label: 'Wan 2.2 image-to-video', needs: ['prompt'], provider: 'replicate' },
   { id: 'kling-26', label: 'Kling 2.6', needs: ['prompt'], provider: 'replicate' },
@@ -30,6 +31,7 @@ export type AvatarVideoSettings = {
   klingKeepSound?: boolean;
   klingOrientation?: 'image' | 'video';
   auroraResolution?: '720p' | '480p';
+  h3Resolution?: '480p' | '720p' | '1080p' | '1440p';
 };
 
 export const DEFAULT_AVATAR_VIDEO_SETTINGS: Required<AvatarVideoSettings> = {
@@ -47,6 +49,7 @@ export const DEFAULT_AVATAR_VIDEO_SETTINGS: Required<AvatarVideoSettings> = {
   klingKeepSound: true,
   klingOrientation: 'image',
   auroraResolution: '720p',
+  h3Resolution: '720p',
 };
 
 export type AvatarVideoInput = {
@@ -54,7 +57,7 @@ export type AvatarVideoInput = {
   avatarImage: Payload;
   prompt?: string;
   negativePrompt?: string;
-  /** omni-human, aurora-fal */
+  /** omni-human, aurora-fal, h3-lipsync-fal */
   audio?: Payload | null;
   /** wan-replace (video to replace), kling-motion (motion video) */
   video?: Payload | null;

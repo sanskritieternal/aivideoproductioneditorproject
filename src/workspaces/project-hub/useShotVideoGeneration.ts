@@ -17,7 +17,8 @@ import { getCustomVideoDurationConfig, getCustomVideoAdapterConfig, generateWith
 import { isOnScreenSpeaker, dialogueCapability } from '../../services/dialogueRoute';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointDurations, endpointSpeakingModel, endpointVideoInput } from '../../services/endpointPages';
-import { generateVideoWithFalWanV27Text, generateVideoWithFalKlingV3Text, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, type FalMinimaxH3Resolution, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalPixverseC1Reference, generateVideoWithFalWanV27Image, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalFlux3Text, type FalFlux3VideoResolution, generateVideoWithFalFlux3Image, generateVideoWithFalHappyHorseText, generateVideoWithFalHappyHorseImage, generateVideoWithFalGrokImagineI2V, generateVideoWithFalCreatifyAurora } from '../../services/falAiService';
+import { OMNI_DURATIONS } from '../../services/geminiInteractions';
+import { generateVideoWithFalWanV27Text, generateVideoWithFalKlingV3Text, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, type FalMinimaxH3Resolution, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalPixverseC1Reference, generateVideoWithFalWanV27Image, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalFlux3Text, type FalFlux3VideoResolution, generateVideoWithFalFlux3Image, generateVideoWithFalHappyHorseText, generateVideoWithFalHappyHorseImage, generateVideoWithFalGrokImagineI2V, generateVideoWithFalCreatifyAurora, generateVideoWithFalH3LipSync } from '../../services/falAiService';
 import { getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../../services/falVideoCatalog';
 import { stripContinuityAnchors, continuityAnchorSentence } from '../../services/filmingAnchors';
 import { filmingLooksLine } from '../../services/filmingLooks';
@@ -435,6 +436,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             case 'p-video':
                 return { ...FACT_COVERED_DURATION_OPTIONS['p-video'], options: [...FACT_COVERED_DURATION_OPTIONS['p-video'].options] };
             case 'aurora-fal':
+            case 'h3-lipsync-fal':
                 return { supported: false, options: [8], fallback: 8 };
             case 'ltx-23-local':
                 return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
@@ -442,6 +444,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             case 'veo':
                 return { ...FACT_COVERED_DURATION_OPTIONS.veo, options: [...FACT_COVERED_DURATION_OPTIONS.veo.options] };
             case 'gemini-omni':
+                return { supported: true, options: [...OMNI_DURATIONS], fallback: 5 };
             case 'seedance':
                 return { supported: false, options: [5], fallback: 5 };
             case 'seedance-2-fal':
@@ -1297,6 +1300,11 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         aspectRatio: '16:9',
                         resolution: resolutionApi as '480p' | '720p',
                     });
+                }
+                if (activeVideoModel === 'h3-lipsync-fal') {
+                    if (!voiceoverPayload) throw new Error('MiniMax H3 Max Lip Sync requires a voiceover audio track.');
+                    if (!referencePayload) throw new Error('MiniMax H3 Max Lip Sync requires a storyboard or start frame.');
+                    return generateVideoWithFalH3LipSync(referencePayload, voiceoverPayload, { resolution: resolutionApi });
                 }
                 if (activeVideoModel === 'aurora-fal') {
                     if (!voiceoverPayload) {

@@ -77,18 +77,18 @@ test('parseSamAudioOutput reads target, residual and duration (also wrapped in d
 });
 
 test('buildMireloSfxInput: defaults, limits, prompt only when set', () => {
-  assert.deepEqual(buildMireloSfxInput('https://x/v.mp4'), { video_url: 'https://x/v.mp4', duration: 10, num_samples: 2 });
+  assert.deepEqual(buildMireloSfxInput('https://x/v.mp4'), { video_url: 'https://x/v.mp4', duration: 10, num_samples: 2, preserve_speech: false });
   assert.deepEqual(
     buildMireloSfxInput('https://x/v.mp4', { textPrompt: ' boots on gravel ', startOffset: 3.25, duration: 14, numSamples: 9, seed: 42.4 }),
-    { video_url: 'https://x/v.mp4', text_prompt: 'boots on gravel', start_offset: 3.25, duration: 10, num_samples: 8, seed: 42 },
+    { video_url: 'https://x/v.mp4', text_prompt: 'boots on gravel', duration: 10, num_samples: 4, preserve_speech: false, seed: 42 },
   );
-  assert.deepEqual(buildMireloSfxInput('https://x/v.mp4', { duration: 0.2, numSamples: 1, textPrompt: '  ', seed: 0 }), { video_url: 'https://x/v.mp4', duration: 1, num_samples: 2 });
+  assert.deepEqual(buildMireloSfxInput('https://x/v.mp4', { duration: 0.2, numSamples: 1, textPrompt: '  ', seed: 0 }), { video_url: 'https://x/v.mp4', duration: 1, num_samples: 1, preserve_speech: false });
   assert.throws(() => buildMireloSfxInput(`data:video/mp4;base64,${'A'.repeat(3000)}`), /2083/);
 });
 
 test('parseMireloSfxOutput returns every candidate', () => {
   const files = parseMireloSfxOutput({
-    model: 'sfx-1.5',
+    model: 'sfx-2.0',
     audio: [
       { url: 'https://fal.media/1.wav', content_type: 'audio/wav', file_name: 'generated_audio_1.wav' },
       { url: 'https://fal.media/2.wav', content_type: 'audio/wav', file_name: 'generated_audio_2.wav' },

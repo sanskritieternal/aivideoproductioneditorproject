@@ -41,7 +41,7 @@ export type SoundAudioServices = {
   demucs: (audio: AudioPayload) => Promise<MediaItem[]>;
   /** SAM Audio: the isolated sound first, then the residual. Source: payload or URL (audio or video). */
   samAudio: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<MediaItem[]>;
-  /** Mirelo SFX 1.5: one item per candidate. Source: video payload or URL. */
+  /** Mirelo SFX 2.0: one item per candidate. Source: video payload or URL. */
   mireloSfx: (video: AudioPayload | string, opts: MireloSfxServiceOptions) => Promise<MediaItem[]>;
   /** True when the very same request is already running at fal (running it again only fetches its result). */
   samAudioRunning: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<boolean>;

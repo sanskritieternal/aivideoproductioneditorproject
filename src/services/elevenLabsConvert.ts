@@ -10,7 +10,7 @@
 import { ELEVENLABS_API_BASE, ELEVENLABS_KEY_STORAGE, extractElevenLabsMessage } from './elevenLabsClone.ts';
 
 /** ElevenLabs' own default for the voice changer; it is English. */
-export const DEFAULT_CONVERSION_MODEL = 'eleven_english_sts_v2';
+export const DEFAULT_CONVERSION_MODEL = 'eleven_voice_changer_v2';
 
 export class ConvertError extends Error {
   code: string;

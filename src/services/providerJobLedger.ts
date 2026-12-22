@@ -89,6 +89,10 @@ export class ProviderJobStillRunningError extends Error {
   }
 }
 
-/** A job at a provider whose results this app cannot pick up later: stop, and let the person look before paying twice. */
-export const unfinishedJob = (provider: string, requestId: string): ProviderJobStillRunningError =>
-  new ProviderJobStillRunningError(provider, requestId, `${provider}:${requestId}`, 'It was not sent again automatically; check it at the provider before you send the request again, or you may pay twice.');
+/** A job that did not finish in time. Without `advice` it is one whose result this app cannot pick up later: stop, and let the person look before paying twice. */
+export const unfinishedJob = (
+  provider: string,
+  requestId: string,
+  advice = 'It was not sent again automatically; check it at the provider before you send the request again, or you may pay twice.',
+  jobKey = `${provider}:${requestId}`,
+): ProviderJobStillRunningError => new ProviderJobStillRunningError(provider, requestId, jobKey, advice);

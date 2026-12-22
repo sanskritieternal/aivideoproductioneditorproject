@@ -12,6 +12,7 @@ export type RecordingLimits = { length: 'follows' | 'fixed'; /** The longest rec
 
 const LIMITS: Record<string, RecordingLimits> = {
   'aurora-fal': { length: 'follows', maxSeconds: 60, note: 'The clip is as long as the recording.' },
+  'h3-lipsync-fal': { length: 'follows', maxSeconds: 900, note: 'The clip is as long as the recording, which must be at least 5 s.' },
   'ltx-audio': { length: 'follows', maxSeconds: 20, note: 'The clip follows the recording; one source lists 2 to 20 s.' },
   'ltx-23-pro': { length: 'follows', maxSeconds: 10, note: 'The recording sets the length; the app offers up to 10 s.' },
   'p-video': { length: 'follows', note: 'With a recording the duration is ignored and the clip follows it.' },

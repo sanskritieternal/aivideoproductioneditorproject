@@ -3,7 +3,7 @@
  *
  * Every image and video model reads prompts differently: Midjourney wants a parameter
  * strip (--ar, --stylize, --no …) after terse scene phrases; Gemini/Nano Banana and
- * Imagen want narrative prose with no parameters at all (aspect ratio is an API field);
+ * Nano Banana 3 (id `imagen`) want narrative prose with no parameters at all (aspect ratio is an API field);
  * Flux ignores negatives; Seedream reads each clause as a directive; Ideogram wants the
  * in-image text first and quoted; Veo wants cinematography first and `Name says: "…"`;
  * Kling wants short action plus clearly separated camera sentences; Seedance wants
@@ -454,7 +454,7 @@ export const promptStyleGuide = (modelId: string | null | undefined, kind: Promp
     // The default guides for these three ask for a photograph in so many words.
     const artworkGuide: Partial<Record<PromptFamily, string>> = {
       'gemini-image': 'Target model: Gemini image (Nano Banana). Write one flowing narrative paragraph in full sentences, as if describing a finished artwork to a person. Lead with the main subject, then setting, then light and colour. No keyword lists, no commas-as-glue, no parameters and no aspect-ratio wording — the ratio is set separately.',
-      imagen: 'Target model: Imagen 4. Start by naming the medium ("A miniature painting of …", "A watercolour illustration of …"). Describe framing, light source and time of day, colour and the texture of the medium. Full sentences, no parameters, no aspect-ratio wording.',
+      imagen: 'Target model: Nano Banana 3. Start by naming the medium ("A miniature painting of …", "A watercolour illustration of …"). Describe framing, light source and time of day, colour and the texture of the medium. Full sentences, no parameters, no aspect-ratio wording.',
       'gpt-image': 'Target model: GPT Image. Brief an illustrator: scene → subject → key details → purpose → constraints. Describe framing, time of day, light source, colour and the texture of the medium. For edits write "Change: … Preserve: … Constraints: …". No parameters, no aspect-ratio wording.',
     };
     return `${artworkGuide[family] || promptStyleGuideFor(family)} ${styleLockWriterNote(styleLock)}`;
@@ -471,7 +471,7 @@ const promptStyleGuideFor = (family: PromptFamily): string => {
     case 'gemini-image':
       return 'Target model: Gemini image (Nano Banana). Write one flowing narrative paragraph in full sentences, as if describing a finished photograph to a person. Lead with the main subject, then setting, then light and style. No keyword lists, no commas-as-glue, no parameters and no aspect-ratio wording — the ratio is set separately.';
     case 'imagen':
-      return 'Target model: Imagen 4. Start with "A photo of …" for photoreal results. Use concrete photography language: shot size, lens and aperture, light source and time of day, texture. Full sentences, no parameters, no aspect-ratio wording.';
+      return 'Target model: Nano Banana 3. Start with "A photo of …" for photoreal results. Use concrete photography language: shot size, lens and aperture, light source and time of day, texture. Full sentences, no parameters, no aspect-ratio wording.';
     case 'flux':
       return 'Target model: FLUX. Plain prose, 30–80 words: main subject and action first, then critical style, then essential context. Never write negatives — say what should be there. No parameters, no aspect-ratio wording. Quote any in-image text and give colours as names or #RRGGBB.';
     case 'seedream':

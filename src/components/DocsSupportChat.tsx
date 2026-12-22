@@ -11,7 +11,7 @@ type ChatMessage = {
 };
 
 const STORAGE_KEY = 'docs_support_gemini_api_key';
-const GEMINI_MODEL = (import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.1-flash-preview').trim();
+const GEMINI_MODEL = (import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.8-flash').trim();
 const ENV_GEMINI_KEY = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
 
 const tokenize = (input: string) =>

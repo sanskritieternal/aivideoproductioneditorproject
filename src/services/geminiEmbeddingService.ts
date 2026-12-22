@@ -13,9 +13,11 @@ import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.t
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { lockPromptLines } from './characterLocks';
 import { geminiClientOptions } from './geminiBaseUrl.ts';
+import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
+import { embeddingRequest } from './geminiInteractions.ts';
 
-export const GEMINI_EMBEDDING_2_MODEL = 'gemini-embedding-2-preview';
-const GEMINI_EMBEDDING_FALLBACK_MODEL = 'gemini-embedding-001';
+export const GEMINI_EMBEDDING_2_MODEL: string = GEMINI_MODEL.embedding;
+const GEMINI_EMBEDDING_FALLBACK_MODEL: string = GEMINI_MODEL.embeddingText;
 const DEFAULT_OUTPUT_DIMENSIONALITY = 768;
 const MAX_REFERENCE_CANDIDATES = 10;
 const MAX_MOODBOARD_CANDIDATES = 6;
@@ -513,14 +515,7 @@ const embedContents = async (
   taskType: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT',
   usage?: UsageTag,
 ) => {
-  const response = await ai.models.embedContent({
-    model,
-    contents,
-    config: {
-      taskType,
-      outputDimensionality: DEFAULT_OUTPUT_DIMENSIONALITY,
-    },
-  });
+  const response = await ai.models.embedContent(embeddingRequest(model, contents, taskType, DEFAULT_OUTPUT_DIMENSIONALITY));
 
   const embeddings = response.embeddings?.map((entry) => entry.values || []) || [];
   if (embeddings.length !== contents.length) {

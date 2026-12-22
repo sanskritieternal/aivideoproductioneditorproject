@@ -4,8 +4,8 @@ import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { generateOpenPose, generateVideoWithWanAnimateReplace } from '../services/replicateService';
 import {
   generateVideoWithFalKlingO3,
-  generateVideoWithFalLumaRay2Reframe,
-  type FalLumaRay2ReframeAspectRatio,
+  reframeVideoWithFalH3,
+  type FalReframeAspectRatio,
 } from '../services/falAiService';
 import {
   getCorridorKeyStatus,
@@ -43,7 +43,7 @@ interface CompositingWorkspaceProps extends SharedSequenceProps {
 
 type BlendMode = 'source-over' | 'screen' | 'multiply' | 'overlay' | 'soft-light';
 type ReframeVideoSource = 'none' | 'file' | 'media' | 'seed';
-type ReframeGuideFrame = 'none' | 'background' | 'overlay';
+type ReframeResolution = '480p' | '768p' | '1080p';
 type CorridorKeyVideoSource = 'none' | 'file' | 'media';
 type CorridorKeySourceRole = 'source' | 'alpha';
 
@@ -113,17 +113,8 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
   const [reframeVideoMediaId, setReframeVideoMediaId] = useState('');
   const [reframeVideoSource, setReframeVideoSource] = useState<ReframeVideoSource>('none');
   const [reframePrompt, setReframePrompt] = useState('');
-  const [reframeAspect, setReframeAspect] = useState<FalLumaRay2ReframeAspectRatio>('9:16');
-  const [reframeGuideFrame, setReframeGuideFrame] = useState<ReframeGuideFrame>('none');
-  const [reframeUseManualWindow, setReframeUseManualWindow] = useState(false);
-  const [reframeWindow, setReframeWindow] = useState({
-    gridPositionX: '',
-    gridPositionY: '',
-    xStart: '',
-    xEnd: '',
-    yStart: '',
-    yEnd: '',
-  });
+  const [reframeAspect, setReframeAspect] = useState<FalReframeAspectRatio>('9:16');
+  const [reframeResolution, setReframeResolution] = useState<ReframeResolution>('768p');
   const [reframeStatus, setReframeStatus] = useState<string | null>(null);
   const [reframeResult, setReframeResult] = useState<MediaItem | null>(null);
   const [isReframing, setIsReframing] = useState(false);
@@ -382,13 +373,6 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         ? corridorKeyAlphaObjectUrl
         : null;
 
-  const selectedReframeGuideUrl =
-    reframeGuideFrame === 'background'
-      ? backgroundPreviewUrl
-      : reframeGuideFrame === 'overlay'
-        ? overlayPreviewUrl
-        : null;
-
   const handleSelectCorridorKeyRepo = async () => {
     const folderPath = await window.electron?.project?.selectFolder?.();
     if (!folderPath) return;
@@ -574,9 +558,9 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     }
   };
 
-  const handleLumaReframe = async () => {
+  const handleReframe = async () => {
     if (!readyForGeneration) {
-      setReframeStatus('Connect your API keys to run Luma Reframe.');
+      setReframeStatus('Connect your fal key to reframe a video.');
       return;
     }
     if (!reframePreviewUrl) {
@@ -585,31 +569,24 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     }
 
     setIsReframing(true);
-    setReframeStatus('Reframing video with Luma Ray 2...');
+    setReframeStatus('Reframing the video with MiniMax H3 Max...');
     try {
       const sourceVideo = reframeVideoFile
         ? { base64: await fileToBase64(reframeVideoFile), mimeType: reframeVideoFile.type }
         : await getBase64FromUrl(reframePreviewUrl);
 
-      const guideImage = selectedReframeGuideUrl ? await getBase64FromUrl(selectedReframeGuideUrl) : undefined;
-      const item = await generateVideoWithFalLumaRay2Reframe(sourceVideo, {
+      const item = await reframeVideoWithFalH3(sourceVideo, {
         aspectRatio: reframeAspect,
         prompt: reframePrompt.trim() || undefined,
-        image: guideImage,
-        gridPositionX: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.gridPositionX) : undefined,
-        gridPositionY: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.gridPositionY) : undefined,
-        xStart: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.xStart) : undefined,
-        xEnd: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.xEnd) : undefined,
-        yStart: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.yStart) : undefined,
-        yEnd: reframeUseManualWindow ? parseOptionalInteger(reframeWindow.yEnd) : undefined,
+        resolution: reframeResolution,
       });
 
-      const itemWithMeta = { ...item, generatedBy: 'Luma Ray 2 Reframe' };
+      const itemWithMeta = { ...item, generatedBy: 'MiniMax H3 Max Reframe' };
       setReframeResult(itemWithMeta);
       onAddGeneratedMedia(itemWithMeta);
       setReframeStatus('Reframed clip added to your project.');
     } catch (error) {
-      setReframeStatus(error instanceof Error ? error.message : 'Luma Reframe failed.');
+      setReframeStatus(error instanceof Error ? error.message : 'The reframe failed.');
     } finally {
       setIsReframing(false);
     }
@@ -721,8 +698,8 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     openPoseOptions, setOpenPoseOptions, setOpenPoseFile, openPoseStatus, openPoseResult, handleGenerateOpenPose,
     setMotionVideoUrl, setMotionVideo, setCharacterImage, animateSettings, setAnimateSettings, animateStatus, animateResult, handleAnimateReplace,
     setReframeVideoMediaId, setReframeVideoSource, setReframeVideoUrl, setReframeVideoFile, reframePrompt, setReframePrompt, reframeAspect, setReframeAspect,
-    reframeGuideFrame, setReframeGuideFrame, reframeUseManualWindow, setReframeUseManualWindow, reframeWindow, setReframeWindow,
-    reframeStatus, reframeResult, handleLumaReframe,
+    reframeResolution, setReframeResolution,
+    reframeStatus, reframeResult, handleReframe,
     klingBridgePrompt, setKlingBridgePrompt, klingBridgeDuration, setKlingBridgeDuration, klingBridgeAspect, setKlingBridgeAspect,
     klingBridgeStatus, klingBridgeResult, handleKlingBridge,
   } as unknown as CompositingAiLiveProps);
@@ -1300,10 +1277,10 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Reframe Tools</div>
               <p className="text-xs text-fg-subtle mt-1">
-                Use Luma Ray 2 Reframe to adapt widescreen shots for vertical, square, or alternate delivery formats.
+                Turn a wide shot into a vertical, square or other shape with MiniMax H3 Max Reframe. The clip can be up to 5 minutes long.
               </p>
             </div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-accent">Luma Ray 2</div>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-accent">MiniMax H3 Max</div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -1376,7 +1353,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                   <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Aspect Ratio</label>
                   <select
                     value={reframeAspect}
-                    onChange={(event) => setReframeAspect(event.target.value as FalLumaRay2ReframeAspectRatio)}
+                    onChange={(event) => setReframeAspect(event.target.value as FalReframeAspectRatio)}
                     className="app-select mt-1"
                   >
                     <option value="9:16">9:16</option>
@@ -1389,98 +1366,24 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Guide Frame</label>
+                  <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Resolution</label>
                   <select
-                    value={reframeGuideFrame}
-                    onChange={(event) => setReframeGuideFrame(event.target.value as ReframeGuideFrame)}
+                    aria-label="Reframe resolution"
+                    value={reframeResolution}
+                    onChange={(event) => setReframeResolution(event.target.value as ReframeResolution)}
                     className="app-select mt-1"
                   >
-                    <option value="none">None</option>
-                    <option value="background">Use Background image</option>
-                    <option value="overlay">Use Overlay image</option>
+                    <option value="480p">480p</option>
+                    <option value="768p">768p</option>
+                    <option value="1080p">1080p</option>
                   </select>
                 </div>
-              </div>
-
-              <div className="app-card p-3 space-y-3">
-                <label className="flex items-center gap-2 text-xs text-fg-muted">
-                  <input
-                    type="checkbox"
-                    checked={reframeUseManualWindow}
-                    onChange={(event) => setReframeUseManualWindow(event.target.checked)}
-                  />
-                  Enable manual window coordinates
-                </label>
-                {reframeUseManualWindow && (
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Grid X</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.gridPositionX}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, gridPositionX: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Grid Y</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.gridPositionY}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, gridPositionY: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">X Start</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.xStart}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, xStart: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="Optional"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">X End</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.xEnd}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, xEnd: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="Optional"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Y Start</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.yStart}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, yStart: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="Optional"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Y End</label>
-                      <input
-                        type="number"
-                        value={reframeWindow.yEnd}
-                        onChange={(event) => setReframeWindow((prev) => ({ ...prev, yEnd: event.target.value }))}
-                        className="app-input mt-1"
-                        placeholder="Optional"
-                      />
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="flex items-end">
                 <button
                   className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed w-full"
-                  onClick={handleLumaReframe}
+                  onClick={handleReframe}
                   disabled={isReframing || !reframePreviewUrl}
                 >
                   {isReframing ? 'Reframing...' : 'Generate Reframed Clip'}

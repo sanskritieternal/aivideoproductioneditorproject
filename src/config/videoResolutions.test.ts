@@ -63,7 +63,7 @@ test('every catalog entry with sizes has a spec whose api strings are the catalo
 });
 
 test('every spec has its default among its options and only ladder rungs', () => {
-  for (const id of ['grok-video', 'seedance-2-fal', 'seedance-25-i2v-fal', 'minimax-h3-reference-fal', 'wan-v27-i2v-fal', 'happy-horse-i2v-fal', 'flux-3-i2v-fal', 'pixverse-c1-ref-fal', 'ltx', 'ltx-23-fast', 'p-video', 'aurora-fal', 'grok-imagine-i2v-fal', 'veo', 'veo-fast']) {
+  for (const id of ['grok-video', 'seedance-2-fal', 'seedance-25-i2v-fal', 'minimax-h3-reference-fal', 'wan-v27-i2v-fal', 'happy-horse-i2v-fal', 'flux-3-i2v-fal', 'pixverse-c1-ref-fal', 'ltx', 'ltx-23-fast', 'p-video', 'aurora-fal', 'h3-lipsync-fal', 'gemini-omni', 'grok-imagine-i2v-fal', 'veo', 'veo-fast']) {
     const found = spec(id);
     assert.ok(found.options.includes(found.default), id);
     for (const rung of found.options) assert.ok((VIDEO_RESOLUTION_LADDER as readonly string[]).includes(rung), `${id} ${rung}`);
@@ -71,7 +71,7 @@ test('every spec has its default among its options and only ladder rungs', () =>
 });
 
 test('engines with a fixed size have no spec', () => {
-  for (const id of ['gemini-omni', 'kling-26', 'seedance', 'wan-i2v', 'ltx-audio', 'wan-22-5b-local', 'machgen-ltx-23-pro', 'custom-video', 'auto']) {
+  for (const id of ['kling-26', 'seedance', 'wan-i2v', 'ltx-audio', 'wan-22-5b-local', 'machgen-ltx-23-pro', 'custom-video', 'auto']) {
     assert.equal(getVideoResolutionSpec(id), null, id);
   }
 });

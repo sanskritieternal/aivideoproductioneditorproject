@@ -5,13 +5,13 @@
  *
  * - SAM Audio (`fal-ai/sam-audio/separate`): isolates one sound described by
  *   a text prompt; returns the target and the residual (everything else).
- * - Mirelo SFX 1.5 (`mirelo-ai/sfx-v1.5/video-to-audio`): sound effects that
- *   follow a video, 2–8 candidates per request.
+ * - Mirelo SFX 2.0 (`mirelo-ai/sfx2.0/video-to-audio`): sound effects that
+ *   follow a video, 1–4 candidates per request.
  */
 import type { StemRole } from '../workspaces/sound-pro/model.ts';
 
 export const SAM_AUDIO_MODEL = 'fal-ai/sam-audio/separate';
-export const MIRELO_SFX_MODEL = 'mirelo-ai/sfx-v1.5/video-to-audio';
+export const MIRELO_SFX_MODEL = 'mirelo-ai/sfx2.0/video-to-audio';
 
 /* ─── SAM Audio ─── */
 
@@ -137,21 +137,25 @@ export type MireloSfxOptions = {
   seed?: number;
 };
 
-/** Request body for mirelo-ai/sfx-v1.5/video-to-audio: duration 1–10 s (default 10), 2–8 samples (default 2). */
+/**
+ * Request body for mirelo-ai/sfx2.0/video-to-audio: duration 1–10 s (the model takes up to 600; the app stays at 10), 1–4 samples (default 2).
+ * The model always starts at the beginning of the video, so a later part is cut out first (falAudioService) and startOffset is not sent.
+ * preserve_speech is switched off: the clip keeps its own voice on the timeline, so the effects must not carry it a second time.
+ */
 export const buildMireloSfxInput = (videoUrl: string, opts: MireloSfxOptions = {}): Record<string, unknown> => {
   if (!videoUrl) throw new Error('Mirelo SFX: video_url is missing.');
   if (videoUrl.length > 2083) throw new Error('Mirelo SFX needs a video URL (at most 2083 characters), not a data URL.');
   const input: Record<string, unknown> = { video_url: videoUrl };
   const prompt = typeof opts.textPrompt === 'string' ? opts.textPrompt.trim() : '';
   if (prompt) input.text_prompt = prompt;
-  if (finite(opts.startOffset) && opts.startOffset > 0) input.start_offset = Math.round(opts.startOffset * 1000) / 1000;
   input.duration = finite(opts.duration) ? clamp(Math.round(opts.duration * 100) / 100, 1, 10) : 10;
-  input.num_samples = finite(opts.numSamples) ? clamp(Math.round(opts.numSamples), 2, 8) : 2;
+  input.num_samples = finite(opts.numSamples) ? clamp(Math.round(opts.numSamples), 1, 4) : 2;
+  input.preserve_speech = false;
   if (finite(opts.seed) && opts.seed >= 1) input.seed = Math.round(opts.seed);
   return input;
 };
 
-/** Output: { model: "sfx-1.5", audio: Audio[] }. */
+/** Output: { model, audio: Audio[] }. */
 export const parseMireloSfxOutput = (output: unknown): FalFileRef[] => {
   const o = unwrap(output);
   const list = Array.isArray(o?.audio) ? o!.audio as unknown[] : o?.audio ? [o.audio] : [];

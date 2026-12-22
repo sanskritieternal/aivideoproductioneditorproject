@@ -1,7 +1,8 @@
 // Routes the bulk queue can send a row to. Video: the Custom video connection (VEO Studio or a
 // self-hosted endpoint), Gemini Omni Flash, and the Video page's fal/Higgsfield catalog models.
-// Images: VEO Studio images, Nano Banana 2 and Imagen 4 (the Image page's Google routes).
+// Images: VEO Studio images, Nano Banana 2 and Nano Banana 3 (the Image page's Google routes).
 // Provider code is loaded only when a row runs.
+import { OMNI_DURATIONS } from './geminiInteractions.ts';
 import type { MediaItem } from '../types';
 import type { UsageTag } from '../utils/usageTracker.ts';
 import type { BulkKind, BulkRow } from './bulkQueue.ts';
@@ -62,10 +63,10 @@ const geminiOmni: BulkRoute = {
   label: 'Gemini Omni Flash',
   unavailableReason: () => null,
   aspectRatios: () => ['16:9', '9:16'],
-  durations: () => [8],
+  durations: () => [...OMNI_DURATIONS],
   generate: async (row, onProgress, usage) => {
     const { generateVideoWithVeo } = await import('./geminiService');
-    return generateVideoWithVeo(row.prompt, onProgress || (() => undefined), row.aspectRatio === '9:16' ? '9:16' : '16:9', undefined, undefined, undefined, undefined, usage);
+    return generateVideoWithVeo(row.prompt, onProgress || (() => undefined), row.aspectRatio === '9:16' ? '9:16' : '16:9', undefined, undefined, undefined, undefined, usage, nearest(OMNI_DURATIONS, row.seconds));
   },
 };
 
@@ -115,13 +116,13 @@ const nanoBanana: BulkRoute = {
 const imagen: BulkRoute = {
   id: 'imagen-4',
   kind: 'image',
-  label: 'Imagen 4 (Gemini)',
+  label: 'Nano Banana 3 (Gemini)',
   unavailableReason: () => null,
   aspectRatios: () => ['16:9', '9:16', '1:1', '4:3', '3:4'],
   durations: () => [],
   generate: async (row, _onProgress, usage) => {
-    const { generateImageWithImagen } = await import('./geminiService');
-    return generateImageWithImagen(row.prompt, pickAspect(imagen.aspectRatios(), row.aspectRatio) as '16:9', usage);
+    const { generateImageWithNanoBanana3 } = await import('./geminiService');
+    return generateImageWithNanoBanana3(row.prompt, pickAspect(imagen.aspectRatios(), row.aspectRatio) as '16:9', usage);
   },
 };
 

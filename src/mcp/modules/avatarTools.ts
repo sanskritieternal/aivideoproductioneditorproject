@@ -3,6 +3,7 @@
  * `avatars`; generation uses the same entry point as the page
  * (services/avatarGeneration.ts). Results land in the media bin.
  */
+import { isTalkingPictureModel } from '../../data/talkingPictures.ts';
 import { guardPaidTools } from '../paidGuard.ts';
 import type { AvatarProfile, MediaItem } from '../../types';
 import { AVATAR_MODEL_MODES, DEFAULT_AVATAR_VIDEO_SETTINGS, checkAvatarVideoInput, type AvatarModelMode, type AvatarVideoInput } from '../../services/avatarModes.ts';
@@ -159,7 +160,7 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
         const videoUrl = pickMediaUrl(ctx, args, 'video');
         const startUrl = pickMediaUrl(ctx, args, 'startFrame');
         const voiceText = typeof args.voiceText === 'string' ? args.voiceText.trim() : '';
-        const usesAudio = mode === 'omni-human' || mode === 'aurora-fal';
+        const usesAudio = mode === 'omni-human' || isTalkingPictureModel(mode);
         // Validate before spending anything.
         const problem = checkAvatarVideoInput({ mode, prompt, audio: usesAudio && (audioUrl || voiceText) ? { base64: '', mimeType: '' } : null, video: videoUrl ? { base64: '', mimeType: '' } : null });
         if (problem) throw new Error(problem);

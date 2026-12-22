@@ -10,6 +10,8 @@ import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelec
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { isVeoModel } from '../../services/veoModelNames';
 import { useModelPrefs } from '../../components/ModelPicker';
+import { isTalkingPictureModel } from '../../data/talkingPictures';
+import { ModelStopNote } from '../../components/ModelStopNote';
 import { isModelOptionVisible } from '../../services/modelPrefs';
 import { ModelDropdownBody } from '../../components/ModelDropdownBody';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
@@ -75,7 +77,7 @@ import {
     generateMotionPromptForShot,
     generateVideoWithVeo,
     analyzeScriptForReferences,
-    generateImageWithImagen,
+    generateImageWithNanoBanana3,
     generateImageWithReferences,
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
@@ -841,13 +843,14 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
+                                            <ModelStopNote id={videoModel} className="px-2" />
                                             {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}
                                             {videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3 && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">O3 ref video enabled</span>
                                             )}
-                                            {videoModel === 'aurora-fal' && (
+                                            {isTalkingPictureModel(videoModel) && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
                                             {videoModel === 'ltx-audio' && (

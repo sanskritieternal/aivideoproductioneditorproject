@@ -19,9 +19,10 @@ import { TimelineClip, MediaItem, TimelineTrack } from '../types';
 import { getRegisteredMediaFile } from '../services/mediaSourceService';
 import { parseScriptDocument } from '../services/documentParsingService';
 import { ScissorsIcon } from './icons';
+import { currentModelId } from '../data/modelLifecycle';
 
 const AUTO_CUT_MODEL_PRO = 'gemini-3.1-pro-preview';
-const AUTO_CUT_MODEL_FLASH = 'gemini-3.1-flash-preview';
+const AUTO_CUT_MODEL_FLASH = 'gemini-3.8-flash';
 
 interface AutoCutPanelProps {
     timelineClips: TimelineClip[];
@@ -161,7 +162,7 @@ const AutoCutPanel: React.FC<AutoCutPanelProps> = ({
 
     const modelChoice = config.modelId === AUTO_CUT_MODEL_PRO || config.modelId === 'gemini-2.5-pro'
         ? 'pro'
-        : config.modelId === AUTO_CUT_MODEL_FLASH || config.modelId === 'gemini-2.5-flash'
+        : config.modelId === AUTO_CUT_MODEL_FLASH || currentModelId(config.modelId) === AUTO_CUT_MODEL_FLASH || config.modelId === 'gemini-2.5-flash'
             ? 'flash'
             : 'custom';
 
