@@ -16,7 +16,7 @@ const parseObject = (answer: string, failure: string): Record<string, unknown> =
 
 // ---- topics about the words that were searched for --------------------------------------------------------------------------------
 
-export type AboutResult = { typeName: string; topics: FoundTopic[]; /** How many web pages the topics could lean on. */ pages: number; /** Why the search gave no pages (a source failed, none is switched on); empty when it did. */ searchNote: string };
+export type AboutResult = { typeName: string; topics: FoundTopic[]; /** How many web pages the topics could lean on. */ pages: number; /** Why the search gave no pages (a source failed, none is switched on); empty when it did. */ searchNote: string; /** Which source gave how many of the pages, for example "Brave Search 8, GDELT 2"; empty when no page named its source. */ sources: string };
 
 /** The words as a plain search: no quotes or operators. */
 export const aboutQuery = (phrase: string): string => phrase.replace(/["|()&]/g, ' ').split(/\s+/).filter(Boolean).join(' ').slice(0, 120);
@@ -47,7 +47,10 @@ export const readAbout = (answer: string, hits: SearchHit[], existing: string[],
   }
   if (!topics.length) throw new Error(`The model gave no new topics about "${phrase}". Try other words.`);
   const typeName = clean(raw.typeName, 60) || clean(phrase, 60);
-  return { typeName, topics: topics.slice(0, ABOUT_COUNT), pages: hits.length, searchNote: hits.length ? '' : searchNote };
+  const counts = new Map<string, number>();
+  for (const hit of hits) if (hit.from) counts.set(hit.from, (counts.get(hit.from) ?? 0) + 1);
+  const sources = [...counts].map(([name, count]) => `${name} ${count}`).join(', ');
+  return { typeName, topics: topics.slice(0, ABOUT_COUNT), pages: hits.length, searchNote: hits.length ? '' : searchNote, sources };
 };
 
 /** Searches the trend sources for the words (when any are ready and the search works) and has the model write topics about them. A failed search is not an error: the model then answers from what it knows. */

@@ -30,6 +30,9 @@ test('the answer keeps new topics, links a source only when the number is real, 
   const result = readAbout(answer, hits, ['An old topic'], 'Maharana Pratap');
   assert.equal(result.typeName, 'Mewar Heroes');
   assert.equal(result.pages, 2);
+  assert.equal(result.sources, 'GDELT 1', 'the card names the source of each page that has one');
+  assert.equal(readAbout(answer, [{ ...hits[0], from: 'Brave Search' }, { ...hits[1], from: 'Brave Search' }], ['An old topic'], 'Maharana Pratap').sources, 'Brave Search 2');
+  assert.equal(readAbout(answer, [hits[1]], ['An old topic'], 'Maharana Pratap').sources, '');
   assert.deepEqual(result.topics.map((entry) => [entry.topic, entry.source]), [
     ['The horse who carried a king out of Haldighati', 'https://b.example/2'],
     ['A boy and the story he heard at the Mewar fort', ''],
