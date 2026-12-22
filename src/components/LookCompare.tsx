@@ -71,7 +71,7 @@ const LookCompare: React.FC<Props> = ({ looks, startWith, scene: firstScene, pri
             <figure key={look.id} className="flex flex-col gap-2 rounded-xl border border-line p-2">
               {url ? <img src={url} alt={`The scene as ${look.label}`} className="w-full rounded-lg" />
                 : <div className="grid aspect-video place-items-center rounded-lg bg-card p-3 text-center text-xs text-fg-muted" role="status">{error ? <span className="text-warn">{error}</span> : 'Drawing…'}</div>}
-              <figcaption className="flex items-center gap-2 text-sm">
+              <figcaption className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="mr-auto font-semibold">{look.label}</span>
                 {error && <button type="button" className="wb-btn wb-btn--quiet" disabled={busy} onClick={() => { void make([look]); }}>Try again</button>}
                 {url && <button type="button" className="wb-btn wb-btn--primary" onClick={() => onLock(look, url)}>Use for the project</button>}
