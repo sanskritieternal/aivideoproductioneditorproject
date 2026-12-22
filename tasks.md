@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 119 |
 | Plans in future-improvements/ | 10 of 85 |
-| Completed or closed tracker rows | 805 (listed at the end) |
+| Completed or closed tracker rows | 808 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -194,8 +194,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-285 | Open | Check the Settings and Concept changes in your editor | (1) Settings > AI providers: no "recommended" chip or "Add a key" buttons; the header and Needs attention explain why a… |
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
-| O-316 | Open | After the next release is installed, open Script Generator, Topics and check: the page scrolls to the last topic, the table has a No. column and an Added column, a topic you add shows today's date, a… | Seen live only in the dev server, not in the packaged app |
 | O-318 | Open | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data (every project tried so far had none, so it only showed the correct empty message) | APP-968, APP-969; found and fixed a real bug in Shot & Take Manager (APP-969) while testing 2026-12-22 on `F:\qa-3d-car… |
+| O-319 | Open | After the next release is installed, open Script Generator, Topics and check: the page scrolls to the last topic, the table has a No. column and an Added column, a topic you add shows today's date, A… | Seen live only in the dev server, not in the packaged app; the buttons stay off in the web preview because no text mode… |
 
 ## 3. Plans in future-improvements/
 
@@ -291,7 +291,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>805 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>808 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1100,5 +1100,8 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-077 | Completed | Each niche of the Topics page had only six to eight types with three or four topics each, too few to browse |
 | GEN-078 | Completed | A search on the Topics page that matched no topic only said "No topics here", and the only way to get more types was to type each name by h… |
 | GEN-079 | Completed | The "Find topics about ..." card said only "From the model only: no web pages were found" when the search failed, so a GDELT failure or rat… |
+| GEN-080 | Completed | The Topics page did not scroll: its page root hid overflow, so with a long table (97 topics in one view, about 6,500 px) everything below t… |
+| GEN-081 | Completed | The Topics table had no numbers and no date, so you could not tell how many topics there were or when the last one was added |
+| GEN-082 | Completed | With the Type list on "All types", the buttons Ideas from AI, Find trending and Find upcoming quietly used the first type of the niche, so… |
 
 </details>

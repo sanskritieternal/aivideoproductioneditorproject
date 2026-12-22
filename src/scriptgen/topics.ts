@@ -28,6 +28,8 @@ export type TopicDetails = {
   source?: string;
   /** Why it is timely (a trending or upcoming topic). */
   note?: string;
+  /** When you added the topic (an ISO date and time). A topic that came with the app has none. */
+  addedAt?: string;
 };
 
 export type LengthPreset = 'short' | 'standard' | 'long';
@@ -122,6 +124,7 @@ const cleanDetails = (details: TopicDetails | undefined): TopicDetails | undefin
   if (details.episodes && details.episodes > 1) out.episodes = Math.min(MAX_EPISODES, Math.floor(details.episodes));
   if (details.cast && details.cast > 0) out.cast = Math.min(12, Math.floor(details.cast));
   if (details.kind && details.kind !== 'idea') out.kind = details.kind;
+  if (details.addedAt && !Number.isNaN(Date.parse(details.addedAt))) out.addedAt = details.addedAt;
   return Object.keys(out).length ? out : undefined;
 };
 const withDetails = (type: TopicType, topic: string, details: TopicDetails | undefined): TopicType => {
@@ -130,9 +133,17 @@ const withDetails = (type: TopicType, topic: string, details: TopicDetails | und
   if (clean) rest[topic] = clean; else delete rest[topic];
   return { ...type, details: Object.keys(rest).length ? rest : undefined };
 };
-export const addTopic = (list: TopicType[], typeId: string, topic: string, details?: TopicDetails): TopicType[] => {
+/** Adds a topic and notes the day it was added, so the table can show what is new. */
+export const addTopic = (list: TopicType[], typeId: string, topic: string, details?: TopicDetails, now: Date = new Date()): TopicType[] => {
   const clean = topic.trim();
-  return clean ? list.map((type) => (type.id === typeId && !type.topics.includes(clean) ? withDetails({ ...type, topics: [...type.topics, clean] }, clean, details) : type)) : list;
+  const stamped: TopicDetails = { ...(details ?? {}), addedAt: details?.addedAt ?? now.toISOString() };
+  return clean ? list.map((type) => (type.id === typeId && !type.topics.includes(clean) ? withDetails({ ...type, topics: [...type.topics, clean] }, clean, stamped) : type)) : list;
+};
+
+/** The date a topic was added, as text for the table; a topic that came with the app has none. */
+export const addedLabel = (addedAt: string | undefined, locale?: string): string => {
+  const time = addedAt ? Date.parse(addedAt) : NaN;
+  return Number.isNaN(time) ? '' : new Date(time).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 export const editTopic = (list: TopicType[], typeId: string, from: string, to: string): TopicType[] => {
   const clean = to.trim();

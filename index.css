@@ -8399,7 +8399,8 @@ body[data-theme="light"] :is(
 @media (max-width: 900px) { .concept-brand-kit__body { grid-template-columns: 1fr; } }
 
 /* Script Generator: Library and settings pages */
-.sg-page { display: flex; flex-direction: column; gap: 0.8rem; height: 100%; padding: 1rem; color: var(--app-text); overflow: hidden; }
+/* A page that is taller than the window scrolls here, so no table or long list is cut off. A page that fills the window with its own scroll boxes (sg-page__body) still fits and does not scroll. */
+.sg-page { display: flex; flex-direction: column; gap: 0.8rem; height: 100%; padding: 1rem; color: var(--app-text); overflow-x: hidden; overflow-y: auto; }
 .sg-page h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
 .sg-page h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .sg-page h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
@@ -8453,6 +8454,8 @@ body[data-theme="light"] :is(
 .sg-num { width: 4.5rem; }
 .sg-card { display: grid; gap: 0.6rem; padding: 0.75rem 0.85rem; border: 1px solid var(--app-border-strong); border-radius: 0.55rem; background: var(--app-bg); }
 .sg-table-wrap { overflow-x: auto; }
+.sg-table .sg-table__no { width: 3rem; text-align: right; color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.sg-table .sg-table__date { white-space: nowrap; color: var(--app-muted); }
 .sg-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .sg-table th { padding: 0.3rem 0.4rem; text-align: left; font-size: var(--fs-xs); color: var(--app-muted); font-weight: 650; white-space: nowrap; }
 .sg-table td { padding: 0.2rem 0.3rem; vertical-align: top; }

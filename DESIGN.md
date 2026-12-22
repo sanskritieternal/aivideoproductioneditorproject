@@ -74,7 +74,7 @@ Each page takes the colour of its kind of work (the table in `src/config/pageHue
 - Small notes under a control (the model evidence line, `model-evidence`) use `--fs-sm`, not `--fs-2xs`, and wrap long words with `overflow-wrap: anywhere` (APP-812).
 - Colour: use a token or the matching Tailwind name (`bg-card`, `text-fg`, `border-line`). No new hex colours in components.
 - Buttons: `app-button` plus one of `app-primary` (one main action per panel), `app-secondary`, `app-quiet`, `app-danger` (removes or overwrites; ask first). Each class is defined once in `index.css`.
-- Scrolling: the app frame never scrolls. A document-like page is wrapped in `app-page-scroll` with `app-page` inside; a tool page gives each panel its own scroll box. A fixed multi-column layout switches on only where all its minimum widths fit beside the sidebar.
+- Scrolling: the app frame never scrolls. A document-like page is wrapped in `app-page-scroll` with `app-page` inside; a tool page gives each panel its own scroll box. A page that is only a root with cards and tables (the Script Generator pages, `sg-page`) scrolls on its own root: its root never hides vertical overflow, so a long table is never cut off. `src/config/designTokens.test.ts` fails when a page root does. A fixed multi-column layout switches on only where all its minimum widths fit beside the sidebar.
 - Form controls: every input, select and icon button has a visible label or an `aria-label`.
 - Both themes, at 1600 and 1024 wide: `node scripts/audit-ui-pages.mjs` against a running dev server measures every sidebar page.
 

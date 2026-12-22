@@ -62,3 +62,22 @@ test('DESIGN.md names the same colours as the default style', async () => {
     assert.equal(style.light[token as keyof typeof style.light], light, `${token} light`);
   }
 });
+
+test('a page whose content can be taller than the window scrolls: no page root hides its vertical overflow', () => {
+  // The first element a *Workspace.tsx page returns is the page root. If its rule hides vertical
+  // overflow, anything below the window edge is cut off (the Topics table was, until it scrolled).
+  // Give the root overflow-y: auto, or wrap the page in app-page-scroll, instead.
+  const css = [read('index.css'), ...walk('src').filter((path) => path.endsWith('.css')).map(read)].join(String.fromCharCode(10));
+  // A tool page may hide overflow on its root when every panel inside it scrolls on its own (DESIGN.md, Scrolling).
+  const panelsScroll = new Set(['brand-kit']);
+  const hidden: string[] = [];
+  for (const file of walk('src/workspaces').filter((path) => /Workspace\.tsx$/.test(path))) {
+    const root = read(file).match(/return \(?\s*<div className="([a-z0-9_-]+)"/i)?.[1];
+    if (!root || panelsScroll.has(root)) continue;
+    for (const rule of css.matchAll(new RegExp(`^[.]${root}[ ]*[{]([^}]*)[}]`, 'gm'))) {
+      const body = rule[1];
+      if (/overflow(-y)?:\s*hidden/.test(body) && !/overflow-y:\s*(auto|scroll)/.test(body)) hidden.push(`${file} (.${root})`);
+    }
+  }
+  assert.deepEqual(hidden, [], `these pages hide vertical overflow on their root, so a long page is cut off: ${hidden.join(', ')}`);
+});
