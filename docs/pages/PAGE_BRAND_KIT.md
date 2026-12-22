@@ -1,8 +1,8 @@
-<!-- guide: pages | title: Brand Kit | page: BRAND_KIT | summary: Save each channel's corner logos and opening and closing clips for use on exported videos. -->
+<!-- guide: pages | title: Brand Kit | page: BRAND_KIT | summary: Save a brand's logos, clips, colours, fonts and words, and make campaigns from them. -->
 
 # Brand Kit
 
-A brand kit holds the logos stamped on a finished video, plus an opening and a closing clip. Make one kit per channel and choose it for each project.
+A brand kit holds the logos stamped on a finished video, an opening and a closing clip, and the colours, fonts and words of a brand. Make one kit per channel or brand and choose it for each project.
 
 ## What you can do here
 - Create, rename and delete kits.
@@ -11,6 +11,8 @@ A brand kit holds the logos stamped on a finished video, plus an opening and a c
 - Preview the layout in 16:9, 9:16 or 1:1.
 - Add an opening clip and a closing clip.
 - Apply a kit to the open project.
+- Save the colours, fonts, caption look, tone and forbidden words of the brand, or read some of them from your website.
+- Plan and make a **Campaign**: posters, square posts, stories, thumbnails, swipe posts and a short video.
 
 ## Steps
 1. Press "New kit".
@@ -20,7 +22,24 @@ A brand kit holds the logos stamped on a finished video, plus an opening and a c
 5. If you want them, press "Choose video" for the opening and closing clips.
 6. Press "Use in" followed by the project name.
 
+## Colours and voice
+1. Open the **Colours and voice** tab.
+2. Type the address of your website and press **Read website**. It is free. Press a colour it found to use it. Nothing is saved until you choose it.
+3. Set the other colours and fonts, and write what the brand does, who it is for, how it speaks and which words it never uses.
+
+## Campaign
+1. Open the **Campaign** tab and write the brief. Write every price, date and number that may appear.
+2. Choose the language and how many of each item you want, then press **Make a plan**. This uses your text model once. You can also write the plan yourself.
+3. Change the words, the layout and the picture text of each item. You can choose your own picture from the Media Bin; then that item costs nothing.
+4. Look at the cost and press **Approve and make**.
+5. Tick **Locked** on an item you want to keep. **Plan again** then replaces only the others.
+6. Press a finished design to open it in Design, or **Save to Media Bin**.
+
 ## Good to know
+- An item that says a number you did not write in the brief, or a word the brand never uses, cannot be made. The reason stands on the item.
+- When you change the words of a finished design, it is drawn again for free. **New picture** is paid.
+- A campaign is saved with the open project. The colours, fonts and words are saved with the kit.
+- Which text and picture models you use, and what they cost, depends on your own keys.
 - Brand Kit needs the desktop app, because the files are kept on this computer.
 - Kits are saved for the whole app, so you can make them with no project open.
 - A project can also choose its kit under Concept, Brand Kit.

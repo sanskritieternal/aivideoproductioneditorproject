@@ -1,8 +1,8 @@
-<!-- guide: pages | title: Promo Templates | page: PROMO_TEMPLATES | summary: Fill a ready-made template with your brand and content and export a promo video. -->
+<!-- guide: pages | title: Promo Templates | page: PROMO_TEMPLATES | summary: Fill a ready-made template, or let a text model plan an animated film, and export a promo video. -->
 
 # Promo Templates
 
-Promo Templates makes a short promotional video from a ready-made design. You choose a template, add your content, watch the preview and make the video.
+Promo Templates makes a short promotional video from a ready-made design. You choose a template, add your content, watch the preview and make the video. The **Motion graphics** tab makes an animated film from a short description.
 
 ## What you can do here
 - Filter templates by category.
@@ -21,6 +21,18 @@ Promo Templates makes a short promotional video from a ready-made design. You ch
 6. Press **Make the video**.
 7. Press **Add to the project**.
 8. Use **All templates** to go back.
+
+## Motion graphics
+1. Open the **Motion graphics** tab, choose the language, shape, length and look, and describe the film. Write every number and date that may appear.
+2. Press the button to plan it. Your text model writes the scenes once. You can also start with empty scenes and write them yourself.
+3. Check the list of scenes: words, order, length and pictures. A number that is not in your description is marked, and you must confirm or change it.
+4. Approve the plan. The film plays in the preview.
+5. Compare the looks, or write a change in plain words, for example "make scene 2 shorter". Undo brings the old film back.
+6. Record the voice and add captions or music if you want them, then make the video.
+
+- Words, numbers and charts stay text, so you can change them at any time for free.
+- Pictures of scenes are drawn by the picture model you choose, and the price is shown first.
+- Your films are kept on this computer and listed when you come back.
 
 ## Good to know
 - Making the video needs the desktop app.

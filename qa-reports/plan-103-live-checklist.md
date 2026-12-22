@@ -55,3 +55,34 @@ Text steps use the text model chosen in Settings; a model you use through a sign
 - [ ] Film one shot. The clip is 9:16 and its prompt holds the fixed words.
 - [ ] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free)
 - [ ] After filming: Lip sync (LatentSync, $0.20 up to 40 s) and Swap in this clip (about $1.17 for 5 s). Each gives a new take; the old take stays.
+
+## AI Clipping
+
+Text and word-timing services are not in the price list: check the price at the provider. Local Whisper is free.
+
+- [ ] A talk of 5 to 10 minutes with local Whisper: press Find moments and play each clip. No clip starts or ends inside a word, and scores and titles fit.
+- [ ] A 60 minute talk (13 sound requests and about 5 text requests): press Stop once, then Go on. Finished parts are not asked again.
+- [ ] A clip with two people: press Suggest where the speaker is, then drag one frame. Your own positions stay.
+- [ ] Ask the text model for a moment in other words. The right place is in the list.
+- [ ] Approve 3 clips, export, send one to the timeline. Size, crop, captions and sound are right. (free)
+- [ ] Change page during a run, come back, restart the app. The work is still there. (free)
+
+## Script Cue Timeline, Nodes, Scene Map, Analysis
+
+- [ ] Script Cue Timeline, Gemini Flash: check a short clip against its script, confirm one time, check again. The confirmed cue did not move. Send one missing part to Requests.
+- [ ] Nodes, Plan from a brief: write two sentences, Make a draft, Place on the canvas. Cost and keys show first, and nothing runs until Approve & run.
+- [ ] Nodes: save a recipe, open it on another computer. No errors, the needed keys are listed, the file has no key. (free)
+- [ ] Scene Map: load your own location picture, Set scale with two points, measure the same distance. It equals the length you typed. (free)
+- [ ] Scene Map and Set Design show the same sun after you set place, date and time. (free)
+- [ ] Analysis, Compare pace: your episode and two references. Numbers and times match what you see, and the CSV opens. (free)
+
+## Brand Kit, Design, Motion graphics, UGC ads
+
+- [ ] Brand Kit, Read website: your own site. The colours and words fit, and nothing is saved until you choose it. (free)
+- [ ] Brand Kit, Campaign: 3 items in Hindi with one price. Every number is one you wrote, the text is readable, a locked item stays after Plan again.
+- [ ] Design: remove a background (Replicate) and make a picture with a second model. The price shows first.
+- [ ] Motion graphics: describe a film of 20 to 30 s in Hindi with your text model. The plan makes sense, no invented number passes, the export has the voice and captions of the preview.
+- [ ] Motion graphics: write "make scene 2 shorter and warmer". Only scene 2 changes. Undo brings it back.
+- [ ] UGC ads, Seedance 2.0 (fal, about $2.42 for 8 s): one product, one presenter, one ad. The product keeps its shape and label, the face stays the same, the words are the script.
+- [ ] UGC ads: the same ad with a second model. Both play side by side with their costs.
+- [ ] UGC ads: three presenters of the same hook. Each has its own face and the same words.

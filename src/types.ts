@@ -203,7 +203,7 @@ export type StockSourceRecord = {
 };
 
 /** What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. */
-export type AiChangeKind = 'lip-sync' | 'character-swap';
+export type AiChangeKind = 'lip-sync' | 'character-swap' | 'ad-presenter';
 export type AiChangeRecord = {
   kind: AiChangeKind;
   provider: string;
@@ -266,6 +266,8 @@ export type DesignCanvasElement = {
   shape?: DesignShapeKind;
   mediaId?: string;
   imageUrl?: string;
+  /** How a picture sits in its box: 'cover' (the default) fills it, 'contain' shows all of it (logos). */
+  fit?: 'cover' | 'contain';
   prompt?: string;
 };
 

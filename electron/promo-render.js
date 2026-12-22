@@ -12,8 +12,9 @@
 
 const path = require('path');
 const { renderStudioVideo, CAPTION_FONTS_NAME } = require('./studio-render');
+const { steppedTime } = require('../src/promo/promoMotion.ts');
 const { drawPromoFrame, holdTime } = require('../src/promo/promoRender.ts');
-const { validatePromoTemplate } = require('../src/promo/promoSchema.ts');
+const { validatePromoTemplate, MOTION_MAX_SECONDS } = require('../src/promo/promoSchema.ts');
 const { checkContrast, describeContrast } = require('../src/promo/promoContrast.ts');
 const { PROMO_SIZES } = require('../src/promo/promoTypes.ts');
 const { decodeImage } = require('./picture-decode');
@@ -46,7 +47,7 @@ const decodePicture = (id, bytes) => decodeImage(bytes, {
 
 /** The checks a render needs before it starts: a valid template, text that can be read, and an absolute output path. Returns the template. */
 const checkPromoRequest = ({ template, values, outPath }) => {
-  const checked = validatePromoTemplate(template);
+  const checked = validatePromoTemplate(template, MOTION_MAX_SECONDS);
   if (!checked.ok) throw new Error(`The template is not valid: ${checked.problems.slice(0, 3).map((p) => `${p.path ? `${p.path}: ` : ''}${p.message}`).join(' | ')}`);
   if (!outPath || !path.isAbsolute(outPath)) throw new Error('The promo needs an absolute output path.');
   const problems = checkContrast(checked.template, values || {});
@@ -83,10 +84,17 @@ const renderPromo = async ({ template, values = {}, images = {}, audio, outPath,
 
   // A video that runs on past the template is frozen on the template's settled last scene from the point where its fade-outs would start.
   const holdAt = totalSeconds > checked.durationSec + 0.001 ? holdTime(checked) : Infinity;
+  // A stop-motion look holds a picture for some frames, and a long voice holds the last one: the canvas keeps it, so it is drawn once.
+  let drawn = -1;
   const result = await renderStudioVideo({
     width, height, fps, totalSeconds, ffmpegArgs, onProgress, signal, ffmpegPath,
     captions: captionsText ? { name: captionsFile, text: captionsText, fontsFrom: installedFonts || undefined } : undefined,
-    drawFrame: (ctx, _index, t) => drawPromoFrame(ctx, { template: checked, values, t: Math.min(t, holdAt, checked.durationSec - 0.001), width, height, images: pictures }),
+    drawFrame: (ctx, _index, time) => {
+      const t = steppedTime(Math.min(time, holdAt, checked.durationSec - 0.001), checked.stepFps);
+      if (t === drawn) return;
+      drawn = t;
+      drawPromoFrame(ctx, { template: checked, values, t, width, height, images: pictures, makeCanvas: loadCanvas().createCanvas });
+    },
   });
   return { ...result, seconds: totalSeconds, captions: Boolean(captionsText), sound: Boolean(mix.voice.length || mix.music) };
 };

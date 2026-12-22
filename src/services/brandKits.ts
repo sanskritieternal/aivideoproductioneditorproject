@@ -1,8 +1,11 @@
 // Brand kits: what is stamped on a finished video for one channel. A kit holds up to four
 // logos (one per corner) and, later, an opening and a closing clip. Kits belong to the app,
-// not to a project; a project only stores the id of the kit it uses.
+// not to a project; a project only stores the id of the kit it uses. A kit also holds the brand
+// itself (brandIdentity.ts): colours, fonts, tone, caption look and words that are never used.
 //
 // The placement maths lives here so the player preview and the export place a logo the same way.
+
+import { cleanBrandIdentity, type BrandIdentity } from './brandIdentity.ts';
 
 export type BrandCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 export const BRAND_CORNERS: BrandCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -35,6 +38,8 @@ export type BrandKit = {
   logos: BrandLogo[];
   intro?: BrandAsset;
   outro?: BrandAsset;
+  /** Colours, fonts, tone and words. Kits made before plan 103 have none. */
+  identity?: BrandIdentity;
   updatedAt: string;
 };
 
@@ -99,6 +104,7 @@ export const cleanBrandKits = (value: unknown): BrandKit[] => {
       logos,
       intro: cleanAsset(entry.intro),
       outro: cleanAsset(entry.outro),
+      ...(cleanBrandIdentity(entry.identity) ? { identity: cleanBrandIdentity(entry.identity) } : {}),
       updatedAt: text(entry.updatedAt, 40) || new Date(0).toISOString(),
     });
     if (kits.length >= MAX_BRAND_KITS) break;
@@ -144,6 +150,13 @@ export const setBrandClip = (kit: BrandKit, slot: BrandClipSlot, asset: BrandAss
   if (asset && asset.path && asset.url) next[slot] = { path: asset.path, url: asset.url, name: asset.name || 'clip' };
   else delete next[slot];
   return touch(next, now);
+};
+
+/** Changes some of the brand's colours, fonts and words. An empty value removes that one. */
+export const setBrandIdentity = (kit: BrandKit, patch: Partial<BrandIdentity>, now = new Date()): BrandKit => {
+  const { identity: _old, ...rest } = kit;
+  const identity = cleanBrandIdentity({ ...kit.identity, ...patch });
+  return touch({ ...rest, ...(identity ? { identity } : {}) }, now);
 };
 
 export const findBrandKit = (kits: BrandKit[], id: string | null | undefined): BrandKit | null =>

@@ -206,7 +206,7 @@ export const SunPanel: React.FC<{ place: SunPlace | undefined; lights: SetDesign
 /** Bottom tab with all camera warnings. Pressing one goes to its time and object. */
 export const ChecksPanel: React.FC<{ warnings: PlanWarning[]; hasShots: boolean; onShow: (w: PlanWarning) => void }> = ({ warnings, hasShots, onShow }) => (
   <div className="sp-shots" style={{ padding: 8 }} data-automation-id="scene-plan-checks">
-    {!hasShots && <div style={{ color: 'var(--sp-muted)' }}>Place a camera first. Then this list shows cameras inside walls, hidden or unsharp figures, crossed 180° lines and jump cuts.</div>}
+    {!hasShots && <div style={{ color: 'var(--sp-muted)' }}>Make a shot first: select a camera and press S. Then this list shows cameras inside walls, hidden or unsharp figures, crossed 180° lines and jump cuts.</div>}
     {hasShots && !warnings.length && <div>No problems found in the shots.</div>}
     {warnings.map((w, i) => (
       <button key={i} type="button" className="sp-menu__item" onClick={() => onShow(w)}>{w.message}</button>

@@ -25,7 +25,7 @@ export const checkLikeness = (answer: LikenessAnswer | '' | null | undefined, pe
   return { ok: true, consent: { basis: answer, ...(answer === 'agreed' ? { person: name.slice(0, 80) } : {}), at: now } };
 };
 
-const KIND_TEXT: Record<AiChangeKind, string> = { 'lip-sync': 'mouth movement', 'character-swap': 'person' };
+const KIND_TEXT: Record<AiChangeKind, string> = { 'lip-sync': 'mouth movement', 'character-swap': 'person', 'ad-presenter': 'presenter' };
 export const AI_LABEL_TEXT = 'AI-generated content';
 
 /** The clips of a timeline (or of the part that is exported) that carry an AI change. Disabled clips are not in the film. */
@@ -52,7 +52,7 @@ export const aiChangeComment = (changes: AiChangeRecord[]): string => {
   if (!changes.length) return '';
   const kinds = [...new Set(changes.map((change) => KIND_TEXT[change.kind]))].join(' and ');
   const models = [...new Set(changes.map((change) => change.model).filter(Boolean))].join(', ');
-  return `${AI_LABEL_TEXT}: ${kinds} changed by AI${models ? ` (${models})` : ''} in ${changes.length} clip${changes.length === 1 ? '' : 's'}.`;
+  return `${AI_LABEL_TEXT}: ${kinds} ${changes.some((change) => change.kind === 'ad-presenter') ? 'made or ' : ''}changed by AI${models ? ` (${models})` : ''} in ${changes.length} clip${changes.length === 1 ? '' : 's'}.`;
 };
 
 /** The file's comment: what the user wrote, then what AI changed. */

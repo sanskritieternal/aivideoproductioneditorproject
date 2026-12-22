@@ -997,7 +997,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 <!-- BEGIN GENERATED: enums -->
 | Type | Values | What it is |
 |---|---|---|
-| AiChangeKind | `lip-sync`, `character-swap` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
+| AiChangeKind | `lip-sync`, `character-swap`, `ad-presenter` | What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. |
 | BudgetCategory | `images`, `video`, `audio` | The groups a budget target can be set for (APP-823). Analysis, 3D and other work are not budgeted. |
 | BudgetTargets | `Partial<Record<BudgetCategory, number>>` | US dollars per category, like the rates. A category with no value has no target. |
 | CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
