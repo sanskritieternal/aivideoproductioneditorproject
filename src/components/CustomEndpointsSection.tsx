@@ -26,6 +26,8 @@ type Draft = {
   apiKey: string;
   removeKey: boolean;
   modelsText: string;
+  /** The model a picker should start with. Blank uses the first model of the list. */
+  defaultModelId: string;
   voice: string;
   mapping: EndpointMapping;
   completeText: string;
@@ -58,6 +60,7 @@ const draftFor = (endpoint?: CustomEndpoint): Draft => {
     apiKey: '',
     removeKey: false,
     modelsText: modelLinesText(endpoint?.models || []),
+    defaultModelId: endpoint?.defaultModelId || '',
     voice: endpoint?.voice || '',
     mapping,
     completeText: listText(mapping.completeValues),
@@ -189,13 +192,14 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
   const [reveal, setReveal] = useState(false);
   const json = draft.format === 'json';
   const savedKey = draft.id ? Boolean(readEndpointKey(draft.id)) : false;
+  const modelChoices = parseModelLines(draft.modelsText);
   const set = (patch: Partial<Draft>) => { setDraft((current) => ({ ...current, ...patch })); setMessage(null); };
   const setMapping = (patch: Partial<EndpointMapping>) => set({ mapping: { ...draft.mapping, ...patch } });
   const setVeo = (patch: Partial<VeoStudioOptions>) => set({ veo: { ...draft.veo, ...patch } });
   // A new type or format starts from that kind's own request template.
   const switchKind = (media: EndpointMedia, format: EndpointFormat) => {
     const mapping = defaultJsonMapping(media);
-    set({ media, format, mapping, completeText: '', failureText: '', durationsText: '' });
+    set({ media, format, mapping, completeText: '', failureText: '', durationsText: '', defaultModelId: '' });
   };
   // The saved key is only used for the address it was saved with.
   const keyToUse = () => {
@@ -223,7 +227,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
     if (checked.ok === false) return;
     const result = await fetchEndpointModels({ baseUrl: checked.baseUrl, apiKey: keyToUse() }, endpointFetch);
     if (result.ok === false) { setMessage({ ok: false, message: result.error }); return; }
-    setDraft((current) => ({ ...current, modelsText: modelLinesText(result.models) }));
+    setDraft((current) => ({ ...current, modelsText: modelLinesText(result.models), defaultModelId: '' }));
     setMessage({ ok: true, message: `${result.models.length} models found. Remove the lines you do not want.` });
   });
   const save = () => run(async () => {
@@ -235,7 +239,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
     const result = saveEndpoint({
       id: draft.id, label: draft.label, baseUrl: draft.baseUrl, models, apiKey: draft.apiKey, removeKey: draft.removeKey,
       media: draft.media, format: draft.format, voice: draft.voice, ...(json ? { mapping: draftMapping(draft) } : {}),
-      veo: draft.veo,
+      veo: draft.veo, defaultModelId: draft.defaultModelId || undefined,
     });
     if (result.ok === false) { setMessage({ ok: false, message: result.error }); return; }
     onSaved(`Saved ${result.endpoint.label}.${result.keyDropped ? ' The address moved to another server, so the old key was forgotten. Edit it to enter the new key.' : ''}`);
@@ -308,6 +312,13 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
           </>
         )}
         <label className="pk-field settings-grid__wide"><span>{json ? 'Models (optional, one per line, “id | name”)' : 'Models (one per line, “id | name”)'}</span><textarea rows={3} value={draft.modelsText} spellCheck={false} onChange={(event) => set({ modelsText: event.target.value })} /></label>
+        {modelChoices.length > 1 && (
+          <label className="pk-field"><span>Default model</span>
+            <select value={modelChoices.some((model) => model.id === draft.defaultModelId) ? draft.defaultModelId : modelChoices[0].id} onChange={(event) => set({ defaultModelId: event.target.value })}>
+              {modelChoices.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       {!json && <p className="pk-hint">{isVeoStudioOnline({ baseUrl: draft.baseUrl.trim() }) ? (draft.media === 'text' ? 'VEO Studio has no text API.' : 'VEO Studio’s online API: the editor sends its own requests and offers the models of this type.') : FORMAT_HINTS[draft.media]}</p>}
       {json && (

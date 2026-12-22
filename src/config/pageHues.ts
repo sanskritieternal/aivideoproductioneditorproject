@@ -14,7 +14,7 @@ const PAGE: Record<string, Hue> = {
 };
 
 const GROUP: Record<string, Hue> = {
-  PROJECTS: 'violet', SCRIPT_GENERATOR: 'teal', CREATE: 'pink', EDITING: 'blue', REVIEW: 'amber', DELIVERY: 'green', HELP: 'violet',
+  PROJECTS: 'violet', SCRIPT_GENERATOR: 'teal', SCENE_TOOLS: 'green', CREATE: 'pink', EDITING: 'blue', REVIEW: 'amber', DELIVERY: 'green', HELP: 'violet',
 };
 
 export const hueOfGroup = (groupId: string): Hue => GROUP[groupId] ?? 'violet';

@@ -2,12 +2,21 @@
 
 User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
-## [Unreleased]
+## [4.0.1] - 2026-12-22
+
+### Added
+
+- Settings > AI providers > Custom endpoints: a custom endpoint's edit form has a **"Default model"** dropdown, shown whenever it has two or more models. Every endpoint you add (any kind — text, image, video or voice) now has a say in which of its own models a page opens with, instead of that silently depending on whichever model was last picked on that page. (APP-972)
 
 ### Changed
 
+- Auteur Script Studio, Choreography Sketchbook, Script Cue Timeline and Shot & Take Manager — previously scattered across Create, Review and Project — now sit together in one new **Scene Tools** sidebar group, right after Script Generator. (APP-974)
 - Script Generator, **Topics**: the **Added** column now shows date and time for a topic you added, and the release date for the topics that came with the app. "Add a topic" is now the first card. **Default setup** and **Types** are buttons at the top that open their own pages, with a Back button.
 - Script Generator, **Topics**: pressing **Use** on a topic now opens a full page, filled in for you: audience and length from the niche's setup, episodes as 1 (a single film), and, when a text model is ready, the main characters, moral, must include and must avoid for that topic. Length has a **Custom** choice with your own seconds. Main characters are a list, one a line. You only check it and change what you want, then press "Start the brief".
+
+### Fixed
+
+- The built-in VEO Studio online catalog listed a third image model as "Nano Banana Pro"; VEO Studio's hosted API has no such model, and the real one is "Nano Banana 3". Fixed the id and label; this only affects a Custom endpoint on the VEO Studio address when its own saved model list is empty or incomplete. (APP-973)
 
 ## [4.0.0] - 2026-12-22
 

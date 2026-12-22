@@ -7,7 +7,7 @@ import {
   cleanVeoOptions, veoStudioMapping, veoStudioOptionFields, veoStudioOptionsProblem, veoStudioPicturePlan, type EndpointPicture,
 } from './veoStudioOnline.ts';
 
-const ALL = ['omni-10', 'veo-3.1-lite', 'nano-banana-pro', 'nano-banana-2.1', 'nano-banana-lite'].map((id) => ({ id, label: id }));
+const ALL = ['omni-10', 'veo-3.1-lite', 'nano-banana-3', 'nano-banana-2.1', 'nano-banana-lite'].map((id) => ({ id, label: id }));
 const veo = (media: 'image' | 'video' | 'audio', extra: Partial<CustomEndpoint> = {}): CustomEndpoint => ({
   id: `ep-veo-${media}`, label: `veo ${media}`, baseUrl: 'https://api.veostudio.net/v1', models: ALL, media, ...extra,
 });
@@ -28,7 +28,7 @@ test('each option goes only to the model or voice that takes it', () => {
     { mode: 'first_last_frame', quality: '1080p', auto_rewrite: true });
   assert.deepEqual(veoStudioOptionFields('video', 'omni-10', 'text_to_video', { quality: '1080p' }), { mode: 'text_to_video' });
   assert.deepEqual(veoStudioOptionFields('image', 'nano-banana-2.1', undefined, { thinking: 'medium' }), { thinking: 'medium' });
-  assert.deepEqual(veoStudioOptionFields('image', 'nano-banana-pro', undefined, { thinking: 'medium' }), {});
+  assert.deepEqual(veoStudioOptionFields('image', 'nano-banana-3', undefined, { thinking: 'medium' }), {});
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'global', speed: 1.25, instructions: 'x' }), { type: 'global', speed: 1.25 });
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'premium', speed: 1.25, instructions: 'calm' }), { type: 'premium', instructions: 'calm' });
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, {}), {});
@@ -43,7 +43,7 @@ test('the mode follows the pictures: text, start, frames or ingredients', () => 
   assert.equal(veoStudioPicturePlan('video', 'veo-3.1-lite', '16:9', { imageBase64: 'iVBORw0KGgoA' }).mode, 'image_to_video');
   assert.equal(veoStudioPicturePlan('video', 'veo-3.1-lite', '16:9', { imageBase64: 'iVBORw0KGgoA', endImage: picture('end') }).mode, 'first_last_frame');
   assert.equal(veoStudioPicturePlan('video', 'veo-3.1-lite', '16:9', { references: [picture('a')] }).mode, 'ingredients');
-  assert.equal(veoStudioPicturePlan('image', 'nano-banana-pro', '16:9', {}).mode, undefined);
+  assert.equal(veoStudioPicturePlan('image', 'nano-banana-3', '16:9', {}).mode, undefined);
 });
 
 test('a video with a last frame sends its mode and options, and its pictures are uploaded first', async () => {

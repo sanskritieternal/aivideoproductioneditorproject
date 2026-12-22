@@ -9,7 +9,7 @@ import { normalizeProviderId } from './modelProviderRegistry.ts';
 import { VOICE_DEFAULT_CHOICES, type VoiceEngineId } from './voiceDefaults.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
 import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
-import { CUSTOM_ENDPOINT_PREFIX, isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
+import { CUSTOM_ENDPOINT_PREFIX, defaultEndpointChoiceId, isEndpointModelId } from './customEndpoints.ts';
 
 // A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
 // all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
@@ -179,7 +179,7 @@ export const getDefaultImageModel = () => {
   // Choosing "Custom endpoint" or "Custom" video is an explicit pick, which the VEO-only shortcut must not replace.
   if (onlyVeoStudioConfigured() && getAiProviderDefaults().image !== 'custom') return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
   const providers = getAiProviderDefaults();
-  if (providers.image === 'custom') return (getAiModelDefaults().image || listEndpointChoices('image')[0]?.id || 'auto') as EndpointModelId | 'auto';
+  if (providers.image === 'custom') return (getAiModelDefaults().image || defaultEndpointChoiceId('image') || 'auto') as EndpointModelId | 'auto';
   const providerFallback = ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local',
   } as const)[providers.image];
@@ -193,7 +193,7 @@ export const getDefaultHubImageModel = () => {
   if (onlyVeoStudioConfigured() && getAiProviderDefaults().image !== 'custom') return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   const providers = getAiProviderDefaults();
   if (providers.image === 'custom') {
-    const chosen = getAiModelDefaults().image || listEndpointChoices('image')[0]?.id;
+    const chosen = getAiModelDefaults().image || defaultEndpointChoiceId('image');
     if (isEndpointModelId(chosen, 'image')) return chosen as EndpointModelId;
     if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   }
@@ -211,8 +211,8 @@ export const getDefaultVideoModel = () => {
   if (providers.video === 'custom') {
     const chosen = getAiModelDefaults().video;
     if (isEndpointModelId(chosen, 'video')) return chosen as EndpointModelId;
-    const added = listEndpointChoices('video')[0];
-    if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
+    const added = defaultEndpointChoiceId('video');
+    if (!chosen && added && !isCustomVideoAdapterReady()) return added as EndpointModelId;
   }
   const providerFallback = ({
   auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'machgen-minimax-h3-turbo', local: 'ltx-23-local', custom: 'custom-video',
@@ -228,8 +228,8 @@ export const getDefaultHubVideoModel = () => {
   if (providers.video === 'custom') {
     const chosen = getAiModelDefaults().video;
     if (isEndpointModelId(chosen, 'video')) return chosen as EndpointModelId;
-    const added = listEndpointChoices('video')[0];
-    if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
+    const added = defaultEndpointChoiceId('video');
+    if (!chosen && added && !isCustomVideoAdapterReady()) return added as EndpointModelId;
   }
   const providerFallback = ({
   auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
