@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 119 |
+| Owner list (O-, L-) | 118 |
 | Plans in future-improvements/ | 9 of 85 |
 | Completed or closed tracker rows | 818 (listed at the end) |
 
@@ -194,7 +194,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-312 | Open | Look at the Topics page and the Runs page changes on your machine, and try, with a text model and a Brave Search key set, Ideas from AI, Find trending, Find upcoming, the automatic refill and Run all… | GEN-068, GEN-069, GEN-070 (branch claude/gen-brief-polish, unreleased). Those were not run with a real model or key; th… |
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
 | O-318 | Open | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data (every project tried so far had none, so it only showed the correct empty message) | APP-968, APP-969; found and fixed a real bug in Shot & Take Manager (APP-969) while testing 2026-12-22 on `F:\qa-3d-car… |
-| O-323 | Open | `F:\wt-release-401`'s git worktree registration and its `release/4.0.1` branch are already gone (cleaned up by another session, or on their own) — only an empty, 16 KB leftover folder (a dangling `no… | Both the Bash and PowerShell tools refuse to remove it: a built-in safety check blocks deleting any top-level folder di… |
 
 ## 3. Plans in future-improvements/
 
