@@ -551,6 +551,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `visualTriggers?` | string[] |  |
 | `imageUrl?` | string |  |
 | `imageVersions?` | string[] |  |
+| `archivedImageVersions?` | string[] | Pictures archived off the Shot & Take Manager's take grid; not shown with imageVersions, never deleted (plan 101). |
 | `relightSettings?` | RelightSettings |  |
 | `relightModel?` | 'gemini' \| 'replicate' \| 'veo-studio' |  |
 | `startFrameUrl?` | string |  |
@@ -563,6 +564,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `cinematographyCritique?` | CinematographyCritique |  |
 | `videoUrl?` | string |  |
 | `videoVersions?` | string[] |  |
+| `archivedVideoVersions?` | string[] | Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). |
 | `cameraPresetId?` | string |  |
 | `lensPresetId?` | string |  |
 | `cameraYaw?` | number |  |

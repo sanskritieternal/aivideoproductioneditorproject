@@ -50,12 +50,15 @@
 These screens are not in the area list yet. Add them to AREAS in the script if they need a file.
 
 - `ChangelogWorkspace.tsx`
+- `ChoreographySketchbookWorkspace.tsx`
 - `DesignSystemWorkspace.tsx`
 - `GuideWorkspace.tsx`
 - `McpWorkspace.tsx`
 - `MicrodramaParts.tsx`
 - `OutfitWorkspace.tsx`
 - `PrevisWorkspace.tsx`
+- `ScriptCueTimelineWorkspace.tsx`
+- `ShotTakeManagerWorkspace.tsx`
 - `StudioToolHost.tsx`
 - `TeamWorkspace.tsx`
 - `VividHome.tsx`
