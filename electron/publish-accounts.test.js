@@ -58,7 +58,7 @@ test('the store keeps the token and the client secret encrypted and never report
   assert.equal(await store.token('tiktok'), 'TOKEN-ABC');
   assert.equal((await store.credentials('tiktok')).clientSecret, 'SECRET-XYZ');
   const status = statusOf(await store.read(), 'tiktok');
-  assert.deepEqual(Object.keys(status).sort(), ['channelTitle', 'clientIdSet', 'connected', 'connectedAt', 'idHint', 'idLabel', 'kind', 'name', 'needsSecret', 'platform', 'redirectUris', 'secretSet', 'supported']);
+  assert.deepEqual(Object.keys(status).sort(), ['channelTitle', 'clientIdSet', 'connected', 'connectedAt', 'idHint', 'idLabel', 'kind', 'name', 'needsSecret', 'optionalSecret', 'platform', 'redirectUris', 'secretSet', 'supported']);
   assert.equal(status.connected, true);
   assert.equal(status.secretSet, true);
   assert.equal(JSON.stringify(status).includes('TOKEN-ABC'), false);
@@ -315,4 +315,14 @@ test('a fixed-port sign-in listens on a fixed port, moves to the next when one i
   } finally {
     for (const b of blockers) b.close();
   }
+});
+
+test('YouTube sends a pasted client secret, and works without one', async () => {
+  const bodies = [];
+  const fetchImpl = async (_url, init) => { bodies.push(String(init.body || '')); return { ok: true, json: async () => ({ refresh_token: 'R' }) }; };
+  const base = { fetchImpl, platform: 'youtube', clientId: 'ID', code: 'C', verifier: 'V', redirectUri: 'http://127.0.0.1:1/callback' };
+  await exchangeCode({ ...base, clientSecret: 'PASTED' });
+  await exchangeCode({ ...base, clientSecret: '' });
+  assert.match(bodies[0], /client_secret=PASTED/);
+  assert.doesNotMatch(bodies[1], /client_secret/);
 });

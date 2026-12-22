@@ -50,6 +50,8 @@ declare global {
                 connect: (payload: { platform: string; token?: string }) => Promise<PublishAccountStatus>;
                 disconnect: (payload: { platform: string }) => Promise<PublishAccountStatus>;
             };
+            /** Private YouTube uploads (plan 103, ADD-12): electron/youtube-upload.js asks the user before each one. */
+            youtube?: import('./publishing/youtubeTypes').YouTubeBridge;
             /** The publishing plan (plan 51): pick the finished video and copy it into a project's Export folder (electron/publish-files.js). */
             publishFiles?: {
                 pickVideo: () => Promise<{ path: string; name: string; bytes: number; modifiedMs?: number } | null>;
@@ -158,6 +160,12 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 drafts: (payload: { action: 'list' | 'save' | 'read' | 'remove'; id?: string; draft?: import('./clipping/clipDraft').ClippingDraft }) => Promise<{ ok: boolean; drafts?: import('./clipping/clipDraft').ClippingSummary[]; draft?: import('./clipping/clipDraft').ClippingDraft; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
+            /** Fetches a free stock video for the B-roll page (electron/stock-video.js). */
+            stockVideo?: {
+                download: (payload: { provider: string; id: string; url: string }) => Promise<{ ok: boolean; path?: string; bytes?: number; canceled?: boolean; error?: string }>;
+                cancel: (payload: { id: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { id: string; received: number; total: number }) => void) => () => void;
             };
             /** Saved work of the Explainer Videos page, kept in the app's data folder (electron/explainer-drafts.js). */
             explainerDrafts?: {

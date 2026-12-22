@@ -178,7 +178,7 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
         <div>
           <h3 className="text-lg font-semibold text-fg">Platforms and schedule</h3>
           <p className="text-xs text-fg-muted">
-            Tick the platforms this film goes to, set a time, and choose the finished video. Export writes a folder per platform into the project (Export/…) with the caption, tags and a readme. Nothing is posted from here.
+            Tick the platforms this film goes to, set a time, and choose the finished video. Export writes a folder per platform into the project (Export/…) with the caption, tags and a readme. YouTube can also take a private upload from the card below.
           </p>
         </div>
         <span className="text-xs text-fg-muted">{chosen.length} of {PLATFORM_IDS.length} chosen</span>

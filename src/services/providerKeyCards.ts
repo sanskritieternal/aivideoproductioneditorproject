@@ -66,6 +66,8 @@ export const KEY_CARDS: readonly KeyCard[] = [
 
   { id: 'brave', storageKey: 'brave_search_api_key', group: 'research', label: 'Brave Search', placeholder: 'BSA_…', usedFor: 'Web, news and image research for the Studio Agent.', href: 'https://api-dashboard.search.brave.com/' },
   { id: 'unsplash', storageKey: 'unsplash_access_key', group: 'research', label: 'Unsplash', placeholder: 'Unsplash Access Key', usedFor: 'Stock library search. Access Key only, never the Secret Key.', href: 'https://unsplash.com/developers' },
+  { id: 'pexels', storageKey: 'pexels_api_key', group: 'research', label: 'Pexels', placeholder: 'Pexels API key', usedFor: 'Free stock video on the B-roll page. The key is free.', href: 'https://www.pexels.com/api/' },
+  { id: 'pixabay', storageKey: 'pixabay_api_key', group: 'research', label: 'Pixabay', placeholder: 'Pixabay API key', usedFor: 'Free stock video on the B-roll page. The key is free: sign in at Pixabay and open the API page.', href: 'https://pixabay.com/api/docs/' },
 ];
 
 /** Providers whose card is not a key field: Midjourney is a sign-in card in the "Images and video" group. */

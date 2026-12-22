@@ -183,6 +183,23 @@ export type MediaItem = {
   aiChange?: AiChangeRecord;
   /** Who made a generated song, its words and tags, and where its licence is written (plan 103, IMP-06). */
   musicInfo?: { provider: string; model: string; lyrics?: string; tags?: string[]; licenceNote?: string; madeAt?: string };
+  /** Where a stock video (or an AI clip of the B-roll page) came from, who made it and under which licence (plan 103, ADD-23). */
+  stockSource?: StockSourceRecord;
+};
+
+export type StockSourceRecord = {
+  kind: 'stock' | 'ai';
+  /** The service, for example "Pexels"; "AI" for a made clip. */
+  source: string;
+  id: string;
+  /** The person who filmed it, or the video model. */
+  author: string;
+  authorUrl?: string;
+  licence: string;
+  licenceUrl?: string;
+  /** The page of the video at the service. Empty for a made clip. */
+  address: string;
+  addedAt: string;
 };
 
 /** What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. */

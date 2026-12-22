@@ -50,6 +50,8 @@ export type PlatformEntry = {
   uploadReceipt?: DeliveryReceipt;
   /** The last export that failed, kept until a later export works. The earlier package is still in its folder. */
   failedExport?: { at: string; reason: string; key: string };
+  /** The private upload the app made itself (plan 103, ADD-12). Missing when it was uploaded by hand. */
+  post?: { uploadId: string; videoId: string; url: string; privacy: string; at: string };
   /** The last few exports, uploads and failures, newest last. */
   history?: DeliveryEvent[];
 };
