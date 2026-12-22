@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
@@ -29,7 +30,7 @@ export const IdsInput: React.FC<{ label: string; value: string[]; disabled: bool
 type Props = {
   run: Run;
   library: Library;
-  commit: (next: Run, immediate?: boolean) => void;
+  commit: (next: RunChange, immediate?: boolean) => void;
   /** The open project, for importing what its Research page holds (APP-250). */
   project?: ProjectLink | null;
 };
@@ -76,7 +77,8 @@ const ResearchEditor: React.FC<Props> = ({ run, library, commit, project }) => {
       const { askStructuredJson } = await import('../../services/geminiService');
       const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
       const result = await draftResearchWithAi(askStructuredJson, run.brief, niche, research.notes);
-      commit(withResearch(run, keepNotes(result.research, research)), true);
+      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
+      commit((current) => withResearch(current, keepNotes(result.research, research)), true);
       const linked = result.research.sources.filter((source) => source.url).length;
       setMessage({ tone: 'info', text: `Drafted ${result.research.sources.length} sources (${linked} with a link) and ${result.research.facts.length} facts. Every link is unchecked: open each one and tick it before you approve. A model can invent links.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
