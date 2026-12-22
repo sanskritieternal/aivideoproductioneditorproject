@@ -50,7 +50,7 @@ const PAGES: Record<string, { file: string; bar: string; controls: string[] }> =
   design: {
     file: 'src/workspaces/DesignWorkspace.tsx',
     bar: 'title="AI Design Canvas"',
-    controls: ['Export PNG to media bin', 'Export PNG and add it to the timeline', 'Generate Layer', 'AI Asset prompt', 'Title Card', 'Lower Third', 'Project Assets', 'Duplicate'],
+    controls: ['Export PNG to media bin', 'Export PNG and add it to the timeline', 'Generate Layer', 'AI Asset prompt', 'DESIGN_TEMPLATES.filter', 'Project Assets', 'Duplicate'],
   },
   runs: {
     file: 'src/workspaces/script-generator/RunsWorkspace.tsx',
@@ -82,6 +82,11 @@ for (const [name, page] of Object.entries(PAGES)) {
     for (const control of page.controls) assert.ok(source.includes(control), `${name} lost: ${control}`);
   });
 }
+
+test('design: the title card and lower third are in the list of templates the page shows', () => {
+  const templates = read('src/data/designTemplates.ts');
+  for (const name of ["name: 'Title card'", "name: 'Lower third'"]) assert.ok(templates.includes(name), `design lost: ${name}`);
+});
 
 test('only the pages with a cost shown today carry the credits marker', () => {
   const withMark = ['ImageGenerationWorkspace', 'VideoGenerationWorkspace', 'ScriptFlowWorkspace', 'BulkQueueWorkspace'];
