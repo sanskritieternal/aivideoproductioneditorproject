@@ -132,6 +132,7 @@ import { makeUpscaleBatchSeed, makeUpscaleSeed, type UpscaleSeed } from './confi
 import type { PrevisState } from './previs/types.ts';
 import { EMPTY_CUE_TIMELINE_STATE, type CueTimelineState } from './cueTimeline/types.ts';
 import { EMPTY_CHOREOGRAPHY_STATE, type ChoreographyState } from './choreography/types.ts';
+import { EMPTY_AUTEUR_SCRIPT_STATE, type AuteurScriptState } from './auteurScript/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -325,6 +326,7 @@ const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'
 const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
 const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
 const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
+const AuteurScriptStudioWorkspace = lazy(() => import('./workspaces/AuteurScriptStudioWorkspace'));
 const ShotTakeManagerWorkspace = lazy(() => import('./workspaces/ShotTakeManagerWorkspace'));
 const VoiceStudioWorkspace = lazy(() => import('./workspaces/VoiceStudioWorkspace'));
 const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'));
@@ -1052,6 +1054,7 @@ function App() {
     const [previsState, setPrevisState] = useState<PrevisState | null>(null);
     const [cueTimelineState, setCueTimelineState] = useState<CueTimelineState>(EMPTY_CUE_TIMELINE_STATE);
     const [choreographyState, setChoreographyState] = useState<ChoreographyState>(EMPTY_CHOREOGRAPHY_STATE);
+    const [auteurScriptState, setAuteurScriptState] = useState<AuteurScriptState>(EMPTY_AUTEUR_SCRIPT_STATE);
     const [sceneWallState, setSceneWallState] = useState<SceneWallState | null>(null);
     const [worldGenState, setWorldGenState] = useState<WorldGenerationState | null>(null);
     const [analysisVideoFile, setAnalysisVideoFile] = useState<File | null>(null);
@@ -3524,6 +3527,7 @@ ${recoveredPath}`, {
             setWorldGenState(project.worldGen || null);
             setCueTimelineState(project.cueTimeline || EMPTY_CUE_TIMELINE_STATE);
             setChoreographyState(project.choreography || EMPTY_CHOREOGRAPHY_STATE);
+            setAuteurScriptState(project.auteurScript || EMPTY_AUTEUR_SCRIPT_STATE);
             setVideoGenSeed(null);
             setLastAgentApplyBatch(null);
             setSelectedClipId(null);
@@ -3619,6 +3623,7 @@ ${recoveredPath}`, {
             setWorldGenState(null);
             setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
             setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
+            setAuteurScriptState(EMPTY_AUTEUR_SCRIPT_STATE);
             setVideoGenSeed(null);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -3920,6 +3925,7 @@ It may have been moved or deleted.`);
                     worldGen: worldGenState,
                     cueTimeline: cueTimelineState,
                     choreography: choreographyState,
+                    auteurScript: auteurScriptState,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -4055,6 +4061,7 @@ It may have been moved or deleted.`);
         setWorldGenState(null);
         setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
         setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
+        setAuteurScriptState(EMPTY_AUTEUR_SCRIPT_STATE);
         setVideoGenSeed(null);
         projectFileMtimeRef.current = null;
         // The "Close Project" menu item calls this directly with no project to load afterward
@@ -4116,6 +4123,7 @@ It may have been moved or deleted.`);
                     worldGen: worldGenState,
                     cueTimeline: cueTimelineState,
                     choreography: choreographyState,
+                    auteurScript: auteurScriptState,
                     reviewData,
                     namingTemplates,
                     usageLedger,
@@ -4195,6 +4203,7 @@ It may have been moved or deleted.`);
         worldGenState,
         cueTimelineState,
         choreographyState,
+        auteurScriptState,
         projectName,
         isProjectSaving,
         isProjectLoading,
@@ -4259,6 +4268,7 @@ It may have been moved or deleted.`);
         worldGenState,
         cueTimelineState,
         choreographyState,
+        auteurScriptState,
         autosaveSettings.enabled,
         scheduleAutoSave,
     ]);
@@ -10205,6 +10215,7 @@ Or add the new clips after the last one?`,
                     state={cueTimelineState}
                     onChange={setCueTimelineState}
                     shotPrompts={shotPrompts}
+                    scriptText={storyBible.script}
                 />
             );
             case 'REQUESTS': return (
@@ -10274,6 +10285,14 @@ Or add the new clips after the last one?`,
                     references={references}
                     onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
                     onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'AUTEUR_SCRIPT_STUDIO': return (
+                <AuteurScriptStudioWorkspace
+                    state={auteurScriptState}
+                    onChange={setAuteurScriptState}
+                    shotPrompts={shotPrompts}
+                    storyBibleScript={storyBible.script}
                 />
             );
             case 'BULK_QUEUE': return (

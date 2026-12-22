@@ -57,6 +57,7 @@ export type Workspace =
   | 'SCRIPT_CUE_TIMELINE'
   | 'CHOREOGRAPHY'
   | 'SHOT_MANAGER'
+  | 'AUTEUR_SCRIPT_STUDIO'
   // Ids of the Studio Tools added in src/workspaces/studioToolsRegistry.ts (never edit this line).
   | StudioToolId;
 
@@ -1989,6 +1990,14 @@ export type ShotPrompt = {
   /** This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). */
   dialogueVoice?: 'auto' | 'recording' | 'change' | 'speaks';
   voiceoverUrl?: string;
+  voiceoverVersions?: string[];
+  /** Voiceover takes archived off the Shot & Take Manager's take grid; not shown with voiceoverVersions, never deleted (plan 102). */
+  archivedVoiceoverVersions?: string[];
+  selectedVoiceoverIndex?: number;
+  /** Free-text note on this shot, for the Shot & Take Manager page (plan 102, inspired by shotbase). */
+  shotManagerNote?: string;
+  /** Free-text caption shown with the in-use picture or clip on the Shot & Take Manager page (plan 102). */
+  shotManagerCaption?: string;
   voiceoverIsGenerating?: boolean;
   /** Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. */
   speakerType?: 'narrator' | 'character';
