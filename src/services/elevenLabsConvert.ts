@@ -1,7 +1,7 @@
 // Voice changer ("speech to speech") with ElevenLabs: a recording goes in and the same speech comes out in another voice,
 // with the timing and delivery of the recording. The request follows ElevenLabs' API reference (read 2026-11-21):
-// POST /v1/voice-changer/{voice_id} as multipart form data with a required `audio` file and optional `model_id` (default
-// eleven_english_sts_v2), `voice_settings` (a JSON string), `seed`, `remove_background_noise` and `file_format`, with the
+// POST /v1/voice-changer/{voice_id} as multipart form data with a required `audio` file and optional `model_id` (the app sends
+// eleven_voice_changer_v2), `voice_settings` (a JSON string), `seed`, `remove_background_noise` and `file_format`, with the
 // query `output_format` (default mp3_44100_128); it answers audio/mpeg. A model can do it when GET /v1/models marks it
 // `can_do_voice_conversion`, and every model lists its `languages`.
 // What the reference does not say, this file does not guess: a limit on the length or size of the recording, and how well a
@@ -9,7 +9,7 @@
 // No browser imports: the key and fetch are passed in or read lazily, so this runs under node's test runner.
 import { ELEVENLABS_API_BASE, ELEVENLABS_KEY_STORAGE, extractElevenLabsMessage } from './elevenLabsClone.ts';
 
-/** ElevenLabs' own default for the voice changer; it is English. */
+/** ElevenLabs' current voice changer model. */
 export const DEFAULT_CONVERSION_MODEL = 'eleven_voice_changer_v2';
 
 export class ConvertError extends Error {

@@ -1,5 +1,6 @@
 // The Project Hub image, video and 3D model lists. They stay in one file so they register in the model capability registry in a fixed order.
 
+import type { PriceAsk } from '../../services/priceLine';
 import type { EndpointModelId } from '../../services/aiProviderDefaults';
 import { endpointLabel, endpointOptions } from '../../services/endpointPages';
 import { isTalkingPictureModel } from '../../data/talkingPictures';
@@ -497,3 +498,12 @@ export const referenceModelOptions = (): typeof REFERENCE_MODEL_OPTIONS => [...R
 export const filmingModelOptions = (): typeof FILMING_VIDEO_MODEL_OPTIONS => [...FILMING_VIDEO_MODEL_OPTIONS, ...endpointOptions('video')];
 export const referenceModelName = (id: string): string => (REFERENCE_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
 export const marketingModelName = (id: string): string => (MARKETING_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
+
+const OWN_ENDPOINT: PriceAsk = { free: 'Your own endpoint: the app does not know its price' };
+const VEO_STUDIO: PriceAsk = { free: 'Counts against your VEO Studio plan' };
+/** What one picture of a project page costs (the line beside the picker). */
+export const picturePrice = (id: string): PriceAsk => (id.startsWith('ep-') ? OWN_ENDPOINT : id === 'veo-studio-image' ? VEO_STUDIO
+  : isLocalImageModel(id) ? { free: 'Runs on this computer: no cost' } : { label: referenceModelName(id) === id ? marketingModelName(id) : referenceModelName(id), kind: 'image' });
+/** What one clip of the Filming page costs at this length. */
+export const filmingPrice = (id: string, seconds: number): PriceAsk => (id.startsWith('ep-') || id === 'custom-video' ? OWN_ENDPOINT
+  : id.endsWith('-local') ? { free: 'Runs on this computer: no cost' } : { label: filmingModelOptions().find((option) => option.id === id)?.label ?? id, kind: 'video', seconds });

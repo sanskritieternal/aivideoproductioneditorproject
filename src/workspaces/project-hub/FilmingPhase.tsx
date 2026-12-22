@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { PriceLine } from '../../components/PriceLine';
+import { filmingPrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
 import { ShotRunControls } from '../../components/ShotRunControls';
 import RankingWeightsPanel from './RankingWeightsPanel';
@@ -844,6 +846,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                             <ModelStopNote id={videoModel} className="px-2" />
+                                            <PriceLine className="px-2" ask={filmingPrice(videoModel, resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5))} />
                                             {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}

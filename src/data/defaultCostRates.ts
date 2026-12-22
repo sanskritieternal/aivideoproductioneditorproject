@@ -196,3 +196,23 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     // Sonauto audio
     { id: 'sonauto-v3', provider: 'sonauto', model: 'v3-preview', kind: 'audio', unitCost: withMargin(0.06), unitLabel: 'clip', label: 'Sonauto v3 (estimated/track)' },
 ];
+
+/** Provider prices that were in this list before and have changed: a project saved with one of them never had it typed in by hand. */
+const OLD_PRICES: Record<string, number> = { 'gemini-flash-image': 0.039, 'gemini-imagen': 0.04, 'gemini-omni-flash': 0.10, 'gemini-tts': 0.02 };
+
+/**
+ * A project keeps the whole price list it was saved with. Opened later it takes the prices of models added since, and the new price or model of
+ * an entry the user never changed; a price the user typed stays.
+ */
+export const mergeSavedRates = (saved: CostRate[] | undefined, current: CostRate[]): CostRate[] => {
+  if (!saved?.length) return current;
+  const now = new Map(current.map((rate) => [rate.id, rate]));
+  const known = new Set(saved.map((rate) => rate.id));
+  const kept = saved.map((rate) => {
+    const fresh = now.get(rate.id);
+    if (!fresh) return rate;
+    const untouched = OLD_PRICES[rate.id] !== undefined && Math.abs(rate.unitCost - withMargin(OLD_PRICES[rate.id])) < 0.000001;
+    return untouched ? fresh : rate.model === fresh.model ? rate : { ...rate, model: fresh.model, label: fresh.label };
+  });
+  return [...kept, ...current.filter((rate) => !known.has(rate.id))];
+};

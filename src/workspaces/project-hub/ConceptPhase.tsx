@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ConceptPhase block of the render. Everything it reads comes in as props.
+import { PriceLine } from '../../components/PriceLine';
+import { picturePrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
 import { shotRunKey, stopShotRun } from '../../services/shotRunControl';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
@@ -781,6 +783,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
+                                            <PriceLine className="px-1" ask={picturePrice(referenceImageModel)} />
                                             {hasImageSize && (
                                                 <select
                                                     data-automation-id="concept.setup.size"

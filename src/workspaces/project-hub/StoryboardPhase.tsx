@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { PriceLine } from '../../components/PriceLine';
+import { picturePrice } from './modelCatalogs';
 import type { BatchRunController } from '../../hooks/useBatchRun';
 import { ShotRunControls } from '../../components/ShotRunControls';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
@@ -895,6 +897,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 ))}
                                             </select>
                                         </div>
+                                        <PriceLine className="px-1" ask={picturePrice(referenceImageModel)} />
                                         {(['flux', 'flux-2-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
                                             <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                                 <span className="text-xs font-bold text-fg-muted px-2">LoRA:</span>

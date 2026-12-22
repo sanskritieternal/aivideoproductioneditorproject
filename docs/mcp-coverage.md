@@ -110,7 +110,7 @@ Stand 27.10.2026. Server „ai-video-studio“. Branch `feat/mcp-coverage` (Basi
 | Avatar anlegen / umbenennen / löschen ⌫ | ✗ | ✅ | `avatar_create`, `avatar_rename`, `avatar_delete` |
 | ElevenLabs-Stimmen | ✗ | ✅ | `avatar_list_voices` |
 | Generate Voiceover **$** (landet jetzt auch im Media-Bin) | ✗ | ✅ | `avatar_generate_voiceover` |
-| Generate in 6 Modi (OmniHuman, Aurora, Wan Replace, Wan I2V, Kling 2.6, Kling Motion) mit allen Einstellungen **$** | ✗ | ✅ | `avatar_generate_video` (prüft die Eingaben, bevor etwas kostet) |
+| Generate in 7 Modi (OmniHuman, H3 Lip Sync, Aurora, Wan Replace, Wan I2V, Kling 2.6, Kling Motion) mit allen Einstellungen **$** | ✗ | ✅ | `avatar_generate_video` (prüft die Eingaben, bevor etwas kostet) |
 
 ### Weitere Create-Seiten (andere Sessions)
 

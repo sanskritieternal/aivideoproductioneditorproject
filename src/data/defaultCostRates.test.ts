@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { DEFAULT_MODEL_RATES, withMargin } from './defaultCostRates.ts';
+import { DEFAULT_MODEL_RATES, mergeSavedRates, withMargin } from './defaultCostRates.ts';
 
 // Audit D-015: the app and the hosted server each keep a price table. Where both list the same model they must agree,
 // so a price changed in one place cannot drift from the other unnoticed.
@@ -35,4 +35,17 @@ test('every default rate has its own id, so the rate list has no repeated keys (
   }
   assert.ok(seen.has('fal-catalog-ltx-2.5-pro-fal-pro'), 'the first path keeps the id it always had');
   assert.ok(seen.has('fal-catalog-ltx-2.5-pro-fal-image-to-video-pro'));
+});
+
+test('an older project gets new models and new prices, and keeps a price the user typed', () => {
+  const flash = DEFAULT_MODEL_RATES.find((rate) => rate.id === 'gemini-flash-image')!;
+  const speech = DEFAULT_MODEL_RATES.find((rate) => rate.id === 'gemini-tts')!;
+  const own = { ...flash, id: 'my-rate', model: 'mine', unitCost: 9 };
+  const merged = mergeSavedRates([{ ...flash, model: 'gemini-3.1-flash-image-preview', unitCost: withMargin(0.039) }, { ...speech, model: 'gemini-2.5-flash-preview-tts', unitCost: 7 }, own], DEFAULT_MODEL_RATES);
+  assert.deepEqual(merged.find((rate) => rate.id === flash.id), flash);
+  assert.deepEqual([merged.find((rate) => rate.id === speech.id)?.unitCost, merged.find((rate) => rate.id === speech.id)?.model], [7, speech.model]);
+  assert.ok(merged.includes(own));
+  assert.ok(merged.some((rate) => rate.id === 'fal-h3-lip-sync'));
+  assert.equal(new Set(merged.map((rate) => rate.id)).size, merged.length);
+  assert.equal(mergeSavedRates([], DEFAULT_MODEL_RATES), DEFAULT_MODEL_RATES);
 });

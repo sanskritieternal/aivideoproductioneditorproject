@@ -1,3 +1,5 @@
+import { PriceLine } from '../components/PriceLine';
+import type { PriceAsk } from '../services/priceLine';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -343,10 +345,21 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     }
   };
 
+  // Priced per second of the result: the length is known beforehand only where the user picks it.
+  const avatarPrice: PriceAsk = endpointMode ? { free: 'Your own endpoint: the app does not know its price' }
+    : modelMode === 'omni-human' ? { provider: 'replicate', kind: 'video', model: 'bytedance/omni-human' }
+    : modelMode === 'aurora-fal' ? { provider: 'fal', kind: 'video', model: 'fal-ai/creatify/aurora' }
+    : modelMode === 'h3-lipsync-fal' ? { provider: 'fal', kind: 'video', model: 'minimax/h3-max/lip-sync/image-to-video' }
+    : modelMode === 'wan-replace' ? { provider: 'replicate', kind: 'video', model: 'wan-video/wan-2.2-animate-replace' }
+    : modelMode === 'wan-i2v' ? { provider: 'replicate', kind: 'video', model: 'wan-video/wan-2.2-i2v-fast', units: wanFrames / Math.max(1, wanFps) }
+    : modelMode === 'kling-motion' ? { provider: 'replicate', kind: 'video', model: 'kwaivgi/kling-v2.6-motion-control' }
+    : { provider: 'replicate', kind: 'video', model: 'kwaivgi/kling-v2.6', units: klingDuration };
+
   return (
     <div className="studio-workspace avatar-workspace h-full p-6 bg-panel text-fg overflow-auto">
       <ActionBar title="AI Avatar Studio" hint="Generate lectures, podcasts, and animated scenes.">
         {status && <span className="text-xs text-accent" role="status">{status}</span>}
+        <PriceLine ask={avatarPrice} />
         <button
           onClick={handleGenerate}
           disabled={isGenerating || !selectedAvatar}
@@ -511,6 +524,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                         {isGeneratingAudio ? 'Generating Voice...' : 'Generate Voiceover'}
                       </button>
                       <span className="text-[10px] text-fg-subtle">Uses ElevenLabs voice.</span>
+                      <PriceLine ask={{ provider: 'elevenlabs', kind: 'audio', units: voiceText.trim().length / 1000 }} />
                     </div>
                     <div className="mt-2">
                       <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Voice</label>

@@ -1,3 +1,4 @@
+import { PriceLine } from '../components/PriceLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem } from '../types';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
@@ -869,6 +870,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             >
               {isOpenPoseRunning ? 'Extracting...' : 'Generate OpenPose'}
             </button>
+                <PriceLine className="block mt-1" ask={{ provider: 'replicate', kind: 'image', model: 'aiunivers/openpose', units: 1 }} />
             {openPoseStatus && <p className="text-sm text-fg-muted">{openPoseStatus}</p>}
             {openPoseResult && (
               <div className="app-card p-2">
@@ -974,6 +976,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             >
               {isAnimateRunning ? 'Processing...' : 'Generate Composite Video'}
             </button>
+                <PriceLine className="block mt-1" ask={{ provider: 'replicate', kind: 'video', model: 'wan-video/wan-2.2-animate-replace' }} />
             {animateStatus && <p className="text-sm text-fg-muted">{animateStatus}</p>}
             {animateResult && (
               <div className="app-card p-2">
@@ -1380,7 +1383,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 </div>
               </div>
 
-              <div className="flex items-end">
+              <div className="flex flex-col justify-end">
                 <button
                   className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed w-full"
                   onClick={handleReframe}
@@ -1388,6 +1391,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 >
                   {isReframing ? 'Reframing...' : 'Generate Reframed Clip'}
                 </button>
+                <PriceLine className="block mt-1" ask={{ provider: 'fal', kind: 'video', model: 'minimax/h3-max/reframe-video' }} />
               </div>
             </div>
           </div>
@@ -1563,7 +1567,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 <option value="1:1">1:1</option>
               </select>
             </div>
-            <div className="flex items-end">
+            <div className="flex flex-col justify-end">
               <button
                 className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed w-full"
                 onClick={handleKlingBridge}
@@ -1571,6 +1575,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               >
                 {isKlingBridgeRunning ? 'Generating...' : 'Generate O3 Bridge Clip'}
               </button>
+                <PriceLine className="block mt-1" ask={{ provider: 'fal', kind: 'video', model: 'fal-ai/kling-video/o3/pro/image-to-video', units: klingBridgeDuration }} />
             </div>
           </div>
           {klingBridgeStatus && <p className="text-sm text-fg-muted">{klingBridgeStatus}</p>}

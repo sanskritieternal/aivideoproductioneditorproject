@@ -1,4 +1,5 @@
 
+import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
 import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
 import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
@@ -291,7 +292,7 @@ import {
     saveStudioAgentHandoffRecord,
     transferStudioAgentHandoffs,
 } from './services/studioAgentHandoffStore';
-import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from './data/defaultCostRates';
+import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES, mergeSavedRates } from './data/defaultCostRates';
 import { noteWorkspace } from './services/healthProbe';
 
 // Audit A-023: each page is its own chunk, loaded the first time it is opened. Only the open page is mounted (see renderWorkspace), so nothing needs the page code before then.
@@ -631,7 +632,7 @@ const normalizeCostSettings = (value?: CostSettings | null): CostSettings => ({
         ...DEFAULT_COST_SETTINGS.visibility,
         ...(value?.visibility || {}),
     },
-    rates: value?.rates && value.rates.length > 0 ? value.rates : DEFAULT_COST_SETTINGS.rates,
+    rates: mergeSavedRates(value?.rates, DEFAULT_COST_SETTINGS.rates),
     extraLineItems: value?.extraLineItems ?? [],
     invoiceNotes: value?.invoiceNotes ?? '',
 });
@@ -8590,6 +8591,7 @@ It may have been moved or deleted.`);
         costSettings.rates && costSettings.rates.length > 0
             ? costSettings.rates
             : DEFAULT_COST_SETTINGS.rates;
+    setPriceRates(effectiveCostRates);
     const isByokMode =
         isElectron ||
         billingStatus?.mode === 'byo' ||
