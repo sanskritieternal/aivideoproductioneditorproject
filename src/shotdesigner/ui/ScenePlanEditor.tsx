@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Camera, Copy, Download, Eye, FileInput, Grid3x3, Hand, Image as ImageIcon, LayoutTemplate, Maximize, MousePointer2,
-  Pause, Play, Redo2, Route, Snowflake, Square, Tag, Trash2, Undo2, User, BrickWall,
+  AlertTriangle, Focus, Footprints, Pause, Play, Redo2, Route, Ruler, TrainTrack, Snowflake, Square, Tag, Trash2, Undo2, User, BrickWall,
 } from 'lucide-react';
 import type { ReferenceItem, SceneMapState, SetDesignState, ShotPrompt } from '../../types';
 import { aimAngles, charactersAt, eyeHeightM, finite, wrapDeg, type StageState } from '../../scene/stageModel.ts';
@@ -20,6 +20,8 @@ import {
   type SceneMapTool,
 } from '../session.ts';
 import { ScenePlanInspector, ScenePlanBottom } from './ScenePlanPanels';
+import { catchPoint, finishTwoPoints, PictureScaleForm, TWO_POINT_TOOLS } from './PlanExtras';
+import { formatLength } from '../../scene/planExtras.ts';
 import './scenePlan.css';
 
 export type ScenePlanEditorProps = {
@@ -43,6 +45,9 @@ type Drag =
 const SNAP = 0.25;
 const snapV = (v: number, on: boolean) => (on ? Math.round(v / SNAP) * SNAP : v);
 
+/** The plan on the screen is drawn in the colours of the app's theme. */
+const subscribeTheme = (tell: () => void) => { const watch = new MutationObserver(tell); watch.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); return () => watch.disconnect(); };
+const usePageTheme = () => useSyncExternalStore(subscribeTheme, () => (document.body.dataset.theme === 'light' ? 'light' as const : 'dark' as const));
 export const useSceneMapSession = () => useSyncExternalStore(subscribeSession, getSession, getSession);
 
 const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
@@ -114,6 +119,8 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   const [preview, setPreview] = useState<StageHost | null>(null);
   const shown = useMemo(() => ensureHost((preview ?? host) as StageHost), [preview, host]);
   const [wallStart, setWallStart] = useState<{ x: number; z: number } | null>(null);
+  const [scaleLine, setScaleLine] = useState<{ from: { x: number; z: number }; to: { x: number; z: number } } | null>(null);
+  const units = stage.plan?.units ?? 'm';
   const [hover, setHover] = useState<{ x: number; z: number } | null>(null);
   const drag = useRef<Drag>(null);
 
@@ -123,10 +130,13 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   const bgUrl = stage.plan?.backgroundUrl || null;
   useEffect(() => { let alive = true; if (bgUrl) void imageSize(bgUrl).then((s) => { if (alive) setBgSize(s); }); else setBgSize(null); return () => { alive = false; }; }, [bgUrl]);
 
+  const theme = usePageTheme();
   const { prims } = useMemo(() => buildPlanScene(shown, {
+    theme,
     timeS: session.timeS, pxPerM: view.s, selection, selectedKeyId: session.selectedKeyId, view: viewBounds,
     showGrid: session.showGrid, showCones: session.showCones, showPaths: session.showPaths, showLabels: session.showLabels, showFrames: session.showFrames,
-  }), [shown, session.timeS, view.s, selection, session.selectedKeyId, viewBounds, session.showGrid, session.showCones, session.showPaths, session.showLabels, session.showFrames]);
+    showFocus: session.showFocus, showWarnings: session.showWarnings,
+  }), [theme, shown, session.timeS, view.s, selection, session.selectedKeyId, viewBounds, session.showGrid, session.showCones, session.showPaths, session.showLabels, session.showFrames, session.showFocus, session.showWarnings]);
 
   // ── playback ──
   useEffect(() => {
@@ -157,13 +167,17 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
       return;
     }
     const snap = host.grid?.snapEnabled !== false && !e.shiftKey;
-    if (tool === 'wall') {
-      const pt = { x: snapV(p.x, snap), z: snapV(p.z, snap) };
-      if (!wallStart) setWallStart(pt);
-      else {
-        if (Math.hypot(pt.x - wallStart.x, pt.z - wallStart.z) > 0.05) run('plan.addWall', { x1: wallStart.x, z1: wallStart.z, x2: pt.x, z2: pt.z });
-        setWallStart(e.detail >= 2 ? null : pt);
+    if (TWO_POINT_TOOLS[tool]) {
+      // Measuring catches corners; the picture scale needs the exact point under the pointer.
+      const pt = (tool === 'measure' ? catchPoint(host, p, 12 / view.s) : null) ?? (tool === 'scale' ? p : { x: snapV(p.x, snap), z: snapV(p.z, snap) });
+      if (!wallStart) { setWallStart(pt); setScaleLine(null); return; }
+      if (tool === 'scale') {
+        if (Math.hypot(pt.x - wallStart.x, pt.z - wallStart.z) > 1e-3) setScaleLine({ from: wallStart, to: pt });
+        setWallStart(null);
+        return;
       }
+      const next = finishTwoPoints(tool, wallStart, pt, run);
+      setWallStart(e.detail >= 2 ? null : next);
       return;
     }
     if (tool === 'character') { run('character.add', { x: snapV(p.x, snap), z: snapV(p.z, snap) }); updateSession({ tool: 'select' }); return; }
@@ -270,11 +284,12 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
     if (mod && key === 'y') { e.preventDefault(); e.stopPropagation(); redo(); return; }
     if (mod && key === 'd' && sel) { e.preventDefault(); e.stopPropagation(); run('object.duplicate', { id: sel }); return; }
     if (mod) return;
-    if (key === 'escape') { setWallStart(null); updateSession({ selection: [], selectedKeyId: null, tool: 'select' }); return; }
+    if (key === 'escape') { setWallStart(null); setScaleLine(null); updateSession({ selection: [], selectedKeyId: null, tool: 'select' }); return; }
     // stopPropagation: else this also reaches App.tsx's global space = toggle timeline playback
     if (key === ' ') { e.preventDefault(); e.stopPropagation(); updateSession({ playing: !session.playing }); return; }
     if (key === 'v') updateSession({ tool: 'select' });
     else if (key === 'w') { setWallStart(null); updateSession({ tool: 'wall' }); }
+    else if (key === 'm') { setWallStart(null); updateSession({ tool: 'measure' }); }
     else if (key === 'f') updateSession({ tool: 'character' });
     else if (key === 'c') updateSession({ tool: 'camera' });
     else if (key === 'h') updateSession({ tool: 'pan' });
@@ -303,7 +318,7 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   };
 
   // ── toolbar actions ──
-  const [menu, setMenu] = useState<null | 'library' | 'template' | 'export'>(null);
+  const [menu, setMenu] = useState<null | 'library' | 'ground' | 'template' | 'export'>(null);
   const doExport = async (format: SceneMapExportFormat) => {
     setMenu(null);
     try {
@@ -323,8 +338,10 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   };
   const onBackgroundFile = (file: File | undefined) => {
     if (!file) return;
+    // The picture is saved inside the project; a cut-off one would not open again.
+    if (file.size > 12_000_000) { flash('This picture is larger than 12 MB. Save a smaller copy and add that.', true); return; }
     const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === 'string') run('plan.setBackground', { url: reader.result, mPerPx: 0.01, opacity: 0.5 }); };
+    reader.onload = () => { if (typeof reader.result === 'string') run('plan.setBackground', { url: reader.result, mPerPx: 0.01, opacity: 0.5 }); updateSession({ selection: [] }); requestFit(); flash('Picture added. Use "Set scale with two points" on the right to give it its real size.'); };
     reader.readAsDataURL(file);
   };
 
@@ -334,8 +351,8 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
       <Icon className="sp-icon" />{label}
     </button>
   );
-  const toggle = (key: 'showCones' | 'showPaths' | 'showGrid' | 'showLabels' | 'showFrames', label: string, Icon: React.ElementType) => (
-    <button type="button" className="sp-btn" aria-pressed={session[key]} title={label} data-automation-id={`scene-plan-toggle-${key}`} onClick={() => updateSession({ [key]: !session[key] } as never)}>
+  const toggle = (key: 'showCones' | 'showPaths' | 'showGrid' | 'showLabels' | 'showFrames' | 'showFocus' | 'showWarnings', label: string, Icon: React.ElementType) => (
+    <button type="button" className="sp-btn" aria-pressed={session[key]} title={label} aria-label={label} data-automation-id={`scene-plan-toggle-${key}`} onClick={() => updateSession({ [key]: !session[key] } as never)}>
       <Icon className="sp-icon" />
     </button>
   );
@@ -343,7 +360,9 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
   const s = view.s;
   const transform = `translate(${size.w / 2 - view.cx * s} ${size.h / 2 - view.cz * s}) scale(${s})`;
   const empty = stage.characters.length === 0 && stage.cameras.length === 0 && host.assets.length === 0;
-  const hint = session.tool === 'wall' ? (wallStart ? 'Click to set the wall end; double-click or Esc finishes' : 'Click to set the wall start (Shift = without grid)')
+  const twoPoints = TWO_POINT_TOOLS[session.tool];
+  const hoverEnd = !hover || !twoPoints ? null : session.tool === 'scale' ? hover : (session.tool === 'measure' ? catchPoint(host, hover, 12 / view.s) : null) ?? { x: snapV(hover.x, true), z: snapV(hover.z, true) };
+  const hint = scaleLine ? null : twoPoints ? (wallStart ? `${twoPoints.end}${hoverEnd && session.tool !== 'scale' ? ` · ${formatLength(Math.hypot(hoverEnd.x - wallStart.x, hoverEnd.z - wallStart.z), units)}` : ''}` : twoPoints.start)
     : session.tool === 'character' ? 'Click to place a character'
       : session.tool === 'camera' ? 'Click to place a camera; it points toward the nearest character'
         : session.tool === 'element' ? `Click to place: ${PLAN_LIBRARY.find((e) => e.category === session.elementCategory)?.label || 'Element'}` : null;
@@ -354,6 +373,17 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
         {toolBtn('select', 'Select', MousePointer2, 'V')}
         {toolBtn('pan', 'Hand', Hand, 'H')}
         {toolBtn('wall', 'Wall', BrickWall, 'W')}
+        {toolBtn('measure', 'Measure', Ruler, 'M')}
+        <div className="sp-menu">
+          <button type="button" className="sp-btn" aria-pressed={session.tool === 'road' || session.tool === 'pavement' || session.tool === 'track'} data-automation-id="scene-plan-tool-ground" onClick={() => setMenu(menu === 'ground' ? null : 'ground')}><Route className="sp-icon" />Road and track ▾</button>
+          {menu === 'ground' && (
+            <div className="sp-menu__list">
+              {([['road', 'Road', Route], ['pavement', 'Pavement', Footprints], ['track', 'Camera track', TrainTrack]] as Array<[SceneMapTool, string, React.ElementType]>).map(([tool, label, Icon]) => (
+                <button key={tool} type="button" className="sp-menu__item" data-automation-id={`scene-plan-tool-${tool}`} onClick={() => { setWallStart(null); updateSession({ tool }); setMenu(null); }}><Icon className="sp-icon" style={{ display: 'inline', marginRight: 6 }} />{label}</button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="sp-menu">
           <button type="button" className="sp-btn" aria-pressed={session.tool === 'element'} data-automation-id="scene-plan-tool-element" onClick={() => setMenu(menu === 'library' ? null : 'library')}><Square className="sp-icon" />Object ▾</button>
           {menu === 'library' && (
@@ -381,6 +411,8 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
         {toggle('showGrid', 'Grid', Grid3x3)}
         {toggle('showLabels', 'Labels', Tag)}
         {toggle('showFrames', 'Storyboard Frames in Plan', ImageIcon)}
+        {toggle('showFocus', 'Focus Lines of the Active Camera', Focus)}
+        {toggle('showWarnings', 'Camera Warnings', AlertTriangle)}
         <button type="button" className="sp-btn" title="Show All (0)" data-automation-id="scene-plan-fit" onClick={fit}><Maximize className="sp-icon" /></button>
         <span className="sp-sep" />
         <div className="sp-menu">
@@ -434,12 +466,14 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
           >
             <g transform={transform}>
               {prims.map((p, i) => <PrimEl key={i} p={p} bgSize={bgSize} />)}
-              {session.tool === 'wall' && wallStart && hover && (
-                <line x1={wallStart.x} y1={wallStart.z} x2={snapV(hover.x, true)} y2={snapV(hover.z, true)} stroke="#4cc2ff" strokeWidth={0.15} strokeOpacity={0.6} />
+              {twoPoints && wallStart && hoverEnd && (
+                <line x1={wallStart.x} y1={wallStart.z} x2={hoverEnd.x} y2={hoverEnd.z} stroke="#4cc2ff" strokeWidth={session.tool === 'wall' ? 0.15 : 2 / s} strokeOpacity={0.6} />
               )}
+              {scaleLine && <line x1={scaleLine.from.x} y1={scaleLine.from.z} x2={scaleLine.to.x} y2={scaleLine.to.z} stroke="currentColor" strokeWidth={2 / s} />}
             </g>
           </svg>
           {hint && <div className="sp-hint">{hint}</div>}
+          {scaleLine && <PictureScaleForm from={scaleLine.from} to={scaleLine.to} units={units} run={run} onDone={() => { setScaleLine(null); updateSession({ tool: 'select' }); wrapRef.current?.focus(); }} />}
           {empty && session.tool === 'select' && (
             <div className="sp-empty">
               <div className="sp-empty__card">
@@ -522,7 +556,7 @@ const ScenePlanLeft: React.FC<{ references: ReferenceItem[]; onPlace: (ref: Refe
         <button key={ref.id} type="button" className="sp-cast" data-automation-id={`scene-plan-cast-${ref.id}`} onClick={() => onPlace(ref)} title="Place in the plan">
           {ref.imageUrl ? <img src={ref.imageUrl} alt="" /> : <span className="sp-cast__dot" />}
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{ref.name}</span>
-          {placed.has(ref.id) && <span className="sp-badge">im Plan</span>}
+          {placed.has(ref.id) && <span className="sp-badge">In plan</span>}
         </button>
       ))}
     </div>

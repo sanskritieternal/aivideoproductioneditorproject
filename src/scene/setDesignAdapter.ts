@@ -193,6 +193,8 @@ const cameraToStored = (c: StageCamera, prev: StoredCameraObject | undefined): S
     const v = c[from];
     if (v !== undefined) (out as Record<string, unknown>)[to] = v;
   }
+  // No distance in the view means "focus by itself" again, not "keep the old distance".
+  if (c.focusDistanceM === undefined) delete out.focusDistance;
   if (c.hidden) out.hidden = true; else delete out.hidden;
   if (c.locked) out.locked = true; else delete out.locked;
   return out;

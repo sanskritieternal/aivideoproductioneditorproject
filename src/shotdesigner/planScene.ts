@@ -7,6 +7,7 @@ import {
   camerasAt,
   charactersAt,
   forwardVector,
+  CAMERA_COLORS,
   DEFAULT_ASPECT,
   type StageCamera,
   type StageCharacter,
@@ -15,8 +16,10 @@ import {
 import { elementCorners, planElements, wallEnds, type PlanElement, type StageHost } from './planModel.ts';
 import { lineOfActionAt, viewCone, type XZ } from './shotGeometry.ts';
 import { orderedShots } from './shotList.ts';
+import { focusAt, warningsAt } from './planChecks.ts';
+import { focusPrims, measurePrims, sunPrims, warningPrims } from './planOverlay.ts';
 
-export type PrimRole = 'body' | 'rotate' | 'resize' | 'key' | 'path' | 'cone' | 'label' | 'frame' | 'grid' | 'background' | 'line' | 'ghost' | 'selection';
+export type PrimRole = 'body' | 'rotate' | 'resize' | 'key' | 'path' | 'cone' | 'label' | 'frame' | 'grid' | 'background' | 'line' | 'ghost' | 'selection' | 'measure' | 'focus' | 'sun' | 'warning';
 
 type Base = { objectId?: string; keyId?: string; role?: PrimRole; opacity?: number };
 export type PlanPrim =
@@ -38,6 +41,10 @@ export type PlanSceneOptions = {
   showPaths?: boolean;
   showLabels?: boolean;
   showFrames?: boolean;
+  /** Near, focus and far lines of the active and the selected cameras. */
+  showFocus?: boolean;
+  /** A mark at every camera and figure with a warning. */
+  showWarnings?: boolean;
   coneLengthM?: number;
   /** Visible world area for the grid (defaults to content bounds). */
   view?: PlanBounds;
@@ -76,6 +83,7 @@ export const planBounds = (host: StageHost & { stage: StageState }, marginM = 1.
   for (const c of host.stage.characters) { xs.push(c.position.x); zs.push(c.position.z); }
   for (const c of host.stage.cameras) { xs.push(c.position.x); zs.push(c.position.z); }
   for (const keys of Object.values(host.stage.animation.tracks)) for (const k of keys) { xs.push(k.position.x); zs.push(k.position.z); }
+  for (const m of host.stage.plan?.measures ?? []) { xs.push(m.x1, m.x2); zs.push(m.z1, m.z2); }
   if (!xs.length) return { minX: -5, minZ: -4, maxX: 5, maxZ: 4 };
   return { minX: Math.min(...xs) - marginM, minZ: Math.min(...zs) - marginM, maxX: Math.max(...xs) + marginM, maxZ: Math.max(...zs) + marginM };
 };
@@ -171,6 +179,19 @@ const elementPrims = (el: PlanElement, k: number, theme: typeof THEMES.dark, sel
     case 'rug':
       out.push({ t: 'poly', pts: corners, closed: true, fill: el.color, stroke, sw, dash: [5 * k, 3 * k], objectId: id, role: 'body', opacity: 0.45 });
       break;
+    case 'road':
+      out.push({ t: 'poly', pts: corners, closed: true, fill: el.color, stroke, sw, objectId: id, role: 'body', opacity: 0.7 });
+      out.push({ t: 'poly', pts: [L(0, -hd), L(0, hd)], closed: false, stroke: theme.wall, sw: 0.1, dash: [1, 0.8], objectId: id, role: 'body', opacity: 0.8 });
+      break;
+    case 'pavement': {
+      out.push({ t: 'poly', pts: corners, closed: true, fill: el.color, stroke, sw, objectId: id, role: 'body', opacity: 0.6 });
+      const slabs = Math.min(200, Math.max(1, Math.round(el.d / 1.2)));
+      for (let i = 1; i < slabs; i += 1) {
+        const z = -hd + (el.d * i) / slabs;
+        out.push({ t: 'poly', pts: [L(-hw, z), L(hw, z)], closed: false, stroke: shade(el.color, -0.2), sw: 0.7 * k, objectId: id, role: 'body', opacity: 0.6 });
+      }
+      break;
+    }
     case 'track': {
       out.push({ t: 'poly', pts: [L(-hw, -hd), L(-hw, hd)], closed: false, stroke: el.color, sw: 2 * k, objectId: id, role: 'body' });
       out.push({ t: 'poly', pts: [L(hw, -hd), L(hw, hd)], closed: false, stroke: el.color, sw: 2 * k, objectId: id, role: 'body' });
@@ -260,7 +281,7 @@ const cameraPrims = (cam: StageCamera, k: number, theme: typeof THEMES.dark, sel
   if (labels) {
     out.push({ t: 'text', x: c[0], y: c[1] + 3.8 * k, text: cam.name.slice(0, 3), size: 10.5 * k, fill: '#ffffff', anchor: 'middle', weight: 700, objectId: cam.id, role: 'label' });
     const back = rot(cam.position.x, cam.position.z, cam.yawDeg, 0, 0.44);
-    out.push({ t: 'text', x: back[0], y: back[1] + 14 * k, text: `${Math.round(cam.focalLengthMm)} mm · ${cam.position.y.toFixed(1).replace('.', ',')} m${cam.followId ? ' · folgt' : ''}`, size: 9.5 * k, fill: active ? theme.text : theme.muted, anchor: 'middle', halo: theme.halo, objectId: cam.id, role: 'label' });
+    out.push({ t: 'text', x: back[0], y: back[1] + 14 * k, text: `${Math.round(cam.focalLengthMm)} mm · ${cam.position.y.toFixed(1).replace('.', ',')} m${cam.followId ? ' · follows' : ''}`, size: 9.5 * k, fill: active ? theme.text : theme.muted, anchor: 'middle', halo: theme.halo, objectId: cam.id, role: 'label' });
   }
   if (selected) {
     out.push({ t: 'poly', pts: [...body.slice(0, 1), lens[3], lens[2], ...body.slice(1)], closed: true, stroke: theme.select, sw: 1.5 * k, dash: [4 * k, 3 * k], role: 'selection', objectId: cam.id });
@@ -314,8 +335,9 @@ export const buildPlanScene = (host: StageHost & { stage: StageState }, opts: Pl
     }
   }
   const elements = planElements(host);
-  const flat = elements.filter((e) => e.category === 'rug');
-  const rest = elements.filter((e) => e.category !== 'rug').sort((a, b) => (a.category === 'wall' ? 1 : 0) - (b.category === 'wall' ? 1 : 0));
+  const isFlat = (e: PlanElement) => e.category === 'rug' || e.category === 'road' || e.category === 'pavement';
+  const flat = elements.filter(isFlat).sort((a, b) => (a.category === 'rug' ? 1 : 0) - (b.category === 'rug' ? 1 : 0));
+  const rest = elements.filter((e) => !isFlat(e)).sort((a, b) => (a.category === 'wall' ? 1 : 0) - (b.category === 'wall' ? 1 : 0));
   for (const el of [...flat, ...rest]) prims.push(...elementPrims(el, k, theme, sel.has(el.id), labels));
 
   const chars = charactersAt(stage, t).filter((c) => !c.hidden);
@@ -385,8 +407,19 @@ export const buildPlanScene = (host: StageHost & { stage: StageState }, opts: Pl
     }
   }
 
+  const colors = { text: theme.text, muted: theme.muted, halo: theme.halo, select: theme.select, sun: '#ffcc00', warn: CAMERA_COLORS[3] };
+  const units = plan.units ?? 'm';
+  prims.push(...sunPrims(host, chars, view, k, colors));
+  if (opts.showFocus) {
+    for (const cam of cams) if (cam.id === stage.activeCameraId || sel.has(cam.id)) prims.push(...focusPrims(cam, focusAt(stage, cam, chars), aspect, k, colors, units));
+  }
   for (const chr of chars) prims.push(...characterPrims(chr, k, theme, sel.has(chr.id), labels));
   for (const cam of cams) prims.push(...cameraPrims(cam, k, theme, sel.has(cam.id), labels, cam.id === stage.activeCameraId));
+  for (const m of plan.measures ?? []) prims.push(...measurePrims(m, k, colors, units, sel.has(m.id)));
+  if (opts.showWarnings) {
+    const at = new Map<string, XZ>([...chars, ...cams].map((o) => [o.id, [o.position.x, o.position.z] as XZ]));
+    prims.push(...warningPrims(warningsAt(host, t), at, k, colors));
+  }
   return { prims, bounds };
 };
 

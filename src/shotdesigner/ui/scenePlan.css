@@ -83,10 +83,11 @@ textarea.sp-input { height: 48px; padding: 4px 6px; resize: vertical; }
 
 /* Light theme: chrome follows the app; the plan canvas keeps its own dark stage. */
 body[data-theme="light"] .sp-root { --sp-bg: #e4e8ee; --sp-panel: #f6f7f9; --sp-panel2: #eef1f5; --sp-line: rgb(15 23 42 / 0.12); --sp-text: #1a1f29; --sp-muted: #586373; --sp-accent: #4f46e5; --sp-warn: #b91c1c; color-scheme: light; }
+body[data-theme="light"] .sp-canvas { background: #ffffff; }
 body[data-theme="light"] .sp-menu__item:hover { background: var(--sp-panel2); }
 body[data-theme="light"] .sp-btn[aria-pressed="true"], body[data-theme="light"] .sp-btn.sp-on { background: #4f46e5; border-color: #4338ca; color: #fff; }
 body[data-theme="light"] .sp-input, body[data-theme="light"] .sp-select { background: #ffffff; }
 body[data-theme="light"] .sp-tl-name.sp-sel { background: rgb(79 70 229 / 0.14); }
 body[data-theme="light"] .sp-shots tr.sp-sel td { background: rgb(79 70 229 / 0.10); }
 /* Overlays sit on the always-dark plan canvas, so they keep the dark palette's text. */
-body[data-theme="light"] .sp-hud, body[data-theme="light"] .sp-hud__chip, body[data-theme="light"] .sp-empty__card { --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-line: #2e3339; --sp-accent: #4cc2ff; color: #e6e6e6; }
+body[data-theme="light"] .sp-hint, body[data-theme="light"] .sp-status, body[data-theme="light"] .sp-hud, body[data-theme="light"] .sp-hud__chip, body[data-theme="light"] .sp-empty__card { --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-line: #2e3339; --sp-accent: #4cc2ff; color: #e6e6e6; }

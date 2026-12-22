@@ -195,6 +195,33 @@ test('classic overview tools and import into the camera plan', async () => {
   });
 });
 
+test('roads, measuring, focus, sun and checks work through the tools', async () => {
+  await withMcp(async (call) => {
+    ok(await call('scene_map_plan_add_strip', { kind: 'road', x1: 0, z1: 0, x2: 8, z2: 0 }));
+    ok(await call('scene_map_plan_set_units', { units: 'ft' }));
+    const m = ok(await call('scene_map_measure_add', { x1: 0, z1: 0, x2: 3, z2: 4 }));
+    assert.equal(m.lengthM, 5);
+    ok(await call('scene_map_measure_update', { id: m.id, label: 'Door to desk' }));
+    ok(await call('scene_map_character_add', { name: 'Focus Test', x: 0, z: 0 }));
+    const cam = ok(await call('scene_map_camera_add', { x: 0, z: 4, aimAt: 'Focus Test' }));
+    const focus = ok(await call('scene_map_camera_set_focus', { id: cam.id, focusOn: 'Focus Test', fStop: 2 }));
+    assert.ok(Math.abs((focus.focusDistanceM as number) - 4) < 0.1);
+    const sun = ok(await call('scene_map_sun_set_place', { place: 'Berlin', date: '2026-06-21', time: '13:00' }));
+    assert.equal(sun.sunIsUp, true);
+    const plan = ok(await call('scene_map_get_plan'));
+    assert.equal((plan.measures as Array<{ imperial: string }>)[0].imperial, '16 ft 4.9 in');
+    assert.equal(((plan.sunlight as { sun: { elevationDeg: number } }).sun).elevationDeg, sun.elevationDeg);
+    const check = ok(await call('scene_map_check'));
+    assert.ok((check.focus as unknown[]).length >= 1);
+    assert.equal((await call('scene_map_plan_scale_picture', { x1: 0, z1: 0, x2: 2, z2: 0, realM: 6 })).ok, false, 'needs a picture');
+    ok(await call('scene_map_plan_set_background', { url: 'data:image/png;base64,AA==', mPerPx: 0.01 }));
+    const scaled = ok(await call('scene_map_plan_scale_picture', { x1: 0, z1: 0, x2: 2, z2: 0, realM: 6 }));
+    assert.ok(Math.abs((scaled.mPerPx as number) - 0.03) < 1e-9);
+    ok(await call('scene_map_measure_delete', { id: m.id }));
+    ok(await call('scene_map_sun_clear_place'));
+  });
+});
+
 test('every published scene map tool was exercised by an MCP test', () => {
   const missing = SCENE_MAP_TOOL_MODULE.tools.map((t) => t.name).filter((n) => !called.has(n));
   assert.deepEqual(missing, []);

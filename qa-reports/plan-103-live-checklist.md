@@ -55,3 +55,23 @@ Text steps use the text model chosen in Settings; a model you use through a sign
 - [ ] Film one shot. The clip is 9:16 and its prompt holds the fixed words.
 - [ ] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free)
 - [ ] After filming: Lip sync (LatentSync, $0.20 up to 40 s) and Swap in this clip (about $1.17 for 5 s). Each gives a new take; the old take stays.
+
+## AI Clipping
+
+Text and word-timing services are not in the price list: check the price at the provider. Local Whisper is free.
+
+- [ ] A talk of 5 to 10 minutes with local Whisper: press Find moments and play each clip. No clip starts or ends inside a word, and scores and titles fit.
+- [ ] A 60 minute talk (13 sound requests and about 5 text requests): press Stop once, then Go on. Finished parts are not asked again.
+- [ ] A clip with two people: press Suggest where the speaker is, then drag one frame. Your own positions stay.
+- [ ] Ask the text model for a moment in other words. The right place is in the list.
+- [ ] Approve 3 clips, export, send one to the timeline. Size, crop, captions and sound are right. (free)
+- [ ] Change page during a run, come back, restart the app. The work is still there. (free)
+
+## Script Cue Timeline, Nodes, Scene Map, Analysis
+
+- [ ] Script Cue Timeline, Gemini Flash: check a short clip against its script, confirm one time, check again. The confirmed cue did not move. Send one missing part to Requests.
+- [ ] Nodes, Plan from a brief: write two sentences, Make a draft, Place on the canvas. Cost and keys show first, and nothing runs until Approve & run.
+- [ ] Nodes: save a recipe, open it on another computer. No errors, the needed keys are listed, the file has no key. (free)
+- [ ] Scene Map: load your own location picture, Set scale with two points, measure the same distance. It equals the length you typed. (free)
+- [ ] Scene Map and Set Design show the same sun after you set place, date and time. (free)
+- [ ] Analysis, Compare pace: your episode and two references. Numbers and times match what you see, and the CSV opens. (free)

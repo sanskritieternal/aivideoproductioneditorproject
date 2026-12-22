@@ -25,6 +25,7 @@ import {
   type ScriptCueCategory,
 } from '../cueTimeline/types.ts';
 import { generateCuesFromScript } from '../cueTimeline/aiCueGenerator.ts';
+import { MatchReportPanel, type NewRequest } from '../cueTimeline/MatchReportPanel';
 import { askStructuredJson } from '../services/geminiService';
 import { getPipelineTextAvailability } from '../services/pipelineTextService.ts';
 
@@ -41,6 +42,8 @@ interface ScriptCueTimelineWorkspaceProps {
   shotPrompts: ShotPrompt[];
   /** The project's screenplay/script text, plain text. May be empty or missing for a project with no script yet. */
   scriptText?: string;
+  /** Adds a change request on the Requests page and gives back its id. */
+  onCreateRequest?: (input: NewRequest, shot: ShotPrompt) => string;
 }
 
 const DEFAULT_CUE_WINDOW_SEC = 3;
@@ -108,7 +111,7 @@ const CategorySelect: React.FC<{ value?: ScriptCueCategory; onChange: (value: Sc
   </select>
 );
 
-const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({ state, onChange, shotPrompts, scriptText }) => {
+const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({ state, onChange, shotPrompts, scriptText, onCreateRequest }) => {
   const safeState = state ?? EMPTY_CUE_TIMELINE_STATE;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scriptPanelRef = useRef<HTMLPreElement | null>(null);
@@ -525,6 +528,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
   return (
     <div className="app-page-scroll">
+      <div className="app-page cue-page">
       <ActionBar title="Script Cue Timeline" hint="Sync the script against a reference video and mark time-coded cues to check footage against it.">
         <button type="button" className="app-button" onClick={handleAutoFill}>Auto-fill from Review all takes</button>
         <button type="button" className="app-button" onClick={handleExport} disabled={!hasCues}>Export cues</button>
@@ -595,7 +599,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
         {!hasVideo ? (
           <p>Load a video to scrub through it and place cues. You can use a file on this computer, or a remote URL.</p>
         ) : null}
-        <div>
+        <div className="cue-row">
           <label className="app-button app-input-file">
             Choose video file
             <input
@@ -651,6 +655,17 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
           </>
         ) : null}
       </section>
+
+      <MatchReportPanel
+        state={safeState}
+        onChange={onChange}
+        scriptText={scriptText ?? ''}
+        selection={scriptSelection}
+        shots={shotPrompts}
+        getDuration={() => videoRef.current?.duration || 0}
+        onSeek={handleSeek}
+        onCreateRequest={onCreateRequest}
+      />
 
       {selectedCue ? (
         <section className="app-card">
@@ -709,7 +724,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
       <section className="app-card">
         <h2>Cues</h2>
-        <div role="group" aria-label="View" style={{ marginBottom: '0.5rem' }}>
+        <div role="group" aria-label="View" className="cue-row">
           {(['list', 'timeline', 'cards', 'compact'] as ViewMode[]).map((mode) => (
             <button
               key={mode}
@@ -726,6 +741,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
         {view === 'cards' ? renderCardsView() : null}
         {view === 'compact' ? renderCompactView() : null}
       </section>
+      </div>
     </div>
   );
 };

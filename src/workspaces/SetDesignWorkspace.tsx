@@ -76,6 +76,7 @@ import type { SetDesignCameraKeyframe, SetDesignCameraPath } from '../types';
 import { CameraIcon, MagicWandIcon, TrashIcon, UploadIcon } from '../components/icons';
 import SetProWorkspace from './set-pro/SetProWorkspace';
 import { registerLiveCommands } from '../mcp/liveCommands';
+import { classicSunAngles, findSunLight } from '../scene/sharedSun.ts';
 import { buildPrimitiveObject } from '../setdesign/sceneBuilder';
 import { CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, evaluateCameraPath, resolveLensFov, sortKeyframes } from '../setdesign/cameraPath';
 
@@ -425,6 +426,16 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
   useEffect(() => {
     setSceneState(setDesign ?? DEFAULT_SET_DESIGN);
   }, [setDesign]);
+
+  // A sun set by place and time is the same here as on Scene Map and in the main Set Design view.
+  const placedSun = (setDesign?.stage?.plan as { sun?: unknown } | undefined)?.sun ? classicSunAngles(findSunLight(setDesign?.lights)) : null;
+  const placedSunKey = placedSun ? `${placedSun.azimuth}/${placedSun.elevation}` : '';
+  useEffect(() => {
+    if (!placedSunKey) return;
+    const [azimuth, elevation] = placedSunKey.split('/').map(Number);
+    setSunAzimuth(azimuth);
+    setSunElevation(elevation);
+  }, [placedSunKey]);
 
   const { assets: libraryAssets } = useLibraryAssets({
     currentProjectName,

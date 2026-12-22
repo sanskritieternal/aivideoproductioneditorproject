@@ -113,6 +113,8 @@ import { checkConnection, findGraphPortIssues } from '../data/nodePortTypes';
 import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
 import { compileCameraPrompt, type CameraChoice } from '../services/cameraPromptCompiler';
 import { nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from '../data/nodeGraphFile';
+import { placeRecipe } from '../data/nodeRecipe';
+import { useNodeDrafts } from './nodes/useNodeDrafts';
 import {
   findNodeModel,
   isUnknownNodeModel,
@@ -3847,6 +3849,24 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     }
   };
 
+  const drafts = useNodeDrafts({
+    nodes, edges, shots: shotPrompts, shotsRef: shotPromptsRef, lastingUrl, setStatus: setRunStatus, busy: isRunning || sendingNodeId !== null,
+    onUpdateShots: onUpdateShotPrompts,
+    resultOf: (node) => findNodeResult(node, { sessionResults, mediaItems }),
+    place: (steps, links) => {
+      const placed = placeRecipe({ nodes: steps, edges: links }, nodes, getNextNodeId);
+      // The page's own settings fill what a step leaves out.
+      const created = placed.nodes.map((node) => ({ ...node, data: { ...node.data, params: { ...buildNodeData(node.type).params, ...node.data.params } } })) as Node<NodeData>[];
+      setNodes((previous) => previous.concat(attachNodeHandlers(created)));
+      setEdges((previous) => previous.concat(placed.edges.map((edge) => ({ ...edge, animated: true }))));
+      setReviewedGraphFingerprint(null);
+      setSafetyMode((mode) => (mode === 'locked' ? mode : 'review'));
+      setSelectedNodeId(null);
+      window.setTimeout(() => { fitView({ padding: 0.24, duration: 260 }); }, 20);
+      return created.map((node) => node.id);
+    },
+  });
+
   // MCP (nodes_* tools): graph editing, templates, layout and Run as live commands.
   const nodeById = (id: unknown) => {
     const node = nodes.find((entry) => entry.id === id);
@@ -3988,6 +4008,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         return { nodeId: node.id, shotId: shot?.shotId ?? null, shot: shot?.shot ?? null };
       },
       send_to_shot: (args) => sendToShot(nodeById(args.nodeId)),
+      ...drafts.actions,
       run: () => handleRun(),
     },
   });
@@ -4061,6 +4082,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
   return (
     <div className="studio-workspace node-workspace h-full overflow-hidden p-4 lg:p-6">
+      {drafts.dialogs}
       <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-4">
         <div className="app-panel flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-4">
@@ -4107,6 +4129,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             </button>
             <button className="app-button app-secondary justify-center text-xs" onClick={handleExportGraph} title="Write this graph to a file">Save graph file</button>
             <button className="app-button app-secondary justify-center text-xs" onClick={() => graphFileInputRef.current?.click()} title="Open a graph file (replaces the canvas)">Open graph file</button>
+            {drafts.toolbar}
             <input ref={graphFileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { void handleImportGraph(event.target.files?.[0]); event.target.value = ''; }} />
             <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
           </div>
@@ -4510,8 +4533,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                             type="button"
                             className="app-button app-secondary px-2 py-1 text-[10px] disabled:opacity-50"
                             disabled={!selectedResult || !onUpdateShotPrompts || isRunning || sendingNodeId !== null}
-                            title="Adds this node's result to the shot as a new version and selects it; earlier versions stay"
-                            onClick={() => { void sendToShot(selectedNode).catch((error) => setRunStatus(error instanceof Error ? error.message : String(error))); }}
+                            title="Shows what changes in the shot, then adds this node's result as a new version"
+                            onClick={() => drafts.openSend(selectedNode.id)}
                           >
                             {sendingNodeId === selectedNode.id ? 'Sending' : 'Send result to shot'}
                           </button>

@@ -332,6 +332,7 @@ const MoodboardWorkspace = lazy(() => import('./workspaces/MoodboardWorkspace'))
 const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
 const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
 const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
+import { addChangeRequest } from './services/reviewLogic';
 const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
 const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
 const AuteurScriptStudioWorkspace = lazy(() => import('./workspaces/AuteurScriptStudioWorkspace'));
@@ -10318,6 +10319,11 @@ Or add the new clips after the last one?`,
                     onChange={setCueTimelineState}
                     shotPrompts={shotPrompts}
                     scriptText={storyBible.script}
+                    onCreateRequest={(input, shot) => {
+                        const made = addChangeRequest(normalizeReviewData(reviewData), input, [shot]);
+                        setReviewData(made.data);
+                        return made.request.id;
+                    }}
                 />
             );
             case 'REQUESTS': return (
@@ -10442,6 +10448,7 @@ Or add the new clips after the last one?`,
                             onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                            onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
                         />
                     );
                 }

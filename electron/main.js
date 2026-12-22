@@ -1151,6 +1151,7 @@ ipcMain.handle('localAgents:activityText', async () => localAgents.getActivityTe
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
+require('./pacing-measure').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
 require('./trend-fetch').register({ ipcMain })
@@ -1160,6 +1161,7 @@ require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow })
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-drafts').register({ ipcMain, app });
+require('./clipping-ipc').register({ ipcMain, app, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache'), render: { batchGuard, ffmpegPath: ffmpegBinaryPath } });
 require('./site-reader').register({ ipcMain });

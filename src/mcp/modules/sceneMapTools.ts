@@ -9,6 +9,9 @@
 import { registerStudioToolModule, type JsonSchema, type StudioTool, type StudioToolModule } from '../toolModules.ts';
 import { BLOCKING_COMMANDS, TEMPLATES, commandJsonSchema, describeCommands } from '../../shotdesigner/commands.ts';
 import { planElements, PLAN_LIBRARY } from '../../shotdesigner/planModel.ts';
+import { focusAt, planWarnings, warningsAt } from '../../shotdesigner/planChecks.ts';
+import { describeSun } from '../../shotdesigner/planCommands.ts';
+import { formatLength, measureLengthM } from '../../scene/planExtras.ts';
 import { cameraFovDeg, camerasAt, charactersAt, finite } from '../../scene/stageModel.ts';
 import { axisWarnings } from '../../shotdesigner/shotGeometry.ts';
 import { orderedShots, shotRows } from '../../shotdesigner/shotList.ts';
@@ -64,6 +67,8 @@ export const describePlan = (timeS?: number) => {
     cameras: cams.map((c) => ({ id: c.id, name: c.name, x: r2(c.position.x), z: r2(c.position.z), heightM: r2(c.position.y), yawDeg: r2(c.yawDeg), pitchDeg: r2(c.pitchDeg), focalLengthMm: r2(c.focalLengthMm), horizontalFovDeg: r2(cameraFovDeg(c, aspect).horizontal), followId: c.followId ?? null, keyCount: stage.animation.tracks[c.id]?.length ?? 0 })),
     tracks: Object.fromEntries(Object.entries(stage.animation.tracks).map(([id, keys]) => [id, keys.map((k) => ({ keyId: k.id, timeS: r2(k.timeS), x: r2(k.position.x), z: r2(k.position.z), yawDeg: r2(k.yawDeg), ...(k.focalLengthMm !== undefined ? { focalLengthMm: r2(k.focalLengthMm) } : {}), easing: k.easing }))])),
     lineOfAction: stage.lineOfAction ?? null,
+    measures: (stage.plan?.measures ?? []).map((m) => ({ id: m.id, label: m.label ?? null, x1: r2(m.x1), z1: r2(m.z1), x2: r2(m.x2), z2: r2(m.z2), metric: formatLength(measureLengthM(m), 'm'), imperial: formatLength(measureLengthM(m), 'ft') })),
+    sunlight: describeSun(host),
     shots: shotRows(stage).map((row) => ({ id: row.id, code: row.code, camera: row.cameraName, size: row.sizeLabel, lensMm: Math.round(row.lensMm), move: row.moveLabel, subjects: row.subjectNames, startS: row.startS, endS: row.endS, description: row.description, shootOrder: row.shootOrder, storyboardShot: row.storyboardShot })),
     axisWarnings: axisWarnings(stage, orderedShots(stage)).map((w) => w.message),
     snapshots: (stage.snapshots || []).map((s) => ({ id: s.id, name: s.name, createdAt: s.createdAt })),
@@ -109,6 +114,21 @@ const EXTRA_TOOLS: StudioTool[] = [
     description: 'Read the Scene Map camera plan: set elements, characters, cameras with focal length and field of view, motion keys, 180° line, shot list, line-crossing warnings, playhead, and selection. Call this first. timeS reads the state at another time.',
     parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Time in s (default: playhead).' } } },
     handler: (args) => describePlan(args.timeS === undefined ? undefined : finite(args.timeS, 0)),
+  },
+  {
+    name: 'scene_map_check',
+    description: 'Check the camera plan: cameras inside walls, figures hidden behind something or out of focus, crossed 180° lines and jump cuts. Returns the warnings of the shot list, those at the playhead, and the sharp range of each camera. Changes nothing.',
+    parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Time in s (default: playhead).' } } },
+    handler: (args) => {
+      const host = getHost();
+      const t = args.timeS === undefined ? getSession().timeS : finite(args.timeS, 0);
+      const chars = charactersAt(host.stage, t);
+      return {
+        shots: planWarnings(host),
+        atTime: warningsAt(host, t),
+        focus: camerasAt(host.stage, t, chars).map((c) => { const f = focusAt(host.stage, c, chars); return { cameraId: c.id, name: c.name, fStop: f.fStop, focusM: r2(f.focusM), nearM: r2(f.nearM), farM: Number.isFinite(f.farM) ? r2(f.farM) : 'horizon', auto: f.auto }; }),
+      };
+    },
   },
   {
     name: 'scene_map_list_commands',
@@ -173,14 +193,14 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_set_view_options',
-    description: 'Display in the Camera Plan: view cones, motion paths, grid, labels, storyboard frames on/off.',
-    parameters: { type: 'object', properties: { showCones: { type: 'boolean' }, showPaths: { type: 'boolean' }, showGrid: { type: 'boolean' }, showLabels: { type: 'boolean' }, showFrames: { type: 'boolean' } } },
+    description: 'Display in the Camera Plan: view cones, motion paths, grid, labels, storyboard frames, focus lines and camera warnings on/off.',
+    parameters: { type: 'object', properties: { showCones: { type: 'boolean' }, showPaths: { type: 'boolean' }, showGrid: { type: 'boolean' }, showLabels: { type: 'boolean' }, showFrames: { type: 'boolean' }, showFocus: { type: 'boolean' }, showWarnings: { type: 'boolean' } } },
     handler: (args) => {
       const patch: Record<string, boolean> = {};
-      for (const key of ['showCones', 'showPaths', 'showGrid', 'showLabels', 'showFrames']) if (typeof args[key] === 'boolean') patch[key] = args[key] as boolean;
+      for (const key of ['showCones', 'showPaths', 'showGrid', 'showLabels', 'showFrames', 'showFocus', 'showWarnings']) if (typeof args[key] === 'boolean') patch[key] = args[key] as boolean;
       updateSession(patch);
       const s = getSession();
-      return { showCones: s.showCones, showPaths: s.showPaths, showGrid: s.showGrid, showLabels: s.showLabels, showFrames: s.showFrames };
+      return { showCones: s.showCones, showPaths: s.showPaths, showGrid: s.showGrid, showLabels: s.showLabels, showFrames: s.showFrames, showFocus: s.showFocus, showWarnings: s.showWarnings };
     },
   },
   {

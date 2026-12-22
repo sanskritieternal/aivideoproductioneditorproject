@@ -3184,6 +3184,20 @@ export const reviewShotVideoWithGemini = async (payload: {
     throw new Error('Gemini returned no video review.');
 };
 
+/** One question about one video, answered as JSON that fits the schema. The caller checks the answer; an unusable one is not asked for again. */
+export const askVideoJson = async (payload: { video: File | string; prompt: string; schema: Record<string, unknown>; model: string; fps?: number; note: string }): Promise<unknown> => {
+    if (shouldUseReplicateForGoogleModels()) throw new Error('Watching a video needs the Gemini API (Settings → Google models → Gemini).');
+    const ai = getAiClient();
+    const videoPart = await videoPartForGemini(payload.video, payload.fps ?? 1);
+    const response: GenerateContentResponse = await withTimeout(withRetry(() => ai.models.generateContent({
+        model: payload.model,
+        contents: [{ role: 'user', parts: [{ text: payload.prompt }, videoPart] }],
+        config: { responseMimeType: 'application/json', responseJsonSchema: payload.schema },
+    }), 3), VIDEO_ANALYSIS_TIMEOUT_MS * 2, payload.note);
+    recordUsage({ provider: 'gemini', model: payload.model, kind: 'analysis', units: 1, unitLabel: 'request', note: payload.note });
+    try { return parseJsonFromText(response.text || '', 'VideoQuestion'); } catch { return null; }
+};
+
 /** Several takes of one shot side by side (up to 6); Gemini names the one to cut in, with reasons. */
 export const compareShotVideoTakesWithGemini = async (payload: {
     takes: Array<File | string>;

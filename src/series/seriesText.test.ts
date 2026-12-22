@@ -133,5 +133,5 @@ test('a review by the text model: a quote that is not in the text is not evidenc
 });
 
 test('steps after filming are data: lip sync runs here, the others open their page', () => {
-  assert.deepEqual(AFTER_STEPS.map((step) => [step.id, step.run ?? step.opens?.page]), [['lip-sync', 'lip-sync'], ['character-swap', 'AVATAR'], ['clipping', 'REEL_MAKER']]);
+  assert.deepEqual(AFTER_STEPS.map((step) => [step.id, step.run ?? step.opens?.page]), [['lip-sync', 'lip-sync'], ['character-swap', 'AVATAR'], ['clipping', 'AI_CLIPPING']]);
 });

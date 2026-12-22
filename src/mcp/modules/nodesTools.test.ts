@@ -17,11 +17,14 @@ test('nodes tools: offline graph read, page actions, run marked paid', async () 
   const mcp = await createMcpHarness(ctx);
   try {
     const byName = new Map(mcp.list().map((tool) => [tool.name, tool]));
-    for (const name of ['nodes_get_graph', 'nodes_get_state', 'nodes_set', 'nodes_add_node', 'nodes_update_node', 'nodes_select_node', 'nodes_duplicate_node', 'nodes_delete_node', 'nodes_connect', 'nodes_disconnect', 'nodes_insert_template', 'nodes_auto_layout', 'nodes_use_library_asset', 'nodes_link_shot', 'nodes_send_to_shot', 'nodes_run']) {
+    for (const name of ['nodes_get_graph', 'nodes_get_state', 'nodes_set', 'nodes_add_node', 'nodes_update_node', 'nodes_select_node', 'nodes_duplicate_node', 'nodes_delete_node', 'nodes_connect', 'nodes_disconnect', 'nodes_insert_template', 'nodes_auto_layout', 'nodes_use_library_asset', 'nodes_link_shot', 'nodes_send_to_shot', 'nodes_run', 'nodes_plan_from_brief', 'nodes_open_recipe', 'nodes_place_draft', 'nodes_make_recipe', 'nodes_preview_shot_sends', 'nodes_send_to_shots']) {
       assert.ok(byName.has(name), `${name} missing`);
     }
     assert.match(byName.get('nodes_run')!.description, /COSTS CREDITS/);
     assert.match(byName.get('nodes_delete_node')!.description, /DELETES/);
+    assert.match(byName.get('nodes_plan_from_brief')!.description, /COSTS CREDITS/);
+    assert.match(String((await mcp.call('nodes_plan_from_brief', { brief: 'A clip of a red kite' })).message), /confirm: true/);
+    assert.equal(actions.length, 0, 'no paid call without a yes');
 
     const read = await mcp.call('nodes_get_graph');
     assert.equal(((read.graph as typeof graph).nodes[0]).id, 'prompt-1');
