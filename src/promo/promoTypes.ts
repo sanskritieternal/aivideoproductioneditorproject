@@ -19,6 +19,18 @@ export type PromoField = {
 /** Fade in at the start of the layer's scene and out at its end. Seconds; 0 or a missing value is a cut. More kinds (slide, scale, wipe) come later. */
 export type PromoFade = { type: 'fade'; enter?: number; exit?: number };
 
+/** How fast something moves along its way. 'back' goes a little too far and returns. */
+export type PromoEase = 'linear' | 'in' | 'out' | 'inOut' | 'back' | 'bounce';
+export type PromoMoveName = 'fade' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down' | 'zoom' | 'pop' | 'spin' | 'drop';
+export type PromoMove = { move: PromoMoveName; seconds: number; ease?: PromoEase };
+/** A key frame. `at`: seconds from the start of the layer, or below 0 from its end. x and y move the layer, in percent of the picture. */
+export type PromoKey = { at: number; x?: number; y?: number; scale?: number; rotate?: number; alpha?: number; ease?: PromoEase };
+/** Shows only a part of the layer. `reveal` opens it over time from one side or from the middle. */
+export type PromoMask = { shape?: 'box' | 'circle'; reveal?: { from: 'left' | 'right' | 'top' | 'bottom' | 'middle'; seconds: number; delay?: number; ease?: PromoEase } };
+export type PromoPaper = { edge: 'cut' | 'torn' | 'cutout'; color?: string; /** Width of the edge, in percent of the shorter side. */ border?: number; shadow?: boolean; seed?: number };
+/** Text that arrives in pieces, one every `each` seconds. */
+export type PromoLetters = { by: 'letter' | 'word' | 'line'; each: number; move: 'type' | 'rise' | 'pop' | 'fade' };
+
 type LayerBase = {
   /** Where the layer sits, in percent of the picture: x and w of its width, y and h of its height. */
   x: number;
@@ -26,6 +38,20 @@ type LayerBase = {
   w: number;
   h: number;
   animation?: PromoFade;
+  /** A name for a person and for the text model, such as "Bars". */
+  id?: string;
+  name?: string;
+  /** When it is on screen, in seconds from the start of its scene. Left out: the whole scene. */
+  start?: number;
+  end?: number;
+  enter?: PromoMove;
+  exit?: PromoMove;
+  /** Turned by this many degrees, around the middle of its box. */
+  rotate?: number;
+  keys?: PromoKey[];
+  mask?: PromoMask;
+  /** Drawn as a piece of paper: a white edge and a soft shadow. */
+  paper?: PromoPaper;
 };
 
 /** Text and colours may hold {{fieldId}} to take what the user typed, or the brand colour. */
@@ -41,6 +67,45 @@ export type PromoTextLayer = LayerBase & {
   valign?: 'top' | 'middle' | 'bottom';
   /** Line height as a multiple of the size. */
   lineHeight?: number;
+  letters?: PromoLetters;
+};
+
+/** A number that counts up or down. */
+export type PromoCounterLayer = LayerBase & {
+  kind: 'counter';
+  from?: number;
+  to: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  /** 1,234,567 (western), 12,34,567 (indian) or 1234567. */
+  grouping?: 'western' | 'indian' | 'none';
+  /** How long it counts. */
+  seconds?: number;
+  ease?: PromoEase;
+  size: number;
+  color: string;
+  weight?: 400 | 600 | 700 | 800;
+  align?: 'left' | 'center' | 'right';
+};
+
+export type PromoChartLayer = LayerBase & {
+  kind: 'chart';
+  chart: 'bars' | 'line' | 'pie';
+  values: number[];
+  labels?: string[];
+  color: string;
+  /** One colour for each value; the last ones repeat. Left out: `color`, and for a pie lighter steps of it. */
+  colors?: string[];
+  labelColor?: string;
+  /** Size of the labels, in percent of the shorter side. */
+  size?: number;
+  showValues?: boolean;
+  prefix?: string;
+  suffix?: string;
+  grouping?: 'western' | 'indian' | 'none';
+  seconds?: number;
+  ease?: PromoEase;
 };
 
 export type PromoShapeLayer = LayerBase & {
@@ -59,7 +124,7 @@ export type PromoImageLayer = LayerBase & {
   radius?: number;
 };
 
-export type PromoLayer = PromoTextLayer | PromoShapeLayer | PromoImageLayer;
+export type PromoLayer = PromoTextLayer | PromoShapeLayer | PromoImageLayer | PromoCounterLayer | PromoChartLayer;
 
 export type PromoScene = {
   /** Seconds from the start of the video. A scene is on screen from start up to end. */
@@ -89,6 +154,10 @@ export type PromoTemplate = {
    */
   captions?: PromoCaptionPlacement;
   background: string;
+  /** Stop motion: the picture changes only this many times a second. */
+  stepFps?: number;
+  /** Fine paper grain over the background. */
+  grain?: boolean;
   fields: PromoField[];
   scenes: PromoScene[];
 };

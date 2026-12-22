@@ -9,6 +9,10 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { BrandLogoOverlay } from '../components/BrandLogoOverlay';
 import { AddIcon, TagIcon, TrashIcon, UploadIcon } from '../components/icons';
 import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import { setBrandIdentity } from '../services/brandKits';
+import { BrandIdentityPanel } from '../brand/BrandIdentityPanel';
+import { CampaignPanel } from '../brand/CampaignPanel';
+import type { DesignCanvasState, MediaItem } from '../types';
 import './calmPages.css';
 
 /**
@@ -22,7 +26,16 @@ type Props = {
   projectKitId?: string | null;
   projectName?: string;
   onUseInProject?: (kitId: string | null) => void;
+  /** The brand campaigns saved with the project. */
+  campaigns?: unknown;
+  onCampaignsChange?: (change: (saved: unknown) => unknown) => void;
+  mediaItems?: MediaItem[];
+  onAddGeneratedMedia?: (item: MediaItem) => void;
+  onExportDesign?: (dataUrl: string, name: string) => void | Promise<void>;
+  onOpenDesign?: (design: DesignCanvasState) => void;
 };
+
+const TABS = [['logos', 'Logos and clips'], ['brand', 'Colours and voice'], ['campaign', 'Campaign']] as const;
 
 const FRAMES: Array<{ id: string; label: string; width: number; height: number }> = [
   { id: '16:9', label: '16:9', width: 1920, height: 1080 },
@@ -41,7 +54,8 @@ const NumberField: React.FC<{ label: string; unit: string; value: number; min: n
   </label>
 );
 
-const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseInProject }) => {
+const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseInProject, campaigns, onCampaignsChange, mediaItems = [], onAddGeneratedMedia, onExportDesign, onOpenDesign }) => {
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('logos');
   const { kits, loaded, available } = useBrandKits();
   const [selectedId, setSelectedId] = useState<string | null>(projectKitId || null);
   const [frameId, setFrameId] = useState('16:9');
@@ -128,7 +142,7 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
           {kit ? <h2>Brand Kit</h2> : <h1>Brand Kit</h1>}
           <button type="button" className="app-button app-primary" onClick={() => { void addKit(); }}><AddIcon className="w-4 h-4" /> New kit</button>
         </div>
-        <p className="brand-kit__hint">One kit per channel: the logos stamped on the finished video, and its opening and closing clips. A project chooses its kit in Concept → Brand Kit.</p>
+        <p className="brand-kit__hint">One kit per channel or brand: logos, opening and closing clips, colours, fonts and words. A project chooses its kit in Concept → Brand Kit.</p>
         {loaded && kits.length === 0 && <p className="brand-kit__hint">No kits yet. Press "New kit" to make the first one.</p>}
         <ul>
           {kits.map((entry) => (
@@ -150,7 +164,7 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
 
       {kit ? (
         <section className="brand-kit__editor" aria-label={`Brand kit ${kit.name}`}>
-          <ActionBar title={kit.name} hint="Logos in the corners, plus an opening and a closing clip for this channel.">
+          <ActionBar title={kit.name} hint="Logos and clips for the finished video, the brand's colours and words, and campaigns made from them.">
               {onUseInProject && (projectKitId === kit.id
                 ? <button type="button" className="app-button app-secondary" onClick={() => onUseInProject(null)}>Stop using in {projectName || 'this project'}</button>
                 : <button type="button" className="app-button app-primary" onClick={() => onUseInProject(kit.id)}>Use in {projectName || 'this project'}</button>)}
@@ -167,6 +181,14 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
             </label>
           </div>
 
+          <div role="tablist" aria-label="Parts of the kit" className="flex flex-wrap gap-1">
+            {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={`app-button ${tab === id ? 'app-primary' : 'app-secondary'}`} onClick={() => setTab(id)}>{label}</button>)}
+          </div>
+          {tab === 'brand' && <BrandIdentityPanel key={kit.id} name={kit.name} identity={kit.identity} onChange={(patch) => { void replaceKit(setBrandIdentity(kit, patch)); }} />}
+          {tab === 'campaign' && (onCampaignsChange && onAddGeneratedMedia && onExportDesign && onOpenDesign
+            ? <CampaignPanel kit={kit} saved={campaigns} onChange={onCampaignsChange} mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} onExportDesign={onExportDesign} onOpenDesign={onOpenDesign} />
+            : <p className="brand-kit__hint">Open a project to make a campaign.</p>)}
+          {tab === 'logos' && <>
           <div className="brand-kit__body">
             <div className="brand-kit__preview">
               <div className="brand-kit__preview-head">
@@ -250,10 +272,11 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
               })}
             </div>
           </div>
+          </>}
         </section>
       ) : (
         <section className="brand-kit__editor brand-kit--empty">
-          <EmptyState title={loaded ? 'No kit selected' : 'Loading'} text={loaded ? 'Make a kit for a channel, then add its logos.' : 'Loading brand kits…'} />
+          <EmptyState title={loaded ? 'No kit selected' : 'Loading'} text={loaded ? 'Make a kit for a channel or brand, then add its logos and colours.' : 'Loading brand kits…'} />
         </section>
       )}
     </div>

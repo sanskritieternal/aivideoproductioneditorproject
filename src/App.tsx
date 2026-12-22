@@ -978,6 +978,7 @@ function App() {
         if (source !== 'user') return;
         setMcpExtras(prev => ({ ...prev, continuityOverrides: value }));
     }), []);
+    const handleCampaignsChange = useCallback((change: (saved: unknown) => unknown) => setMcpExtras(prev => ({ ...prev, brandCampaigns: change(prev.brandCampaigns) })), []);
     const handleSoundMixChange = useCallback((mix: unknown) => setMcpExtras(prev => ({ ...prev, soundMix: mix })), []);
     const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
     const [activeTrackId, setActiveTrackId] = useState<string | null>(INITIAL_TRACKS[0]?.id || null);
@@ -5466,9 +5467,6 @@ It may have been moved or deleted.`);
             appendMediaToTimeline(item);
         }
     };
-
-    const handleGenerateDesignImage = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '3:4') =>
-        generateImageWithNanoBanana3(prompt, aspectRatio);
 
     const handleImportLibraryAsset = async (asset: LibraryAsset, options: LibraryImportOptions = {}) => {
         if (!asset.url) {
@@ -10036,7 +10034,6 @@ Or add the new clips after the last one?`,
                     apiKeyReady={apiKeyReady}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
-                    onGenerateImage={handleGenerateDesignImage}
                 />
             );
             case 'EDIT': return (
@@ -10345,6 +10342,12 @@ Or add the new clips after the last one?`,
                     projectKitId={storyBible.brandKitId || null}
                     projectName={projectName ? `"${projectName}"` : undefined}
                     onUseInProject={(kitId) => setStoryBible((prev) => ({ ...prev, brandKitId: kitId || undefined }))}
+                    campaigns={mcpExtras.brandCampaigns}
+                    onCampaignsChange={handleCampaignsChange}
+                    mediaItems={mediaItems}
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onExportDesign={handleExportDesignCanvas}
+                    onOpenDesign={(design) => { setDesignCanvasState(design); setActiveWorkspace('DESIGN'); }}
                 />
             );
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;

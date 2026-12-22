@@ -13,7 +13,7 @@
 | [Projects](05-projects.md) | 1 | - | 1 | 0 | 0 |
 | [Distribution](06-distribution.md) | 1 | - | 2 | 0 | 0 |
 | [Moodboard](07-moodboard.md) | 1 | - | 1 | 0 | 2 |
-| [Brand Kit](08-brand-kit.md) | 1 | - | 0 | 0 | 2 |
+| [Brand Kit](08-brand-kit.md) | 1 | - | 2 | 0 | 2 |
 | [Library](09-library.md) | 1 | - | 4 | 0 | 1 |
 | [Research](10-research.md) | 2 | - | 2 | 0 | 4 |
 | [Team](11-team.md) | 0 | - | 0 | 0 | 4 |

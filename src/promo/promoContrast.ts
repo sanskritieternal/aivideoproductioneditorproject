@@ -1,6 +1,7 @@
 // Promo templates (APP-156, slice B3): the 4.5:1 contrast rule (DESIGN.md) for the text of a template, checked with what the user chose, before an export.
 import { fillFields } from './promoRender.ts';
-import type { PromoTemplate, PromoTextLayer, PromoValues } from './promoTypes.ts';
+import { counterText } from './promoMotion.ts';
+import type { PromoTemplate, PromoValues } from './promoTypes.ts';
 
 const channel = (value: number): number => { const v = value / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 
@@ -37,15 +38,15 @@ export const checkContrast = (template: PromoTemplate, values: PromoValues): Con
   const problems: ContrastProblem[] = [];
   template.scenes.forEach((scene, sceneIndex) => {
     scene.layers.forEach((layer, index) => {
-      if (layer.kind !== 'text') return;
-      const text = layer as PromoTextLayer;
-      const words = fillFields(text.text, values).trim();
+      if (layer.kind !== 'text' && layer.kind !== 'counter' && !(layer.kind === 'chart' && (layer.labels?.length || layer.showValues))) return;
+      const text = layer;
+      const words = (layer.kind === 'counter' ? counterText(layer, 1) : layer.kind === 'chart' ? layer.labels?.join(', ') || 'Values of the chart' : fillFields(layer.text, values)).trim();
       if (!words) return;
       const below = scene.layers.slice(0, index);
       const shape = [...below].reverse().find((other) => other.kind === 'shape' && contains(other, text));
-      if (!shape && below.some((other) => other.kind === 'image' && !(other.x >= text.x + text.w || other.x + other.w <= text.x || other.y >= text.y + text.h || other.y + other.h <= text.y))) return;
-      const background = fillFields(shape && shape.kind === 'shape' ? shape.color : scene.background ?? template.background, values);
-      const foreground = fillFields(text.color, values);
+      if (!layer.paper && !shape && below.some((other) => other.kind === 'image' && !(other.x >= text.x + text.w || other.x + other.w <= text.x || other.y >= text.y + text.h || other.y + other.h <= text.y))) return;
+      const background = fillFields(layer.paper ? layer.paper.color ?? '#FFFFFF' : shape && shape.kind === 'shape' ? shape.color : scene.background ?? template.background, values);
+      const foreground = fillFields(layer.kind === 'chart' ? layer.labelColor ?? '#FFFFFF' : layer.color, values);
       const ratio = contrastRatio(foreground, background);
       if (ratio !== null && ratio < MIN_CONTRAST) problems.push({ scene: sceneIndex, text: words.slice(0, 40), foreground, background, ratio: Math.round(ratio * 100) / 100 });
     });

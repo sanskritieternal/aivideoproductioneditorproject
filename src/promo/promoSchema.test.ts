@@ -73,7 +73,7 @@ test('scenes: times in order, inside the video, and every moment is covered', ()
 });
 
 test('layers: kind, place inside the picture, size, and the text options', () => {
-  assert.match(problemsOf((t) => { t.scenes[0].layers[0].kind = 'video'; }).join('|'), /layers\[0\]\.kind: kind must be "text", "shape" or "image"/);
+  assert.match(problemsOf((t) => { t.scenes[0].layers[0].kind = 'video'; }).join('|'), /layers\[0\]\.kind: kind must be one of text, shape, image, counter, chart/);
   assert.match(problemsOf((t) => { t.scenes[0].layers[0].x = 120; }).join('|'), /layers\[0\]\.x/);
   assert.match(problemsOf((t) => { t.scenes[0].layers[0].w = 0; }).join('|'), /layers\[0\]\.w: .*more than 0/);
   assert.match(problemsOf((t) => { t.scenes[0].layers[0].x = 40; t.scenes[0].layers[0].w = 80; }).join('|'), /runs past the right edge/);

@@ -16,12 +16,13 @@ import {
   resizeDesignCanvas,
   updateDesignElement,
 } from '../../utils/designCanvas.ts';
+import { DESIGN_TEMPLATES } from '../../data/designTemplates.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { findMediaItem, getExtra, setExtra } from '../projectExtras.ts';
 import { registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
 const PRESETS = Object.keys(DESIGN_CANVAS_PRESETS) as DesignCanvasPreset[];
-const TEMPLATES = ['title', 'thumbnail', 'lower-third'];
+const TEMPLATES = DESIGN_TEMPLATES.map((template) => template.id);
 
 const designOf = (ctx: StudioToolContext): DesignCanvasState => normalizeDesignState(getExtra(ctx, 'designCanvas'));
 const save = (ctx: StudioToolContext, next: DesignCanvasState) => setExtra(ctx, 'designCanvas', next);
@@ -217,7 +218,7 @@ export const DESIGN_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'design_apply_template',
-      description: 'Replace the whole canvas with a template: title card, thumbnail or lower third. All current layers are discarded. Opens the Design page.',
+      description: 'Replace the whole canvas with a template: a title card, thumbnail, post, story or poster in the colours of the brand kit of the project (ids in design_get; the ones that end in -hindi are for Hindi). All current layers are discarded. Opens the Design page.',
       writes: true,
       destructive: true,
       parameters: { type: 'object', properties: { kind: { type: 'string', enum: TEMPLATES } }, required: ['kind'] },
@@ -234,7 +235,7 @@ export const DESIGN_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'design_generate_layer',
-      description: 'Generate an image with Google Nano Banana 3 in the canvas aspect ratio ("Generate Layer"), add it to the media bin and as a new image layer. Opens the Design page.',
+      description: 'Generate an image with the picture model chosen on the Design page in the canvas aspect ratio ("Generate Layer"), add it to the media bin and as a new image layer. Opens the Design page.',
       writes: true,
       cost: 'paid',
       parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] },

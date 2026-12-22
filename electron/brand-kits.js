@@ -44,6 +44,27 @@ const cleanAsset = (value, root, exists) => {
   return { path: path.resolve(file), url: pathToFileURL(path.resolve(file)).href, name: text(value.name) || path.basename(file) };
 };
 
+const COLOUR_ROLES = ['main', 'second', 'accent', 'background', 'text'];
+const HEX = /^#[0-9a-f]{6}$/i;
+/** The brand itself: colours, fonts and words. The page checks it in full (src/services/brandIdentity.ts); here only shapes and sizes are held. */
+const cleanIdentity = (value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const out = {};
+  const colours = {};
+  for (const role of COLOUR_ROLES) {
+    const colour = text(value.colours && value.colours[role], 7);
+    if (HEX.test(colour)) colours[role] = colour.toUpperCase();
+  }
+  if (Object.keys(colours).length) out.colours = colours;
+  for (const [key, max] of [['headingFont', 40], ['bodyFont', 40], ['tone', 400], ['audience', 300], ['about', 600], ['captionStyleId', 80], ['website', 300]]) {
+    const kept = text(value[key], max);
+    if (kept) out[key] = kept;
+  }
+  const words = (Array.isArray(value.bannedWords) ? value.bannedWords : []).map((word) => text(word, 60)).filter(Boolean).slice(0, 60);
+  if (words.length) out.bannedWords = words;
+  return Object.keys(out).length ? out : undefined;
+};
+
 /** Keeps only well-formed kits whose files are inside the brand-kits folder and still exist. */
 const sanitizeKits = (value, root, exists = fs.existsSync) => {
   if (!Array.isArray(value)) return [];
@@ -74,6 +95,8 @@ const sanitizeKits = (value, root, exists = fs.existsSync) => {
     const outro = cleanAsset(entry.outro, root, exists);
     if (intro) kit.intro = intro;
     if (outro) kit.outro = outro;
+    const identity = cleanIdentity(entry.identity);
+    if (identity) kit.identity = identity;
     kits.push(kit);
     if (kits.length >= MAX_KITS) break;
   }
