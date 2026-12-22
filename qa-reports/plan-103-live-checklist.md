@@ -42,3 +42,16 @@ Prices are from the price list in the app; look at the price line next to the bu
 ## Sarvam
 
 - [ ] Voice, Sarvam: one Hindi and one Gujarati sentence. The words and the language are right.
+
+## Series builder (Microdrama)
+
+Text steps use the text model chosen in Settings; a model you use through a signed-in account costs nothing extra for each question.
+
+- [ ] Screenplay tab: paste a Hindi script and press Check. Each "Found" shows a real line from the script.
+- [ ] Story: import an EPUB, then Report and Find breaks. The risks make sense, breaks can be moved, no text is lost.
+- [ ] Episodes: write one script. It is in Hindi and fits the cast and the last cliffhanger.
+- [ ] Send an episode to an empty folder, close and open the app. The project is 9:16 and 480p, and the series is still there. (free)
+- [ ] Give a person fixed clothes, send, then make 2 pictures in different scenes. The clothes and hair are the same.
+- [ ] Film one shot. The clip is 9:16 and its prompt holds the fixed words.
+- [ ] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free)
+- [ ] After filming: Lip sync (LatentSync, $0.20 up to 40 s) and Swap in this clip (about $1.17 for 5 s). Each gives a new take; the old take stays.

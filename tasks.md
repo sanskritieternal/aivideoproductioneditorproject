@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 847 (listed at the end) |
+| Completed or closed tracker rows | 853 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -293,7 +293,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>847 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>853 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -395,6 +395,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-099 | Completed | Retro 80s Anime film grain is still faint |
 | APP-100 | Completed | The Neutral expression picture is framed smaller than the other seven (head and shoulders in a small area) |
 | APP-1000 | Completed | The older person-replace tools changed a person without asking who it is |
+| APP-1001 | Completed | Microdrama prompts come only from the scene, mood and chosen model; no added rain or tears |
+| APP-1002 | Completed | The pacing checklist works in any language and shows the line behind each result |
+| APP-1003 | Completed | After filming: lip sync and character swap from the Microdrama page make a new take of the shot |
+| APP-1004 | Completed | Series builder: one cast and world, episode breaks, season grid, continuity locks, reviews, each episode its own project |
+| APP-1005 | Completed | Microdrama saved a character called "The Ice King" as "The" |
+| APP-1006 | Completed | The floating AI Tools button covered the last button of the Avatar page |
 | APP-101 | Completed | The Windows installer could not be built (C: nearly full) |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |

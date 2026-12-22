@@ -36,6 +36,7 @@ import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils
 import { applyMusicSourceToEffects, resolveMusicSource, getProjectMusicSources } from '../../services/musicSource';
 import { effectiveAudioPolicy } from '../../services/narrationClipSound';
 import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../services/promptStyle';
+import { withSeriesLocks, withoutSeriesLocks } from '../../series/continuityLocks';
 import { resolveRanking, type RankingSelection } from '../../services/rankingChoice';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 import { type TextProviderId } from '../../services/referenceRankingProviders';
@@ -537,7 +538,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
     const shapeFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; anchorText: string; hasReferences: boolean }) => {
         // A Burst Frame prompt gets no persona, aspect, continuity or per-model reshaping.
         if (options.burstPrompt) return options.burstPrompt;
-        let text = prompt;
+        let text = withoutSeriesLocks(prompt);
         // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
         const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
         if (movementPreset) {
@@ -567,7 +568,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
     };
     /** The last step of every filmed prompt: with a style lock, the medium is put back at both ends after lens, sound and element words were added. */
     const lockFilmingPrompt = (shot: ShotPrompt, prompt: string, burstPrompt: string) => (
-        styleLock && !burstPrompt ? lockVideoPrompt(prompt, styleLock, { looks: filmingLooksLine(shot, references) }) : prompt
+        burstPrompt ? prompt : withSeriesLocks(styleLock ? lockVideoPrompt(withoutSeriesLocks(prompt), styleLock, { looks: filmingLooksLine(shot, references) }) : prompt, shot, storyBible)
     );
     const filmingVoiceFor = (shot: ShotPrompt, model: typeof videoModel, options: { burstPrompt: string; audioFx: ReturnType<typeof audioPolicyEffects>; recordedOnScreenSpeaker: boolean; hasRecording: boolean }) => {
         const modelSpeaks = options.audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(model), {

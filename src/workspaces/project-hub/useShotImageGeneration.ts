@@ -21,6 +21,7 @@ import { generationSlotsFor } from '../../services/generationSlots';
 import { findModelCapability, isModelTaskSupported } from '../../services/modelCapabilityRegistry';
 import { usageProviderForEngine, withUsageTag, type UsageTag } from '../../utils/usageTracker';
 import { adaptPromptForModel, promptStyleGuide } from '../../services/promptStyle';
+import { withSeriesLocks, withoutSeriesLocks } from '../../series/continuityLocks';
 import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
 import { buildShotFilmLookPrompt } from '../../services/shotFilmLook';
@@ -421,7 +422,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 const ownEndpoint = activeReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX);
                 const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel)
                     && (!ownEndpoint || gptInputs.slice(0, endpointReferenceLimit(activeReferenceModel)).includes(styleFrame!));
-                const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
+                const fullPrompt = withSeriesLocks(adaptPromptForModel(activeReferenceModel, withoutSeriesLocks(rawPrompt), { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame }), shot, storyBible);
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
                     ? `${fullPrompt}\n\nUse the first input image as a strict composition reference${poseData ? ' (OpenPose pose map)' : ''}. Use remaining images as style/character/environment references.`

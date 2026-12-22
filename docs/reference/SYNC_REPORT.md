@@ -4,16 +4,20 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 3 |
+| New | 7 |
 | Removed | 0 |
 | Changed | 0 |
 
 
 ## New
 
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-h3-recast`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-kling3-motion-pro`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-kling3-motion-standard`
+- `type:ChangeRequest.effect`
+- `type:ChangeRequest.evidence`
+- `type:ChangeRequest.fix`
+- `type:ChangeRequest.level`
+- `type:ChangeRequest.place`
+- `type:ChangeRequest.shots`
+- `type:StoryBible.seriesEpisode`
 
 ## Counts
 
@@ -25,4 +29,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1420 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3236 |
+| Snapshot items | 3243 |

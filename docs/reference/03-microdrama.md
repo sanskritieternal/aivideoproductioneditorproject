@@ -51,6 +51,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `script` | string |  |
 | `scriptRevisions?` | ScriptRevision[] |  |
 | `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. |
+| `seriesEpisode?` | import('./series/types').SeriesEpisodeLink | Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). |
 | `productionGuidelines` | string |  |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
 | `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |
@@ -288,6 +289,20 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `burstFrame?` | { prompt: string; aspectRatio?: string; updatedAt?: string; source?: 'start-frame' \| 'references'; references?: Array<{ id: string; name: string; imageUrl: string; kind?: string; source: 'concept' \| 'upload' \| 'shot' }>; } | Reference images sent with the start frame (models that take several images); names are locked in the prompt. |
 
 > 11 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
+#### `ReviewData`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `reviewSets` | ReviewSet[] |  |
+| `variants` | ReviewVariant[] |  |
+| `comments` | ReviewComment[] |  |
+| `decisions` | ReviewDecision[] |  |
+| `tasks` | ReviewTask[] |  |
+| `directorFeedback?` | DirectorFeedback[] |  |
+| `changeRequests?` | ChangeRequest[] |  |
+| `shotTasks?` | ShotTask[] |  |
+| `shotAnnotations?` | ShotAnnotation[] |  |
 
 ## Bible lists
 
