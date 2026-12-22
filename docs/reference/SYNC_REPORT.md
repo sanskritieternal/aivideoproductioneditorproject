@@ -4,22 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 5 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 1 |
+| Changed | 0 |
 
-
-## New
-
-- `type:ShotPrompt.archivedVoiceoverVersions`
-- `type:ShotPrompt.selectedVoiceoverIndex`
-- `type:ShotPrompt.shotManagerCaption`
-- `type:ShotPrompt.shotManagerNote`
-- `type:ShotPrompt.voiceoverVersions`
-
-## Changed
-
-- `enum:Workspace`
 
 ## Counts
 
