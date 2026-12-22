@@ -1,7 +1,7 @@
 {
   "name": "ai-video-production-editor",
   "private": true,
-  "version": "3.2.296",
+  "version": "3.2.298",
   "description": "Local-first open-source AI video production editor for multi-model media workflows.",
   "author": "Eternal",
   "license": "GPL-3.0-or-later",
