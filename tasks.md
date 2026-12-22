@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 119 |
 | Plans in future-improvements/ | 10 of 85 |
-| Completed or closed tracker rows | 808 (listed at the end) |
+| Completed or closed tracker rows | 809 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -291,7 +291,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>808 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>809 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1103,5 +1103,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-080 | Completed | The Topics page did not scroll: its page root hid overflow, so with a long table (97 topics in one view, about 6,500 px) everything below t… |
 | GEN-081 | Completed | The Topics table had no numbers and no date, so you could not tell how many topics there were or when the last one was added |
 | GEN-082 | Completed | With the Type list on "All types", the buttons Ideas from AI, Find trending and Find upcoming quietly used the first type of the niche, so… |
+| GEN-083 | Completed | The "Find topics about ..." card said "Based on 10 web pages" without saying which trend source gave them, so a live check with a Brave key… |
 
 </details>
