@@ -4,7 +4,7 @@
  * signature, runs the cut detection from burstCuts.ts and captures one
  * full-resolution still per shot. Needs a DOM (renderer only).
  */
-import { lumaSignature, pickStillTimes, sampleTimes, splitBurstSamples, type BurstSplit, type FrameSample } from './burstCuts';
+import { detectHardCuts, frameDifferences, lumaSignature, pickStillTimes, sampleTimes, signatureDifference, splitBurstSamples, type BurstSplit, type FrameSample } from './burstCuts';
 
 const SIGNATURE_W = 32;
 const SIGNATURE_H = 18;
@@ -40,6 +40,43 @@ const seek = (video: HTMLVideoElement, time: number) => new Promise<void>((resol
   video.addEventListener('seeked', done);
   video.currentTime = time;
 });
+
+/** The hard cuts of a video or of a part of it, in seconds from the start of that part. Read on this computer, eight pictures a second. */
+export async function findVideoCuts(videoUrl: string, start: number, seconds: number): Promise<number[]> {
+  const local = await toLocalUrl(videoUrl);
+  try {
+    const video = await loadVideo(local.url);
+    const canvas = document.createElement('canvas');
+    canvas.width = SIGNATURE_W;
+    canvas.height = SIGNATURE_H;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Canvas 2D context is not available.');
+    const look = async (time: number): Promise<FrameSample> => {
+      await seek(video, start + time);
+      context.drawImage(video, 0, 0, SIGNATURE_W, SIGNATURE_H);
+      return { time, signature: lumaSignature(context.getImageData(0, 0, SIGNATURE_W, SIGNATURE_H).data) };
+    };
+    const samples: FrameSample[] = [];
+    for (const time of sampleTimes(seconds, 8)) samples.push(await look(time));
+    const rough = detectHardCuts(samples.map((sample) => sample.time), frameDifferences(samples), { minDifference: 14, noiseFactor: 5, minGapSeconds: 0.4 });
+    // Halve the gap around each cut until it is right to about one frame, so a part never starts with the end of the shot before it.
+    const cuts: number[] = [];
+    for (const cut of rough) {
+      let left = samples.filter((sample) => sample.time < cut).at(-1)!;
+      let right = samples.find((sample) => sample.time > cut)!;
+      while (right.time - left.time > 0.02) {
+        const middle = await look((left.time + right.time) / 2);
+        if (signatureDifference(left.signature, middle.signature) > signatureDifference(middle.signature, right.signature)) right = middle; else left = middle;
+      }
+      cuts.push(right.time);
+    }
+    video.removeAttribute('src');
+    video.load();
+    return cuts;
+  } finally {
+    local.revoke();
+  }
+}
 
 export type BurstVideoSplitResult = {
   split: BurstSplit;

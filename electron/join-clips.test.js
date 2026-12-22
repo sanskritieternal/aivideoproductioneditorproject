@@ -70,3 +70,18 @@ test('an ffmpeg failure is reported', async () => {
   // The probe step also uses the failing process; it collects what was printed, so the failure surfaces at the join step.
   await assert.rejects(joinClipsFromData({ clips: [clip('a'), clip('b')], ffmpegPath: 'ffmpeg', spawn: failing }), /ffmpeg exited with 1/);
 });
+
+test('pieces keep their exact lengths and the sound of the original goes over the whole (character swap)', async () => {
+  const spawn = fakeSpawn();
+  await joinClipsFromData({ clips: [{ ...clip('a'), seconds: 4.5 }, { ...clip('b'), seconds: 3 }], fps: 30, soundFrom: clip('film'), ffmpegPath: 'ffmpeg', spawn });
+  const args = spawn.calls.at(-1);
+  const graph = args[args.indexOf('-filter_complex') + 1];
+  assert.match(graph, /fps=30,tpad=stop_mode=clone:stop_duration=4\.5,trim=duration=4\.5/);
+  assert.match(graph, /concat=n=2:v=1:a=0/);
+  assert.ok(args.includes('2:a:0?') && args.includes('aac'));
+});
+
+test('one changed clip can still be given the original sound', async () => {
+  const spawn = fakeSpawn();
+  assert.equal((await joinClipsFromData({ clips: [{ ...clip('a'), seconds: 5 }], soundFrom: clip('film'), ffmpegPath: 'ffmpeg', spawn })).ok, true);
+});

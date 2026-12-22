@@ -9,7 +9,7 @@
 | Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 155 |
 | Enumerations (src/types.ts) | 66 |
-| Catalogs (presets and libraries) | 1417 |
+| Catalogs (presets and libraries) | 1420 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -1213,6 +1213,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | `script` | string |  | field |
 | `scriptRevisions?` | ScriptRevision[] |  | field |
 | `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. | field |
+| `seriesEpisode?` | import('./series/types').SeriesEpisodeLink | Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). | field |
 | `productionGuidelines` | string |  | field |
 | `selectedStyle?` | string |  | internal state |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. | field |
@@ -2029,6 +2030,12 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `note` | string |  | field |
 | `createdAt` | string |  | internal state |
 | `updatedAt?` | string |  | internal state |
+| `level?` | import('./series/types').ProblemLevel | From a review (plan 103, ADD-05). Older requests have none of these. | field |
+| `place?` | string |  | field |
+| `evidence?` | string |  | field |
+| `effect?` | string |  | field |
+| `fix?` | string |  | field |
+| `shots?` | number[] | The shots this request is about. Without it they are found by the target's name. | field |
 
 #### `ShotTask`
 
@@ -3092,6 +3099,9 @@ Source: `src/data/productionLibraries.ts`
 | fal-veed-lipsync | fal | veed/lipsync | video | withMargin(0.4) | minute | VEED Lipsync |  |
 | fal-heygen-lipsync | fal | fal-ai/heygen/v3/lipsync/precision | video | withMargin(0.1) | second | HeyGen Precision lip sync |  |
 | fal-sync-3 | fal | fal-ai/sync-lipsync/v3 | video | withMargin(8) | minute | sync-3 lip sync |  |
+| fal-h3-recast | fal | minimax/h3-max/recast | video | withMargin(0.2335) | second | H3 Max Recast character swap (768p) |  |
+| fal-kling3-motion-pro | fal | fal-ai/kling-video/v3/pro/motion-control | video | withMargin(0.168) | second | Kling 3 Motion Control Pro |  |
+| fal-kling3-motion-standard | fal | fal-ai/kling-video/v3/standard/motion-control | video | withMargin(0.126) | second | Kling 3 Motion Control Standard |  |
 | fal-h3-reframe | fal | minimax/h3-max/reframe-video | video | withMargin(0.08) | second | MiniMax H3 Max Reframe (768p) |  |
 | fal-mirelo-sfx-2 | fal | mirelo-ai/sfx2.0/video-to-audio | audio | withMargin(0.015) | second | Mirelo SFX 2.0 (each variant) |  |
 | fal-grok-image-t2i | fal | xai/grok-imagine-image | image | withMargin(0.02) | image | FAL Grok Imagine Image T2I |  |

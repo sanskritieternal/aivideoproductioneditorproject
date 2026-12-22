@@ -4,14 +4,20 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 7 |
 | Removed | 0 |
 | Changed | 0 |
 
 
 ## New
 
-- `type:MediaItem.musicInfo`
+- `type:ChangeRequest.effect`
+- `type:ChangeRequest.evidence`
+- `type:ChangeRequest.fix`
+- `type:ChangeRequest.level`
+- `type:ChangeRequest.place`
+- `type:ChangeRequest.shots`
+- `type:StoryBible.seriesEpisode`
 
 ## Counts
 
@@ -20,7 +26,7 @@ What changed in the app source since the previous sync. The time and commit of e
 | Script-package bible fields | 125 |
 | Record shapes | 155 |
 | Enumerations | 66 |
-| Catalog entries | 1417 |
+| Catalog entries | 1420 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3233 |
+| Snapshot items | 3243 |

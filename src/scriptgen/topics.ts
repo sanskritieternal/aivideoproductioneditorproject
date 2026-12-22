@@ -299,8 +299,9 @@ export type AskStructured = (prompt: string, schema: Record<string, unknown>) =>
 
 export const IDEAS_COUNT = 8;
 
-export const ideasPrompt = (nicheName: string, typeName: string, existing: string[]): string => [
+export const ideasPrompt = (nicheName: string, typeName: string, existing: string[], channelText = ''): string => [
   `Suggest ${IDEAS_COUNT} new film topics for the niche "${nicheName}", type "${typeName}".`,
+  channelText,
   'Each topic is one sentence a person could start a film from: specific, original, and not a title of an existing film or book.',
   existing.length ? `Do not repeat these:\n${existing.slice(0, 20).map((topic) => `- ${topic}`).join('\n')}` : '',
   'Answer with JSON: {"topics": ["...", "..."]}.',
@@ -323,9 +324,9 @@ export const readIdeas = (answer: string, existing: string[]): string[] => {
   return topics.slice(0, IDEAS_COUNT);
 };
 
-export const askForIdeas = async (ask: AskStructured, nicheName: string, typeName: string, existing: string[]): Promise<string[]> => {
+export const askForIdeas = async (ask: AskStructured, nicheName: string, typeName: string, existing: string[], /** What the topics are for, when a channel is chosen (channelForIdeas). */ channelText = ''): Promise<string[]> => {
   const schema = { type: 'OBJECT', properties: { topics: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['topics'] };
-  return readIdeas(await ask(ideasPrompt(nicheName, typeName, existing), schema), existing);
+  return readIdeas(await ask(ideasPrompt(nicheName, typeName, existing, channelText), schema), existing);
 };
 
 // ---- trending and upcoming topics, from a web search ----------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 The artist's list of changes the director asked for, broken into one task for each affected shot.
 
 ## What you can do here
-- Read each request: its type, target, action and note.
+- Read each request: its type, target, action and note. A request can also show level, place, evidence, effect and fix.
 - See the affected shot numbers.
 - Set each shot task to **open**, **in progress** or **done**.
 - See which assets a shot is missing.
@@ -20,7 +20,7 @@ The artist's list of changes the director asked for, broken into one task for ea
 6. Return here and set the task to **done**.
 
 ## Good to know
-- Requests are created on the **Director** page. This page does not add new ones.
+- Requests are created on the **Director** page, or with **Add to Requests** in a review on the **Microdrama** page. This page does not add new ones.
 - This page is hidden for Director profiles. It is available in Standard and Pro modes.
 - Tasks are created for the shots that matched when the request was added. A request with no matching shot shows "No tasks generated yet."
 - Setting a task to done does not change the shot itself.

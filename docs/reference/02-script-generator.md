@@ -18,6 +18,7 @@
 - `src/scriptgen/briefAi.ts`
 - `src/scriptgen/briefExamples.ts`
 - `src/scriptgen/cartoonFixture.ts`
+- `src/scriptgen/channels.ts`
 - `src/scriptgen/checker/appQa.ts`
 - `src/scriptgen/checker/cameraGrammar.ts`
 - `src/scriptgen/checker/core.ts`
@@ -93,6 +94,8 @@
 - `src/workspaces/script-generator/AgentRouteNotice.tsx`
 - `src/workspaces/script-generator/BibleRulesBox.tsx`
 - `src/workspaces/script-generator/BibleStep.tsx`
+- `src/workspaces/script-generator/ChannelPage.tsx`
+- `src/workspaces/script-generator/ChannelStrip.tsx`
 - `src/workspaces/script-generator/CheckFolderCard.tsx`
 - `src/workspaces/script-generator/CheckStep.tsx`
 - `src/workspaces/script-generator/CustomExtraForm.tsx`
@@ -126,6 +129,7 @@
 - `src/workspaces/script-generator/TopicStartPage.tsx`
 - `src/workspaces/script-generator/TopicsWorkspace.tsx`
 - `src/workspaces/script-generator/WizardWorkspace.tsx`
+- `src/workspaces/script-generator/currentChannel.ts`
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/kitWriter.ts`
 - `src/workspaces/script-generator/projectLink.ts`
@@ -304,6 +308,7 @@ A look the user defined themselves; its id starts with "custom:" and can sit in 
 | `script` | string |  |
 | `scriptRevisions?` | ScriptRevision[] |  |
 | `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. |
+| `seriesEpisode?` | import('./series/types').SeriesEpisodeLink | Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). |
 | `productionGuidelines` | string |  |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
 | `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |

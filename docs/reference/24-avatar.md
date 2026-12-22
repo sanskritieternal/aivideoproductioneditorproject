@@ -49,6 +49,85 @@ Record types from `src/types.ts` and the service files that this area names. Int
 
 > 1 internal state field is not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 
+#### `ReferenceItem`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `approval?` | import('./services/referenceApproval').ApprovalState | Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. |
+| `priority?` | number | How early the reference is used when a shot has more matches than fit: 1 to 5, 3 by default. |
+| `type` | 'character' \| 'environment' \| 'product' \| 'prop' |  |
+| `name` | string |  |
+| `description` | string |  |
+| `prompt` | string |  |
+| `imageUrl` | string \| null |  |
+| `imageVersions?` | string[] |  |
+| `imageVersionNotes?` | string[] |  |
+| `analysisNotes?` | string[] |  |
+| `multiAngleUrls?` | string[] |  |
+| `multiAngleMeta?` | AngleMetadata[] |  |
+| `anglePresetIds?` | string[] |  |
+| `customAnglePresets?` | AnglePresetSelection[] |  |
+| `cameraYaw?` | number |  |
+| `cameraPitch?` | number |  |
+| `tags?` | string[] |  |
+| `consistencyLocks?` | string[] |  |
+| `consistencyNotes?` | string |  |
+| `consistencyLockStates?` | Record<string, 'locked' \| 'flexible' \| 'scene' \| 'na'> | How strict each lock is (Locked is the default and has no entry): flexible, scene-dependent or not applicable. Keyed by the lock's text. |
+| `recognitionSignature?` | string | What makes the character recognisable at a glance; put first among the identity details of every prompt. |
+| `changeHistory?` | import('./services/characterHistory').CharacterChange[] | What changed on the sheet, why and from which scene; some entries are written by the editor itself. Oldest first, capped. |
+| `characterBackground?` | 'auto' \| 'white' \| 'black' \| 'green' \| 'natural' |  |
+| `baseReferenceMode?` | 'auto' \| 'neutral' \| 'outfit' | What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. |
+| `characterPerspective?` | 'auto' \| 'close_up' \| 'full_body' \| 'side' \| 'profile_full' \| 'back' |  |
+| `environmentTimeOfDay?` | 'auto' \| 'day' \| 'night' \| 'sunset' \| 'sunrise' |  |
+| `environmentCoverageZones?` | string[] |  |
+| `worldProvider?` | WorldGenerationProvider |  |
+| `worldModelId?` | WorldGenerationModel |  |
+| `worldId?` | string |  |
+| `worldViewUrl?` | string |  |
+| `worldMeshUrl?` | string |  |
+| `worldPanoramaUrl?` | string |  |
+| `worldThumbnailUrl?` | string |  |
+| `blockoutMeshUrl?` | string |  |
+| `blockoutEngine?` | string |  |
+| `propStatePrompt?` | string |  |
+| `leaveOut?` | string | Props and products: what the picture must not contain (added to its prompt as "Do not include: ..."). |
+| `brandingColorNotes?` | string |  |
+| `brandingApplicationPrompt?` | string |  |
+| `personalityNotes?` | string |  |
+| `useNotesInPrompts?` | boolean | Characters: when on, the rules, gestures, personality and design notes go into the picture and video prompts (APP-205). Off until the user turns it on. |
+| `voiceNotes?` | string |  |
+| `voiceType?` | 'man' \| 'woman' \| 'boy' \| 'girl' | Who the character's voice belongs to. Unset is read from the voice notes and the description; if they do not say, the video model chooses anew for every clip. |
+| `speechStyle?` | string |  |
+| `gestureNotes?` | string |  |
+| `doDontRules?` | string |  |
+| `elevenLabsVoiceId?` | string |  |
+| `elevenLabsModelId?` | string |  |
+| `elevenLabsOutputFormat?` | string |  |
+| `voiceProfile?` | import('./services/characterVoice').CharacterVoiceProfile | The voice locked for this character on the Voice page: engine, voice and settings, and where a cloned voice came from. |
+| `voiceOnly?` | boolean | A narrator or other character heard but never shown: skips base-ref image generation entirely and is never attached as visual context to a shot, even one that mentions them by name or has no other characters set. |
+| `backstory?` | string |  |
+| `characterGoals?` | string |  |
+| `characterArc?` | string |  |
+| `relationships?` | import('./services/characterRelationships').CharacterRelationship[] | Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. |
+| `designNotes?` | string |  |
+| `turnaroundUrls?` | Partial<Record<TurnaroundViewKey, string>> | Look tab turnaround pictures by view. `side` is the left-facing profile (the original single side view). |
+| `characterSheetUrl?` | string | One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. |
+| `characterSheetVersions?` | string[] |  |
+| `creature?` | CreatureWorkshop | Creature workshop: clay, face, materials and the combined photo. |
+| `creatureBusyStep?` | string \| null | Running creature step; not kept. |
+| `expressionSet?` | Array<{ id: string; label: string; url: string }> |  |
+| `poseSet?` | Array<{ id: string; label: string; url: string }> | Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). |
+| `materialSwatches?` | Array<{ id: string; label: string; url: string }> |  |
+| `scaleReferenceUrl?` | string |  |
+| `scaleReferenceNote?` | string |  |
+| `swimsuitBaseUrl?` | string |  |
+| `outfits?` | CharacterOutfit[] |  |
+| `baseAge?` | number | Age the base reference depicts; age variants are derived from it. |
+| `ageVariants?` | CharacterAgeVariant[] | The same character at other ages, generated from the base reference. |
+
+> 11 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
 ## Bible lists
 
 None named by these sources.

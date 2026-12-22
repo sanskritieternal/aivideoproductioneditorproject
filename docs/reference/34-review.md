@@ -39,6 +39,15 @@ Record types from `src/types.ts` and the service files that this area names. Int
 
 > 3 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 
+#### `Effect`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | EffectType |  |
+| `name` | string |  |
+| `type` | 'css' \| 'ai' \| 'native' |  |
+| `description` | string |  |
+
 #### `ProjectCollaborativeLock`
 
 | Field | Type | What it holds |
@@ -60,6 +69,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `script` | string |  |
 | `scriptRevisions?` | ScriptRevision[] |  |
 | `microdrama?` | import('./workspaces/microdramaScript').MicrodramaParts | The three parts written on the Microdrama page. They are kept apart from `script`, which only changes when the user says so there. |
+| `seriesEpisode?` | import('./series/types').SeriesEpisodeLink | Set when this project was made from an episode of a series: which one, draft or final, and the fixed words of its cast (plan 103, ADD-05). |
 | `productionGuidelines` | string |  |
 | `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
 | `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |
@@ -353,6 +363,12 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `targetName` | string |  |
 | `action` | 'redo' \| 'replace' \| 'remove' |  |
 | `note` | string |  |
+| `level?` | import('./series/types').ProblemLevel | From a review (plan 103, ADD-05). Older requests have none of these. |
+| `place?` | string |  |
+| `evidence?` | string |  |
+| `effect?` | string |  |
+| `fix?` | string |  |
+| `shots?` | number[] | The shots this request is about. Without it they are found by the target's name. |
 
 > 2 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
 

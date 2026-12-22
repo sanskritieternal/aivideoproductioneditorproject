@@ -13,6 +13,10 @@ Prices are from the price list in the app; look at the price line next to the bu
 
 - [ ] Lip sync (Avatar, Lip sync tab): an 8 s clip and a short recording with LatentSync. The mouth follows the voice and the new clip has the same length.
 - [ ] Lip sync on the timeline: the new take is in the same place, and the export shows the AI label.
+- [ ] Swap character, H3 Max Recast, 768p: a 5 s clip with one person and one project character (about $1.20). The scene stays, the person is your character, the sound is the original.
+- [ ] Swap character, Kling 3 Motion Control Standard: a 3 s clip (about $0.40). Your character copies the movement.
+- [ ] Swap character with a clip of 20 s or more with a cut in it: the parts join without a jump and the length is the same.
+- [ ] World, Look, "Compare looks": two looks on one scene (two pictures), then "Use for the project".
 - [ ] Avatar, MiniMax H3 Max Lip Sync: a short portrait and a 5 s voice give a talking clip.
 - [ ] Compositing, Reframe: an 8 s clip from 16:9 to 9:16.
 - [ ] Sound, SFX, Mirelo 2.0: with a video clip selected, the sound follows the clip.
@@ -38,3 +42,16 @@ Prices are from the price list in the app; look at the price line next to the bu
 ## Sarvam
 
 - [ ] Voice, Sarvam: one Hindi and one Gujarati sentence. The words and the language are right.
+
+## Series builder (Microdrama)
+
+Text steps use the text model chosen in Settings; a model you use through a signed-in account costs nothing extra for each question.
+
+- [ ] Screenplay tab: paste a Hindi script and press Check. Each "Found" shows a real line from the script.
+- [ ] Story: import an EPUB, then Report and Find breaks. The risks make sense, breaks can be moved, no text is lost.
+- [ ] Episodes: write one script. It is in Hindi and fits the cast and the last cliffhanger.
+- [ ] Send an episode to an empty folder, close and open the app. The project is 9:16 and 480p, and the series is still there. (free)
+- [ ] Give a person fixed clothes, send, then make 2 pictures in different scenes. The clothes and hair are the same.
+- [ ] Film one shot. The clip is 9:16 and its prompt holds the fixed words.
+- [ ] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free)
+- [ ] After filming: Lip sync (LatentSync, $0.20 up to 40 s) and Swap in this clip (about $1.17 for 5 s). Each gives a new take; the old take stays.

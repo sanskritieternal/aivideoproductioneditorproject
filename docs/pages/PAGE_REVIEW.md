@@ -18,7 +18,8 @@ The director's page for reviewing the project and telling artists what to change
 3. Under **Concept Review**, give a score and notes.
 4. Go through **Storyboard Review** and **Video Review**.
 5. To ask for a change, choose the type, enter the target name, choose the action, add a reason and press **Add**.
-6. Artists then see the request on their **Requests** page.
+6. Open **Level, place, evidence, effect and fix** to say more about the problem. These fields are optional.
+7. Artists then see the request on their **Requests** page.
 
 ## Good to know
 - This page shows only for Director profiles, in Standard and Pro modes.

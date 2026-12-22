@@ -5,6 +5,9 @@
 Topics is where you choose what to make. Each niche has types (for Cartoon: Adventure & Fantasy, Animal Stories, Funny & Comedy and more) and each type has topics to start from. It is shown in Standard and Pro modes.
 
 ## What you can do here
+- Choose a **Channel** at the top, or press **New channel**. A channel keeps what stays the same from film to film: niche and types, language, length, shape, style, narrator voice, music, captions, characters, things to keep out, and whether the films are made for kids. Every film you start while it is chosen begins with these choices. You can still change each film.
+- Start a channel from **Kids' stories**, **Devotional stories**, **Jingles**, **Explainers** or an empty one. Your channel is a copy, so change what you want.
+- **Next topics** shows topics the channel has not used yet. **Use** opens the topic, **Not for me** stops suggesting it for this channel, and **Show others** shows five more. This list is free. **Ask AI for more** gives your text model the channel's description and adds its ideas to one type. Choose the type in the "Type" list first when the channel has more than one.
 - The topic table is numbered (the first column, "No.") and has an "Added" column with the date and time you added each topic, so you can see what is new. Topics that came with the app show the date of the release that gave the list its types, marked "(built in)". Press "Added" to show the newest topics first, and press it again for the normal order. The page scrolls, so a long table is never cut off.
 - Choose a niche, then a type, and look through its topics. Type words in "Search" to narrow them, or tick "Search every niche".
 - "Add a topic" is the first card. Under the page title, the buttons "Default setup" and "Types" open those two as their own pages; "Back to topics" returns.
@@ -28,6 +31,11 @@ Topics is where you choose what to make. Each niche has types (for Cartoon: Adve
 6. Read and change the brief, then press "Approve the brief". With "Run all", press "Run all" and the app's model goes through the steps.
 
 ## Good to know
+- A character in a channel has a name, a short description and, if you like, a picture. When you import a film of the channel into a project, a character without a picture gets the channel's picture, and a project without a narrator voice gets the channel's voice. Nothing the project already has is replaced.
+- The caption look of a channel is used by Reel Maker. For a full film, choose the same look on the Export page.
+- For devotional stories, check every story, name and verse in a source you trust before you publish.
+- "Made for kids" fills that answer in the YouTube details. Check it again when you upload.
+- Deleting a channel keeps its films and the topics. Channels are part of the Script Generator backup.
 - A list you saved before the longer built-in list existed gets the new types added once, and nothing you wrote or changed is touched (a type you deleted earlier comes back once; delete it again).
 - The first change you make saves the list as your own. "Reset to built-in" brings one niche back.
 - The setup of a niche only fills the brief. The promise and the look are written by the model when the steps run, or by you.

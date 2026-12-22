@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 122 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 842 (listed at the end) |
+| Completed or closed tracker rows | 853 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -293,7 +293,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>842 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>853 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -394,6 +394,13 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-098 | Completed | Eight looks looked like a normal photo (16mm Indie Grain, CRT Screen Glow, Holographic Interface, Clean Studio Product) or drew readable te… |
 | APP-099 | Completed | Retro 80s Anime film grain is still faint |
 | APP-100 | Completed | The Neutral expression picture is framed smaller than the other seven (head and shoulders in a small area) |
+| APP-1000 | Completed | The older person-replace tools changed a person without asking who it is |
+| APP-1001 | Completed | Microdrama prompts come only from the scene, mood and chosen model; no added rain or tears |
+| APP-1002 | Completed | The pacing checklist works in any language and shows the line behind each result |
+| APP-1003 | Completed | After filming: lip sync and character swap from the Microdrama page make a new take of the shot |
+| APP-1004 | Completed | Series builder: one cast and world, episode breaks, season grid, continuity locks, reviews, each episode its own project |
+| APP-1005 | Completed | Microdrama saved a character called "The Ice King" as "The" |
+| APP-1006 | Completed | The floating AI Tools button covered the last button of the Avatar page |
 | APP-101 | Completed | The Windows installer could not be built (C: nearly full) |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
@@ -1056,6 +1063,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-994 | Completed | Eleven Music, saved lyrics and tags, licence note and beat markers |
 | APP-995 | Completed | Warnings in nine places were shown in the normal text colour |
 | APP-997 | Completed | Generated music, effects, voices and stems were placed on top of clips already on the track |
+| APP-998 | Completed | Swap a person in a clip for a project character (H3 Max Recast, Kling 3 Motion Control) |
+| APP-999 | Completed | Compare two to four looks on one scene, and read a look from a picture |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
@@ -1139,5 +1148,7 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-085 | Completed | The Topics page was one long page: Add a topic sat below the table, and the Types card and the Default setup card were at the very bottom |
 | GEN-086 | Completed | Use on a topic opened a card with empty boxes (length list only, episodes with no hint, main characters as a bare number), so the owner had… |
 | GEN-087 | Completed | The Wizard could save an out-of-date copy of the film over newer work: when the film folder finished writing (a few seconds after a step wa… |
+| GEN-088 | Completed | Channel presets: what stays the same from film to film, and the next topics |
+| GEN-089 | Completed | Restoring a backup did not bring back own topics, types and default setups |
 
 </details>
