@@ -116,7 +116,7 @@ test('Node Space helper functions: getQuickTemplateById and getPaletteItemsByGro
   assert.ok(textImage, 'should find text-image template');
   assert.equal(textImage?.label, 'Text -> Image');
   assert.equal(textImage?.backend, 'Hybrid');
-  assert.equal(textImage?.nodeCount, 4);
+  assert.equal(textImage?.nodeCount, 3);
 
   const nonExistent = getQuickTemplateById('non-existent-template');
   assert.equal(nonExistent, undefined, 'unknown template id should return undefined');

@@ -5,7 +5,7 @@ import { planTransitions } from '../services/cuePlan';
 import { buildSoundtrackFromCues } from '../services/cueBuild';
 import { applyPlannedTransitions, placeTextCards, shotSpans } from '../services/cueTimeline';
 import { DEFAULT_CARD_STYLE, planTextCards, titleMayBeInPicture, usesAppTextCard } from '../services/textCard';
-import { getSoundAudioServices } from '../workspaces/sound-pro/audioServices';
+import { makeCueSound } from '../workspaces/sound-pro/audioServices';
 import { confirmAction, notify } from '../services/appDialogs';
 import { stripClipAudio } from '../services/stripClipAudio';
 import { clearAudioFlags } from '../services/shotChecks';
@@ -69,10 +69,9 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
   const buildSoundtrack = async () => {
     if (!context) { notify('The timeline is not available here.', { tone: 'warning', key: 'cue-plan' }); return; }
     cancelRef.current = false;
-    const services = getSoundAudioServices();
     await buildSoundtrackFromCues({
       shots, context, projectPath, setShotPrompts, mode: 'manual', cancel: cancelRef, setBusy, musicVolume, clipsWithSound: clipsWithSound.length,
-      makeSound: (prompt, _kind, seconds) => services.lyriaMusic(prompt, { duration: seconds }),
+      makeSound: makeCueSound,
     });
   };
 

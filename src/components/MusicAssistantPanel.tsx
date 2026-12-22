@@ -21,7 +21,6 @@ const MusicAssistantPanel: React.FC<MusicAssistantPanelProps> = ({ timelineClips
   const [prompt, setPrompt] = useState('');
   const [mood, setMood] = useState('');
   const [analysedDuration, setAnalysedDuration] = useState<number | null>(null);
-  const [duration, setDuration] = useState(20);
   const [bpm, setBpm] = useState<number | null>(null);
   const [instruments, setInstruments] = useState<string[]>([]);
   const [mixNotes, setMixNotes] = useState('');
@@ -46,7 +45,6 @@ const MusicAssistantPanel: React.FC<MusicAssistantPanelProps> = ({ timelineClips
       setPrompt(result.prompt);
       setMood(result.mood);
       setAnalysedDuration(result.duration);
-      if (result.duration) setDuration(Math.max(4, Math.min(120, Math.round(result.duration))));
       setBpm(typeof result.bpm === 'number' ? result.bpm : null);
       setInstruments(result.instruments || []);
       setMixNotes(result.mixNotes || '');
@@ -62,9 +60,9 @@ const MusicAssistantPanel: React.FC<MusicAssistantPanelProps> = ({ timelineClips
     if (!hasBrief) return setStatus({ tone: 'danger', text: 'Write or generate a brief first.' });
     if (!apiKeyReady) return setStatus({ tone: 'danger', text: 'Connect your API keys to generate music.' });
     setIsGenerating('music');
-    setStatus({ tone: 'info', text: `Composing ${duration}s with Lyria 2…` });
+    setStatus({ tone: 'info', text: 'Composing about 30 s with Lyria 2…' });
     try {
-      const item = await generateMusicWithLyria2(prompt, { duration });
+      const item = await generateMusicWithLyria2(prompt);
       onAddGeneratedMedia({ ...item, generatedBy: item.generatedBy || 'Lyria 2 Music' });
       setStatus({ tone: 'ok', text: 'Music added to the media pool — drag it onto an audio track.' });
     } catch (e) {
@@ -138,16 +136,7 @@ const MusicAssistantPanel: React.FC<MusicAssistantPanelProps> = ({ timelineClips
             <span className="pk-step__num">3</span>
             <div className="pk-step__body">
               <span className="pk-step__title">Generate</span>
-              <label className="pk-inline">
-                Length
-                <input type="number" min={4} max={120} value={duration} onChange={(event) => setDuration(Math.max(4, Math.min(120, Number(event.target.value) || 20)))} />
-                s
-                {sequenceDuration > 0 && (
-                  <button type="button" className="edit-text-btn" onClick={() => setDuration(Math.max(4, Math.min(120, Math.round(sequenceDuration))))} title="Match the sequence length">
-                    Match cut ({Math.round(sequenceDuration)}s)
-                  </button>
-                )}
-              </label>
+              <p className="pk-hint">Lyria 2 always makes about 30 seconds.{sequenceDuration > 31 ? ` Your cut is ${Math.round(sequenceDuration)} s, so repeat the piece, or use Sonauto on the Sound page for a longer song.` : ''}</p>
               <button type="button" className="edit-text-btn edit-text-btn--primary w-full justify-center" onClick={handleGenerateMusic} disabled={!hasBrief || isGenerating !== null}>
                 <MusicNoteIcon className="w-3.5 h-3.5" />
                 {isGenerating === 'music' ? 'Composing…' : 'Generate music · Lyria 2'}

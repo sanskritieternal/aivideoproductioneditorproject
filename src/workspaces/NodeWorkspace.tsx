@@ -1143,23 +1143,16 @@ const initialNodes: Node<NodeData>[] = [
     data: { label: 'Model', selected: 'imagen' },
   },
   {
-    id: 'sampler-1',
-    type: 'sampler',
-    position: { x: 920, y: 120 },
-    data: { label: 'Sampler', selected: 'Standard' },
-  },
-  {
     id: 'output-1',
     type: 'output',
-    position: { x: 1320, y: 120 },
+    position: { x: 920, y: 120 },
     data: { label: 'Output' },
   },
 ];
 
 const initialEdges: Edge[] = [
   { id: 'e1', source: 'prompt-1', sourceHandle: 'prompt', target: 'model-1', targetHandle: 'prompt' },
-  { id: 'e2', source: 'model-1', sourceHandle: 'model', target: 'sampler-1', targetHandle: 'model' },
-  { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
+  { id: 'e2', source: 'model-1', sourceHandle: 'model', target: 'output-1', targetHandle: 'image' },
 ];
 
 // The model registry knows a node model by its id, the same id the pages use for the same model (APP-457). The sets below hold labels,
@@ -1797,21 +1790,17 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (templateId === 'text-image') {
       const prompt = add('prompt', 0, 0);
       const model = add('model', 360, 0);
-      const sampler = add('sampler', 720, 0);
-      const output = add('output', 1080, 0);
+      const output = add('output', 720, 0);
       link(prompt, 'prompt', model, 'prompt');
-      link(model, 'model', sampler, 'model');
-      link(sampler, 'sampled', output, 'image');
+      link(model, 'model', output, 'image');
     }
 
     if (templateId === 'ugc-demo') {
       const brief = add('prompt', 0, 0, { label: 'Presenter reference brief', value: UGC_PRESENTER_PROMPT });
       const presenter = add('model', 360, 0, { label: 'Consistent presenter', selected: 'VEO Studio Image', params: { aspectRatio: '9:16', aspectRatioMode: 'preset' } });
-      const sampler = add('sampler', 720, 0, { label: 'Reference pass-through', selected: 'Standard' });
-      const output = add('output', 1080, 0, { label: 'Presenter reference output' });
+      const output = add('output', 720, 0, { label: 'Presenter reference output' });
       link(brief, 'prompt', presenter, 'prompt');
-      link(presenter, 'model', sampler, 'model');
-      link(sampler, 'sampled', output, 'image');
+      link(presenter, 'model', output, 'image');
       const reviewBrief = add('prompt', 0, -350, { label: 'English demo script', value: `Review this fictional community-app UGC ad for English clarity, timing (15 scenes of 8 seconds) and unsupported claims. Do not invent real product availability. Return a concise review.\n${UGC_DEMO_LINES.map((line, index) => `${index + 1}. ${line}`).join('\n')}` });
       const review = add('llm', 360, -350, { label: 'Codex script review', params: { model: 'codex' } });
       link(reviewBrief, 'prompt', review, 'prompt');
@@ -1865,13 +1854,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           loraScale: 0.75,
         },
       });
-      const sampler = add('sampler', 1440, 0, { label: 'Sampler', selected: 'Cinematic' });
-      const output = add('output', 1800, 0);
+      const output = add('output', 1440, 0);
       link(brief, 'prompt', agent, 'prompt');
       link(agent, 'text', expandedPrompt, 'text');
       link(expandedPrompt, 'prompt', model, 'prompt');
-      link(model, 'model', sampler, 'model');
-      link(sampler, 'sampled', output, 'image');
+      link(model, 'model', output, 'image');
     }
 
     if (templateId === 'vfx-matte') {
@@ -4141,7 +4128,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   value={paletteSearch}
                   onChange={(event) => setPaletteSearch(event.target.value)}
                   placeholder="Search nodes"
-                  className="app-input py-2 pl-9 text-xs"
+                  className="app-input py-2 !pl-9 text-xs"
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -4220,7 +4207,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-fg">{item.label}</span>
-                          <span className="rounded bg-inset px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-fg-muted">
+                          <span className="rounded bg-inset px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-fg-muted">
                             {paletteGroupLabels[item.group]}
                           </span>
                         </div>

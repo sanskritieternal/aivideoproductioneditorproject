@@ -566,7 +566,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                             title={arch.desc}
                                         >
                                             <span className="font-bold text-fg block">{arch.name}</span>
-                                            <span className="text-[9px] text-fg-subtle mt-1 truncate w-full">{arch.desc}</span>
+                                            <span className="text-[10px] text-fg-subtle mt-1 truncate w-full">{arch.desc}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -582,7 +582,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                                 title={env.desc}
                                             >
                                                 <span className="font-bold text-fg block">{env.name}</span>
-                                                <span className="text-[9px] text-fg-subtle mt-1 truncate w-full">{env.desc}</span>
+                                                <span className="text-[10px] text-fg-subtle mt-1 truncate w-full">{env.desc}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -628,7 +628,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             <div className="space-y-1 bg-surface/90 border border-line/80 rounded-lg p-4 mt-2">
                                 <div className="flex justify-between items-center mb-1">
                                     <label className="block text-[10px] font-bold text-accent uppercase tracking-wider">Generated Model-Calibrated Prompt</label>
-                                    <span className="text-[9px] bg-card px-1.5 py-0.5 rounded text-fg-muted uppercase font-mono">{selectedEngine} engine preset active</span>
+                                    <span className="text-[10px] bg-card px-1.5 py-0.5 rounded text-fg-muted uppercase font-mono">{selectedEngine} engine preset active</span>
                                 </div>
                                 <p className="text-xs text-fg font-mono select-all break-words leading-relaxed">{outputPrompt}</p>
                             </div>
@@ -728,7 +728,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                             onChange={(e) => setDialogueBoost(parseFloat(e.target.value))}
                                             className="w-full h-1 bg-card rounded-lg appearance-none cursor-pointer accent-accent"
                                         />
-                                        <p className="text-[9px] text-fg-subtle">Intelligibility in noisy environments.</p>
+                                        <p className="text-[10px] text-fg-subtle">Intelligibility in noisy environments.</p>
                                     </div>
                                 </div>
 
@@ -747,7 +747,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                             onChange={(e) => setIntimacyBoost(parseFloat(e.target.value))}
                                             className="w-full h-1 bg-card rounded-lg appearance-none cursor-pointer accent-accent"
                                         />
-                                        <p className="text-[9px] text-fg-subtle">Brings vocals forward for close-up face framing.</p>
+                                        <p className="text-[10px] text-fg-subtle">Brings vocals forward for close-up face framing.</p>
                                     </div>
 
                                     <div className="space-y-1">
@@ -764,7 +764,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                             onChange={(e) => setAirShelf(parseFloat(e.target.value))}
                                             className="w-full h-1 bg-card rounded-lg appearance-none cursor-pointer accent-accent"
                                         />
-                                        <p className="text-[9px] text-fg-subtle">Crystalline sparkle on earbuds.</p>
+                                        <p className="text-[10px] text-fg-subtle">Crystalline sparkle on earbuds.</p>
                                     </div>
                                 </div>
                             </div>
@@ -785,7 +785,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                         />
                                         <span className="text-xs font-bold text-fg font-mono">{targetLoudness} LUFS</span>
                                     </div>
-                                    <p className="text-[9px] text-fg-subtle">Social standard feed volume matches.</p>
+                                    <p className="text-[10px] text-fg-subtle">Social standard feed volume matches.</p>
                                 </div>
 
                                 <div className="space-y-1">
@@ -822,10 +822,10 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     </div>
 
                                     {/* Frequency Tags */}
-                                    <div className="absolute bottom-1.5 left-2 text-[8px] text-fg-subtle">80Hz</div>
-                                    <div className="absolute bottom-1.5 left-1/3 text-[8px] text-fg-subtle">1kHz</div>
-                                    <div className="absolute bottom-1.5 left-2/3 text-[8px] text-fg-subtle">4kHz</div>
-                                    <div className="absolute bottom-1.5 right-2 text-[8px] text-fg-subtle">15kHz</div>
+                                    <div className="absolute bottom-1.5 left-2 text-[10px] text-fg-subtle">80Hz</div>
+                                    <div className="absolute bottom-1.5 left-1/3 text-[10px] text-fg-subtle">1kHz</div>
+                                    <div className="absolute bottom-1.5 left-2/3 text-[10px] text-fg-subtle">4kHz</div>
+                                    <div className="absolute bottom-1.5 right-2 text-[10px] text-fg-subtle">15kHz</div>
 
                                     {/* Interactive EQ Spline Curve using dynamic SVG */}
                                     <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 50" preserveAspectRatio="none">
@@ -843,7 +843,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     </svg>
                                     <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-action animate-pulse" />
-                                        <span className="text-[9px] text-fg-muted font-mono">Mobile Filter Active</span>
+                                        <span className="text-[10px] text-fg-muted font-mono">Mobile Filter Active</span>
                                     </div>
                                 </div>
                                 <p className="text-[10px] text-fg-muted mt-2.5 leading-relaxed text-center">

@@ -209,7 +209,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'sound_generate_music',
-    description: 'Generates music (Lyria 2 for a timed short cue; Sonauto v3 for a full song, optionally instrumental), adds it to the Media Bin, and places it on an available audio track with the Music role. Uses credits and requires confirm: true.',
+    description: 'Generates music (Lyria 2 for a cue of about 30 s; Sonauto v3 for a full song, optionally instrumental), adds it to the Media Bin, and places it on an available audio track with the Music role. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
     parameters: {
@@ -217,7 +217,7 @@ const tools: StudioTool[] = [
       properties: {
         prompt: { type: 'string', description: 'Style, tempo, mood, instruments' },
         provider: { type: 'string', enum: ['lyria2', 'sonauto-v3'], description: 'Default: lyria2' },
-        duration: { type: 'number', minimum: 4, maximum: 120, description: 'Lyria 2: seconds (default 20)' },
+        duration: { type: 'number', minimum: 30, maximum: 300, description: 'Sonauto: about how many seconds (steps of 30). Lyria 2 always makes about 30 s' },
         instrumental: { type: 'boolean', description: 'Sonauto: no vocals (default: yes)' },
         ...PLACE_PROPS,
         confirm: CONFIRM,
@@ -231,22 +231,22 @@ const tools: StudioTool[] = [
       const provider = args.provider === 'sonauto-v3' ? 'sonauto-v3' : 'lyria2';
       if (provider === 'sonauto-v3' && !(await s.sonautoAvailable())) throw new Error('The Sonauto API key is missing. Add it in Settings.');
       const item = provider === 'sonauto-v3'
-        ? await s.sonautoMusic(prompt, { instrumental: args.instrumental !== false })
-        : await s.lyriaMusic(prompt, { duration: typeof args.duration === 'number' ? Math.min(120, Math.max(4, args.duration)) : 20 });
+        ? await s.sonautoMusic(prompt, { instrumental: args.instrumental !== false, seconds: typeof args.duration === 'number' ? args.duration : undefined })
+        : await s.lyriaMusic(prompt);
       return { provider, ...(await deliver(ctx, [item], args, 'music', provider === 'sonauto-v3' ? 'Sonauto v3 Music' : 'Lyria 2 Music')) };
     },
   },
   {
     name: 'sound_generate_sfx',
-    description: 'Generates sound effects, adds them to the Media Bin and places them on an available audio track with the Effects role. model lyria2: from a description (prompt). model mirelo (Mirelo SFX 2.0, video to audio): sound that follows the picture of a video (clipId, mediaId, videoUrl or videoPath), 1-10 s, several variants. Uses credits and requires confirm: true.',
+    description: 'Generates sound effects, adds them to the Media Bin and places them on an available audio track with the Effects role. model elevenlabs: from a description (prompt), 0.5 to 30 s, needs the ElevenLabs key. model mirelo (Mirelo SFX 2.0, video to audio): sound that follows the picture of a video (clipId, mediaId, videoUrl or videoPath), 1-10 s, several variants. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
     parameters: {
       type: 'object',
       properties: {
-        model: { type: 'string', enum: ['lyria2', 'mirelo'], description: 'Default lyria2; mirelo when a video source is given' },
-        prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof" (lyria2: required; mirelo: optional steering)' },
-        duration: { type: 'number', minimum: 1, maximum: 60, description: 'seconds (lyria2: 2-60, default 6; mirelo: 1-10, default the clip length or 10)' },
+        model: { type: 'string', enum: ['elevenlabs', 'mirelo'], description: 'Default elevenlabs; mirelo when a video source is given' },
+        prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof" (elevenlabs: required; mirelo: optional steering)' },
+        duration: { type: 'number', minimum: 0.5, maximum: 30, description: 'seconds (elevenlabs: 0.5-30, default 6; mirelo: 1-10, default the clip length or 10)' },
         clipId: { type: 'string', description: 'mirelo: video clip on the timeline' },
         mediaId: { type: 'string', description: 'mirelo: video from the Media Bin' },
         videoUrl: { type: 'string', description: 'mirelo: https, file or data URL of the video' },
@@ -261,13 +261,15 @@ const tools: StudioTool[] = [
       required: ['confirm'],
     },
     handler: async (args, ctx) => {
-      const video = args.model === 'lyria2' ? null : resolveVideoSource(ctx, args);
-      const model = args.model === 'mirelo' || (args.model !== 'lyria2' && video) ? 'mirelo' : 'lyria2';
-      if (model === 'lyria2') {
+      // 'lyria2' is the name older callers send; a music model no longer makes the effects.
+      const fromWords = args.model === 'elevenlabs' || args.model === 'lyria2';
+      const video = fromWords ? null : resolveVideoSource(ctx, args);
+      const model = args.model === 'mirelo' || (!fromWords && video) ? 'mirelo' : 'elevenlabs';
+      if (model === 'elevenlabs') {
         const prompt = str(args, 'prompt');
         requireConfirm(args, 'SFX generation');
-        const item = await getSoundAudioServices().lyriaMusic(prompt, { duration: typeof args.duration === 'number' ? Math.min(60, Math.max(2, args.duration)) : 6 });
-        return { provider: 'lyria2', ...(await deliver(ctx, [item], args, 'effects', 'Lyria 2 SFX')) };
+        const item = await getSoundAudioServices().soundEffect(prompt, { duration: typeof args.duration === 'number' ? Math.min(30, Math.max(0.5, args.duration)) : 6 });
+        return { provider: 'elevenlabs', ...(await deliver(ctx, [item], args, 'effects', 'ElevenLabs SFX')) };
       }
       if (!video) throw new Error('Mirelo SFX needs a video: give clipId, mediaId, videoUrl or videoPath.');
       requireConfirm(args, 'SFX generation (Mirelo)');

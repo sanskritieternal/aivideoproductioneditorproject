@@ -1,5 +1,6 @@
 import { useState, useCallback, type Dispatch, type SetStateAction } from 'react';
 import {
+  amendHistoryState,
   createHistoryState,
   pushHistoryState,
   redoHistoryState,
@@ -11,12 +12,19 @@ import {
 export const useHistoryState = <T>(
   initialState: T,
   limit?: number,
-): [T, Dispatch<SetStateAction<T>>, () => void, () => void, boolean, boolean, (newState: T) => void] => {
+  /** Changes closer together than this many ms are one undo step. */
+  joinMs?: number,
+): [T, Dispatch<SetStateAction<T>>, () => void, () => void, boolean, boolean, (newState: T) => void, Dispatch<SetStateAction<T>>] => {
   const [state, setState] = useState<HistoryState<T>>(() => createHistoryState(initialState));
 
   const set = useCallback<Dispatch<SetStateAction<T>>>((newState) => {
-    setState((currentState) => pushHistoryState(currentState, newState, limit));
-  }, [limit]);
+    const now = Date.now();
+    setState((currentState) => pushHistoryState(currentState, newState, limit, joinMs ? { ms: joinMs, now } : undefined));
+  }, [limit, joinMs]);
+
+  const amend = useCallback<Dispatch<SetStateAction<T>>>((newState) => {
+    setState((currentState) => amendHistoryState(currentState, newState));
+  }, []);
 
   const undo = useCallback(() => {
     setState((currentState) => undoHistoryState(currentState));
@@ -33,5 +41,5 @@ export const useHistoryState = <T>(
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
 
-  return [state.present, set, undo, redo, canUndo, canRedo, reset];
+  return [state.present, set, undo, redo, canUndo, canRedo, reset, amend];
 };

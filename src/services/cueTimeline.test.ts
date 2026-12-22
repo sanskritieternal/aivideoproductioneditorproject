@@ -62,6 +62,17 @@ test('sounds go on a free audio track, and a new track is added when none is fre
   assert.ok(state.mediaItems.some((item: any) => item.id === 'mu'));
 });
 
+test('music is repeated until the shots end, and an effect is cut at the end of its shot', () => {
+  const { state, ctx } = makeCtx();
+  const music = { id: 'mu', type: 'audio', name: 'music', url: 'x', duration: 30 };
+  const sfx = { id: 'sf', type: 'audio', name: 'sfx', url: 'y', duration: 6 };
+  placeSounds(ctx, [{ media: music as any, start: 2, kind: 'music', cover: 70 }, { media: sfx as any, start: 4, kind: 'sfx', cover: 5 }, { media: sfx as any, start: 20, kind: 'sfx', cover: 20 }]);
+  const at = (id: string) => state.timelineClips.filter((clip: any) => clip.id.startsWith('cue-') && clip.mediaId === id).map((clip: any) => [clip.start, clip.end, clip.sourceOut]);
+  assert.deepEqual(at('mu'), [[2, 32, 30], [32, 62, 30], [62, 72, 10]]);
+  assert.deepEqual(at('sf'), [[4, 9, 5], [20, 26, 6]]);
+  assert.equal(new Set(state.timelineClips.map((clip: any) => clip.id)).size, state.timelineClips.length, 'every clip has its own id');
+});
+
 test('a locked audio track is not used', () => {
   const { state, ctx } = makeCtx();
   state.timelineTracks = state.timelineTracks.map((track: any) => (track.id === 'a1' ? { ...track, isLocked: true } : track));

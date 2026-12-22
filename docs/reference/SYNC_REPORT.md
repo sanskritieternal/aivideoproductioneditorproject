@@ -4,74 +4,39 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 48 |
+| New | 1 |
 | Removed | 1 |
-| Changed | 6 |
+| Changed | 18 |
 
 
 ## New
 
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:35`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-h3-lip-sync`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-h3-reframe`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-mirelo-sfx-2`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-live`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:0`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:1`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:10`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:11`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:12`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:13`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:14`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:15`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:16`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:17`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:18`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:19`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:2`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:20`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:21`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:22`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:23`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:24`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:25`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:26`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:27`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:28`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:29`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:3`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:30`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:31`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:32`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:33`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:34`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:35`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:36`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:37`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:4`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:5`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:6`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:7`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:8`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:9`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:eleven_english_sts_v2`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:eleven_text_to_sound_v2`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:eleven_voice_changer_v2`
-- `catalog:src/data/modelLifecycle.ts:MODEL_LIFECYCLE:music_v1`
-- `type:StoryBible.microdrama`
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:elevenlabs-sfx`
 
 ## Removed
 
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:34`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:19`
 
 ## Changed
 
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-flash-image`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-imagen`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-omni-flash`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-pro-image`
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:gemini-tts`
-- `catalog:src/data/nodeModelIds.ts:NODE_MODELS:1`
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:sonauto-v3`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:10`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:11`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:12`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:13`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:14`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:15`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:16`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:17`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:18`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:5`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:6`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:7`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:8`
+- `catalog:src/data/nodeSpaceBlueprints.ts:paletteItems:9`
+- `catalog:src/data/nodeSpaceBlueprints.ts:quickTemplateOptions:agent-concept`
+- `catalog:src/data/nodeSpaceBlueprints.ts:quickTemplateOptions:text-image`
+- `catalog:src/data/nodeSpaceBlueprints.ts:quickTemplateOptions:ugc-demo`
 
 ## Counts
 

@@ -125,7 +125,7 @@ export const SearchSelect: React.FC<Props> = ({ value, options, onChange, ariaLa
                         <span className={`text-[11px] font-bold ${option.id === value ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                         {(option.disabled ? option.disabledReason : option.hint) && <span className="text-[10px] leading-snug text-fg-muted">{option.disabled ? option.disabledReason : option.hint}</span>}
                       </div>
-                      {option.badge && <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full border border-line text-fg-muted shrink-0">{option.badge}</span>}
+                      {option.badge && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line text-fg-muted shrink-0">{option.badge}</span>}
                     </div>
                   );
                 })}

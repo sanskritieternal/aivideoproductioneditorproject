@@ -73,7 +73,7 @@ const MODEL_PROVIDER_RATES = {
   'worldlabs:Marble 0.1-plus:3d-world': { unitCost: 0.8 },
 
   // Sonauto
-  'sonauto:v3-preview:audio': { unitCost: 0.06 },
+  'sonauto:v3-preview:audio': { unitCost: 0.05 },
 
   // Replicate
   'replicate:black-forest-labs/flux-1.1-pro:image': { unitCost: 0.04 },

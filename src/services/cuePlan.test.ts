@@ -27,13 +27,13 @@ test('the same music cue on neighbouring shots is one track across them', () => 
   assert.deepEqual({ start: music[1].start, duration: music[1].duration }, { start: 24, duration: 8 });
 });
 
-test('long music is cut into pieces the generator can make', () => {
+test('long music is one piece for the whole stretch (it is repeated when it is placed)', () => {
   const spans = new Map<number, { start: number; end: number }>();
   const shots = [];
   for (let n = 1; n <= 20; n += 1) { spans.set(n, { start: (n - 1) * 8, end: n * 8 }); shots.push({ shot: n, musicCue: 'Slow strings' }); }
   const { items } = planSoundItems(shots, spans);
-  assert.deepEqual(items.map((item) => item.duration), [120, 40]);
-  assert.deepEqual(items.map((item) => item.start), [0, 120]);
+  assert.deepEqual(items.map((item) => item.duration), [160]);
+  assert.deepEqual(items.map((item) => item.start), [0]);
 });
 
 test('sound effects are made per shot and shots without a clip are reported', () => {

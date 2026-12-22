@@ -1,3 +1,4 @@
+import { SOUND_EFFECT_MODEL, clampEffectSeconds, generateSoundEffect, hasSoundEffectKey } from '../../services/elevenLabsSoundEffects';
 import { PriceLine } from '../../components/PriceLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip } from '../../types';
@@ -58,7 +59,7 @@ type VoiceProvider = 'elevenlabs' | 'minimax' | 'custom';
 type MusicProvider = 'lyria2' | 'sonauto-v3';
 type BrowserTab = 'generate' | 'library' | 'master';
 type GenerateTool = 'voice' | 'music' | 'sfx' | 'stems';
-type SfxModel = 'lyria2' | 'mirelo';
+type SfxModel = 'elevenlabs' | 'mirelo';
 type StemModel = 'demucs' | 'sam-audio';
 type SamQuality = NonNullable<SamAudioServiceOptions['acceleration']>;
 
@@ -108,7 +109,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
   const [minimaxSpeed, setMinimaxSpeed] = useState(1);
 
   const [musicPrompt, setMusicPrompt] = useState('');
-  const [musicDuration, setMusicDuration] = useState(20);
+  const [musicDuration, setMusicDuration] = useState(60);
   const [musicProvider, setMusicProvider] = useState<MusicProvider>(() => resolveSoundProviders(providerScope).music);
   const [sonautoInstrumental, setSonautoInstrumental] = useState(true);
   const [sfxPrompt, setSfxPrompt] = useState('');
@@ -120,7 +121,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
   const [samPrompt, setSamPrompt] = useState(SAM_AUDIO_PRESETS[0].prompt);
   const [samIncludeRest, setSamIncludeRest] = useState(true);
   const [samQuality, setSamQuality] = useState<SamQuality>('balanced');
-  const [sfxModel, setSfxModel] = useState<SfxModel>('lyria2');
+  const [sfxModel, setSfxModel] = useState<SfxModel>('elevenlabs');
   const [mireloPrompt, setMireloPrompt] = useState('');
   const [mireloSeconds, setMireloSeconds] = useState<number | null>(null);
   const [mireloVariants, setMireloVariants] = useState(2);
@@ -222,17 +223,17 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
   const handleGenerateMusic = async (kind: 'music' | 'sfx') => {
     const prompt = kind === 'music' ? musicPrompt : sfxPrompt;
-    const duration = kind === 'music' ? musicDuration : sfxDuration;
     if (!prompt.trim()) { setStatus(`Add a ${kind} prompt first.`); return; }
     if (kind === 'music' && musicProvider === 'sonauto-v3' && !hasSonautoApiKey()) { setStatus('Add a Sonauto API key in Settings to generate with Sonauto.'); return; }
-    if ((kind !== 'music' || musicProvider === 'lyria2') && apiKeyReady === false) { setStatus('Connect your API keys to generate audio.'); return; }
+    if (kind === 'sfx' && !hasSoundEffectKey()) { setStatus('Sound effects are made with ElevenLabs. Add your ElevenLabs key in Settings first.'); return; }
+    if (kind === 'music' && musicProvider === 'lyria2' && apiKeyReady === false) { setStatus('Connect your API keys to generate audio.'); return; }
     setIsRunning(true);
     setStatus(kind === 'music' && musicProvider === 'sonauto-v3' ? 'Generating music with Sonauto…' : `Generating ${kind}…`);
     try {
       const item = kind === 'music' && musicProvider === 'sonauto-v3'
-        ? await generateMusicWithSonauto(prompt, { instrumental: sonautoInstrumental, onStatus: (message) => setStatus(message) })
-        : await generateMusicWithLyria2(prompt, { duration });
-      handleAddGenerated(item, kind === 'music' ? (musicProvider === 'sonauto-v3' ? 'Sonauto v3 Music' : 'Lyria 2 Music') : 'Lyria 2 SFX');
+        ? await generateMusicWithSonauto(prompt, { instrumental: sonautoInstrumental, seconds: musicDuration, onStatus: (message) => setStatus(message) })
+        : kind === 'music' ? await generateMusicWithLyria2(prompt) : await generateSoundEffect(prompt, { duration: sfxDuration });
+      handleAddGenerated(item, kind === 'music' ? (musicProvider === 'sonauto-v3' ? 'Sonauto v3 Music' : 'Lyria 2 Music') : 'ElevenLabs SFX');
       setStatus(`${kind === 'music' ? 'Music' : 'SFX'} ${placeOnTimeline ? 'placed at the playhead.' : 'added to the project.'}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : `${kind} generation failed.`);
@@ -405,14 +406,15 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             setMusicProvider(provider);
             saveSoundProviderPref(providerScope, { music: provider });
           }} className="app-select">
-            <option value="lyria2">Google Lyria 2 · short cue</option>
+            <option value="lyria2">Google Lyria 2 · 30 s cue</option>
             <option value="sonauto-v3">Sonauto v3 · full song</option>
           </select>
           <textarea value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} placeholder="Style, tempo, mood, instruments…" rows={4} className="app-textarea" />
           {musicProvider === 'lyria2' ? (
-            <label className="fl-form__inline">Duration<input type="number" min={4} max={120} value={musicDuration} onChange={(event) => setMusicDuration(Number(event.target.value) || 20)} className="app-input" /><span>s</span></label>
+            <p className="fl-form__hint">Lyria 2 always makes about 30 seconds. Trim or repeat it on the timeline.</p>
           ) : (
-            <label className="fl-form__check"><input type="checkbox" checked={sonautoInstrumental} onChange={(event) => setSonautoInstrumental(event.target.checked)} />Instrumental</label>
+            <><label className="fl-form__inline">Length, about<select value={musicDuration} onChange={(event) => setMusicDuration(Number(event.target.value))} className="app-select">{[30, 60, 90, 120, 150, 180, 210, 240, 270].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}</select></label>
+            <label className="fl-form__check"><input type="checkbox" checked={sonautoInstrumental} onChange={(event) => setSonautoInstrumental(event.target.checked)} />Instrumental</label></>
           )}
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-music" onClick={() => handleGenerateMusic('music')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate music'}</button>
           <PriceLine ask={musicProvider === 'lyria2' ? { provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 } : { provider: 'sonauto', kind: 'audio', model: 'v3-preview', units: 1 }} />
@@ -422,14 +424,14 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
       {generateTool === 'sfx' && (
         <div className="fl-form">
           <select value={sfxModel} onChange={(event) => setSfxModel(event.target.value as SfxModel)} className="app-select" aria-label="Sound effects model" data-automation-id="sound-sfx-model">
-            <option value="lyria2">Lyria 2 · from a description</option>
+            <option value="elevenlabs">ElevenLabs · from a description</option>
             <option value="mirelo">Mirelo SFX 2.0 · follows the selected video clip</option>
           </select>
-          {sfxModel === 'lyria2' ? (<>
+          {sfxModel === 'elevenlabs' ? (<>
           <textarea value={sfxPrompt} onChange={(event) => setSfxPrompt(event.target.value)} placeholder="Whoosh, impact, rain on a tin roof…" rows={4} className="app-textarea" />
-          <label className="fl-form__inline">Duration<input type="number" min={2} max={60} value={sfxDuration} onChange={(event) => setSfxDuration(Number(event.target.value) || 6)} className="app-input" /><span>s</span></label>
+          <label className="fl-form__inline">Duration<input type="number" min={0.5} max={30} step={0.5} value={sfxDuration} onChange={(event) => setSfxDuration(Number(event.target.value) || 6)} onBlur={() => setSfxDuration(clampEffectSeconds(sfxDuration))} className="app-input" /><span>s</span></label>
           <button className="app-button app-primary w-full" data-automation-id="sound-generate-sfx" onClick={() => handleGenerateMusic('sfx')} disabled={isRunning}>{isRunning ? 'Generating…' : 'Generate SFX'}</button>
-          <PriceLine ask={{ provider: 'replicate', kind: 'audio', model: 'google/lyria-2', units: 1 }} />
+          <PriceLine ask={{ provider: 'elevenlabs', kind: 'audio', model: SOUND_EFFECT_MODEL, units: sfxDuration / 60 }} />
           </>) : (<>
           <p className="fl-form__hint">
             {mireloClip && mireloRange

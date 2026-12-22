@@ -1,7 +1,7 @@
 /**
  * Audio provider services used by the Sound browser and the MCP sound tools:
  * voice (ElevenLabs, MiniMax Speech 02 HD), music (Lyria 2, Sonauto v3), SFX
- * (Lyria 2), stem separation (Demucs) and the local mastering pipeline.
+ * (ElevenLabs, Mirelo), stem separation (Demucs) and the local mastering pipeline.
  *
  * Defaults load the real provider modules lazily (they need the browser /
  * Electron runtime); tests install fakes with `setSoundAudioServices`, so no
@@ -35,8 +35,10 @@ export type AudioPayload = { base64: string; mimeType: string };
 export type SoundAudioServices = {
   elevenLabsSpeech: (text: string, opts: { voiceId?: string; modelId?: string; outputFormat?: string }) => Promise<MediaItem>;
   minimaxSpeech: (text: string, opts: { voice?: string; speed?: number }) => Promise<MediaItem>;
-  lyriaMusic: (prompt: string, opts: { duration?: number }) => Promise<MediaItem>;
-  sonautoMusic: (prompt: string, opts: { instrumental?: boolean }) => Promise<MediaItem>;
+  /** Always about 30 s. */
+  lyriaMusic: (prompt: string) => Promise<MediaItem>;
+  soundEffect: (prompt: string, opts: { duration?: number }) => Promise<MediaItem>;
+  sonautoMusic: (prompt: string, opts: { instrumental?: boolean; seconds?: number }) => Promise<MediaItem>;
   sonautoAvailable: () => Promise<boolean>;
   demucs: (audio: AudioPayload) => Promise<MediaItem[]>;
   /** SAM Audio: the isolated sound first, then the residual. Source: payload or URL (audio or video). */
@@ -57,7 +59,8 @@ export type SoundAudioServices = {
 const defaults: SoundAudioServices = {
   elevenLabsSpeech: async (text, opts) => (await import('../../services/elevenLabsService')).generateSpeechWithElevenLabs(text, opts),
   minimaxSpeech: async (text, opts) => (await import('../../services/replicateService')).generateSpeechWithMinimax(text, opts),
-  lyriaMusic: async (prompt, opts) => (await import('../../services/replicateService')).generateMusicWithLyria2(prompt, opts),
+  lyriaMusic: async (prompt) => (await import('../../services/replicateService')).generateMusicWithLyria2(prompt),
+  soundEffect: async (prompt, opts) => (await import('../../services/elevenLabsSoundEffects.ts')).generateSoundEffect(prompt, opts),
   sonautoMusic: async (prompt, opts) => (await import('../../services/sonautoService')).generateMusicWithSonauto(prompt, opts),
   sonautoAvailable: async () => (await import('../../services/sonautoService')).hasSonautoApiKey(),
   demucs: async (audio) => (await import('../../services/replicateService')).separateAudioWithDemucs(audio),
@@ -81,3 +84,7 @@ export const setSoundAudioServices = (next: Partial<SoundAudioServices>): void =
 export const resetSoundAudioServices = (): void => {
   services = defaults;
 };
+
+/** One piece of a cue plan: music from Lyria 2, an effect from ElevenLabs. */
+export const makeCueSound = (prompt: string, kind: 'music' | 'sfx', seconds: number): Promise<MediaItem> => (
+  kind === 'music' ? getSoundAudioServices().lyriaMusic(prompt) : getSoundAudioServices().soundEffect(prompt, { duration: seconds }));

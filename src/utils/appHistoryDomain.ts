@@ -1,6 +1,6 @@
 import type { Workspace } from '../types';
 
-export type AppHistoryDomain = 'timeline' | 'references' | 'shots' | 'media';
+export type AppHistoryDomain = 'timeline' | 'references' | 'shots' | 'media' | 'story';
 
 type SelectAppHistoryDomainOptions = {
   activeWorkspace: Workspace;
@@ -8,10 +8,10 @@ type SelectAppHistoryDomainOptions = {
   availability: Record<AppHistoryDomain, boolean>;
 };
 
-const PROJECT_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['references', 'shots', 'media', 'timeline'];
-const EDIT_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['timeline', 'media', 'shots', 'references'];
-const MEDIA_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['media', 'timeline', 'shots', 'references'];
-const DEFAULT_PRIORITY: AppHistoryDomain[] = ['references', 'shots', 'media', 'timeline'];
+const PROJECT_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['references', 'shots', 'story', 'media', 'timeline'];
+const EDIT_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['timeline', 'media', 'shots', 'references', 'story'];
+const MEDIA_WORKSPACE_PRIORITY: AppHistoryDomain[] = ['media', 'timeline', 'shots', 'references', 'story'];
+const DEFAULT_PRIORITY: AppHistoryDomain[] = ['references', 'shots', 'story', 'media', 'timeline'];
 
 const getWorkspacePriority = (workspace: Workspace): AppHistoryDomain[] => {
   if (workspace === 'PROJECT' || workspace === 'OUTFIT') {

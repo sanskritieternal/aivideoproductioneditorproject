@@ -1,3 +1,5 @@
+import { notifyRemoved } from '../services/appDialogs';
+import { takeOut } from '../utils/removed';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { loadProjectFromFolder } from '../services/projectService';
@@ -395,11 +397,17 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   };
 
   const handleRemoveImportedPack = (packId: string) => {
-    const next = importedPacks.filter((pack) => pack.id !== packId);
+    const removed = takeOut(importedPacks, packId);
+    const next = removed.rest;
     setImportedPacks(next);
     saveImportedAssetPacks(next);
     if (selectedPackId === packId) setSelectedPackId(BUILTIN_ASSET_PACKS[0]?.id || next[0]?.id || '');
     setPackStatus('Pack removed.');
+    if (removed.item) notifyRemoved(`Pack "${removed.item.label}" removed.`, () => setImportedPacks((current) => {
+      const restored = removed.putBack(current);
+      saveImportedAssetPacks(restored);
+      return restored;
+    }));
   };
 
   const handleUsePackItem = (item: AssetPackItem) => {

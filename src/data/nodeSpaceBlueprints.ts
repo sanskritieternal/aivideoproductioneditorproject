@@ -92,14 +92,6 @@ export const paletteItems: PaletteItem[] = [
     tone: 'from-success/24 to-success/5 border-success/35',
   },
   {
-    type: 'sampler',
-    label: 'Sampler',
-    group: 'generation',
-    description: 'Passes the model image through unchanged. Sampling is handled by the image provider.',
-    portLabel: 'model -> image',
-    tone: 'from-warn/24 to-warn/5 border-warn/35',
-  },
-  {
     type: 'video',
     label: 'Video Model',
     group: 'generation',
@@ -216,13 +208,13 @@ export const paletteItems: PaletteItem[] = [
 export const quickTemplateOptions: QuickTemplateOption[] = [
   { id: 'ugc-local-finish', label: 'UGC Local Finish', description: 'Uses the saved presenter for local grayscale, edge-map, keyed title and composite outputs. No provider calls.', backend: 'Local', nodeCount: 7 },
   { id: 'capability-audit', label: 'Node Capability Check', description: 'Tests local image processing and missing-provider handling using the UGC demo media.', backend: 'Hybrid', nodeCount: 16 },
-  { id: 'ugc-demo', label: 'UGC Ad Demo (2 min)', description: 'Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review.', backend: 'Hybrid', nodeCount: 36 },
+  { id: 'ugc-demo', label: 'UGC Ad Demo (2 min)', description: 'Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review.', backend: 'Hybrid', nodeCount: 35 },
   {
     id: 'text-image',
     label: 'Text -> Image',
-    description: 'Prompt, model, sampler, and output for fast still generation.',
+    description: 'Prompt, model and output for fast still generation.',
     backend: 'Hybrid',
-    nodeCount: 4,
+    nodeCount: 3,
   },
   {
     id: 'image-video',
@@ -243,7 +235,7 @@ export const quickTemplateOptions: QuickTemplateOption[] = [
     label: 'Agent Concept Pass',
     description: 'LLM expands a creative brief before image generation.',
     backend: 'Hybrid',
-    nodeCount: 6,
+    nodeCount: 5,
   },
   {
     id: 'vfx-matte',

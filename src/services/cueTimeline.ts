@@ -37,7 +37,7 @@ export const shotSpans = (state: ReturnType<StudioToolContext['getState']>, shot
   return spans;
 };
 
-export type PlacedSound = { media: MediaItem; start: number; kind: 'music' | 'sfx' | 'voice' };
+export type PlacedSound = { media: MediaItem; start: number; kind: 'music' | 'sfx' | 'voice'; /** Seconds the sound should fill. */ cover?: number };
 
 const MUSIC_VOLUME = 0.3;
 const SFX_VOLUME = 0.6;
@@ -55,9 +55,11 @@ export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[], optio
   const stamp = Date.now().toString(36);
 
   sounds.forEach((sound, index) => {
-    const length = Math.max(0.5, sound.media.duration || 5);
+    const own = Math.max(0.5, sound.media.duration || 5);
     const start = Math.max(0, sound.start);
-    const end = start + length;
+    // With `cover`, a piece that is too long is cut there, and music that is too short is repeated up to there.
+    const total = sound.cover && sound.cover > 0 ? (sound.kind === 'music' ? sound.cover : Math.min(own, sound.cover)) : own;
+    const end = start + total;
     const audio = tracks.filter((track) => track.type === 'audio' && !track.isLocked);
     let track = audio.find((candidate) => !overlaps([...clips, ...created], candidate.id, start, end));
     if (!track) {
@@ -66,11 +68,11 @@ export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[], optio
       tracks = [...tracks, track];
       tracksAdded += 1;
     }
-    created.push({
-      id: `cue-${sound.kind}-${stamp}-${index}`, mediaId: sound.media.id, trackId: track.id,
-      start, end, duration: length, speed: 1, sourceIn: 0, sourceOut: length,
+    for (let at = 0, part = 0; total - at > 0.05; at += own, part += 1) { const length = Math.min(own, total - at); created.push({
+      id: `cue-${sound.kind}-${stamp}-${index}${part ? `-${part + 1}` : ''}`, mediaId: sound.media.id, trackId: track.id,
+      start: start + at, end: start + at + length, duration: length, speed: 1, sourceIn: 0, sourceOut: length,
       volume: sound.kind === 'music' ? (typeof options.musicVolume === 'number' && options.musicVolume >= 0 && options.musicVolume <= 1 ? options.musicVolume : MUSIC_VOLUME) : sound.kind === 'voice' ? VOICE_VOLUME : SFX_VOLUME, effect: null,
-    });
+    }); }
   });
 
   for (const sound of sounds) ctx.actions.addMediaItem({ ...sound.media, generatedBy: sound.media.generatedBy || (sound.kind === 'music' ? 'Cue plan music' : sound.kind === 'voice' ? 'Narrator voiceover' : 'Cue plan sound effect') });

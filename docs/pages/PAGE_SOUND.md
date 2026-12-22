@@ -23,7 +23,7 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 
 ## Good to know
 - Voice uses ElevenLabs or MiniMax. MiniMax runs through Replicate. With a voice endpoint saved in Settings, AI providers, **Your voice endpoint** is a third choice.
-- Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. SFX uses Lyria 2.
+- Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. Lyria 2 always makes about 30 seconds; for Sonauto you choose about how long the song should be. SFX from a description uses ElevenLabs (0.5 to 30 seconds) and needs your ElevenLabs key.
 - **Separate stems** uses Demucs and needs connected API keys.
 - Generation and stem separation can use provider credits.
 - A line under each button shows what it costs, from the price list.

@@ -27,7 +27,7 @@ import { buildSoundtrackFromCues } from '../services/cueBuild';
 import { setProjectLanes } from '../services/generationLanes';
 import { assembleRoughCutForRun, finalRenderStatus, narrationStatus, recordNarrationForRun, renderFinalForRun, roughCutStatus, type FinishDeps } from '../services/autonomousFinish';
 import { shotSpans } from '../services/cueTimeline';
-import { getSoundAudioServices } from './sound-pro/audioServices';
+import { makeCueSound } from './sound-pro/audioServices';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import {
@@ -201,7 +201,8 @@ import {
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
-import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
+import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { takeOut } from '../utils/removed';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
 import { shotStaleness } from '../services/shotIdentity';
@@ -1912,7 +1913,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setPersonaPresetLightingId(preset.lightingPresetId);
     };
     const handleDeletePersonaPreset = (id: string) => {
-        updateBible({ directorPersonaPresets: personaPresets.filter((preset) => preset.id !== id) });
+        const removed = takeOut(personaPresets, id);
+        updateBible({ directorPersonaPresets: removed.rest });
+        if (removed.item) notifyRemoved(`Preset "${removed.item.label}" removed.`, () => setStoryBible((prev) => ({ ...prev, directorPersonaPresets: removed.putBack(prev.directorPersonaPresets || []) })));
     };
     const renderPosePreset = (preset: PosePreset, size: number = 512) => {
         const canvas = document.createElement('canvas');
@@ -4483,7 +4486,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (!sources.placeClips) {
                 notify('Filming finished. Put the clips on the Timeline to build the soundtrack.', {
                     tone: 'info', sticky: true,
-                    actions: [{ label: 'Put the clips on the Timeline, then build', onSelect: () => { void (async () => { await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]); for (let i = 0; i < 40 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500)); soundtrackCancelRef.current = false; await buildSoundtrackFromCues({ shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume, makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }) }); })(); } }],
+                    actions: [{ label: 'Put the clips on the Timeline, then build', onSelect: () => { void (async () => { await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]); for (let i = 0; i < 40 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500)); soundtrackCancelRef.current = false; await buildSoundtrackFromCues({ shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume, makeSound: makeCueSound }); })(); } }],
                 });
                 return;
             }
@@ -4495,7 +4498,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         soundtrackCancelRef.current = false;
         await buildSoundtrackFromCues({
             shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
-            makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
+            makeSound: makeCueSound,
         });
     };
     const filmingBatch = useBatchRun({
@@ -5016,7 +5019,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 soundtrackCancelRef.current = false;
                 await buildSoundtrackFromCues({
                     shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
-                    makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
+                    makeSound: makeCueSound,
                 });
                 return { pending: 0, detail: `${wanted.length} shot${wanted.length === 1 ? '' : 's'} built from their cues` };
             },

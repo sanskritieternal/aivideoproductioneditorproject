@@ -10,6 +10,8 @@ import type {
 import type { ProjectHubWorkspaceProps } from './types';
 import { selectProjectFolder } from '../../services/projectService';
 import { fileToBase64 } from '../../utils/helpers';
+import { notifyRemoved } from '../../services/appDialogs';
+import { takeOut } from '../../utils/removed';
 import { isPathWithinRoot } from './formatting';
 
 type TeamPhaseInputs = Pick<ProjectHubWorkspaceProps, 'projectPath' | 'projectSync' | 'setProjectSync' | 'projectCollaboration' | 'setProjectCollaboration' | 'activeProfileName'>;
@@ -80,10 +82,12 @@ export function useTeamPhase({ projectPath, projectSync, setProjectSync, project
     };
 
     const removeCollaborator = (id: string) => {
+        const removed = takeOut(collaborators, id);
         setProjectCollaboration(prev => ({
             ...prev,
             collaborators: (prev.collaborators || []).filter(collab => collab.id !== id),
         }));
+        if (removed.item) notifyRemoved(`${removed.item.name || 'Collaborator'} removed from the team.`, () => setProjectCollaboration(prev => ({ ...prev, collaborators: removed.putBack(prev.collaborators || []) })));
     };
 
     const toMentionKey = (value: string) => {
@@ -281,10 +285,12 @@ export function useTeamPhase({ projectPath, projectSync, setProjectSync, project
     };
 
     const removeMeetingLink = (id: string) => {
+        const removed = takeOut(projectCollaboration?.meetingLinks || [], id);
         setProjectCollaboration(prev => ({
             ...prev,
             meetingLinks: (prev.meetingLinks || []).filter(link => link.id !== id),
         }));
+        if (removed.item) notifyRemoved('Meeting link removed.', () => setProjectCollaboration(prev => ({ ...prev, meetingLinks: removed.putBack(prev.meetingLinks || []) })));
     };
 
     const addStorageLink = () => {
@@ -309,10 +315,12 @@ export function useTeamPhase({ projectPath, projectSync, setProjectSync, project
     };
 
     const removeStorageLink = (id: string) => {
+        const removed = takeOut(projectCollaboration?.storageLinks || [], id);
         setProjectCollaboration(prev => ({
             ...prev,
             storageLinks: (prev.storageLinks || []).filter(link => link.id !== id),
         }));
+        if (removed.item) notifyRemoved('Storage link removed.', () => setProjectCollaboration(prev => ({ ...prev, storageLinks: removed.putBack(prev.storageLinks || []) })));
     };
 
     const formatMeetingProvider = (provider: ProjectMeetingProvider) => {
