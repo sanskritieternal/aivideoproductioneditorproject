@@ -343,6 +343,7 @@ test('project_generate_shot_images times out a stuck shot and still reports the 
     setSceneWall: () => undefined,
     openPhase: async () => undefined,
     automation: async () => ({
+      getModels: () => ({ image: { current: 'test-image-model', options: [{ id: 'test-image-model', label: 'Test Image Model', provider: 'test' }] } }),
       generateShotImage: async ({ shot }: { shot: number }) => {
         if (shot === 1) return new Promise<{ detail: string }>(() => undefined); // never resolves
         state.shotPrompts = state.shotPrompts.map((entry) => (entry.shot === shot ? { ...entry, imageUrl: 'https://x/2.png' } : entry));
@@ -393,7 +394,14 @@ test('a failed shot render is reported without leaving an unhandled rejection', 
       setShotPrompts: () => undefined,
       setSceneWall: () => undefined,
       openPhase: async () => undefined,
-      automation: async () => ({ generateShotImage: failing, generateShotVideo: failing } as any),
+      automation: async () => ({
+        getModels: () => ({
+          image: { current: 'test-image-model', options: [{ id: 'test-image-model', label: 'Test Image Model', provider: 'test' }] },
+          video: { current: 'test-video-model', options: [{ id: 'test-video-model', label: 'Test Video Model', provider: 'test' }] },
+        }),
+        generateShotImage: failing,
+        generateShotVideo: failing,
+      } as any),
       settle: async () => undefined,
       saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
       saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
@@ -409,6 +417,52 @@ test('a failed shot render is reported without leaving an unhandled rejection', 
   } finally {
     process.off('unhandledRejection', onUnhandled);
   }
+});
+
+test('project_generate_shot_images and project_generate_shot_videos name the model used even when the render fails (APP-966)', async () => {
+  // A failed render used to report only the provider error, with no clue which model was tried;
+  // a silently wrong default model (e.g. credits depleted) gave the agent nothing to act on.
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+    references: [],
+    shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null, imageUrl: 'data:image/png;base64,AAAA' } as any],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const failing = async () => { throw new Error('402 credits depleted'); };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({
+      getModels: () => ({
+        image: { current: 'default-image-model', options: [{ id: 'default-image-model', label: 'Default Image Model', provider: 'test' }] },
+        video: { current: 'default-video-model', options: [{ id: 'default-video-model', label: 'Default Video Model', provider: 'test' }] },
+      }),
+      generateShotImage: failing,
+      generateShotVideo: failing,
+    } as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const images = (await executor.project_generate_shot_images({ shots: [1] })) as { model: string; results: Array<{ model?: string; ok: boolean }> };
+  assert.equal(images.model, 'Default Image Model');
+  assert.equal(images.results[0].ok, false);
+  assert.equal(images.results[0].model, 'Default Image Model');
+  const videos = (await executor.project_generate_shot_videos({ shots: [1] })) as { model: string; results: Array<{ model?: string; ok: boolean }> };
+  assert.equal(videos.model, 'Default Video Model');
+  assert.equal(videos.results[0].ok, false);
+  assert.equal(videos.results[0].model, 'Default Video Model');
 });
 
 test('upsertShots drops a stale continuity-refined prompt when the shot changes', () => {
@@ -892,6 +946,7 @@ test('project_generate_shot_videos: autoRefine changes the filming refinement fo
     setSceneWall: () => undefined,
     openPhase: async () => undefined,
     automation: async () => ({
+      getModels: () => ({ video: { current: 'test-video-model', options: [{ id: 'test-video-model', label: 'Test Video Model', provider: 'test' }] } }),
       getFilmingOptions: () => ({ ...options }),
       setFilmingOptions: ({ autoRefine }: { autoRefine?: boolean }) => { if (typeof autoRefine === 'boolean') options.autoRefine = autoRefine; },
       generateShotVideo: async () => {
@@ -953,6 +1008,7 @@ test('project_generate_shot_videos: a clip that lands in the project a moment af
     setSceneWall: () => undefined,
     openPhase: async () => undefined,
     automation: async () => ({
+      getModels: () => ({ video: { current: 'test-video-model', options: [{ id: 'test-video-model', label: 'Test Video Model', provider: 'test' }] } }),
       generateShotVideo: async () => { settles = 0; return { detail: 'filmed' }; },
     } as any),
     // The editor's state update shows up a few settles after the render returns.

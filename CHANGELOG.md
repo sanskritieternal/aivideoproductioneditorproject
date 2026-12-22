@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Agent tools: `project_set_models` could answer "Project Hub automation is not ready yet" on a cold start (it gave up too soon while the page's own code was still loading), and a failed `project_generate_shot_videos`/`project_generate_shot_images` call (for example, a provider's credits depleted) did not say which model it had tried — only a successful one did. Both now wait long enough for a first-time load, and every result names the model, whether it succeeded or failed. (APP-966)
 - Script Generator, **Wizard**: work done in the few seconds after a step was approved could be lost. When the film folder finished writing, the Wizard saved the copy of the film it had started with, which wiped anything changed meanwhile (for example extras the model had just drafted). The late result is now added to the newest copy. The Extras drafts work the same way. (GEN-087)
 - Script Generator, **Wizard**: the same safeguard now covers the Research, Bible, Script, Shots and Import steps: a model answer that arrives after you changed something else is added to your newest work instead of replacing it.
 

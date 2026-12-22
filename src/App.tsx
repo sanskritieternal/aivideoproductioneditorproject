@@ -114,6 +114,7 @@ import { getExportState } from './workspaces/export-pro/exportStore';
 import { useSceneMapBridge } from './shotdesigner/useSceneMapBridge';
 import { connectSetDesignHistory, connectSetDesignSelection } from './shotdesigner/setDesignSelectionSync';
 import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT_AGENT_TOOL_DECLARATIONS, type ProjectAgentState } from './services/projectAgentTools';
+import { pollUntilReady } from './services/pollUntilReady';
 import { measureImageFrame } from './services/filmLookDriftBrowser';
 import { onStudioConnectActivity } from './services/studioConnectService';
 import LiveConversation from './components/LiveConversation';
@@ -1472,13 +1473,15 @@ function App() {
             navigator.userAgent.toLowerCase().includes(' electron/'));
 
     const waitForProjectHubAutomation = useCallback(async () => {
-        for (let attempt = 0; attempt < 16; attempt += 1) {
-            if (projectHubAutomationRef.current) {
-                return projectHubAutomationRef.current;
-            }
-            await nextPaint();
+        // Project Hub is a lazy-loaded chunk (`const ProjectHubWorkspace = lazy(...)`): its first
+        // mount in a session has to fetch and evaluate that chunk before it registers its
+        // bindings, which can take longer than a handful of animation frames. Wait by wall-clock
+        // time, not by a fixed attempt count, so a cold first mount still succeeds (APP-966).
+        try {
+            return await pollUntilReady(() => projectHubAutomationRef.current, nextPaint, 10000);
+        } catch {
+            throw new Error('Project Hub automation is not ready yet.');
         }
-        throw new Error('Project Hub automation is not ready yet.');
     }, []);
 
     const ensureProjectHubAutomation = useCallback(async (phase?: ProjectHubPhase) => {

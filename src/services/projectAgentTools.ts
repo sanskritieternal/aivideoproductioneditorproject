@@ -2360,6 +2360,10 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_generate_shot_images: async (args: Record<string, unknown>) => {
       const shots = shotNumbers(args.shots);
       if (asString(args.model)) await switchModels({ imageModel: asString(args.model) });
+      // Named once up front so every result says which model rendered or was tried, including a
+      // failed one (APP-966: a silent default model meant a failure gave no clue which to fix).
+      const { image: imageModelInfo } = (await ctx.automation()).getModels();
+      const imageModelLabel = imageModelInfo.options.find((option) => option.id === imageModelInfo.current)?.label || imageModelInfo.current;
       if (typeof args.autoRefine === 'boolean') {
         (await ctx.automation('storyboard')).setStoryboardOptions({ autoRefine: args.autoRefine });
         for (let attempt = 0; attempt < 30 && (await ctx.automation('storyboard')).getStoryboardOptions().autoRefine !== args.autoRefine; attempt += 1) await ctx.settle();
@@ -2380,13 +2384,13 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
           const changed = Boolean(newFrame);
           results.push(changed
-            ? { shot, ok: true, detail, imageUrl: describeMediaUrl(after?.imageUrl) }
-            : { shot, ok: false, error: 'No new frame was produced (check the shot prompt and the selected model).' });
+            ? { shot, ok: true, model: imageModelLabel, detail, imageUrl: describeMediaUrl(after?.imageUrl) }
+            : { shot, ok: false, model: imageModelLabel, error: 'No new frame was produced (check the shot prompt and the selected model).' });
         } catch (error) {
-          results.push({ shot, ok: false, error: shortError(error) });
+          results.push({ shot, ok: false, model: imageModelLabel, error: shortError(error) });
         }
       }
-      return { results, hint: 'Use project_view_image to look at a frame.' };
+      return { results, model: imageModelLabel, hint: 'Use project_view_image to look at a frame.' };
     },
 
     project_review_continuity: async (args: Record<string, unknown>) => {
@@ -2552,6 +2556,10 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_generate_shot_videos: async (args: Record<string, unknown>) => {
       const shots = shotNumbers(args.shots);
       if (asString(args.model)) await switchModels({ videoModel: asString(args.model) });
+      // Named once up front so every result says which model rendered or was tried, including a
+      // failed one (APP-966: a silent default model meant a 402 gave no clue which model to fix).
+      const { video: videoModelInfo } = (await ctx.automation()).getModels();
+      const videoModelLabel = videoModelInfo.options.find((option) => option.id === videoModelInfo.current)?.label || videoModelInfo.current;
       // A one-call override of the filming refinement (APP-216): set it, and put the editor's own setting back at the end, whatever happens.
       let restoreAutoRefine: (() => Promise<void>) | undefined;
       let appliedAutoRefine: boolean | undefined;
@@ -2590,16 +2598,17 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           }
           const changed = Boolean(after?.videoUrl && after.videoUrl !== before.videoUrl);
           results.push(changed
-            ? { shot, ok: true, detail, videoUrl: describeMediaUrl(after?.videoUrl) }
-            : { shot, ok: false, error: before.imageUrl || before.startFrameUrl ? 'No new video was produced.' : 'The shot has no storyboard frame yet; render it first (project_generate_shot_images).' });
+            ? { shot, ok: true, model: videoModelLabel, detail, videoUrl: describeMediaUrl(after?.videoUrl) }
+            : { shot, ok: false, model: videoModelLabel, error: before.imageUrl || before.startFrameUrl ? 'No new video was produced.' : 'The shot has no storyboard frame yet; render it first (project_generate_shot_images).' });
         } catch (error) {
-          results.push({ shot, ok: false, error: shortError(error) });
+          results.push({ shot, ok: false, model: videoModelLabel, error: shortError(error) });
         }
       }
       } finally {
         if (restoreAutoRefine) await restoreAutoRefine().catch(() => undefined);
       }
-      return appliedAutoRefine === undefined ? { results } : { results, autoRefine: appliedAutoRefine };
+      const base = { results, model: videoModelLabel };
+      return appliedAutoRefine === undefined ? base : { ...base, autoRefine: appliedAutoRefine };
     },
 
     project_generate_reference_image: async (args: Record<string, unknown>) => {

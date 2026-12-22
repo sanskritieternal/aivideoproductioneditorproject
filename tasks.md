@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 118 |
 | Plans in future-improvements/ | 9 of 85 |
-| Completed or closed tracker rows | 818 (listed at the end) |
+| Completed or closed tracker rows | 819 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,7 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02), not released; left: live checks (O-255), saving an estimate to compare with, shot image… |
-| APP-966 | App | Issue | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_generate_shot_videos` then… | Pending | Seen 2026-12-20 in a test editor; no credits were spent (the default model answered 402 credits depleted, shots 1 to 3, and the job was cancelled) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -289,7 +288,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>818 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>819 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1020,6 +1019,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-963 | Completed | A final render of a long timeline (20 clips) hangs forever: spawn ENAMETOOLONG from ffmpeg, the Export job stays "running" |
 | APP-964 | Completed | A package's per-shot sound policy (`audioPolicy`) was read by the importer but dropped when the shots were saved, so every imported shot lo… |
 | APP-965 | Completed | The Setup step's "Upload and auto-fill" did not read the generator brief's `secondsPerShot`, so a package with 8 seconds per shot did not s… |
+| APP-966 | Completed | The tool `project_set_models` answers "Project Hub automation is not ready yet" until the Filming page has been opened, and `project_genera… |
 | APP-967 | Completed | Long dropdowns (eight choices or more) had no search, so a list of 30 or 50 had to be scrolled |
 | APP-968 | Completed | Add three new pages inspired by taruma's ScriptFlow, SceneFlow, StageFlow and the unbuilt "ShotFlow" (its namesake predecessor is `shotbase… |
 | APP-969 | Completed | In Shot & Take Manager, clicking "Use this one", Archive or Restore updated the take-strip UI and the array/index fields correctly, but nev… |
