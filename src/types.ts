@@ -186,7 +186,7 @@ export type MediaItem = {
 };
 
 /** What an AI model changed about a person in a clip, and who agreed (plan 103, ADD-11). Saved with the clip and used by the AI label of the export. */
-export type AiChangeKind = 'lip-sync' | 'character-swap';
+export type AiChangeKind = 'lip-sync' | 'character-swap' | 'ad-presenter';
 export type AiChangeRecord = {
   kind: AiChangeKind;
   provider: string;

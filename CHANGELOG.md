@@ -22,6 +22,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Series builder** on the Microdrama page: one cast and world for all episodes, story import with a report, episode breaks you can move, a season grid with the paywall point, and reviews of script, storyboard and cut. Each episode becomes its own 9:16 project, first as a 480p draft, and can be made again alone. (APP-1004)
 - **Continuity locks**: your fixed words for clothes, hair, props and places go into the picture and video prompts of an episode unchanged, and a check shows which shots miss them. Burst Frame prompts and Kling multi-shot text are sent as you wrote them. (APP-1004)
 - **After filming**: lip sync or swap a character in a filmed shot from the Microdrama page. The result is a new take. (APP-1003)
+- **Brand Kit**: colours, fonts, tone and forbidden words of a brand, also read from your website, and a **Campaign** that plans and makes posters, posts, stories, thumbnails and a short video. A number you did not write cannot appear. (APP-1016)
+- **Design**: 18 templates, SVG export, background removal and your own choice of picture model. (APP-1016)
+- **Motion graphics** in Promo Templates: describe a film, approve its scenes, see it in four looks, change it in plain words and export it with voice and captions. (APP-1017)
+- **UGC ads** in Reel Maker: test hooks, formats and presenters for one product. You confirm every claim and see the total cost before anything is made. An AI presenter never speaks as a customer. (APP-1018)
 
 ### Changed
 

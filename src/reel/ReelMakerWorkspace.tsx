@@ -9,6 +9,7 @@ import type { StageVisual } from './looks/stage';
 import { DATA_LOOKS } from './looks/dataLooks';
 import { DEFAULT_CAPTION_STYLE } from './reelExport';
 import { describeClaim, makeAdScript, readSite } from './adSession';
+import { fetchPage } from './readPage';
 import { parseCatalogue, productToAdInput, type Product } from './catalogue';
 import { productFileName, runCatalogueBatch, type ProductResult } from './catalogueBatch';
 import { alternativesNeeded, buildVariantsPrompt, combineVariants, parseVariantsReply, plannedCost, shortfallNote, splitScriptParts, variantClaims, variantCost, variantFileName, VARIANT_COUNTS, type ScriptVariant, type VariantCount } from './variants';
@@ -56,11 +57,6 @@ const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimat
 };
 
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
-const fetchPage = async (url: string): Promise<string> => {
-  // The desktop app reads the page in its main process (a plain browser request is blocked, and the request bridge only serves provider hosts).
-  const bridge = window.electron?.reel?.readPage;
-  if (bridge) { const result = await bridge({ url }); if (!result.ok || typeof result.text !== 'string') throw new Error(result.error || 'The page could not be read.'); return result.text; }
-  const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
 const composeMusic = async (prompt: string) => (await import('../services/replicateService')).generateMusicWithLyria2(prompt);
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 

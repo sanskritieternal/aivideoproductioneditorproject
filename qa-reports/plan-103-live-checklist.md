@@ -75,3 +75,14 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] Scene Map: load your own location picture, Set scale with two points, measure the same distance. It equals the length you typed. (free)
 - [ ] Scene Map and Set Design show the same sun after you set place, date and time. (free)
 - [ ] Analysis, Compare pace: your episode and two references. Numbers and times match what you see, and the CSV opens. (free)
+
+## Brand Kit, Design, Motion graphics, UGC ads
+
+- [ ] Brand Kit, Read website: your own site. The colours and words fit, and nothing is saved until you choose it. (free)
+- [ ] Brand Kit, Campaign: 3 items in Hindi with one price. Every number is one you wrote, the text is readable, a locked item stays after Plan again.
+- [ ] Design: remove a background (Replicate) and make a picture with a second model. The price shows first.
+- [ ] Motion graphics: describe a film of 20 to 30 s in Hindi with your text model. The plan makes sense, no invented number passes, the export has the voice and captions of the preview.
+- [ ] Motion graphics: write "make scene 2 shorter and warmer". Only scene 2 changes. Undo brings it back.
+- [ ] UGC ads, Seedance 2.0 (fal, about $2.42 for 8 s): one product, one presenter, one ad. The product keeps its shape and label, the face stays the same, the words are the script.
+- [ ] UGC ads: the same ad with a second model. Both play side by side with their costs.
+- [ ] UGC ads: three presenters of the same hook. Each has its own face and the same words.
