@@ -7,7 +7,7 @@ const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolv
   request.onerror = () => reject(request.error || new Error('The series could not be read or saved.'));
 });
 
-export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-video-series'): SeriesBackend => {
+export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-video-series', what = 'The series'): SeriesBackend => {
   let opened: Promise<IDBDatabase> | null = null;
   const open = (): Promise<IDBDatabase> => {
     if (opened) return opened;
@@ -19,8 +19,8 @@ export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-vid
         db.onversionchange = () => { db.close(); opened = null; };
         resolve(db);
       };
-      request.onerror = () => reject(request.error || new Error('The store of the series could not be opened.'));
-      request.onblocked = () => reject(new Error('The store of the series is in use by another window.'));
+      request.onerror = () => reject(request.error || new Error(`${what}: the store could not be opened.`));
+      request.onblocked = () => reject(new Error(`${what}: the store is in use by another window.`));
     });
     opened.catch(() => { opened = null; });
     return opened;
@@ -29,8 +29,8 @@ export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-vid
     const transaction = (await open()).transaction(STORE, mode);
     const done = new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error || new Error('The series could not be saved.'));
-      transaction.onabort = () => reject(transaction.error || new Error('The series could not be saved. The disk may be full.'));
+      transaction.onerror = () => reject(transaction.error || new Error(`${what} could not be saved.`));
+      transaction.onabort = () => reject(transaction.error || new Error(`${what} could not be saved. The disk may be full.`));
     });
     done.catch(() => undefined);
     const result = await work(transaction.objectStore(STORE));

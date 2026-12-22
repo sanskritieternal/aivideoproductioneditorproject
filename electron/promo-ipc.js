@@ -18,7 +18,7 @@ const { CAPTION_STYLES } = require('../src/captionStyles/captionStyles.ts');
 
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024;
 const MAX_SOUND_BYTES = 400 * 1024 * 1024;
-const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac' };
+const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac', 'audio/flac': '.flac' };
 
 const toBuffer = (bytes) => {
   if (!bytes) return null;

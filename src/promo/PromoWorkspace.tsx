@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { reelMediaItem, textToLines, voiceLines } from '../reel/reelSession';
@@ -13,6 +13,8 @@ import { checkContrast, describeContrast } from './promoContrast';
 import { PROMO_SIZES, type PromoField, type PromoTemplate, type PromoValues } from './promoTypes';
 import { PromoGallery } from './PromoGalleryView';
 import { markRecent, parsePrefs, pruneUnknown, serializePrefs, toggleFavourite, type PromoPrefs } from './promoGallery';
+
+const MotionWorkspace = React.lazy(() => import('../motion/MotionWorkspace'));
 
 const PREFS_KEY = 'promo_prefs_v1';
 /** Favourites and recent templates are kept in the browser storage of the app; a blocked or full storage just means they are not remembered. */
@@ -70,8 +72,8 @@ const FieldInput: React.FC<{ field: PromoField; value: string; picture?: Picture
   );
 };
 
-const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
-  const [view, setView] = useState<'gallery' | 'editor'>('gallery');
+const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onAddToTimeline }) => {
+  const [view, setView] = useState<'gallery' | 'editor' | 'motion'>('gallery');
   const [prefs, setPrefs] = useState<PromoPrefs>(readPrefs);
   const [templateId, setTemplateId] = useState(PROMO_TEMPLATES[0]?.id ?? '');
   const template = useMemo(() => PROMO_TEMPLATES.find((entry) => entry.id === templateId), [templateId]);
@@ -183,10 +185,13 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     setResult({ ...result, added: true });
   };
 
-  if (view === 'gallery') {
+  if (view === 'gallery' || view === 'motion') {
     return (
       <div className="h-full min-h-0 overflow-y-auto p-4" data-testid="promo-templates">
-        <PromoGallery templates={PROMO_TEMPLATES} prefs={prefs} onUse={useTemplate} onToggleFavourite={(id) => setPrefs((all) => toggleFavourite(all, id))} problems={PROMO_TEMPLATE_PROBLEMS.length} />
+        <div className="mb-4 flex gap-1" role="tablist" aria-label="Ways to make a video">
+          {([['gallery', 'Templates'], ['motion', 'Motion graphics']] as const).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={view === id} className={`app-button text-xs ${view === id ? 'app-primary' : 'app-secondary'}`} onClick={() => setView(id)}>{name}</button>)}
+        </div>
+        {view === 'motion' ? <Suspense fallback={<p className="text-xs text-fg-muted">Opening…</p>}><MotionWorkspace onAddGeneratedMedia={onAddGeneratedMedia} onAddToTimeline={onAddToTimeline} /></Suspense> : <PromoGallery templates={PROMO_TEMPLATES} prefs={prefs} onUse={useTemplate} onToggleFavourite={(id) => setPrefs((all) => toggleFavourite(all, id))} problems={PROMO_TEMPLATE_PROBLEMS.length} />}
       </div>
     );
   }
