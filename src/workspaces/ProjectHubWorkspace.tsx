@@ -356,6 +356,7 @@ import type {
 } from './project-hub/types';
 import { type ProductionPhase, ALL_PHASES, getPhaseMeta, PHASE_DESCRIPTIONS } from './project-hub/phases';
 import { ProviderErrorText } from '../components/ProviderErrorText';
+import { recordError } from '../services/errorLog';
 import { buildStepPanelSteps, EXPORT_STEP_ID, projectPanelTitle } from './project-hub/stepPanel';
 import {
     type AspectRatioOption,
@@ -706,9 +707,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const setError = useCallback((value: string | null) => {
         lastErrorRef.current = value;
         setErrorState(value);
+        // Kept for the Error log page; a hint such as "No pending shots" is not a failure.
+        if (value && /fail|error|HTTP \d{3}|could not|did not|refused/i.test(value)) recordError({ source: 'Project work', reason: value, project: projectPath || undefined });
         // The error banner is at the top of the page; scrolled down, a failure was invisible.
         if (value) requestAnimationFrame(() => phaseScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }));
-    }, []);
+    }, [projectPath]);
     // An error belongs to the project it happened in.
     useEffect(() => { setError(null); }, [projectPath, setError]);
     const [scriptInputMode, setScriptInputMode] = useState<'paste' | 'generate'>('paste');

@@ -6,6 +6,7 @@
 // a batch cut short by closing the editor can be picked up again.
 
 import { classifyFailure } from './providerFailure.ts';
+import { explainFailure } from './providerErrorText.ts';
 
 export type BatchItem = {
   id: string;
@@ -190,6 +191,7 @@ export const isTransientFailure = (error?: string): boolean => {
 /** One line on what to do next, for the notice when a batch pauses by itself. */
 export const suggestNextStep = (error?: string): string => {
   const text = String(error || '');
+  if (/polling limit|in progress\. Wait for one/i.test(text)) return explainFailure(text).nextStep;
   if (/timed? ?out|timeout|ETIMEDOUT/i.test(text)) return 'Timeouts usually mean the video server is busy or stuck. Check that it is running and not overloaded, then Resume. If it is just slow, raise "Request timeout" under Settings > Custom video, or switch to another video model.';
   if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return 'The video server could not be reached. Start it or check its address in Settings, then Resume.';
   if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return 'The provider is limiting requests. Wait a while and Resume, or switch to another video model.';

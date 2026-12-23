@@ -163,6 +163,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     items: [
       { id: 'GUIDE', name: 'Guide', description: 'How to use each page, how packages are written and imported', icon: InfoIcon },
       { id: 'CHANGELOG', name: 'Changelog', description: 'Version history: what changed in every release', icon: ListIcon },
+      { id: 'ERROR_LOG', name: 'Error log', description: 'Every failed generation, why it failed and what to do', icon: ClipboardCheckIcon },
       { id: 'MCP', name: 'MCP', description: 'Connect Claude, Codex or another agent and see its tools', icon: LayersIcon },
       { id: 'DESIGN_SYSTEM', name: 'Design system', description: 'Colours, type, buttons and fields the app is built from', icon: PaletteIcon },
     ],

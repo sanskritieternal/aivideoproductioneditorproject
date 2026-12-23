@@ -7,6 +7,7 @@
  */
 
 import { getSoleRunKey } from './shotRunKey.ts';
+import { recordError } from './errorLog.ts';
 
 export type TaskKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
 export type TaskStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted';
@@ -138,6 +139,10 @@ const patchTask = (id: string, patch: Partial<TaskRecord>) => {
   if (!current) return;
   if (current.status !== 'running' && current.status !== 'queued') return;
   tasks.set(id, { ...current, ...patch, updatedAt: Date.now() });
+  // A batch records each failed item itself (useBatchRun); its own record only sums them up.
+  if (patch.status === 'failed' && !current.key?.includes(':batch')) {
+    recordError({ source: current.originLabel || current.label, reason: patch.error, project: current.projectId, model: current.modelId || current.provider });
+  }
   emit();
 };
 
