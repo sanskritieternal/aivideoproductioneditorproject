@@ -53,6 +53,7 @@ These screens are not in the area list yet. Add them to AREAS in the script if t
 - `ChangelogWorkspace.tsx`
 - `ChoreographySketchbookWorkspace.tsx`
 - `DesignSystemWorkspace.tsx`
+- `ErrorLogWorkspace.tsx`
 - `GuideWorkspace.tsx`
 - `McpWorkspace.tsx`
 - `MicrodramaParts.tsx`
