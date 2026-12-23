@@ -258,7 +258,50 @@ const measure = () => {
     return !el.closest('label') && !(el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) && !el.getAttribute('placeholder');
   });
   const sample = (list) => list.slice(0, 5).map(label);
+
+  // Spacing faults a number can find: words drawn over other words, boxes squeezed to a sliver, words cut off.
+  const shown = (el, r) => [[r.left + 2, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 2, r.top + r.height / 2]]
+    .some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit && (hit === el || el.contains(hit) || hit.contains(el)); });
+  const words = [];
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement;
+    if (!node.textContent.trim() || !el || el.closest('option, svg, canvas, video') || !visible(el)) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    for (const full of range.getClientRects()) {
+      // Words shortened with dots, or scrolled out of their box, are only as wide as what is painted.
+      let { left, top, right, bottom } = full;
+      for (let box = el; box && box !== main; box = box.parentElement) {
+        const s = getComputedStyle(box);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const c = box.getBoundingClientRect();
+        left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      }
+      const r = { left, top, right, bottom, width: right - left, height: bottom - top };
+      if (r.width > 3 && r.height > 3 && shown(el, r)) words.push({ el, r });
+    }
+  }
+  const overlaps = [];
+  for (let i = 0; i < words.length; i += 1) for (let j = i + 1; j < words.length; j += 1) {
+    const a = words[i], b = words[j];
+    if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (x > 3 && y > 4) overlaps.push(`${label(a.el)} over ${label(b.el)}`);
+  }
+  const squashed = [...main.querySelectorAll('*')].filter((el) => {
+    const s = getComputedStyle(el);
+    return /auto|scroll|hidden/.test(s.overflowY) && el.clientHeight > 0 && el.clientHeight < 56 && el.scrollHeight > el.clientHeight * 2
+      && el.querySelector('button, input, select, textarea') && visible(el);
+  });
+  const cut = [...main.querySelectorAll('button, label, h1, h2, h3, h4, th, summary')].filter((el) => {
+    const s = getComputedStyle(el);
+    return visible(el) && el.textContent.trim() && el.scrollWidth - el.clientWidth > 4 && s.overflowX !== 'visible' && s.textOverflow !== 'ellipsis' && !/auto|scroll/.test(s.overflowX);
+  });
   return {
+    overlaps: overlaps.length, overlapSample: overlaps.slice(0, 5),
+    squashed: squashed.length, squashedSample: squashed.slice(0, 4).map((el) => `${label(el)} (${el.clientHeight}/${el.scrollHeight}px)`),
+    cut: cut.length, cutSample: sample(cut),
     controls: controls.length,
     unreachable: unreachable.length, unreachableSample: sample(unreachable),
     clipped: clipped.length, clippedSample: clipped.slice(0, 5).map((el) => `${label(el)} (+${el.scrollHeight - el.clientHeight}px)`),

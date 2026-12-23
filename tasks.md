@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 125 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 902 (listed at the end) |
+| Completed or closed tracker rows | 909 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -297,7 +297,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>902 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>909 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -441,7 +441,6 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1038 | Completed | An agent could not open a video in AI Clipping ("Choose the video file again."), and the YouTube form got a file:// address the upload cann… |
 | APP-1039 | Completed | A full drive broke saving until restart: after one failed write every save said "The database connection is closing" |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
-| APP-1044 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
 | APP-1045 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
 | APP-1046 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
 | APP-1047 | Completed | The "More" menu of a reference card was cut off by its panel |
@@ -459,6 +458,14 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1058 | Completed | A few faint labels (Design template shape, Classic chips and research warning) and a search box sticking out of the model list |
 | APP-1059 | Completed | The page audit did not look inside menus and drawers |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
+| APP-1060 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
+| APP-1061 | Completed | Edit, Sound and Review grid still wrote 9 to 11 px text into inline styles |
+| APP-1062 | Completed | Review grid: the status words and the empty tiles were hard to read |
+| APP-1063 | Completed | Trim page at 1024 wide: the edit buttons read "Smart ..." and "Ripple..." |
+| APP-1064 | Completed | Brand Kit: the "desktop app only" message was split into two halves |
+| APP-1065 | Completed | Filming: the white "Video" badge on a shot picture was too faint on green |
+| APP-1066 | Completed | Sound, Studio view: the S and M buttons of a stem could land on different lines |
+| APP-1067 | Completed | The page audit did not notice text lying over text, squashed boxes or cut words |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |

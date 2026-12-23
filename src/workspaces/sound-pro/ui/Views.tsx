@@ -71,7 +71,7 @@ const HeaderButtons: React.FC<{ track: TimelineTrack; mix: SoundMix; run: RunCom
           {['off', 'read', 'touch', 'latch', 'write'].map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       ) : (
-        <span className="snd-hint" style={{ fontSize: 10 }}>{formatDb(t.gainDb)} dB</span>
+        <span className="snd-hint" style={{ fontSize: 'var(--fs-2xs)' }}>{formatDb(t.gainDb)} dB</span>
       )}
     </div>
   );
@@ -296,9 +296,10 @@ export const StudioView: React.FC<ViewProps> = (p) => {
                 <div className="snd-stem__head">
                   <span>{STEM_LABELS[role]}</span>
                   <span className="snd-hint">{members.length} track{members.length === 1 ? '' : 's'}</span>
-                  <span style={{ flex: 1 }} />
-                  {bus && <button type="button" className="snd-tog snd-tog--s" aria-pressed={bus.solo} onClick={() => p.run('bus.set', { busId: bus.id, solo: !bus.solo })}>S</button>}
-                  {bus && <button type="button" className="snd-tog snd-tog--m" aria-pressed={bus.mute} onClick={() => p.run('bus.set', { busId: bus.id, mute: !bus.mute })}>M</button>}
+                  <span className="snd-stem__buttons">
+                    {bus && <button type="button" className="snd-tog snd-tog--s" aria-pressed={bus.solo} onClick={() => p.run('bus.set', { busId: bus.id, solo: !bus.solo })}>S</button>}
+                    {bus && <button type="button" className="snd-tog snd-tog--m" aria-pressed={bus.mute} onClick={() => p.run('bus.set', { busId: bus.id, mute: !bus.mute })}>M</button>}
+                  </span>
                 </div>
                 {bus ? (
                   <div className="snd-stem__fader">

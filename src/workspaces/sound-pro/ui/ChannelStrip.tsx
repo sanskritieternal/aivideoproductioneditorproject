@@ -207,7 +207,7 @@ export const BusStrip: React.FC<{ bus: BusMix; mix: SoundMix; meter?: MeterReadi
   return (
     <div className="snd-strip snd-strip--bus" data-automation-id={id}>
       <div className="snd-strip__name" title={bus.name}>{bus.name}</div>
-      <div className="snd-hint" style={{ textAlign: 'center', fontSize: 9 }}>{bus.kind === 'main' ? 'Main' : bus.kind === 'sub' ? 'Submix' : 'Aux'}</div>
+      <div className="snd-hint" style={{ textAlign: 'center', fontSize: 'var(--fs-2xs)' }}>{bus.kind === 'main' ? 'Main' : bus.kind === 'sub' ? 'Submix' : 'Aux'}</div>
       {variant === 'protools' && <InsertSlots target={bus.id} inserts={bus.inserts} run={run} onEdit={onEdit} editing={editing} idPrefix={id} />}
       {variant === 'fairlight' && bus.inserts.length > 0 && (
         <div className="snd-strip__section">

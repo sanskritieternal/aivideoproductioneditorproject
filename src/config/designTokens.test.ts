@@ -38,6 +38,14 @@ test('no stylesheet sets text under 12px', () => {
   assert.deepEqual(small, [], 'use var(--fs-2xs) or larger');
 });
 
+test('no component writes text under 12px into a style or a Tailwind size', () => {
+  const files = walk('src').filter((path) => path.endsWith('.tsx') && !path.includes('.test.'));
+  const small = files.flatMap((path) => [...read(path).matchAll(/fontSize: ['"]?([0-9.]+)(?:px)?['"]?(?=[,\s}])/g)]
+    .filter(([, value]) => Number(value) > 2 && Number(value) < 12)
+    .map(([rule]) => `${path}: ${rule}`));
+  assert.deepEqual(small, [], "use 'var(--fs-2xs)' or larger");
+});
+
 test('index.css gains no new !important', () => {
   const count = read('index.css').match(/!important/g)?.length ?? 0;
   assert.ok(count <= LIMITS.importantInIndexCss, `${count} uses of !important, the limit is ${LIMITS.importantInIndexCss}`);

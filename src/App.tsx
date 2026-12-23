@@ -10371,7 +10371,7 @@ Or add the new clips after the last one?`,
                         folder: projectPath,
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
                         apply: (next) => {
-                            // A project still called "Untitled Project" takes the film's title with its script (APP-1044).
+                            // A project still called "Untitled Project" takes the film's title with its script (APP-1060).
                             const filmTitle = next.storyBible.title?.trim();
                             if (filmTitle) setProjectName((current) => (current === 'Untitled Project' ? filmTitle : current));
                             setStoryBible(() => next.storyBible);

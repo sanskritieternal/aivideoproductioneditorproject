@@ -186,6 +186,7 @@
 .snd-stems { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; padding: 6px; }
 .snd-stem { background: var(--snd-panel); border: 1px solid var(--snd-line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--snd-role, var(--snd-accent)); }
 .snd-stem__head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: 700; }
+.snd-stem__buttons { display: inline-flex; gap: 6px; margin-left: auto; }
 .snd-stem__fader { display: flex; align-items: center; gap: 6px; }
 .snd-stem__fader input { flex: 1; min-width: 0; accent-color: var(--snd-role, var(--snd-accent)); }
 .snd-check { display: flex; flex-direction: column; gap: 6px; padding: 8px; }

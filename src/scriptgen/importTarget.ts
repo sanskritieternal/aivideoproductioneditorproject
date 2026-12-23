@@ -14,7 +14,7 @@ export const NO_OPEN_PROJECT = 'No project is open.';
 const samePath = (a: string, b: string) => a.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase() === b.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase();
 
 /**
- * True when the film should get a project of its own in its own folder without asking for one (APP-1044): it has a folder, it was
+ * True when the film should get a project of its own in its own folder without asking for one (APP-1060): it has a folder, it was
  * not imported before, the open project is not already that folder, and leaving the open project loses nothing (it is saved, or empty).
  */
 export const wantsFilmProject = (input: { filmFolder?: string | null; importedBefore: boolean; openFolder?: string | null; openHasContent: boolean }): boolean => {
