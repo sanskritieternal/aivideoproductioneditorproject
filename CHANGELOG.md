@@ -9,6 +9,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **# or ? in a file or folder name**: a project folder such as "Film #1" shows its pictures and clips again, and files with these signs in their names play everywhere. (APP-1014)
 - **Media clean-up** no longer sees a file with # in its name as unused. (APP-1014)
 - **Sideways phone videos** are measured as you see them, so checks and joined clips keep the upright shape. (APP-1015)
+- **Agents and video files**: an agent can open a video in AI Clipping by its path again, and the YouTube form it fills in gets a path the upload can read. (APP-1038)
 
 ## [4.0.5] - 2026-12-23
 

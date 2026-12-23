@@ -11,3 +11,20 @@ export const fileUrlOf = (path: string): string => {
   const normalized = path.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
   return `${/^[a-zA-Z]:/.test(normalized) ? 'file:///' : 'file://'}${encodeFilePath(normalized)}`;
 };
+
+/**
+ * The plain path of a file, for the parts that hand it to the desktop side. The agent connection turns every videoPath into a file address
+ * (electron/studio-mcp-server.js), and ffmpeg or the upload cannot open that. A Windows path is written with backslashes, as the file window gives it,
+ * so saved work on the same file is found again.
+ */
+export const filePathOf = (pathOrUrl: string): string => {
+  const given = pathOrUrl.trim();
+  let path = given;
+  if (/^file:/i.test(given)) {
+    try {
+      const url = new URL(given);
+      path = (url.host ? `//${url.host}` : '') + decodeURIComponent(url.pathname).replace(/^\/(?=[a-zA-Z]:)/, '');
+    } catch { return given; }
+  }
+  return /^[a-zA-Z]:[\\/]/.test(path) || (path !== given && path.startsWith('//')) ? path.replace(/\//g, '\\') : path;
+};
