@@ -257,8 +257,8 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
         : [];
 
     return (
-        <div className="h-full overflow-hidden bg-surface text-fg max-xl:overflow-y-auto">
-            <div className="grid min-h-full gap-4 p-4 xl:h-full xl:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="h-full overflow-y-auto bg-surface text-fg">
+            <div className="grid min-h-full gap-4 p-4 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <div className="flex min-h-0 flex-col gap-4">
                     <div className="rounded-2xl border border-fg/10 bg-fg/5 p-4">
                         <div className="flex items-center gap-3">

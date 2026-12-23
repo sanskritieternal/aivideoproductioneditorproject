@@ -8,7 +8,7 @@ Use this page to plan your work by chat and let the assistant carry out tasks in
 - Pick a **Provider** and **Model**: a local agent, Ollama or LM Studio, or Gemini.
 - Choose **Chat**, **Search** or **Deep Think** below the conversation.
 - Attach images or documents.
-- Manage chats with **New chat**, **Rename**, **Archive**, **Delete** and **Export**, and search them in the side list.
+- Manage chats with the **···** button: **New chat**, **Rename**, **Archive**, **Delete** and **Export**. Search them in the side list.
 - Set the Studio Agent to **Agent mode** or **Manual only**.
 - Choose approvals for **Important decisions** or **Every action**.
 - Press **Quick popup** to use the assistant over another page.

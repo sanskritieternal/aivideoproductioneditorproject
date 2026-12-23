@@ -92,7 +92,7 @@ export const SearchSelect: React.FC<Props> = ({ value, options, onChange, ariaLa
         <span className="text-fg-subtle text-[10px] shrink-0" aria-hidden="true">▼</span>
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-30 mt-1 w-full min-w-[280px] bg-panel border border-accent/30 rounded shadow-2xl" role="listbox" aria-label={ariaLabel}>
+        <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-[280px] bg-panel border border-accent/30 rounded shadow-2xl" role="listbox" aria-label={ariaLabel}>
           <div className="p-2">
             <input
               ref={inputRef}
@@ -119,12 +119,12 @@ export const SearchSelect: React.FC<Props> = ({ value, options, onChange, ariaLa
                       aria-disabled={option.disabled || undefined}
                       data-option-id={option.id}
                       title={option.disabled ? option.disabledReason : undefined}
-                      className={`px-2 py-1.5 border-b border-line/60 last:border-0 flex items-start justify-between gap-2 ${option.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/40'} ${option.id === value ? 'bg-accent-fill/40' : ''} ${isActive ? 'bg-accent/30' : ''}`}
+                      className={`px-2 py-1.5 border-b border-line/60 last:border-0 flex items-start justify-between gap-2 ${option.disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-accent/40'} ${option.id === value ? 'bg-accent-fill/40' : ''} ${isActive ? 'bg-accent/30' : ''}`}
                       onClick={() => choose(option)}
                       onMouseEnter={() => { const index = flat.findIndex((entry) => entry.id === option.id); if (index >= 0) setActive(index); }}
                     >
                       <div className="flex flex-col min-w-0">
-                        <span className={`text-[11px] font-bold ${option.id === value ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
+                        <span className={`text-[11px] font-bold ${option.disabled ? 'text-fg-muted opacity-60' : option.id === value ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                         {(option.disabled ? option.disabledReason : option.hint) && <span className="text-[10px] leading-snug text-fg-muted">{option.disabled ? option.disabledReason : option.hint}</span>}
                       </div>
                       {option.badge && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line text-fg-muted shrink-0">{option.badge}</span>}

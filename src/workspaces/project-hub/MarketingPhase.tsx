@@ -441,7 +441,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
   storyBible,
 }) => (
 <div className="h-full overflow-y-auto">
-                                <ActionBar title="Marketing" hint="Publish details, the model for posters and thumbnails, and your promo assets." />
+                                <ActionBar title="Marketing" hideTitle hint="Publish details, the model for posters and thumbnails, and your promo assets." />
                                 <PublishPanel
                                     storyBible={storyBible}
                                     setStoryBible={setStoryBible}

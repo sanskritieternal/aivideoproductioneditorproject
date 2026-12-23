@@ -83,7 +83,7 @@ export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveEx
 
   return (
     <div className="h-full overflow-y-auto">
-      <ActionBar title="Publishing" hint="Platforms, the posting schedule and the text for each upload. A finished video can go to YouTube as private from here. For the rest, copy each field where it goes." />
+      <ActionBar title="Publishing" hideTitle hint="Platforms, the posting schedule and the text for each upload. A finished video can go to YouTube as private from here. For the rest, copy each field where it goes." />
       {setStoryBible && (
         <PublishPlanPanel storyBible={storyBible} setStoryBible={setStoryBible} projectPath={projectPath} projectName={projectName || storyBible.title || 'Project'} />
       )}

@@ -705,7 +705,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                     />
                                 )}
                                 <div className="pp-page">
-                                    <ActionBar title="Storyboard" hint={'Visualize the narrative flow. Click "Edit" to refine prompts.'}>
+                                    <ActionBar title="Storyboard" hideTitle hint={'Visualize the narrative flow. Click "Edit" to refine prompts.'}>
                                         {canGenerateStoryboard && (shotPrompts.length === 0 || (effectiveSceneNumber !== null && storyboardVisibleShots.length === 0)) && (
                                             <button onClick={handleGenerateStoryboard} className="app-button app-primary">
                                                 {effectiveSceneNumber !== null ? `Shot list for scene ${effectiveSceneNumber}` : 'Generate from Script'}

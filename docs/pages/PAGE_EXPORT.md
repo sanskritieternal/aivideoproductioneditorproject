@@ -2,7 +2,7 @@
 
 # Export
 
-Use this page to turn your timeline into finished files. Simple mode calls it Download and the bottom bar calls it Deliver.
+Use this page to turn your timeline into finished files. It has the same name, Export, in every mode and on the bottom bar.
 
 ## What you can do here
 - Switch between the **Premiere** and **DaVinci** layouts.

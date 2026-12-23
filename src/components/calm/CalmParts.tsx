@@ -16,10 +16,11 @@ export const CreditsMark: React.FC<{ label?: string }> = ({ label = 'credits' })
  * Sticky bar at the top of a page: title and hint on the left, actions on the right (one filled main button).
  * The title is a real heading: h1 for a page-level bar (a page has one), `as="h2"` where the page already has an h1.
  */
-export const ActionBar: React.FC<Children & { title: string; hint?: string; as?: 'h1' | 'h2' }> = ({ title, hint, as: Heading = 'h1', children }) => (
+export const ActionBar: React.FC<Children & { title: string; hint?: string; as?: 'h1' | 'h2'; hideTitle?: boolean }> = ({ title, hint, as: Heading = 'h1', hideTitle, children }) => (
   <div className="ck-bar" role="toolbar" aria-label={title}>
     <div>
-      <Heading className="ck-bar__title">{title}</Heading>
+      {/* Where the page already shows this name above the bar, it is not said twice (plan 106, G9). */}
+      {hideTitle ? null : <Heading className="ck-bar__title">{title}</Heading>}
       {hint ? <div className="ck-bar__hint">{hint}</div> : null}
     </div>
     <div className="ck-bar__end">{children}</div>

@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 126 |
 | Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 928 (listed at the end) |
+| Completed or closed tracker rows | 931 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -201,7 +201,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-331 | Open | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | The pairs are my proposal. It was tested with a stand-in provider only: your key was not copied into the test editor. S… |
-| O-332 | Open | Say when to merge and build the folder, progress-bar and design fixes | They are on branch claude/design-audit, which includes claude/autonomous-folders-progress (worktree F:\wt-folder-fixes)… |
+| O-332 | Open | Say when to merge and build the folder, progress-bar and design fixes; check the items marked "not seen on screen" in qa-reports/design-audit-plan-106-2026-12-24.md | They are on branch claude/design-audit, which includes claude/autonomous-folders-progress (worktree F:\wt-folder-fixes)… |
 
 ## 3. Plans in future-improvements/
 
@@ -301,7 +301,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>928 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>931 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -491,6 +491,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1080 | Completed | Studio, World, Avatar, Explainer, Voice, Images, Promo Templates: unlabelled sample, faint placeholders, raw key error, wrapped voice list,… |
 | APP-1081 | Completed | App frame: AI Tools floated over page content, page names differed by mode and bottom bar, two sidebar layouts had no search, Mac key names… |
 | APP-1082 | Completed | AI Assistant, Guide and Settings: doubled Agent controls, raw status line, cut import diagram, row of conversation buttons, unreadable lice… |
+| APP-1083 | Completed | Storyboard, Marketing and Publishing showed their name twice |
+| APP-1084 | Completed | Nodes: two toolbar rows and a stack of notices |
+| APP-1085 | Completed | A dropdown faded the reason a choice is unavailable; Research cut off its left column at 1280 to 1500 wide; a Setup dropdown sat under the… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |

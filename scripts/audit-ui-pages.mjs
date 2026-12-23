@@ -22,10 +22,13 @@ const BASE_URL = process.env.STUDIO_URL || 'http://localhost:5173/studio.html';
 const OUT_DIR = resolve(process.cwd(), process.env.AUDIT_OUT || 'docs/ui-audit/results/pages');
 const SHOT_DIR = resolve(OUT_DIR, 'screenshots');
 const ONLY = (process.env.AUDIT_ONLY || '').split(',').map((v) => v.trim()).filter(Boolean);
-const SIZES = [
+// AUDIT_SIZES=1920x1080,1280x720 measures other windows; a 1920 screen at 150% is a 1280 window.
+const SIZES = process.env.AUDIT_SIZES
+  ? process.env.AUDIT_SIZES.split(',').map((v) => { const [width, height] = v.split('x').map(Number); return { id: String(width), width, height }; })
+  : [
   { id: 'large', width: 1600, height: 1000 },
   { id: 'small', width: 1024, height: 700 },
-];
+  ];
 const THEMES = ['dark', 'light'];
 const STYLE = process.env.AUDIT_STYLE || '';
 const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
