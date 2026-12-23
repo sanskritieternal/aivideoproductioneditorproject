@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.9] - 2026-12-24
+
 ### Fixed
 
 - **A lost database no longer loses your work**: the desktop app now keeps a copy of Script Generator runs and Library, series, motion films, ad sets and kept presenters as files in its data folder. If its database comes up empty, they are brought back and you are told. (APP-1043)

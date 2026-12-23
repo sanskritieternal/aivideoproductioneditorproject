@@ -242,3 +242,4 @@ Whenever you finish a task and something is left for the owner, or you leave wor
 | O-329 | Commit and ship the Error log fix (APP-1044) | Done | 2026-12-23: you asked for commit, push and merge. It reaches your editor with the next build (4.0.8). See APP-1044 in tracker/APP.md |
 | O-330 | Say when to build plan 105 (word rules per model) | Done | Built 2026-12-23 (APP-1045), released in 4.0.8 |
 | O-331 | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | Open | The pairs are my proposal. It was tested with a stand-in provider only: your key was not copied into the test editor. Script Generator, Library, Word rules (APP-1045) |
+| O-332 | Say whether to push release 4.0.9 and its tag, and merge it into main | Done | Pushed and merged on 2026-12-24 on your word |
