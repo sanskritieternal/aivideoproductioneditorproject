@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 124 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 889 (listed at the end) |
+| Completed or closed tracker rows | 890 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -296,7 +296,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>889 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>890 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -443,6 +443,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1040 | Completed | A picture refused under the child-safety rule (PUBLIC_ERROR_MINOR) said to remove references or simplify the sketch |
 | APP-1041 | Completed | A full queue (429) and a polling-limit stop also advised removing references or simplifying the sketch |
 | APP-1042 | Completed | Error log page: every failed generation is kept, with the reason and what to do |
+| APP-1044 | Completed | Error log: a failed video had no shot number, showed an internal project ID, and a missing key read "cause is not known" |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |

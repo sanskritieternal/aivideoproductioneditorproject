@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readableProviderError, shotFailureMessage, READABLE_ERROR_MAX } from './providerErrorText.ts';
+import { explainFailure, readableProviderError, shotFailureMessage, READABLE_ERROR_MAX } from './providerErrorText.ts';
 
 test("a child-safety refusal says what it is and drops the advice about references and sketches", () => {
   const raw = 'The prompt or image involves a minor (a child or teenager). (PUBLIC_ERROR_MINOR)';
@@ -78,4 +78,10 @@ test('a full queue and a polling limit are explained, without the advice about r
     assert.equal(readableProviderError(banner).message, banner);
   }
   assert.match(shotFailureMessage('Blocked by the safety filter'), /Try removing complex references/);
+});
+
+test('a missing key is named as such, not as an unknown cause', () => {
+  const advice = explainFailure('API Key is missing. Please enter your Google Gemini API Key in the settings.');
+  assert.equal(advice.title, 'Key missing');
+  assert.match(advice.nextStep, /Settings/);
 });

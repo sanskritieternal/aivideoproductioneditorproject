@@ -24,3 +24,14 @@ test('keys are removed', () => {
   const out = redactSecrets('Authorization: Bearer abcdef123456 at https://x.test/a?key=SECRETVALUE and sk-abcdefghijklmnopqrstuv');
   assert.ok(!/abcdef123456|SECRETVALUE|sk-abcdefgh/.test(out), out);
 });
+
+test('the page report that names the shot gives the entry its place, project and model', () => {
+  const reason = 'The custom video server did not finish before the polling limit.';
+  const time = Date.now();
+  const list = addToErrorLog(
+    [{ id: 'a', time, reason, source: 'Film · Project', project: 'saved-5d70f22b', model: 'custom' }],
+    { id: 'b', time, reason, source: 'Filming', project: 'Film', shot: '4', model: 'custom-video' },
+  );
+  assert.equal(list.length, 1);
+  assert.deepEqual([list[0].source, list[0].project, list[0].shot, list[0].model], ['Filming', 'Film', '4', 'custom-video']);
+});
