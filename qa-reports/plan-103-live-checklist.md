@@ -50,10 +50,10 @@ Text steps use the text model chosen in Settings; a model you use through a sign
 - [ ] Screenplay tab: paste a Hindi script and press Check. Each "Found" shows a real line from the script.
 - [ ] Story: import an EPUB, then Report and Find breaks. The risks make sense, breaks can be moved, no text is lost.
 - [ ] Episodes: write one script. It is in Hindi and fits the cast and the last cliffhanger.
-- [ ] Send an episode to an empty folder, close and open the app. The project is 9:16 and 480p, and the series is still there. (free)
+- [x] Send an episode to an empty folder, close and open the app. The project is 9:16 and 480p, and the series is still there. (free) Checked 2026-12-23, v4.0.5: as described.
 - [ ] Give a person fixed clothes, send, then make 2 pictures in different scenes. The clothes and hair are the same.
 - [ ] Film one shot. The clip is 9:16 and its prompt holds the fixed words.
-- [ ] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free)
+- [x] Change the script of episode 2 and press Remake. The old project and the other episodes did not change. (free) Checked 2026-12-23, v4.0.5: only the saved time of the old projects changed.
 - [ ] After filming: Lip sync (LatentSync, $0.20 up to 40 s) and Swap in this clip (about $1.17 for 5 s). Each gives a new take; the old take stays.
 
 ## AI Clipping
@@ -64,21 +64,21 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] A 60 minute talk (13 sound requests and about 5 text requests): press Stop once, then Go on. Finished parts are not asked again.
 - [ ] A clip with two people: press Suggest where the speaker is, then drag one frame. Your own positions stay.
 - [ ] Ask the text model for a moment in other words. The right place is in the list.
-- [ ] Approve 3 clips, export, send one to the timeline. Size, crop, captions and sound are right. (free)
-- [ ] Change page during a run, come back, restart the app. The work is still there. (free)
+- [x] Approve 3 clips, export, send one to the timeline. Size, crop, captions and sound are right. (free) Checked 2026-12-23, v4.0.5: 9:16, crop on the marked spot, captions at the right words, sound present. The clips and words were a prepared session, not found by a model.
+- [ ] Change page during a run, come back, restart the app. The work is still there. (free) Partly checked 2026-12-23, v4.0.5: the export went on while the page changed, and the session came back after a restart. A "Find moments" run needs a model and was not tried.
 
 ## Script Cue Timeline, Nodes, Scene Map, Analysis
 
 - [ ] Script Cue Timeline, Gemini Flash: check a short clip against its script, confirm one time, check again. The confirmed cue did not move. Send one missing part to Requests.
 - [ ] Nodes, Plan from a brief: write two sentences, Make a draft, Place on the canvas. Cost and keys show first, and nothing runs until Approve & run.
-- [ ] Nodes: save a recipe, open it on another computer. No errors, the needed keys are listed, the file has no key. (free)
-- [ ] Scene Map: load your own location picture, Set scale with two points, measure the same distance. It equals the length you typed. (free)
-- [ ] Scene Map and Set Design show the same sun after you set place, date and time. (free)
-- [ ] Analysis, Compare pace: your episode and two references. Numbers and times match what you see, and the CSV opens. (free)
+- [ ] Nodes: save a recipe, open it on another computer. No errors, the needed keys are listed, the file has no key. (free) Partly checked 2026-12-23, v4.0.5: opened in a second clean profile on the same computer, not on another computer. No errors, the keys are listed, no key in the file.
+- [x] Scene Map: load your own location picture, Set scale with two points, measure the same distance. It equals the length you typed. (free) Checked 2026-12-23, v4.0.5: typed 5 m, measured 5.00 m; a line half as long 2.50 m. With a test picture.
+- [x] Scene Map and Set Design show the same sun after you set place, date and time. (free) Checked 2026-12-23, v4.0.5: Mumbai, 21 June, 16:30: 37° high, 286° on both pages, the same as a separate calculation.
+- [ ] Analysis, Compare pace: your episode and two references. Numbers and times match what you see, and the CSV opens. (free) Partly checked 2026-12-23, v4.0.5: test videos with known cuts: all cuts and lengths exact, the CSV opens. Your own episode and references were not tried.
 
 ## Brand Kit, Design, Motion graphics, UGC ads
 
-- [ ] Brand Kit, Read website: your own site. The colours and words fit, and nothing is saved until you choose it. (free)
+- [ ] Brand Kit, Read website: your own site. The colours and words fit, and nothing is saved until you choose it. (free) Partly checked 2026-12-23, v4.0.5: a public site, not your own: colours and one sentence found, nothing saved before choosing.
 - [ ] Brand Kit, Campaign: 3 items in Hindi with one price. Every number is one you wrote, the text is readable, a locked item stays after Plan again.
 - [ ] Design: remove a background (Replicate) and make a picture with a second model. The price shows first.
 - [ ] Motion graphics: describe a film of 20 to 30 s in Hindi with your text model. The plan makes sense, no invented number passes, the export has the voice and captions of the preview.
@@ -102,19 +102,19 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] Auteur, a recipe of your own with a rewrite: the result is shown and the script stays as it was.
 - [ ] Auteur, Eval grid with two clips: the scores appear and are there after you open the project again.
 - [ ] Choreography: send a move to a shot and make the clip. The camera moves as in the score.
-- [ ] Choreography: add a GLB model under 5 MB and one over 5 MB. The first shows, the second is refused with a reason. Contact sheet, live cutting and recording work. (free)
+- [x] Choreography: add a GLB model under 5 MB and one over 5 MB. The first shows, the second is refused with a reason. Contact sheet, live cutting and recording work. (free) Checked 2026-12-23, v4.0.5: 4 MB shown, 6 MB refused with the reason; sheet, cutting and a 7 s video saved.
 - [ ] Lighting: put the light into 3 linked shots and make 3 pictures. The light comes from the same side of the person.
-- [ ] Open an old project, save it and open it again. Scores and plans are as before. (free)
+- [x] Open an old project, save it and open it again. Scores and plans are as before. (free) Checked 2026-12-23, v4.0.5: made with 3.2.298 and 4.0.0: all 1412 saved fields compared, only times and the price list changed.
 
 ## Edit by words, Multicam, Edit a moment, Music Video
 
 - [ ] Edit by words (Gemini, cost not in the price list): right-click a clip with speech, Listen, cut two words, play, undo. The cut is clean and picture and sound stay together.
-- [ ] Multicam (free): line up two real cameras, switch while playing, put it on the timeline, undo. Lips and sound match in both cameras.
+- [ ] Multicam (free): line up two real cameras, switch while playing, put it on the timeline, undo. Lips and sound match in both cameras. Partly checked 2026-12-23, v4.0.5: two test videos of one recording: offset found exactly (3.40 s), switching while playing, undo and the exported sound are right. Two real cameras were not tried.
 - [ ] Edit a moment (fal, about $2.22 for 8 s at 720p): choose 3 seconds and change the light. The picture outside the part is the same as before, and there is no jump at its ends.
 - [ ] Music Video, lyric times (Gemini, cost not in the price list): a real song. Each line starts when it is sung.
 - [ ] Music Video, shot plan (your text model, cost shown first): make the plan and approve 3 shots.
 - [ ] Music Video, 3 pictures (Gemini 3 Pro, about $0.42), then one film (cost shown first): put them on the timeline. The cuts are on the beat.
-- [ ] Export a film with a Hindi and a Gujarati title or lyric line from the desktop app. The letters are right. (free)
+- [x] Export a film with a Hindi and a Gujarati title or lyric line from the desktop app. The letters are right. (free) Checked 2026-12-23, v4.0.5: titles with joined letters in both scripts, read in the exported picture.
 
 ## Already checked
 

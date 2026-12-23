@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import VideoSourceBox, { openVideoPath } from '../analysisTools/VideoSourceBox';
+import { filePathOf } from '../utils/fileUrl';
 import { copyToClipboard } from '../analysisTools/pictureIo';
 import { withByteOrderMark } from '../analysisTools/csv';
 import CaptionStylePicker from '../captionStyles/CaptionStylePicker';
@@ -102,7 +103,7 @@ const ClippingWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, onAddToT
       };
     },
     actions: {
-      open_video: async (args) => { if (typeof args.videoPath !== 'string' || !args.videoPath) throw new Error('videoPath is needed: a video file on this computer.'); await openPath(args.videoPath); return { opened: true }; },
+      open_video: async (args) => { if (typeof args.videoPath !== 'string' || !args.videoPath) throw new Error('videoPath is needed: a video file on this computer.'); await openPath(filePathOf(args.videoPath)); return { opened: true }; },
       find_moments: () => begin(() => actions.find()),
       search: (args) => ({ found: actions.search(String(args.query ?? '')) }),
       ask: (args) => begin(() => actions.ask(String(args.query ?? ''))),

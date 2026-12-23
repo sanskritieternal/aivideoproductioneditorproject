@@ -4,6 +4,7 @@
  */
 import { draftProblems, tagsFromText } from '../../publishing/youtubeDraft.ts';
 import { getYouTubeState, patchDraft } from '../../publishing/youtubeStore.ts';
+import { filePathOf } from '../../utils/fileUrl.ts';
 import type { YouTubeDraft } from '../../publishing/youtubeTypes.ts';
 import { registerStudioToolModule, type StudioToolModule } from '../toolModules.ts';
 
@@ -43,7 +44,7 @@ export const PUBLISH_TOOL_MODULE: StudioToolModule = {
       },
       handler: (args, ctx) => {
         const patch: Partial<YouTubeDraft> = {};
-        if (typeof args.videoPath === 'string') patch.filePath = args.videoPath.trim();
+        if (typeof args.videoPath === 'string') patch.filePath = filePathOf(args.videoPath);
         if (typeof args.title === 'string') patch.title = args.title.trim();
         if (typeof args.description === 'string') patch.description = args.description.trim();
         if (typeof args.tags === 'string') patch.tags = tagsFromText(args.tags);

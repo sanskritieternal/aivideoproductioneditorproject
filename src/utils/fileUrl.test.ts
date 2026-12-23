@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { encodeFilePath, fileUrlOf } from './fileUrl.ts';
+import { encodeFilePath, filePathOf, fileUrlOf } from './fileUrl.ts';
 import { toFileUrl, relativePathInsideProject } from '../services/projectService.ts';
 import { fileUrlInProject } from '../services/stabilizeClip.ts';
 import { relativeClipPath, savedClipFileUrl } from '../services/stripClipAudio.ts';
@@ -32,6 +32,21 @@ test('a clip is found inside a project folder with a # in its name, by address a
   const folder = 'F:\\Film #1';
   assert.equal(relativeClipPath(folder, `${toFileUrl(folder, 'media/videos/a.mp4')}?v=2`), 'media/videos/a.mp4');
   assert.equal(relativeClipPath(folder, 'F:\\Film #1\\media\\videos\\a.mp4'), 'media/videos/a.mp4');
+});
+
+test('filePathOf gives back the plain path of a file address, and leaves a plain path as it is', () => {
+  for (const path of ['F:\\Film #1\\a b?.mp4', 'C:\\वीडियो\\100%.mp4']) assert.equal(filePathOf(fileUrlOf(path)), path);
+  assert.equal(filePathOf('F:/clips/a.mp4'), 'F:\\clips\\a.mp4');
+  assert.equal(filePathOf('F:\\clips\\a.mp4'), 'F:\\clips\\a.mp4');
+  assert.equal(filePathOf('file:///home/me/a%20b.mp4'), '/home/me/a b.mp4');
+  assert.equal(filePathOf('/home/me/a.mp4'), '/home/me/a.mp4');
+  assert.equal(filePathOf('file://server/share/a.mp4'), '\\\\server\\share\\a.mp4');
+  assert.equal(filePathOf('file:///F:/bad%ZZ.mp4'), 'file:///F:/bad%ZZ.mp4');
+});
+
+test('tools that need a plain path do not use the address the agent connection gives them', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  assert.match(fs.readFileSync(path.join(root, 'clipping/ClippingWorkspace.tsx'), 'utf8'), /openPath\(filePathOf\(args\.videoPath\)\)/);
 });
 
 test('no other code writes a file address with bare encodeURI', () => {

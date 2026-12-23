@@ -51,5 +51,8 @@ test('an agent can fill in the form, and no tool uploads', async () => {
     const made = JSON.stringify(await mcp.call('publish_youtube_prepare_draft', { title: 'Hello', privacy: 'public' }));
     assert.match(made, /Nothing was uploaded/); assert.match(made, /"privacy":"private"/); assert.doesNotMatch(made, /"public"/);
     assert.match(JSON.stringify(await mcp.call('publish_youtube_get_state', {})), /Hello/);
+    // The agent connection sends a file address; the upload needs the plain path.
+    const filled = JSON.stringify(await mcp.call('publish_youtube_prepare_draft', { videoPath: 'file:///F:/Film%20%231/a.mp4' }));
+    assert.ok(filled.includes(JSON.stringify('F:\\Film #1\\a.mp4')), filled);
   } finally { mcp.dispose(); }
 });
