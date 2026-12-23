@@ -38,13 +38,12 @@ const run = async (ffmpegPath, args) => {
   const done = await runFfmpeg({ ffmpegPath, args: ['-y', '-hide_banner', '-loglevel', 'error', ...args], timeoutMs: TIMEOUT_MS });
   if (done.code !== 0) throw new Error(`ffmpeg stopped: ${done.stderr.trim().split('\n').slice(-2).join(' ')}`);
 };
-/** Size as it is seen: a phone video that stands upright is saved lying down with a turn mark. */
+/** Length, size as it is seen (parseProbe reads the turn mark of a phone video) and frame rate. */
 const probe = async (ffmpegPath, file) => {
   const { stderr } = await runFfmpeg({ ffmpegPath, args: ['-hide_banner', '-i', file], timeoutMs: 30000 });
   const info = parseProbe(stderr);
   if (!info.ok) throw new Error(info.error);
-  const turned = /rotation of -?(90|270)(\.\d+)? degrees/.test(stderr);
-  return { ...info, fps: info.fps || 24, ...(turned ? { width: info.height, height: info.width } : {}) };
+  return { ...info, fps: info.fps || 24 };
 };
 const even = (value) => Math.max(2, Math.round(value / 2) * 2);
 const checkPart = (start, seconds) => {

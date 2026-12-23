@@ -6,6 +6,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { shownVideoSize } = require('./video-size');
 const { spawn: nodeSpawn } = require('child_process');
 const { localOnlyInputs } = require('./ffmpeg-protocols');
 
@@ -28,12 +29,12 @@ const probeClip = async (spawn, binary, file) => {
   const stderr = await run(spawn, binary, ['-hide_banner', '-i', file], true);
   if (!/Stream #\d+:\d+/.test(stderr)) throw new Error('A clip could not be read.');
   const time = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
-  const size = /Stream #\d+:\d+[^\n]*Video:[^\n]*?, (\d{2,5})x(\d{2,5})/.exec(stderr);
+  const size = shownVideoSize(stderr);
   return {
     audio: /Stream #\d+:\d+[^\n]*: Audio:/.test(stderr),
     seconds: time ? Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]) : 0,
-    width: size ? Number(size[1]) : 0,
-    height: size ? Number(size[2]) : 0,
+    width: size ? size.width : 0,
+    height: size ? size.height : 0,
   };
 };
 

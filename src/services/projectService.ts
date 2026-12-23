@@ -1,3 +1,4 @@
+import { fileUrlOf } from '../utils/fileUrl.ts';
 import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence.ts';
 import { describeInlineData, findInlinePictureData, summarizeInlineData } from './projectInlineData.ts';
 import { persistMarketingImages } from './marketingAssetPersistence.ts';
@@ -610,13 +611,7 @@ const resolveProjectFolderPath = (pathValue: string) => {
   return normalized;
 };
 
-export const toFileUrl = (rootPath: string, relativePath: string) => {
-  const joined = [rootPath, relativePath].filter(Boolean).join('/');
-  const normalized = joined.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
-  const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);
-  const prefix = isWindowsDrive ? 'file:///' : 'file://';
-  return `${prefix}${encodeURI(normalized)}`;
-};
+export const toFileUrl = (rootPath: string, relativePath: string) => fileUrlOf([rootPath, relativePath].filter(Boolean).join('/'));
 
 const ensureUniqueProjectPath = async (api: ElectronProjectApi, folderPath: string, relativePath: string) => {
   if (!api.statProjectPath) {

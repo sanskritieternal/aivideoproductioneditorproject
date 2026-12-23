@@ -4,6 +4,7 @@
  * Knows which sections have a file, renders a queue of sections one after the other (cancel at any time), and clears the folder.
  * The drawing itself is passed in (`renderSection`), so the queue runs under node's test runner with a stand-in.
  */
+import { encodeFilePath } from '../utils/fileUrl.ts';
 import { segmentStatus, type RenderSegment, type SegmentStatus } from './renderSegments.ts';
 
 export type CacheFileInfo = { key: string; bytes: number; mtimeMs: number };
@@ -37,7 +38,7 @@ export type RenderOne = (segment: RenderSegment, signal: AbortSignal, onProgress
 export function cacheFileUrl(dir: string, key: string): string {
     const normal = dir.replace(/\\/g, '/').replace(/\/+$/, '');
     const prefix = normal.startsWith('/') ? 'file://' : 'file:///';
-    return encodeURI(`${prefix}${normal}/${key}.mp4`).replace(/#/g, '%23').replace(/\?/g, '%3F');
+    return `${prefix}${encodeFilePath(`${normal}/${key}.mp4`)}`;
 }
 
 export class RenderCacheController {

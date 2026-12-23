@@ -6,6 +6,7 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
+import { fileUrlOf } from '../utils/fileUrl.ts';
 import { VIDEO_RESOLUTION_LADDER, isVideoResolution } from '../config/videoResolutionLadder.ts';
 import { AUDIO_POLICIES, isAudioPolicy } from './audioPolicy.ts';
 import { snapshotProjectNow } from './projectService.ts';
@@ -116,11 +117,7 @@ const SHOT_VIDEO_TIMEOUT_MS = 15 * 60 * 1000;
  * this in sync with toFileUrl matters: fetchAssetUnlessUnchanged compares the two verbatim
  * to decide whether a file is already where it belongs, so a mismatched format makes it
  * re-copy (and duplicate, with a new "_v2" name) a file that never actually changed. */
-const localPathToFileUrl = (path: string) => {
-  const normalized = path.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
-  const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);
-  return `${isWindowsDrive ? 'file:///' : 'file://'}${encodeURI(normalized)}`;
-};
+const localPathToFileUrl = fileUrlOf;
 
 /** A media URL from either `<kind>Url` or a local `<kind>Path`, normalized to a file:// URL
  * so it matches what's already stored for an unchanged file instead of being treated as a

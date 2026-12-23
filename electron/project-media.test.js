@@ -21,6 +21,11 @@ test('every media path a project mentions is found, in any field and as a file U
   assert.deepEqual([...refs].sort(), ['media/images/storyboards/s1.png', 'media/images/storyboards/s1_v2.png', 'media/not-a-file-just-text', 'media/references/mira.png', 'media/videos/gone.mp4']);
 });
 
+test('a file with # in its name is in use, so cleanup leaves it; a version mark behind a name is dropped', () => {
+  const refs = media.referencedMediaPaths({ a: 'media/audio/take #2.mp3', b: 'file:///F:/Film%20%231/media/videos/b%20%233.mp4?v=2', c: 'media/videos/c.mp4?v=5', d: 'media/videos/d.mp4#t=1' });
+  assert.deepEqual([...refs].sort(), ['media/audio/take #2.mp3', 'media/videos/b #3.mp4', 'media/videos/c.mp4', 'media/videos/d.mp4']);
+});
+
 test('the scan lists unused files, references with no file and copies of the same file', async () => {
   const t = make();
   try {

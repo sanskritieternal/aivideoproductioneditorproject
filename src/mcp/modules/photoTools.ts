@@ -7,6 +7,7 @@
  * Layer addressing: `layerId` (from photo_layers_list); omitted = active layer.
  * Stack `index` 0 = bottom layer.
  */
+import { fileUrlOf } from '../../utils/fileUrl.ts';
 import { createFxInstance, getFxDefinition } from '../../fx/registry.ts';
 import { loadOfxDefinitions } from '../../fx/ofx.ts';
 import type { FxParamValues } from '../../fx/types.ts';
@@ -459,7 +460,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
           referenceName = item.name;
         } else {
           const raw = typeof args.referenceUrl === 'string' && args.referenceUrl.trim() ? args.referenceUrl.trim() : typeof args.imagePath === 'string' ? args.imagePath.trim() : '';
-          url = raw.startsWith('/') ? `file://${encodeURI(raw)}` : raw;
+          url = raw.startsWith('/') ? fileUrlOf(raw) : raw;
           referenceName = decodeURIComponent(raw.split(/[?#]/)[0].split('/').pop() || '');
         }
         const documentId = typeof args.referenceDocumentId === 'string' ? args.referenceDocumentId : '';

@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 123 |
 | Plans in future-improvements/ | 9 of 86 |
-| Completed or closed tracker rows | 882 (listed at the end) |
+| Completed or closed tracker rows | 884 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -33,8 +33,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
-| APP-1014 | App | Bug | A video or picture file with # or ? in its name does not play in some places | Pending |  |
-| APP-1015 | App | Bug | Phone video stored on its side is measured with width and height swapped | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -296,7 +294,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>882 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>884 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -412,6 +410,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1011 | Completed | Analysis: Compare pace measures reference videos beside your episode, free and on this computer |
 | APP-1012 | Completed | Scene Map drew its labels and lines in the dark-theme colours on a light page |
 | APP-1013 | Completed | Script Cue Timeline had no margins and its cards touched each other |
+| APP-1014 | Completed | A video or picture file with # or ? in its name does not play in some places; in a project folder with # in its name no picture or clip is… |
+| APP-1015 | Completed | Phone video stored on its side is measured with width and height swapped |
 | APP-1016 | Completed | Brand Kit holds colours, fonts, words and campaigns; Design has 18 templates, SVG, background removal and a choice of picture model |
 | APP-1017 | Completed | Promo Templates: Motion graphics from a description, four looks, changes in plain words, export with voice and captions |
 | APP-1018 | Completed | Reel Maker: UGC ad studio with references, hooks, formats, presenters, confirmed claims and total cost |

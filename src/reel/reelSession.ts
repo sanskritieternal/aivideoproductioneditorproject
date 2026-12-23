@@ -1,3 +1,4 @@
+import { encodeFilePath } from '../utils/fileUrl.ts';
 import type { MediaItem } from '../types.ts';
 import type { VoiceSettings } from '../services/voiceStudio.ts';
 import { estimateWordTimings } from '../services/voiceTiming.ts';
@@ -126,8 +127,7 @@ export const reelMediaItem = (path: string, seconds: number, name: string): Medi
   id: `reel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
   name: `${name}.mp4`,
   type: 'video',
-  // encodeURI like the rest of the app's local media addresses (projectService.ts): a folder or file name may hold spaces.
-  url: encodeURI(`file:///${path.replace(/\\/g, '/').replace(/^\/+/, '')}`),
+  url: `file:///${encodeFilePath(path.replace(/\\/g, '/').replace(/^\/+/, ''))}`,
   source: 'generated',
   generatedBy: 'Reel Maker',
   duration: seconds,

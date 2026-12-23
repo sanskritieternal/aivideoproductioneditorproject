@@ -18,15 +18,23 @@ const MAX_FILES = 200000;
 
 const toPosix = (value) => String(value).split(path.sep).join('/');
 
+/**
+ * A path without "?v=2" or "#t=1" behind it. A # or ? inside the name stays: text that still ends in a file extension is a whole name
+ * ("media/take #2.mp4"). It was cut at the #, so a file in use looked unused and "Clean up" moved it to the trash (APP-1014).
+ */
+const withoutQuery = (text) => (/\.(?=[a-z0-9]*[a-z])[a-z0-9]{2,5}$/i.test(text) ? text : text.replace(/[?#].*$/, ''));
+
 /** Every media path a project.json mentions, as a project-relative posix path (`media/...`). Found anywhere in the JSON, in any field. */
 const referencedMediaPaths = (project) => {
   const found = new Set();
   const visit = (value) => {
     if (typeof value === 'string') {
       const text = value.trim();
-      let match = /^media\/[^?#]+/.exec(text);
-      if (!match) match = /(?:^|[/\\])(media\/(?:[^/\\?#]+\/)*[^/\\?#]+)$/.exec(decodeURIComponentSafe(text.replace(/^file:\/\//, '')));
-      if (match) found.add(decodeURIComponentSafe(match[1] ?? match[0]));
+      if (/^(?:data|blob):/i.test(text)) return;
+      const bare = withoutQuery(text);
+      let match = /^media\/.+/.exec(bare);
+      if (!match) match = /(?:^|[/\\])(media\/(?:[^/\\]+\/)*[^/\\]+)$/.exec(decodeURIComponentSafe(bare.replace(/^file:\/\//, '')));
+      if (match) found.add(match[1] ?? decodeURIComponentSafe(match[0]));
       return;
     }
     if (Array.isArray(value)) { value.forEach(visit); return; }
