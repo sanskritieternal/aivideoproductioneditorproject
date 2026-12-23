@@ -19,6 +19,7 @@ import {
 import SceneMap3DView from '../components/SceneMap3DView';
 import type { SetDesignState } from '../types';
 import ScenePlanEditor, { useSceneMapSession } from '../shotdesigner/ui/ScenePlanEditor';
+import LightingPlanEditor from '../shotdesigner/ui/LightingPlanEditor';
 import { updateSession } from '../shotdesigner/session.ts';
 
 interface SceneMapWorkspaceProps {
@@ -49,6 +50,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
     // View lives in the shared Scene Map session so MCP (scene_map_open) can switch it too.
     const sceneMapSession = useSceneMapSession();
     const view3d = sceneMapSession.view === '3d';
+    const viewLight = sceneMapSession.view === 'lighting' && !!onSetDesignChange;
     const viewPlan = sceneMapSession.view === 'plan' && !!onSetDesignChange;
     const setView3d = (on: boolean) => updateSession({ view: on ? '3d' : 'overview' });
     const [isDragging, setIsDragging] = useState(false);
@@ -266,8 +268,9 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 <div className="scene-tabs__spacer" />
                 <div className="toolbar-segmented" role="radiogroup" aria-label="View">
                     {onSetDesignChange && <button type="button" role="radio" aria-checked={viewPlan} data-automation-id="scene-map-view-plan" className={`toolbar-segmented__item ${viewPlan ? 'toolbar-segmented__item--active' : ''}`} onClick={() => updateSession({ view: 'plan' })}>Camera plan</button>}
-                    <button type="button" role="radio" aria-checked={!view3d && !viewPlan} data-automation-id="scene-map-view-overview" className={`toolbar-segmented__item ${!view3d && !viewPlan ? 'toolbar-segmented__item--active' : ''}`} onClick={() => setView3d(false)}>2D plan</button>
+                    <button type="button" role="radio" aria-checked={!view3d && !viewPlan && !viewLight} data-automation-id="scene-map-view-overview" className={`toolbar-segmented__item ${!view3d && !viewPlan && !viewLight ? 'toolbar-segmented__item--active' : ''}`} onClick={() => setView3d(false)}>2D plan</button>
                     <button type="button" role="radio" aria-checked={view3d} data-automation-id="scene-map-view-3d" className={`toolbar-segmented__item ${view3d ? 'toolbar-segmented__item--active' : ''}`} onClick={() => setView3d(true)}>3D blockout</button>
+                    {onSetDesignChange && <button type="button" role="radio" aria-checked={viewLight} data-automation-id="scene-map-view-lighting" className={`toolbar-segmented__item ${viewLight ? 'toolbar-segmented__item--active' : ''}`} onClick={() => updateSession({ view: 'lighting' })}>Lighting</button>}
                 </div>
             </div>
 
@@ -285,7 +288,9 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 </div>
             )}
 
-            <div className="scene-map-content" style={viewPlan ? { display: 'none' } : undefined}>
+            {viewLight && <LightingPlanEditor setDesign={setDesign} shotPrompts={shotPrompts} projectName={projectName} />}
+
+            <div className="scene-map-content" style={viewPlan || viewLight ? { display: 'none' } : undefined}>
                 {/* Left Sidebar: Element Palette */}
                 <div className="element-palette">
                     <h3>Elements</h3>

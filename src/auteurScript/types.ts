@@ -21,6 +21,9 @@
  *   bracket on-screen-text marker or its ASCII fallback `[[on-screen: ...]]`.
  */
 
+import type { ChangeProposal } from './changeCards.ts';
+import type { CustomRecipe, RecipePart } from './customRecipes.ts';
+
 export type MacroBlockKind =
   | 'INTENT'
   | 'LOGIC'
@@ -96,12 +99,55 @@ export interface AuteurSnapshot {
   createdAt: string;
   label?: string;
   kind: 'auto' | 'manual' | 'pre-restore';
+  /** The branch the text belongs to; absent = Main. */
+  branchName?: string;
+}
+
+/** A named version of the script. The text of the open branch is `AuteurScriptState.scriptText`. */
+export interface AuteurBranch {
+  id: string;
+  name: string;
+  scriptText: string;
+  updatedAt: string;
+}
+
+export type EvalCellStatus = 'done' | 'partly' | 'missing' | 'unchecked';
+
+/** One thing the script asks for, in one beat, and whether the clip does it. */
+export interface EvalCell {
+  beat: number;
+  track: RecipePart;
+  wanted: string;
+  status: EvalCellStatus;
+  note?: string;
+  atSec?: number;
+  /** A person set this result. */
+  byHand?: boolean;
+}
+
+export interface EvalRun {
+  id: string;
+  createdAt: string;
+  clipName: string;
+  model: string;
+  branchName?: string;
+  cells: EvalCell[];
+  mainProblem?: string;
 }
 
 export interface AuteurScriptState {
   scriptText: string;
   savedDocuments?: AuteurSavedDocument[];
   snapshots?: AuteurSnapshot[];
+  /** Change cards that wait for a yes or no. */
+  proposal?: ChangeProposal;
+  /** Export recipes the user made. */
+  recipes?: CustomRecipe[];
+  /** Checks of clips against the script, newest first. */
+  evalRuns?: EvalRun[];
+  /** Absent until the first branch is made. */
+  branches?: AuteurBranch[];
+  activeBranchId?: string;
 }
 
 /**

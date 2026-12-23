@@ -8,11 +8,13 @@
  * YAML while staying human-typeable):
  *
  *   entity <id> <x> <y> <z> [label words...] [kind=character|prop|marker] [style=<word>] [color=#rrggbb]
+ *          [model=<word>] [size=<metres high>] [turn=<deg>]
  *   shot <id> [label words...]
  *     cam <x> <y> <z>
  *     lookAt <x> <y> <z>
  *     focal <mm>
  *     aperture <fstop>
+ *     focus <metres> [<metres at the end>]   (absent: the look-at point is sharp)
  *     time <startSec> <durationSec>
  *     maneuver <cut|dolly|arc|swoop|orbit|sweep|spiral|dive|recoil|spline>
  *     easing <linear|smooth|easeIn|easeOut|cruise|accel|deccel|expo|pop>
@@ -108,6 +110,10 @@ export function parseScore(text: string): ParseResult {
       let style: string | undefined;
       let color: string | undefined;
       let badKindValue: string | null = null;
+      let model: string | undefined;
+      let sizeM: number | undefined;
+      let turnDeg: number | undefined;
+      let badNumber: string | null = null;
 
       rest.forEach((tok) => {
         const match = /^([a-zA-Z]+)=(.+)$/.exec(tok);
@@ -124,6 +130,12 @@ export function parseScore(text: string): ParseResult {
           style = value;
         } else if (key === 'color') {
           color = value;
+        } else if (key === 'model') {
+          model = value;
+        } else if (key === 'size' && model) {
+          if (isFiniteNumber(value) && Number(value) > 0) sizeM = Number(value); else badNumber = tok;
+        } else if (key === 'turn' && model) {
+          if (isFiniteNumber(value)) turnDeg = Number(value); else badNumber = tok;
         } else {
           // Not a key this score understands; treat it as part of the label rather than erroring,
           // since a free-text label is allowed to contain an "=" character.
@@ -136,11 +148,19 @@ export function parseScore(text: string): ParseResult {
         return;
       }
 
+      if (badNumber !== null) {
+        errors.push(`Line ${lineNo}: "${badNumber}" needs a number, for example "size=1.8" or "turn=90"; this line is skipped.`);
+        return;
+      }
+
       const label = labelTokens.join(' ') || id;
       const entity: ChoreographyEntity = { id, label, x: toNumber(xs), y: toNumber(ys), z: toNumber(zs) };
       if (kind) entity.kind = kind;
       if (style !== undefined) entity.style = style;
       if (color !== undefined) entity.color = color;
+      if (model !== undefined) entity.model = model;
+      if (sizeM !== undefined) entity.sizeM = sizeM;
+      if (turnDeg !== undefined) entity.turnDeg = turnDeg;
       entities.push(entity);
       return;
     }
@@ -231,6 +251,23 @@ export function parseScore(text: string): ParseResult {
       }
       currentShot.startSec = toNumber(tokens[1]);
       currentShot.durationSec = toNumber(tokens[2]);
+      return;
+    }
+
+    if (keyword === 'focus') {
+      if (!currentShot) {
+        errors.push(`Line ${lineNo}: "focus" with no "shot" line above it; this line is skipped.`);
+        return;
+      }
+      const good = (value: string | undefined) => isFiniteNumber(value) && Number(value) > 0;
+      if (!good(tokens[1]) || (tokens[2] !== undefined && !good(tokens[2]))) {
+        errors.push(`Line ${lineNo}: "focus" needs one distance in metres, or two for a focus pull, for example "focus 2 4".`);
+        return;
+      }
+      const target = inObserverBlock && currentShot.observerCamera ? currentShot.observerCamera : currentShot;
+      target.focusM = toNumber(tokens[1]);
+      if (tokens[2] !== undefined) target.focusToM = toNumber(tokens[2]);
+      else delete target.focusToM;
       return;
     }
 
@@ -336,6 +373,8 @@ const fmt = (n: number): string => {
   return String(rounded);
 };
 
+const focusLine = (fromM: number, toM: number | undefined): string => `  focus ${fmt(fromM)}${toM !== undefined ? ` ${fmt(toM)}` : ''}`;
+
 export function serializeScore(score: ChoreographyScore): string {
   const lines: string[] = [];
 
@@ -344,7 +383,8 @@ export function serializeScore(score: ChoreographyScore): string {
     const kindPart = entity.kind ? ` kind=${entity.kind}` : '';
     const stylePart = entity.style !== undefined ? ` style=${entity.style}` : '';
     const colorPart = entity.color !== undefined ? ` color=${entity.color}` : '';
-    lines.push(`entity ${entity.id} ${fmt(entity.x)} ${fmt(entity.y)} ${fmt(entity.z)}${labelPart}${kindPart}${stylePart}${colorPart}`);
+    const modelPart = entity.model === undefined ? '' : ` model=${entity.model}${entity.sizeM !== undefined ? ` size=${fmt(entity.sizeM)}` : ''}${entity.turnDeg !== undefined ? ` turn=${fmt(entity.turnDeg)}` : ''}`;
+    lines.push(`entity ${entity.id} ${fmt(entity.x)} ${fmt(entity.y)} ${fmt(entity.z)}${labelPart}${kindPart}${stylePart}${colorPart}${modelPart}`);
   });
 
   if (score.entities.length > 0 && score.shots.length > 0) lines.push('');
@@ -356,6 +396,7 @@ export function serializeScore(score: ChoreographyScore): string {
     lines.push(`  lookAt ${fmt(shot.lookAt.x)} ${fmt(shot.lookAt.y)} ${fmt(shot.lookAt.z)}`);
     lines.push(`  focal ${fmt(shot.focalLengthMm)}`);
     lines.push(`  aperture ${fmt(shot.apertureStop)}`);
+    if (shot.focusM !== undefined) lines.push(focusLine(shot.focusM, shot.focusToM));
     lines.push(`  time ${fmt(shot.startSec)} ${fmt(shot.durationSec)}`);
     if (shot.maneuver !== undefined) lines.push(`  maneuver ${shot.maneuver}`);
     if (shot.easing !== undefined) lines.push(`  easing ${shot.easing}`);
@@ -373,6 +414,7 @@ export function serializeScore(score: ChoreographyScore): string {
       lines.push(`  lookAt ${fmt(oc.lookAt.x)} ${fmt(oc.lookAt.y)} ${fmt(oc.lookAt.z)}`);
       lines.push(`  focal ${fmt(oc.focalLengthMm)}`);
       lines.push(`  aperture ${fmt(oc.apertureStop)}`);
+      if (oc.focusM !== undefined) lines.push(focusLine(oc.focusM, oc.focusToM));
     }
     if (index < score.shots.length - 1) lines.push('');
   });

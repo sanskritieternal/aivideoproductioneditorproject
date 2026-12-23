@@ -1156,12 +1156,15 @@ require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
 require('./trend-fetch').register({ ipcMain })
 require('./publish-accounts').register({ ipcMain, app, shell, safeStorage, http: require('http') })
+require('./youtube-upload').register({ ipcMain, app, dialog, BrowserWindow, safeStorage, assertNotSensitivePath });
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-drafts').register({ ipcMain, app });
 require('./clipping-ipc').register({ ipcMain, app, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
+require('./stock-video').register({ ipcMain, app, BrowserWindow });
+require('./moment-edit').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache'), render: { batchGuard, ffmpegPath: ffmpegBinaryPath } });
 require('./site-reader').register({ ipcMain });

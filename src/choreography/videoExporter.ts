@@ -10,6 +10,7 @@
  */
 import type { ChoreographyScore } from './types.ts';
 import { getScoreDurationSec } from './choreographyStage.ts';
+import { cacheFileUrl } from '../playback/renderCacheController.ts';
 
 /** The slice of ChoreographyStage this module actually needs. The real class satisfies this
  * structurally once it grows these two methods; a test stub can implement just these two. */
@@ -28,10 +29,12 @@ export interface ExportChoreographyVideoOptions {
   /** Frame height in pixels. Default 720. */
   height?: number;
   onProgress?: (framesDone: number, totalFrames: number) => void;
+  /** Asked before every frame; true stops the render and removes the unfinished file. */
+  isCancelled?: () => boolean;
 }
 
 export type ExportChoreographyVideoResult =
-  | { ok: true; bytes: number }
+  | { ok: true; bytes: number; url?: string }
   | { ok: false; error: string };
 
 /** The exact shape of `window.electron.playbackCache.render` (electron/preload.js). */
@@ -45,6 +48,14 @@ export interface PlaybackRenderApi {
 const getRenderApi = (): PlaybackRenderApi | undefined => {
   const electron = typeof window !== 'undefined' ? (window as any).electron : undefined;
   return electron?.playbackCache?.render;
+};
+
+/** Address of the finished file. The app keeps it in its render folder for a week, so the page offers to save it. */
+const finishedUrl = async (key: string): Promise<string | undefined> => {
+  try {
+    const list = await (window as any).electron?.playbackCache?.list?.();
+    return list?.ok && list.dir ? cacheFileUrl(list.dir, key) : undefined;
+  } catch { return undefined; }
 };
 
 /** Waits for the stage's next drawn frame after a `setTime` call, the same way the Edit page's
@@ -124,7 +135,8 @@ export async function exportChoreographyVideo(options: ExportChoreographyVideoOp
   const durationSec = Math.max(0, getScoreDurationSec(options.score));
   const totalFrames = Math.max(1, Math.ceil(durationSec * fps));
 
-  const started = await api.start({ key: makeRenderKey(), width, height, fps, seconds: durationSec });
+  const key = makeRenderKey();
+  const started = await api.start({ key, width, height, fps, seconds: durationSec });
   if (!started.ok || !started.id) {
     return { ok: false, error: started.error || 'The render could not start.' };
   }
@@ -133,6 +145,7 @@ export async function exportChoreographyVideo(options: ExportChoreographyVideoOp
 
   try {
     for (let index = 0; index < totalFrames; index += 1) {
+      if (options.isCancelled?.()) return { ok: false, error: 'Recording stopped.' };
       options.stage.setTime(index / fps);
       await nextRenderedFrame();
       const dataUrl = options.stage.exportFrameDataURL();
@@ -145,7 +158,8 @@ export async function exportChoreographyVideo(options: ExportChoreographyVideoOp
     const done = await api.finish(id);
     finished = true;
     if (!done.ok) return { ok: false, error: done.error || 'The render could not be finished.' };
-    return { ok: true, bytes: done.bytes ?? 0 };
+    const url = await finishedUrl(key);
+    return { ok: true, bytes: done.bytes ?? 0, ...(url ? { url } : {}) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   } finally {

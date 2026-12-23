@@ -3,6 +3,9 @@ import type { RecentProject, StoryBible } from '../types';
 import { queueFromProjects, readProjectStory, summarize, conflictKeys, type QueueProject } from '../services/distributionQueue';
 import type { QueueItem, QueueState } from '../services/publishPlan';
 import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import { YouTubeUploadPanel } from '../publishing/YouTubeUploadPanel';
+import { uploadOfProject } from '../publishing/youtubeDraft';
+import { useYouTube } from '../publishing/youtubeStore';
 import './calmPages.css';
 
 type Props = {
@@ -37,6 +40,7 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
   const [now] = useState(() => new Date());
+  const { uploads } = useYouTube();
 
   const otherPaths = useMemo(
     () => recentProjects.filter((project) => project.path && project.path !== currentProject?.path).slice(0, 50),
@@ -79,10 +83,7 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
       </ActionBar>
       <div className="pk-card">
         <p className="text-xs text-fg-muted">
-          Every platform your projects are set to post to, with its time and state. Nothing is posted from here: upload each item by hand (or post it from the platform), then mark it uploaded in the project's Publishing step.
-        </p>
-        <p className="text-xs text-fg-subtle" style={{ marginTop: 6 }}>
-          No platform accounts are connected. Posting straight from the app is not available yet.
+          YouTube videos can be uploaded as private with the form below. Upload to the other platforms by hand, then mark the item uploaded in the project's Publishing step.
         </p>
         <div className="ws-chips" style={{ marginTop: 8 }} aria-label="Queue summary">
           <span>{summary.total} items</span>
@@ -126,6 +127,9 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
                     <td className="p-2 text-fg">{item.platformName}</td>
                     <td className="p-2">
                       <span className={item.state === 'overdue' ? 'text-fg font-semibold' : 'text-fg-muted'}>{STATE_LABEL[item.state]}</span>
+                      {item.platform === 'youtube' && uploadOfProject(uploads, item.projectPath) && (
+                        <span className="text-fg-muted"> · <a className="text-accent underline" href={uploadOfProject(uploads, item.projectPath)!.url} target="_blank" rel="noreferrer">on YouTube, {uploadOfProject(uploads, item.projectPath)!.privacy}</a></span>
+                      )}
                       {item.detail && <span className="text-fg-muted" data-queue-detail> · {item.detail}</span>}
                     </td>
                     <td className="p-2 text-right">
@@ -142,6 +146,9 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
           </table>
         </div>
       )}
+      <div style={{ marginTop: 16, paddingBottom: 72 }}>
+        <YouTubeUploadPanel projectPath={currentProject?.path || ''} storyBible={currentProject?.storyBible} />
+      </div>
     </div>
   );
 };

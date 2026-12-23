@@ -3,9 +3,7 @@
  *
  * Deliberately NOT a React component, so the pure math (depth-of-field plane distances, camera
  * interpolation, easing) can be unit-tested headlessly, and so the WebGL-touching class stays out
- * of React's render lifecycle. Only the plain `three` npm package is used — no Scene Map / 3D
- * Previs helper code, no new dependency, and orbit is hand-rolled (no OrbitControls import) per
- * the isolation rule for this page.
+ * of React's render lifecycle. Focus uses the shared depth-of-field formulas (lens.ts); orbit is hand-rolled.
  *
  * Active-shot rule (v1, documented per the brief): at a given time t, the "active" shot is the
  * last shot whose [startSec, startSec + durationSec) window contains t, or — before the first
@@ -16,9 +14,12 @@
  */
 
 import * as THREE from 'three';
+import { focusAt, focusRange, verticalFovDeg } from './lens.ts';
+import { modelBytes } from './glbModel.ts';
 import type {
   ChoreographyEasing,
   ChoreographyManeuver,
+  ChoreographyModel,
   ChoreographyScore,
   ChoreographyShotScore,
 } from './types.ts';
@@ -47,28 +48,6 @@ export function findPreviousShot(shots: ChoreographyShotScore[], shot: Choreogra
 /** Total length of the score: the latest shot end, or 0 when there are no shots. */
 export function getScoreDurationSec(score: ChoreographyScore): number {
   return (score.shots || []).reduce((max, shot) => Math.max(max, shot.startSec + shot.durationSec), 0);
-}
-
-/**
- * Depth-of-field near/far plane distances from the camera, approximated from the aperture f-stop.
- *
- * Simplification (documented, not physically exact): a real circle-of-confusion calculation needs
- * the focal length, the subject distance and a sensor-size constant together; for a sketchbook we
- * only have the f-stop and the focal length, so we approximate the *total* depth of field band as
- * inversely proportional to the f-stop and directly proportional to the square of the focal length
- * (longer lenses and wider apertures both narrow the band), centred on a fixed assumed subject
- * distance. This gives a visibly tighter band for f/1.8 than for f/16, which is all this sketch
- * view needs to show — it is not a substitute for a real depth-of-field calculator.
- */
-export function computeDofPlaneDistances(focalLengthMm: number, apertureStop: number, subjectDistance = 4): { nearDistance: number; farDistance: number } {
-  const focal = Number.isFinite(focalLengthMm) && focalLengthMm > 0 ? focalLengthMm : 35;
-  const aperture = Number.isFinite(apertureStop) && apertureStop > 0 ? apertureStop : 4;
-  const focalFactor = (focal / 35) * (focal / 35);
-  // Half-band width grows with f-stop (narrower aperture => deeper focus) and shrinks with focal length.
-  const halfBand = Math.max(0.05, (aperture / focalFactor) * 0.35);
-  const nearDistance = Math.max(0.05, subjectDistance - halfBand);
-  const farDistance = subjectDistance + halfBand;
-  return { nearDistance, farDistance };
 }
 
 /** Linear interpolation helper for a point, used only if a caller wants to ease between two shots. */
@@ -370,6 +349,11 @@ export class ChoreographyStage {
   private entityVisuals = new Map<string, EntityVisual>();
   private score: ChoreographyScore = { entities: [], shots: [] };
   private lastTimeSec = 0;
+  private grid: THREE.GridHelper | null = null;
+  /** Loaded models by id. `null` while a file is being read. */
+  private models = new Map<string, { source: ChoreographyModel; object: THREE.Object3D | null }>();
+  /** Called when a model file cannot be drawn. */
+  onModelError: ((message: string) => void) | null = null;
 
   // Dual-camera / POV / label-mode state (plan 102).
   private activeCameraTrack: CameraTrack = 'stage';
@@ -433,8 +417,12 @@ export class ChoreographyStage {
 
       const grid = new THREE.GridHelper(20, 20, 0x556677, 0x334455);
       this.scene.add(grid);
+      this.grid = grid;
       const ambient = new THREE.AmbientLight(0xffffff, 1);
       this.scene.add(ambient);
+      const key = new THREE.DirectionalLight(0xffffff, 1.6);
+      key.position.set(3, 6, 4);
+      this.scene.add(key);
 
       canvas.addEventListener('pointerdown', this.onPointerDown);
       window.addEventListener('pointermove', this.onPointerMove);
@@ -485,7 +473,8 @@ export class ChoreographyStage {
     this.entityVisuals.forEach(({ mesh, sprite }) => {
       this.scene!.remove(mesh);
       this.scene!.remove(sprite);
-      this.disposeObject3D(mesh);
+      // Copies of a model share its geometry; that goes when the model goes.
+      if (!mesh.userData.shared) this.disposeObject3D(mesh);
       (sprite.material as THREE.SpriteMaterial).map?.dispose();
       (sprite.material as THREE.SpriteMaterial).dispose();
     });
@@ -565,6 +554,46 @@ export class ChoreographyStage {
     return mesh;
   }
 
+  /** The models of the project. Files that are already loaded are kept. */
+  setModels(models: ChoreographyModel[]): void {
+    for (const [id, entry] of this.models) {
+      if (models.includes(entry.source)) continue;
+      if (entry.object) this.disposeObject3D(entry.object);
+      this.models.delete(id);
+    }
+    if (!this.scene) return;
+    models.filter((model) => !this.models.has(model.id)).forEach((model) => {
+      const entry: { source: ChoreographyModel; object: THREE.Object3D | null } = { source: model, object: null };
+      this.models.set(model.id, entry);
+      void (async () => {
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        const bytes = modelBytes(model);
+        const gltf = await new GLTFLoader().parseAsync(bytes.buffer as ArrayBuffer, '');
+        if (this.models.get(model.id) !== entry || !this.scene) { this.disposeObject3D(gltf.scene); return; }
+        entry.object = gltf.scene;
+        this.setScore(this.score);
+      })().catch(() => this.onModelError?.(`The model "${model.fileName}" could not be drawn.`));
+    });
+    this.setScore(this.score);
+  }
+
+  /** A copy of the model on the floor, its middle at the entity, as high as `sizeM` says. Null when it is not loaded. */
+  private makeModel(entity: ChoreographyScore['entities'][number]): THREE.Object3D | null {
+    const source = entity.model ? this.models.get(entity.model)?.object : null;
+    if (!source) return null;
+    const copy = source.clone(true);
+    const box = new THREE.Box3().setFromObject(copy);
+    const size = box.getSize(new THREE.Vector3());
+    const middle = box.getCenter(new THREE.Vector3());
+    const group = new THREE.Group();
+    copy.position.sub(new THREE.Vector3(middle.x, box.min.y, middle.z));
+    group.add(copy);
+    if (entity.sizeM && size.y > 1e-6) group.scale.setScalar(entity.sizeM / size.y);
+    group.rotation.y = ((entity.turnDeg ?? 0) * Math.PI) / 180;
+    group.userData.shared = true;
+    return group;
+  }
+
   /** Replaces the score and rebuilds the entity meshes. Safe to call before setTime. */
   setScore(score: ChoreographyScore): void {
     this.score = score;
@@ -572,12 +601,13 @@ export class ChoreographyStage {
 
     this.clearEntityVisuals();
     score.entities.forEach((entity) => {
-      const mesh = this.makeEntityMesh(entity.kind, entity.style, entity.color);
+      const mesh = this.makeModel(entity) ?? this.makeEntityMesh(entity.kind, entity.style, entity.color);
       mesh.position.set(entity.x, entity.y, entity.z);
       this.scene!.add(mesh);
 
       const sprite = this.makeLabelSprite(entity.label || entity.id);
-      sprite.position.set(entity.x, entity.y + 0.5, entity.z);
+      const top = mesh.userData.shared ? new THREE.Box3().setFromObject(mesh).max.y : entity.y + 0.25;
+      sprite.position.set(entity.x, top + 0.25, entity.z);
       this.scene!.add(sprite);
 
       this.entityVisuals.set(entity.id, { mesh, sprite });
@@ -618,7 +648,7 @@ export class ChoreographyStage {
 
   private makeShotCamera(pose: ManeuverPose, focalLengthMm: number): THREE.PerspectiveCamera {
     const camera = new THREE.PerspectiveCamera(
-      2 * Math.atan(12 / Math.max(1, focalLengthMm)) * (180 / Math.PI),
+      verticalFovDeg(focalLengthMm),
       16 / 9,
       0.1,
       50,
@@ -694,6 +724,10 @@ export class ChoreographyStage {
     if (this.dofFarPlane) this.dofFarPlane.visible = showRigAndCameras;
   }
 
+  private showContext(visible: boolean) {
+    [this.stageCameraHelper, this.observerCameraHelper, this.rigGroup, this.dofNearPlane, this.dofFarPlane].forEach((object) => { if (object) object.visible = visible; });
+  }
+
   /** Positions the camera helper(s), DoF planes and rig sketch for the shot active at timeSec. */
   setTime(timeSec: number): void {
     this.lastTimeSec = timeSec;
@@ -745,7 +779,8 @@ export class ChoreographyStage {
       drivenPose.lookAt.y - drivenPose.position.y,
       drivenPose.lookAt.z - drivenPose.position.z,
     ) || 4;
-    const { nearDistance, farDistance } = computeDofPlaneDistances(drivenFocal, drivenAperture, subjectDistance);
+    const drivenCamera = this.activeCameraTrack === 'observer' && shot.observerCamera ? shot.observerCamera : shot;
+    const range = focusRange(drivenFocal, drivenAperture, focusAt(drivenCamera, clamp01(rawProgress), subjectDistance));
 
     const direction = new THREE.Vector3(
       drivenPose.lookAt.x - drivenPose.position.x,
@@ -764,10 +799,13 @@ export class ChoreographyStage {
       return plane;
     };
 
-    this.dofNearPlane = makePlane(nearDistance, 0x66ccff);
-    this.dofFarPlane = makePlane(farDistance, 0xff9966);
+    this.dofNearPlane = makePlane(range.nearM, 0x66ccff);
     this.scene.add(this.dofNearPlane);
-    this.scene.add(this.dofFarPlane);
+    // No far plane when everything behind the focus is sharp.
+    if (range.farM <= 100) {
+      this.dofFarPlane = makePlane(range.farM, 0xff9966);
+      this.scene.add(this.dofFarPlane);
+    }
 
     if (shot.rig) {
       this.rigGroup = this.buildRig(shot, stagePose);
@@ -777,9 +815,13 @@ export class ChoreographyStage {
     this.applyLabelVisibility();
 
     if (this.pov === 'stageCam' && this.camera) {
-      this.camera.position.set(stagePose.position.x, stagePose.position.y, stagePose.position.z);
-      this.camera.lookAt(stagePose.lookAt.x, stagePose.lookAt.y, stagePose.lookAt.z);
-      this.camera.rotation.z = (stagePose.roll * Math.PI) / 180;
+      this.camera.position.set(drivenPose.position.x, drivenPose.position.y, drivenPose.position.z);
+      this.camera.lookAt(drivenPose.lookAt.x, drivenPose.lookAt.y, drivenPose.lookAt.z);
+      this.camera.rotateZ((drivenPose.roll * Math.PI) / 180);
+      this.camera.fov = verticalFovDeg(drivenFocal);
+      this.camera.updateProjectionMatrix();
+      // Seen through the lens, the drawn camera and its planes would only be in the way.
+      this.showContext(false);
     }
   }
 
@@ -791,13 +833,16 @@ export class ChoreographyStage {
    *   drag / wheel orbiting is live (see onPointerMove/onWheel above, gated on `pov === 'free'`).
    *   In 'scripted' and 'stageCam' those handlers are no-ops, so the view holds still.
    * - 'stageCam': the main rendered camera itself becomes the active shot's stage camera pose (a
-   *   first-person "what the stage camera sees" view), while the DoF planes/rig are still drawn
-   *   as context geometry around it.
+   *   first-person "what the stage camera sees" view) with that shot's lens. The drawn cameras, focus
+   *   planes and rig are hidden then.
    */
   setPOV(mode: Pov): void {
     this.pov = mode;
-    if (mode !== 'stageCam') this.applyOrbitCamera();
-    else this.setTime(this.lastTimeSec);
+    if (mode !== 'stageCam') {
+      if (this.camera) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
+      this.applyOrbitCamera();
+    }
+    this.setTime(this.lastTimeSec);
   }
 
   /** Only meaningful in 'free' POV: repositions the orbit camera to a standard angle. */
@@ -847,6 +892,7 @@ export class ChoreographyStage {
       `lookAt ${fmtNum(pose.lookAt.x)} ${fmtNum(pose.lookAt.y)} ${fmtNum(pose.lookAt.z)}`,
       `focal ${fmtNum(shot.focalLengthMm)}`,
       `aperture ${fmtNum(shot.apertureStop)}`,
+      ...(shot.focusM !== undefined ? [`focus ${fmtNum(focusAt(shot, clamp01(rawProgress), 0))}`] : []),
     ].join('\n');
   }
 
@@ -864,15 +910,45 @@ export class ChoreographyStage {
   setLabelMode(mode: LabelMode): void {
     this.labelMode = mode;
     this.applyLabelVisibility();
+    if (this.pov === 'stageCam') this.showContext(false);
   }
 
   /** Returns a PNG data URL snapshot of the canvas, or '' if there is no renderer. */
   exportFrameDataURL(): string {
-    if (!this.renderer) return '';
+    if (!this.renderer || !this.scene || !this.camera) return '';
     try {
+      // The browser empties the drawing after it was shown, so draw it again right before it is read.
+      this.renderer.render(this.scene, this.camera);
       return this.canvas.toDataURL('image/png');
     } catch {
       return '';
+    }
+  }
+
+  /** What the camera of the shot at `timeSec` sees, as a clean picture without labels, grid or drawn cameras. '' without WebGL. */
+  captureShot(timeSec: number, width = 960, height = 540): string {
+    if (!this.renderer || !this.scene || !this.camera) return '';
+    const before = { pov: this.pov, label: this.labelMode, track: this.activeCameraTrack, time: this.lastTimeSec, ratio: this.renderer.getPixelRatio() };
+    try {
+      this.labelMode = 'off';
+      this.activeCameraTrack = 'stage';
+      this.pov = 'stageCam';
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(width, height, false);
+      this.renderer.setClearColor(0x20262c, 1);
+      this.camera.aspect = width / height;
+      if (this.grid) this.grid.visible = false;
+      this.setTime(timeSec);
+      return this.exportFrameDataURL();
+    } finally {
+      if (this.grid) this.grid.visible = true;
+      this.labelMode = before.label;
+      this.activeCameraTrack = before.track;
+      this.renderer.setPixelRatio(before.ratio);
+      this.renderer.setClearColor(0x000000, 0);
+      this.handleResize();
+      this.lastTimeSec = before.time;
+      this.setPOV(before.pov);
     }
   }
 
@@ -893,6 +969,8 @@ export class ChoreographyStage {
 
     this.clearEntityVisuals();
     this.clearShotVisuals();
+    this.models.forEach(({ object }) => { if (object) this.disposeObject3D(object); });
+    this.models.clear();
     this.renderer?.dispose();
     this.renderer = null;
     this.scene = null;

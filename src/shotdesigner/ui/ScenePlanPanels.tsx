@@ -379,7 +379,7 @@ const ShotList: React.FC<PanelProps> = ({ host, session, run, flash, shotPrompts
     const out = syncStoryboard(h.stage, b.getShotPrompts(), { frames, references: b.getReferences?.() });
     b.setShotPrompts(out.shotPrompts);
     dispatchBatch(out.links.map((l) => ({ command: 'shot.link', params: { id: l.shotId, storyboardShot: l.storyboardShot, ...(frames[l.shotId] ? { frameUrl: frames[l.shotId] } : {}) } })));
-    flash(`${out.links.length} Shots im Storyboard (${out.links.filter((l) => l.created).length} neu)`);
+    flash(`${out.links.length} shots in the Storyboard (${out.links.filter((l) => l.created).length} new)`);
   };
   return (
     <div className="sp-shots" data-automation-id="scene-plan-shot-list">

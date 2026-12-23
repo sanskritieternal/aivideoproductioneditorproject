@@ -1,37 +1,53 @@
-<!-- guide: pages | title: Auteur Script Studio | page: AUTEUR_SCRIPT_STUDIO | summary: Write, review and export a script in the Auteur Script plain-text grammar. -->
+<!-- guide: pages | title: Auteur Script Studio | page: AUTEUR_SCRIPT_STUDIO | summary: Write a script in simple text, change it in place, check a clip against it and export it. -->
 
 # Auteur Script Studio
 
-Auteur Script Studio is a text-first script editor for a small plain-text grammar called "Auteur Script": bracketed sections like `[INTENT]` and `[EXECUTION]`, with numbered beats (`S1`, `S2`, ...) and short tags for camera, dialogue, sound and music. You type the whole script as plain text; the page reads it and shows it back to you in several useful shapes.
+Auteur Script Studio is a script editor for a small text format called "Auteur Script". The script has sections like `[INTENT]` and `[EXECUTION]`, beats (`S1`, `S2` ...) and short tags for camera, speech, sound and music. The page shows the same text in several forms.
 
-## The grammar, in short
-- A line that is just `[WORD]` or `[WORD WORD]`, like `[INTENT]` or `[CONTINUITY PROTOCOL]`, starts a new section. Everything below it, up to the next such line, belongs to that section.
-- Inside `[EXECUTION]` only, each non-blank line that is not a `->` line starts a new numbered beat (S1, S2, S3, ...). A `->` line under a beat is one of its sub-beats.
-- Inside any `EXECUTION` line you can write: `[CAM 01]` for a camera slot, `Name says (tone) {the line}` for dialogue, `<a sound>` for a sound effect, `(a music cue)` for music, and `【on-screen text】` (or `[[on-screen: text]]`) for text on screen.
+## The format, in short
+- A line with only `[WORD]` or `[WORD WORD]`, like `[INTENT]` or `[CONTINUITY PROTOCOL]`, starts a new section.
+- In `[EXECUTION]`, each line is a beat. A line that starts with `->` is a step inside the beat above it.
+- Tags you can write in a beat or step: `[CAM 01]` for a camera, `Name says (tone) {the words}` for speech, `<a sound>` for a sound effect, `(music)` for music, and `[[on-screen: text]]` for text on the screen. Names can be in Hindi or any other script.
 
-## The six views
-Switch between them with the row of buttons under the top bar.
+## The seven views
+- **Live**: change the script in place. The sections are on the left, the beats on the right. What you change here is the same text that Source shows; nothing is stored twice.
+  - **Enter** cuts a line and starts a new step. Typing `->` does the same. **Shift + Enter** starts a new beat.
+  - **Backspace** at the start of a line joins it to the line before.
+  - Move a beat or step with the arrows beside it, with **Alt + arrow up or down**, or drag it by the dots. A beat takes its steps with it.
+  - **Undo** and **Redo** work for changes made in Live. **Esc** throws away the words you are typing.
+  - A change that would break the format is not made, and the page tells you why.
+- **Graph**: one box for each beat, with its cameras. Only for reading.
+- **Timeline**: one coloured strip for each beat. Only for reading.
+- **Source**: the whole script as plain text, with find and replace, a **Format** button, and lists of mistakes (Lint) and softer notes (Audit). Click a note to go to its line. The AI co-writer is at the bottom.
+- **Export**: make a text to use somewhere else (see below).
+- **Eval**: check a clip against the script (see below).
+- **Branches**: keep more than one version of the script (see below).
 
-- **Live**: a two-column view. The left side ("Staging") shows every section except Execution, read-only, with an **Edit in Source** button that jumps you to the Source view to actually change the words. The right side ("Execution") shows every beat with its tags as small colored badges. Editing only happens in Source — this keeps the page simple and never risks losing or reordering text.
-- **Graph**: a read-only row of boxes, one per beat, in order, with an arrow between each pair and any camera tags shown as small chips. A quick way to see the shape of the whole scene at a glance.
-- **Timeline**: a read-only horizontal strip, one colored segment per beat (wider when the beat has more sub-beats), colored by whether it has dialogue, a camera cue, a sound or music, with a legend and a short summary of each beat below the strip.
-- **Source**: the one place you actually type the script, in a plain-text box. Above it: a **Find** and **Replace with** box with a **Replace All** button, and a **Format** button that trims trailing spaces on every line and collapses three or more blank lines down to two. Below it: a live **Lint** list (grammar problems that should be fixed) and a live **Audit** list (the "five lenses" — Spatial Optics, Temporal Pacing, Props, Acoustics & Voice, Blocks & Grammar — softer notes, not errors). Click any listed issue to jump the editor to that line. The AI co-writer panel lives at the bottom of this view (see below).
-- **Export**: pick one of three recipes — Split by type, Shot list, or Chronological — and press **Generate** to see a plain-text export, with **Copy** and **Download .txt** buttons.
-- **Eval**: load a reference video (a file from this computer, or a remote URL), trim the "Relevant script excerpt" box down to the part of the script this clip is meant to show, and press **Run Eval** to have the configured Gemini model watch the clip and score it against that excerpt: an overall match badge (strong/partial/weak/off-script), a few scorecards (0–3 each, with a note), and the single biggest issue if there is one. This needs a Gemini API key set in Settings and a video loaded; the button explains which one is missing.
+## AI co-writer and change cards
+Write what should change and press **Ask for changes**. The price and the text model are shown beside the button. The model may ask you up to three short questions first; it asks only once.
 
-## Library
-Press **Library** in the top bar to open a panel where you can save the current script under a name (with an optional folder and comma-separated tags), search or browse everything you have saved, and load or delete a saved script. Loading a different script always asks first, since it replaces what is in the editor (a snapshot of what you had is kept automatically, so this can be undone from Version History).
+The answer comes as **change cards**. Each card shows the words before and after. Press **Accept** or **Refuse** on each one. Your script changes only when you accept a card. If you changed that part of the script yourself in the meantime, the card is not used and the page says so. Cards that wait are saved with the project. Before the first accepted card the page keeps a safety copy in Version History.
 
-## Version History
-Press **Version History** to see every snapshot taken of this script, newest first: automatic ones (taken quietly as you edit, capped at the 30 most recent), manual "milestones" you save yourself, and "pre-restore" snapshots taken right before a restore. Each one has a **Restore** button (asks first) and a **Diff vs current** button that shows a rough "+N / -N lines" count against what is in the editor right now. Press **Save a milestone** to snapshot the current script with an optional label of your own.
+**Write a new script from a short text** works in the same way: the draft comes as cards too.
 
-Auto-snapshots are also taken for you automatically whenever you finish editing in the Source view (on losing focus of the text box, a Replace All, or a Format) — not on every keystroke — so stepping back through history rarely loses more than a few minutes of typing.
+## Export and your own recipes
+Three recipes are ready: **Shot list**, **Split by type** and **In order of time**. With **New recipe** you make your own: choose what goes in, the order, and if you want one text for each beat. Each text shows its number of words and an estimate of its tokens.
 
-## AI co-writer (in the Source view)
-Three small tools, all needing a text model chosen and ready in Settings (the panel says so if not):
-- Type an instruction (e.g. "add a reaction beat after S2") and press **Ask AI to patch the script** to get a full rewritten draft. You see the old/new length, a one-line summary, and the whole proposed text before choosing **Apply** (which also saves a "before AI patch" snapshot first, so it is undoable) or **Discard**.
-- Type a one-paragraph brief and press **Draft a new script from this brief** to get a brand new script from scratch, shown the same way — **Apply** replaces everything in the editor (with a safety snapshot first); **Discard** throws it away.
-- Press **Get AI suggestions** next to the Lint/Audit lists to have the model read the current lint and audit findings and suggest a short list of concrete improvements.
+Choose a video model under **Rewrite for** and press **Make and rewrite** to let the text model write the text in the way that model likes. This costs one text question. It changes only the exported text, never your script.
 
-## What is read-only, on purpose
-Staging blocks (Live view), the Graph view and the Timeline view never accept direct edits — they are all generated fresh from whatever is in the Source view's text. This keeps the page's single source of truth simple: the one script text, edited in exactly one place.
+**Save recipe** keeps the recipe in the project. **Save as a file** and **Open a recipe file** share a recipe with other people.
+
+## Eval: check a clip
+Load a clip from your computer or from an address, choose the beats it should show, and press **Check this clip**. A Gemini model watches it. This needs a Gemini key, and the price is shown beside the button.
+
+The result is a grid: one row for each kind (action, camera, speech, sound effects, music, text on screen) and one column for each beat. A cell says **Done**, **Partly**, **Missing** or **Not checked**. Click a cell to read the note. The model can be wrong, so you can correct a cell yourself.
+
+The last 20 results stay in the project. Choose a second one under **Compare with** to see what became better or worse.
+
+## Branches
+A branch is a second version of the script, for example a dark ending. **Copy to a new branch** makes one and opens it. **Open** changes to another branch; the text of each one is kept. Below the list you see two branches side by side. **Take changes as cards** brings the differences over as change cards, so you choose each one.
+
+## Library and Version History
+**Library** saves the script under a name, with a folder and tags if you like. Loading a saved script puts a copy of the present one in Version History first.
+
+**Version History** keeps copies: automatic ones while you work (the newest 30), your own milestones, and safety copies before big changes. **Restore** brings one back, and **Diff vs current** counts the different lines.

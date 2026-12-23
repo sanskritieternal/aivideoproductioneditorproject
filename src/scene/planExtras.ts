@@ -1,12 +1,13 @@
 /**
- * Optional extras of the floor plan: units, measure lines and the place and time of the sun.
+ * Optional extras of the floor plan: units, measure lines, the place and time of the sun and the lighting plan.
  * Stored in `SetDesignState.stage.plan`. Old projects have none of them and stay as they are.
  */
+import { normalizeLighting, type LightingPlan } from './lightingPlan.ts';
 import { DATE_RE, TIME_RE, type SunPlace } from './sunPosition.ts';
 
 export type PlanUnits = 'm' | 'ft';
 export type PlanMeasure = { id: string; x1: number; z1: number; x2: number; z2: number; label?: string };
-export type PlanExtras = { units?: PlanUnits; measures?: PlanMeasure[]; sun?: SunPlace };
+export type PlanExtras = { units?: PlanUnits; measures?: PlanMeasure[]; sun?: SunPlace; lighting?: LightingPlan };
 
 export const MAX_MEASURES = 200;
 export const METRES_PER_FOOT = 0.3048;
@@ -54,6 +55,8 @@ export const normalizePlanExtras = (raw: Record<string, unknown>): PlanExtras =>
   }
   const sun = normalizeSunPlace(raw.sun);
   if (sun) out.sun = sun;
+  const lighting = normalizeLighting(raw.lighting);
+  if (lighting) out.lighting = lighting;
   return out;
 };
 

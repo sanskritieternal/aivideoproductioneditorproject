@@ -5,6 +5,10 @@ import { ReelIcon } from '../reel/reelIcon.ts';
 import { PromoIcon } from '../promo/promoIcon.ts';
 import { ExplainerIcon } from '../explainer/explainerIcon.ts';
 import { ClippingIcon } from '../clipping/clippingIcon.ts';
+import { BrollIcon } from '../broll/brollIcon.ts';
+import { LayerSplitIcon } from '../layerSplit/layerSplitIcon.ts';
+import { MusicVideoIcon } from '../musicVideo/musicVideoIcon.ts';
+import type { StudioToolContext } from '../mcp/toolModules.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -29,6 +33,8 @@ export type StudioToolProps = {
   onNavigate: (workspace: string) => void;
   /** Adds a finished file to the media bin and lays it on the timeline at the playhead. */
   onAddToTimeline?: (item: MediaItem) => void;
+  /** The open project, and the project tools that make its shots (Music Video, B-roll Finder, Split into Layers). */
+  studio?: { context: StudioToolContext; tools: Record<string, (args: any) => Promise<unknown>> };
 };
 
 export type StudioToolIcon = React.FC<{ className?: string }>;
@@ -94,6 +100,33 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: ['clipping_'],
     load: () => import('../clipping/ClippingWorkspace'),
+  },
+  {
+    id: 'B_ROLL',
+    name: 'B-roll Finder',
+    description: 'Free stock video or AI clips for each spoken line, placed above your main clip',
+    icon: BrollIcon,
+    group: 'EDITING',
+    mcpPrefixes: ['broll_'],
+    load: () => import('../broll/BrollWorkspace'),
+  },
+  {
+    id: 'LAYER_SPLIT',
+    name: 'Split into Layers',
+    description: 'Cut a flat picture into subject, objects and background, with the gaps filled',
+    icon: LayerSplitIcon,
+    group: 'EDITING',
+    mcpPrefixes: ['layersplit_'],
+    load: () => import('../layerSplit/LayerSplitWorkspace'),
+  },
+  {
+    id: 'MUSIC_VIDEO',
+    name: 'Music Video',
+    description: 'Turn a song and its lyrics into shots cut on the beat, with timed lyrics',
+    icon: MusicVideoIcon,
+    group: 'CREATE',
+    mcpPrefixes: ['music_video_'],
+    load: () => import('../musicVideo/MusicVideoWorkspace'),
   },
 ] as const);
 

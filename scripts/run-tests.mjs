@@ -35,9 +35,26 @@ if (testFiles.length === 0) {
 // Several integration suites create local HTTP servers and FFmpeg processes.
 // Running every file concurrently can starve the proxy worker on Windows and
 // produce an 8-second file-level timeout even though the suite passes alone.
-const result = spawnSync(process.execPath, ['--experimental-transform-types', '--test', '--test-concurrency=1', ...testFiles], {
-  cwd: root,
-  stdio: 'inherit',
+//
+// Windows takes at most 32767 characters in one command line, and the list of files is longer than that: it runs in parts.
+const MAX_LIST = 24000;
+const parts = [[]];
+let length = 0;
+for (const file of testFiles) {
+  if (length + file.length + 3 > MAX_LIST) { parts.push([]); length = 0; }
+  parts[parts.length - 1].push(file);
+  length += file.length + 3;
+}
+
+let status = 0;
+parts.forEach((files, i) => {
+  if (parts.length > 1) console.log(`Test files, part ${i + 1} of ${parts.length}: ${files.length} files`);
+  const result = spawnSync(process.execPath, ['--experimental-transform-types', '--test', '--test-concurrency=1', ...files], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  if (result.error) console.error(`The tests could not start: ${result.error.message}`);
+  if (result.status !== 0) status = result.status ?? 1;
 });
 
-process.exit(result.status ?? 1);
+process.exit(status);

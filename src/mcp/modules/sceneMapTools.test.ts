@@ -222,6 +222,27 @@ test('roads, measuring, focus, sun and checks work through the tools', async () 
   });
 });
 
+test('lights, setups and meters work through the tools', async () => {
+  await withMcp(async (call) => {
+    ok(await call('scene_map_character_add', { name: 'Lit', x: 0, z: 0 }));
+    ok(await call('scene_map_camera_add', { x: 0, z: -4, aimAt: 'Lit' }));
+    const light = ok(await call('scene_map_light_add', { model: 'amaran-200d-s', x: 2, z: -2, name: 'Key' }));
+    ok(await call('scene_map_light_set_gear', { id: 'Key', shaper: 'softbox', dimPercent: 50 }));
+    ok(await call('scene_map_light_move', { id: light.id, x: 3 }));
+    ok(await call('scene_map_light_set_mains', { amps: 16 }));
+    ok(await call('scene_map_light_set_exposure', { iso: 400 }));
+    const setup = ok(await call('scene_map_setup_add', { name: 'Night', shotIds: ['1A'] }));
+    ok(await call('scene_map_setup_set_light', { id: setup.id, lightId: 'Key', on: false }));
+    ok(await call('scene_map_setup_update', { id: 'Night', name: 'Late night' }));
+    ok(await call('scene_map_setup_delete', { id: 'Late night' }));
+    const meter = ok(await call('scene_map_meter_add', { x: 1, z: 0 }));
+    ok(await call('scene_map_meter_move', { id: meter.id, x: 2 }));
+    ok(await call('scene_map_meter_delete', { id: meter.id }));
+    ok(await call('scene_map_light_delete', { id: 'Key' }));
+    assert.equal((await call('scene_map_light_delete', { id: 'Key' })).ok, false);
+  });
+});
+
 test('every published scene map tool was exercised by an MCP test', () => {
   const missing = SCENE_MAP_TOOL_MODULE.tools.map((t) => t.name).filter((n) => !called.has(n));
   assert.deepEqual(missing, []);

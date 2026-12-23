@@ -9,6 +9,8 @@ export type PublishAccountStatus = {
   idHint: string;
   supported: boolean;
   needsSecret: boolean;
+  /** The secret may be pasted, but the sign-in is tried without it (YouTube). */
+  optionalSecret?: boolean;
   clientIdSet: boolean;
   secretSet: boolean;
   connected: boolean;

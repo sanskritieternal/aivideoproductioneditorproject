@@ -28,6 +28,9 @@ const add = (a: V, b: V): V => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 export type ViewPoly = { pts: Array<[number, number]>; fill: string; stroke?: string; depth: number; opacity?: number; label?: string };
 export type ViewFrame = { width: number; height: number; polys: ViewPoly[]; labels: Array<{ x: number; y: number; text: string; color: string }>; camera: StageCamera; hFov: number };
 
+/** Colour share (red, green, blue, 1 = as painted) of the light on a surface; given by the lighting plan. */
+export type LightAt = (point: StageVec3, normal: StageVec3) => [number, number, number];
+
 const basis = (cam: StageCamera) => {
   const f = forwardVector(cam.yawDeg, cam.pitchDeg);
   const yaw = degToRad(cam.yawDeg);
@@ -69,11 +72,19 @@ const shadeHex = (hex: string, light: number) => {
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 };
 
+const tintHex = (hex: string, [r, g, b]: [number, number, number]) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return hex;
+  const v = parseInt(m[1], 16);
+  return `#${[[16, r], [8, g], [0, b]].map(([s, k]) => Math.max(0, Math.min(255, Math.round(((v >> s) & 255) * k))).toString(16).padStart(2, '0')).join('')}`;
+};
+
 export const renderCameraView = (
   host: StageHost & { stage: StageState },
   cameraId: string | null | undefined,
   timeS: number,
   widthPx = 960,
+  lightAt?: LightAt,
 ): ViewFrame | null => {
   const stage = host.stage;
   const chars = charactersAt(stage, timeS);
@@ -96,7 +107,7 @@ export const renderCameraView = (
   const labels: ViewFrame['labels'] = [];
   const light: V = { x: 0.4, y: 0.85, z: 0.3 };
 
-  const pushFace = (world: V[], fill: string, normal?: V, stroke?: string, opacity?: number) => {
+  const pushFace = (world: V[], fill: string, normal?: V, stroke?: string, opacity?: number, label?: string) => {
     const camPts = clipNear(world.map(toCam));
     if (camPts.length < 3) return;
     if (normal) {
@@ -106,19 +117,26 @@ export const renderCameraView = (
     }
     const depth = camPts.reduce((s, p) => s + p.z, 0) / camPts.length;
     const lit = normal ? 0.55 + 0.45 * Math.max(0, dot(normal, light) / Math.hypot(light.x, light.y, light.z)) : 1;
-    polys.push({ pts: camPts.map(project), fill: normal ? shadeHex(fill, lit) : fill, stroke, depth, opacity });
+    const paint = lightAt && normal ? tintHex(fill, lightAt(scale(world.reduce((acc, p) => add(acc, p), { x: 0, y: 0, z: 0 }), 1 / world.length), normal)) : normal ? shadeHex(fill, lit) : fill;
+    polys.push({ pts: camPts.map(project), fill: paint, stroke: lightAt ? paint : stroke, depth, opacity, ...(label ? { label } : {}) });
   };
 
   // Floor with a 1 m grid around the camera.
   const span = 30;
   const cx = Math.round(cam.position.x);
   const cz = Math.round(cam.position.z);
-  pushFace([
+  if (lightAt) {
+    // Lit in tiles, so the pool of light is seen on the floor.
+    const reach = 12;
+    for (let x = cx - reach; x < cx + reach; x += 1) for (let z = cz - reach; z < cz + reach; z += 1) {
+      pushFace([{ x, y: 0, z }, { x: x + 1, y: 0, z }, { x: x + 1, y: 0, z: z + 1 }, { x, y: 0, z: z + 1 }], '#8a8f96', { x: 0, y: 1, z: 0 }, undefined, undefined, 'floor');
+    }
+  } else pushFace([
     { x: cx - span, y: 0, z: cz - span }, { x: cx + span, y: 0, z: cz - span },
     { x: cx + span, y: 0, z: cz + span }, { x: cx - span, y: 0, z: cz + span },
   ], '#3b3f45');
   const gridLines: ViewPoly[] = [];
-  for (let i = -span; i <= span; i += 1) {
+  for (let i = -span; i <= span && !lightAt; i += 1) {
     for (const [a, b] of [[{ x: cx + i, y: 0, z: cz - span }, { x: cx + i, y: 0, z: cz + span }], [{ x: cx - span, y: 0, z: cz + i }, { x: cx + span, y: 0, z: cz + i }]] as Array<[V, V]>) {
       const ca = toCam(a);
       const cb = toCam(b);
@@ -146,19 +164,25 @@ export const renderCameraView = (
       const b = bottom[(i + 1) % 4];
       const n = cross(sub(b, a), { x: 0, y: 1, z: 0 });
       const len = Math.hypot(n.x, n.z) || 1;
-      pushFace([a, b, top[(i + 1) % 4], top[i]], color, { x: -n.x / len, y: 0, z: -n.z / len });
+      const outward = { x: -n.x / len, y: 0, z: -n.z / len };
+      const parts = lightAt ? Math.max(1, Math.min(12, Math.ceil(len))) : 1;
+      for (let k = 0; k < parts; k += 1) {
+        const at = (from: V, to: V, share: number): V => add(from, scale(sub(to, from), share));
+        const [c, d] = [top[i], top[(i + 1) % 4]];
+        pushFace([at(a, b, k / parts), at(a, b, (k + 1) / parts), at(c, d, (k + 1) / parts), at(c, d, k / parts)], color, outward);
+      }
     }
   }
 
   // Characters: billboard silhouette facing the camera (body + head), sized by height and posture.
   for (const chr of chars) {
     if (chr.hidden) continue;
-    pushCharacter(chr, cam, toCam, project, polys, labels);
+    pushCharacter(chr, cam, toCam, project, polys, labels, lightAt);
   }
 
   // Painter's algorithm: far to near; grid sits right above the floor.
-  const floor = polys.filter((p) => p.fill === '#3b3f45');
-  const rest = polys.filter((p) => p.fill !== '#3b3f45').sort((a, b) => b.depth - a.depth);
+  const floor = polys.filter((p) => p.label === 'floor' || p.fill === '#3b3f45');
+  const rest = polys.filter((p) => p.label !== 'floor' && p.fill !== '#3b3f45').sort((a, b) => b.depth - a.depth);
   return { width, height, polys: [...floor, ...gridLines, ...rest], labels, camera: cam, hFov: horizontal };
 };
 
@@ -169,6 +193,7 @@ const pushCharacter = (
   project: (c: V) => [number, number],
   polys: ViewPoly[],
   labels: ViewFrame['labels'],
+  lightAt?: LightAt,
 ) => {
   const base = { x: chr.position.x, y: chr.position.y, z: chr.position.z };
   const c = toCam({ ...base, y: base.y + chr.heightM / 2 });
@@ -189,6 +214,30 @@ const pushCharacter = (
     if (cp.length < 3) return;
     polys.push({ pts: cp.map(project), fill, depth: cp.reduce((s, p) => s + p.z, 0) / cp.length + depthBias, stroke: shadeHex(color, 0.5) });
   };
+  if (lightAt && chr.posture !== 'lying') {
+    // Round body and head in upright strips, each lit from its own side: the picture shows where the light comes from.
+    const front = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const STRIPS = 9;
+    const strip = (i: number, halfWidth: number, y0: number, y1: number, paint: string, bias: number, label?: string) => {
+      const x = (k: number) => -1 + (2 * k) / STRIPS;
+      const mid = (x(i) + x(i + 1)) / 2;
+      const normal = add(scale(side, mid), scale(front, Math.sqrt(1 - mid * mid)));
+      const pts = [P(x(i) * halfWidth, y0), P(x(i + 1) * halfWidth, y0), P(x(i + 1) * halfWidth, y1), P(x(i) * halfWidth, y1)];
+      const cp = clipNear(pts.map(toCam));
+      if (cp.length < 3) return;
+      const fill = tintHex(paint, lightAt({ x: base.x + normal.x * 0.12, y: (y0 + y1) / 2, z: base.z + normal.z * 0.12 }, normal));
+      polys.push({ pts: cp.map(project), fill, stroke: fill, depth: cp.reduce((s, p) => s + p.z, 0) / cp.length + bias, ...(label ? { label } : {}) });
+    };
+    for (let i = 0; i < STRIPS; i += 1) {
+      strip(i, halfHip, base.y, hip, shadeHex(color, 0.7), 0.002);
+      strip(i, halfShoulder, hip, shoulder, color, 0.001);
+      strip(i, 0.06, shoulder, eye - 0.06, '#c9b8a8', 0);
+      const mid = Math.abs(-1 + (2 * i + 1) / STRIPS);
+      const tall = 0.14 * Math.sqrt(1 - mid * mid);
+      strip(i, 0.1, eye + 0.03 - tall, eye + 0.03 + tall, '#c9b8a8', -0.001, `face:${chr.id}:${i}`);
+    }
+    return;
+  }
   if (chr.posture === 'lying') {
     const f = forwardVector(chr.yawDeg);
     const end = add(base, scale(f, 1.7));
@@ -223,7 +272,7 @@ const n = (v: number) => (Math.round(v * 10) / 10).toString();
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Viewfinder frame as SVG (sky gradient, scene, thirds and frame info). */
-export const cameraViewToSvg = (frame: ViewFrame, opts: { thirds?: boolean; info?: string } = {}): string => {
+export const cameraViewToSvg = (frame: ViewFrame, opts: { thirds?: boolean; info?: string; /** Dark background without a sky. */ plain?: boolean } = {}): string => {
   const { width: w, height: h } = frame;
   const body = frame.polys.map((p) => (p.pts.length === 2
     ? `<line x1="${n(p.pts[0][0])}" y1="${n(p.pts[0][1])}" x2="${n(p.pts[1][0])}" y2="${n(p.pts[1][1])}" stroke="${p.stroke}" stroke-width="1"/>`
@@ -231,5 +280,5 @@ export const cameraViewToSvg = (frame: ViewFrame, opts: { thirds?: boolean; info
   const labels = frame.labels.map((l) => `<text x="${n(l.x)}" y="${n(l.y)}" font-size="${n(Math.max(11, w / 70))}" font-family="Inter, Helvetica, Arial, sans-serif" fill="${l.color}" text-anchor="middle" paint-order="stroke" stroke="#000" stroke-width="3">${esc(l.text)}</text>`).join('');
   const thirds = opts.thirds === false ? '' : [1, 2].map((i) => `<line x1="${n((w * i) / 3)}" y1="0" x2="${n((w * i) / 3)}" y2="${h}" stroke="#ffffff" stroke-opacity="0.18"/><line x1="0" y1="${n((h * i) / 3)}" x2="${w}" y2="${n((h * i) / 3)}" stroke="#ffffff" stroke-opacity="0.18"/>`).join('');
   const info = opts.info ? `<text x="${n(w * 0.015)}" y="${n(h - w * 0.015)}" font-size="${n(Math.max(11, w / 60))}" font-family="Inter, Helvetica, Arial, sans-serif" fill="#ffffff" paint-order="stroke" stroke="#000" stroke-width="3">${esc(opts.info)}</text>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7f93"/><stop offset="1" stop-color="#2a3038"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>${body}${labels}${thirds}${info}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7f93"/><stop offset="1" stop-color="#2a3038"/></linearGradient></defs><rect width="${w}" height="${h}" fill="${opts.plain ? '#0b0c0e' : 'url(#sky)'}"/>${body}${labels}${thirds}${info}</svg>`;
 };

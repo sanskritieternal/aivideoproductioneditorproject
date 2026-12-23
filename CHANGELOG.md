@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-23
+
 ### Added
 
 - **Lip sync**: make the person in a clip say a recording, from the Avatar page, a clip's menu on the timeline or a filmed shot. It asks who is in the video first, and the original stays. (APP-989)
@@ -26,6 +28,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Design**: 18 templates, SVG export, background removal and your own choice of picture model. (APP-1016)
 - **Motion graphics** in Promo Templates: describe a film, approve its scenes, see it in four looks, change it in plain words and export it with voice and captions. (APP-1017)
 - **UGC ads** in Reel Maker: test hooks, formats and presenters for one product. You confirm every claim and see the total cost before anything is made. An AI presenter never speaks as a customer. (APP-1018)
+- **Upload to YouTube** on Distribution and in Publishing: a finished film goes up as a private video. You confirm every upload, and you can stop and resume it. (APP-1019)
+- **B-roll Finder** (new page): free stock video from Pexels or Pixabay for what is said, or an AI clip, laid over your main clip. Source, author and licence are saved. (APP-1020)
+- **Split into Layers** (new page): cut a flat picture into subject, objects and background, fill the gaps, and open the layers in Photo, Design or Composite. (APP-1021)
+- **Talk to a character** on the Character Sheet: test how a character speaks, hear it in its own voice, and save a good line to the script. (APP-1022)
+- **Auteur Script Studio**: edit in the Live view, accept or refuse each AI change, make your own export recipes, compare clips in the Eval grid, and work in branches. (APP-1023)
+- **Choreography Sketchbook**: send a camera move to a Storyboard shot, see true focus distances, save a contact sheet, cut between cameras live, and use your own GLB models. (APP-1024)
+- **Scene Map, Lighting**: real lights and shapers, light meters, contrast on a face, a setup for each shot, a gear list and a power estimate. It can put the same light into all AI shots of a scene. An electrician must check the power. (APP-1025)
+- **Edit by words** (right-click a clip): read what is said and delete words; the timeline is cut for you. It also finds filler words and long pauses. (APP-1029)
+- **Multicam** (right-click a clip): line up 2 to 6 cameras by their sound and switch between them while playing. (APP-1030)
+- **Edit a moment** (right-click a clip): change one thing in a part of a clip. The rest of the clip stays the same. (APP-1031)
+- **Music Video** (new page): turn a song and its lyrics into planned shots, cut on the beat, with timed lyrics. (APP-1032)
 
 ### Changed
 
@@ -43,6 +56,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Generated music, sound effects, voices and separated stems no longer land on top of clips already on the track: each goes to a free audio track, or a new one (APP-997).
 - Gujarati text with ElevenLabs uses a model that knows Gujarati. (APP-991)
 - Warnings in nine places have their warning colour again. (APP-995)
+- Typing in the Choreography Sketchbook no longer deletes saved scores, and Cancel stops a recording. (APP-1026)
+- Loading a script in Auteur Script Studio keeps the right safety copy, and speaker names in Hindi work. (APP-1026)
+- Google sign-in for YouTube accepts a client secret, which some Google apps need. (APP-1027)
+- The last German words on the Scene Map and Photo pages are English, and the open view of the Scene Map is marked. (APP-1028)
+- Hindi, Gujarati and other Indian titles have correct letters in exported videos. (APP-1033)
+- The clip menu on the timeline no longer runs off the screen. (APP-1034)
+- Text fields have a visible border in the light theme. (APP-1035)
+- A sound that could not be read once is tried again, so it no longer stays silent until a restart. (APP-1036)
 
 ## [4.0.4] - 2026-12-23
 

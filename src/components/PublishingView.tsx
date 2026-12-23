@@ -6,6 +6,7 @@ import { publishDetailsAsText } from '../services/publishDetails';
 import { hasPublishing, publishingRows } from '../scriptgen/publishing';
 import { PublishPlanPanel } from './PublishPlanPanel';
 import { ActionBar } from './calm/CalmParts';
+import { YouTubeUploadPanel } from '../publishing/YouTubeUploadPanel';
 
 type Props = {
   storyBible: StoryBible;
@@ -81,10 +82,11 @@ export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveEx
 
   return (
     <div className="h-full overflow-y-auto">
-      <ActionBar title="Publishing" hint="Platforms, the posting schedule and the text for each upload. Nothing is posted from the text cards: copy each field where it goes." />
+      <ActionBar title="Publishing" hint="Platforms, the posting schedule and the text for each upload. A finished video can go to YouTube as private from here. For the rest, copy each field where it goes." />
       {setStoryBible && (
         <PublishPlanPanel storyBible={storyBible} setStoryBible={setStoryBible} projectPath={projectPath} projectName={projectName || storyBible.title || 'Project'} />
       )}
+      {setStoryBible && <YouTubeUploadPanel projectPath={projectPath || ''} storyBible={storyBible} setStoryBible={setStoryBible} />}
       {showYoutube && (
         <div className="pk-card mb-4" aria-label="Publishing">
           <div className="flex flex-wrap items-center justify-between gap-2">

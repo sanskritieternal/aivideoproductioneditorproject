@@ -182,10 +182,10 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_open',
-    description: 'Open Scene Map and choose a view: plan (camera plan/Shot Designer), overview (classic overview), or 3d (3D blockout).',
-    parameters: { type: 'object', properties: { view: { type: 'string', enum: ['plan', 'overview', '3d'], description: 'View.' } } },
+    description: 'Open Scene Map and choose a view: plan (camera plan/Shot Designer), overview (classic overview), 3d (3D blockout), or lighting (lighting plan).',
+    parameters: { type: 'object', properties: { view: { type: 'string', enum: ['plan', 'overview', '3d', 'lighting'], description: 'View.' } } },
     handler: (args) => {
-      const view = (['plan', 'overview', '3d'].includes(String(args.view)) ? args.view : 'plan') as SceneMapView;
+      const view = (['plan', 'overview', '3d', 'lighting'].includes(String(args.view)) ? args.view : 'plan') as SceneMapView;
       updateSession({ view });
       getBridge()?.openSceneMap?.();
       return { view };

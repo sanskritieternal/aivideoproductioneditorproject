@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 122 |
+| Owner list (O-, L-) | 123 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 863 (listed at the end) |
+| Completed or closed tracker rows | 882 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -199,6 +199,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-318 | Blocked | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data | APP-968, APP-969. 2026-12-22: tried for real in the packaged v4.0.1 app on the real "Rina and the Rain Drum" project (1… |
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
+| O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 
 ## 3. Plans in future-improvements/
 
@@ -295,7 +296,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>863 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>882 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -414,7 +415,26 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1016 | Completed | Brand Kit holds colours, fonts, words and campaigns; Design has 18 templates, SVG, background removal and a choice of picture model |
 | APP-1017 | Completed | Promo Templates: Motion graphics from a description, four looks, changes in plain words, export with voice and captions |
 | APP-1018 | Completed | Reel Maker: UGC ad studio with references, hooks, formats, presenters, confirmed claims and total cost |
+| APP-1019 | Completed | Upload a finished film to YouTube as a private video, with progress, stop and resume |
+| APP-1020 | Completed | B-roll Finder: stock video or AI clips above the main clip |
+| APP-1021 | Completed | Split into Layers: a flat picture becomes layers for Photo, Design or Composite |
+| APP-1022 | Completed | Talk to a character on the Character Sheet |
+| APP-1023 | Completed | Auteur Script Studio: Live editing, change cards, export recipes, Eval grid, branches |
+| APP-1024 | Completed | Choreography Sketchbook: camera move to a shot, focus distances, contact sheet, live cutting, GLB models |
+| APP-1025 | Completed | Scene Map: Lighting view with real lights, meters, contrast, setups, gear list and power |
+| APP-1026 | Completed | Choreography: typing deleted saved scores, a PNG could be empty, Cancel did not stop recording. Auteur: Load kept the wrong safety copy, Hi… |
+| APP-1027 | Completed | Google desktop sign-in never sent a client secret, which Google may refuse |
+| APP-1028 | Completed | German words left on Scene Map and Photo; the open Scene Map view was not marked in dark mode |
+| APP-1029 | Completed | Edit by words: cut words, filler words and pauses out of a clip |
 | APP-103 | Completed | The character sheet Generate buttons were only tried with the VEO Studio image model |
+| APP-1030 | Completed | Multicam: line up 2 to 6 cameras by sound and switch while playing |
+| APP-1031 | Completed | Edit a moment: change one thing in a part of a clip (Seedance 2.5 on fal) |
+| APP-1032 | Completed | Music Video page: song and lyrics to shots cut on the beat, with timed lyrics |
+| APP-1033 | Completed | Hindi and Gujarati titles had broken letters in exported videos |
+| APP-1034 | Completed | The clip menu on the timeline ran off the screen in a small window |
+| APP-1035 | Completed | Text fields had no visible border in the light theme |
+| APP-1036 | Completed | A sound that failed to decode once stayed silent until a restart |
+| APP-1037 | Completed | `npm test` stopped at once on Windows without a message: the list of test files was longer than one command line may be |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |

@@ -129,7 +129,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
           onChange={(e) => active && onPatch(active.id, { opacity: Number(e.target.value) / 100 }, 'Change opacity', `opacity:${active.id}`)}
         />
         <div className="psx-layers__locks">
-          <span>Fixieren:</span>
+          <span>Lock:</span>
           <button
             type="button"
             className="psx-icon-btn"

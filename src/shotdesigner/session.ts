@@ -8,7 +8,7 @@ import { ensureHost, toStoredHost, type StageHost } from './planModel.ts';
 import { runBlockingBatch, runBlockingCommand, type CommandResult } from './commands.ts';
 import type { StageState } from '../scene/stageModel.ts';
 
-export type SceneMapView = 'plan' | 'overview' | '3d';
+export type SceneMapView = 'plan' | 'overview' | '3d' | 'lighting';
 export type SceneMapTool = 'select' | 'wall' | 'element' | 'character' | 'camera' | 'pan' | 'road' | 'pavement' | 'track' | 'measure' | 'scale';
 
 export type SceneMapSession = {

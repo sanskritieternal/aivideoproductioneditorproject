@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionBar } from '../components/calm/CalmParts';
-import type { ChoreographyState } from '../choreography/types.ts';
+import type { ChoreographyModel, ChoreographyState } from '../choreography/types.ts';
 import { importFromShotPrompts, parseScore, serializeScore } from '../choreography/scoreParser.ts';
-import { ChoreographyStage, getScoreDurationSec } from '../choreography/choreographyStage.ts';
+import { ChoreographyStage, findActiveShot, getScoreDurationSec } from '../choreography/choreographyStage.ts';
 import { exportChoreographyVideo } from '../choreography/videoExporter.ts';
 import type { ExportChoreographyVideoResult } from '../choreography/videoExporter.ts';
+import { addCut, liveCameras, liveLength, scoreFromCuts } from '../choreography/liveCut.ts';
+import { focusAt, focusRange, metres } from '../choreography/lens.ts';
+import { ContactSheetPanel } from '../choreography/ui/ContactSheetPanel.tsx';
+import { LiveCutPanel, type LiveState } from '../choreography/ui/LiveCutPanel.tsx';
+import { ModelsPanel } from '../choreography/ui/ModelsPanel.tsx';
+import { SendMovePanel } from '../choreography/ui/SendMovePanel.tsx';
+import { StageMapView } from '../choreography/ui/StageMapView.tsx';
+import { useChoreography } from '../choreography/ui/useChoreography.ts';
+import { useChoreographyAgent } from '../choreography/ui/useChoreographyAgent.ts';
 import { deleteScore, getScoreText, listScores, saveScore } from '../choreography/scoreLibrary.ts';
 import { triggerDownload } from '../utils/helpers.ts';
 import type { ShotPrompt } from '../types.ts';
@@ -17,14 +26,17 @@ type CameraTrack = 'stage' | 'observer';
 type RecordState =
   | { status: 'idle' }
   | { status: 'recording'; done: number; total: number }
-  | { status: 'done'; bytes: number }
+  | { status: 'done'; bytes: number; url?: string }
   | { status: 'error'; message: string };
 
 interface ChoreographySketchbookWorkspaceProps {
   state: ChoreographyState;
   onChange: (next: ChoreographyState) => void;
   shotPrompts: ShotPrompt[];
+  onShotPromptsChange?: (next: ShotPrompt[]) => void;
 }
+
+const NO_MODELS: ChoreographyModel[] = [];
 
 /**
  * Choreography Sketchbook — a text-first "choreography as code" editor: type a short score
@@ -32,18 +44,27 @@ interface ChoreographySketchbookWorkspaceProps {
  * it to a reference video. Fully controlled: every edit to the score text goes through onChange,
  * nothing is kept only in local state, matching how Previs/Scene Map are controlled (the parent
  * owns persistence).
- *
- * Self-contained by design: no imports from Scene Map or 3D Previs, only the plain `three`
- * package via ChoreographyStage, so future upstream merges to those pages cannot conflict here.
  */
 const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceProps> = ({
   state,
   onChange,
   shotPrompts,
+  onShotPromptsChange,
 }) => {
   const scoreText = state?.scoreText ?? '';
   const parsed = useMemo(() => parseScore(scoreText), [scoreText]);
-  const { score, errors } = parsed;
+  const { score: typedScore, errors } = parsed;
+  const [live, setLive] = useState<LiveState | null>(null);
+  // While cutting live, and until the cut is kept or thrown away, the stage shows the cut.
+  const score = useMemo(() => {
+    if (!live) return typedScore;
+    const cut = scoreFromCuts(typedScore, live.cuts, live.endSec);
+    const last = cut.shots[cut.shots.length - 1];
+    const source = live.running && last ? liveCameras(typedScore).find((camera) => camera.id === live.cuts[live.cuts.length - 1].cameraId) : undefined;
+    return source ? { ...cut, shots: [...cut.shots.slice(0, -1), { ...last, durationSec: source.durationSec }] } : cut;
+  }, [typedScore, live]);
+  const [modelError, setModelError] = useState('');
+  const models = state?.models ?? NO_MODELS;
 
   const [timeSec, setTimeSec] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -60,6 +81,8 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   const [pendingLoadId, setPendingLoadId] = useState<string | null>(null);
   const [recordState, setRecordState] = useState<RecordState>({ status: 'idle' });
   const recordCancelRef = useRef(false);
+  const timeRef = useRef(0);
+  timeRef.current = timeSec;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<ChoreographyStage | null>(null);
@@ -67,7 +90,20 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   const playRafRef = useRef<number | null>(null);
   const lastTickRef = useRef<number | null>(null);
 
-  const durationSec = useMemo(() => Math.max(0.01, getScoreDurationSec(score)), [score]);
+  const durationSec = useMemo(() => (live ? live.endSec : Math.max(0.01, getScoreDurationSec(score))), [score, live]);
+  const desk = useChoreography({ state, onChange, shotPrompts: shotPrompts || [], onShotPromptsChange, stage: stageRef, cutting: live !== null });
+  useChoreographyAgent(desk, (seconds) => { setIsPlaying(false); setTimeSec(seconds); });
+
+  const activeShot = findActiveShot(score.shots, timeSec);
+  const sharp = useMemo(() => {
+    if (!activeShot) return '';
+    const cam = cameraTrack === 'observer' && activeShot.observerCamera ? activeShot.observerCamera : activeShot;
+    const distance = Math.hypot(cam.lookAt.x - cam.camPos.x, cam.lookAt.y - cam.camPos.y, cam.lookAt.z - cam.camPos.z);
+    const progress = activeShot.durationSec > 0 ? (timeSec - activeShot.startSec) / activeShot.durationSec : 1;
+    const focus = focusAt(cam, progress, distance);
+    const range = focusRange(cam.focalLengthMm, cam.apertureStop, focus);
+    return `${cam.focalLengthMm} mm at f/${cam.apertureStop}, focus ${metres(focus)}: sharp from ${metres(range.nearM)} to ${metres(range.farM)}.`;
+  }, [activeShot, cameraTrack, timeSec]);
 
   // Hidden when no shot in the score has a second ("observer") camera — the common
   // single-camera case then looks exactly as it did before this track existed.
@@ -82,11 +118,17 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
     if (!canvasRef.current) return undefined;
     const stage = new ChoreographyStage(canvasRef.current);
     stageRef.current = stage;
+    stage.onModelError = setModelError;
     return () => {
       stage.dispose();
       stageRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    setModelError('');
+    stageRef.current?.setModels(models);
+  }, [models]);
 
   useEffect(() => {
     stageRef.current?.setScore(score);
@@ -111,6 +153,11 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   useEffect(() => {
     stageRef.current?.setActiveCameraTrack(cameraTrack);
   }, [cameraTrack]);
+
+  useEffect(() => {
+    // The cut is finished when the time is up.
+    if (live?.running && !isPlaying && timeSec >= live.endSec) setLive({ ...live, running: false });
+  }, [live, isPlaying, timeSec]);
 
   useEffect(() => {
     // Keep the playhead inside the score's own length when the score text changes underneath it.
@@ -147,14 +194,14 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   }, [isPlaying, durationSec]);
 
   const handleScoreTextChange = (value: string) => {
-    onChange({ scoreText: value });
+    desk.setText(value);
   };
 
   const handleImportClick = () => {
     const imported = importFromShotPrompts(shotPrompts || []);
     const text = serializeScore(imported);
     if (!scoreText.trim()) {
-      onChange({ scoreText: text });
+      desk.setText(text);
       return;
     }
     setPendingImport(text);
@@ -162,7 +209,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
 
   const confirmImport = () => {
     if (pendingImport !== null) {
-      onChange({ scoreText: pendingImport });
+      desk.setText(pendingImport);
     }
     setPendingImport(null);
   };
@@ -199,6 +246,29 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
     triggerDownload(dataUrl, 'choreography-frame.png');
   };
 
+  const startLive = (seconds: number, cameraId: string) => {
+    setLive({ cuts: [{ atSec: 0, cameraId }], running: true, endSec: seconds });
+    setTimeSec(0);
+    setPovMode('stageCam');
+    setCameraTrack('stage');
+    setIsPlaying(true);
+  };
+  const stopLive = () => {
+    setIsPlaying(false);
+    setLive((prev) => (prev ? { ...prev, running: false, endSec: Math.max(0.1, Math.min(prev.endSec, timeRef.current)) } : prev));
+  };
+  const endLive = () => { setIsPlaying(false); setLive(null); };
+
+  const saveVideo = async (url: string) => {
+    try {
+      const blobUrl = URL.createObjectURL(await (await fetch(url)).blob());
+      triggerDownload(blobUrl, 'choreography.mp4');
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch {
+      setRecordState({ status: 'error', message: `The video could not be copied. It is here: ${decodeURIComponent(url.replace(/^file:\/+/, ''))}` });
+    }
+  };
+
   const handleRecordVideo = async () => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -208,6 +278,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
     const result: ExportChoreographyVideoResult = await exportChoreographyVideo({
       score,
       stage,
+      isCancelled: () => recordCancelRef.current || stageRef.current !== stage,
       onProgress: (done, total) => {
         if (recordCancelRef.current) return;
         setRecordState({ status: 'recording', done, total });
@@ -218,16 +289,17 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
     stage.setTime(timeSec);
     // Plain `if (result.ok)` does not narrow this union under this project's tsconfig (no
     // strictNullChecks); checking which field is present does.
-    if ('error' in result) {
+    if (recordCancelRef.current) {
+      setRecordState({ status: 'idle' });
+    } else if ('error' in result) {
       setRecordState({ status: 'error', message: result.error });
     } else {
-      setRecordState({ status: 'done', bytes: result.bytes });
+      setRecordState({ status: 'done', bytes: result.bytes, url: result.url });
     }
   };
 
   const handleCancelRecording = () => {
     recordCancelRef.current = true;
-    setRecordState({ status: 'idle' });
   };
 
   const handleSaveToLibrary = () => {
@@ -266,7 +338,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   };
 
   return (
-    <div className="app-page-scroll" style={{ padding: '1rem' }}>
+    <div className="app-page-scroll" style={{ padding: '1rem 1rem 5rem' }}>
       <ActionBar
         title="Choreography Sketchbook"
         hint="Write a short camera score, see it played on a simple 3D stage."
@@ -288,12 +360,13 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', gap: '1rem', marginTop: '0.75rem', minHeight: '420px' }}>
-        <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginTop: '0.75rem', minHeight: '420px' }}>
+        <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <label htmlFor="choreography-score-text" style={{ fontWeight: 600 }}>Score</label>
           <textarea
             id="choreography-score-text"
             value={scoreText}
+            readOnly={live !== null}
             onChange={(event) => handleScoreTextChange(event.target.value)}
             spellCheck={false}
             style={{
@@ -317,12 +390,13 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             </ul>
           ) : (
             <div style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)' }}>
-              {score.entities.length} entities, {score.shots.length} shots.
+              {typedScore.entities.length} entities, {typedScore.shots.length} shots.{live ? ' The text is locked while you cut live.' : ''}
             </div>
           )}
+          <StageMapView score={score} timeSec={timeSec} />
         </div>
 
-        <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <label style={{ fontWeight: 600 }}>3D stage</label>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
@@ -389,14 +463,15 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             ref={canvasRef}
             style={{
               width: '100%',
-              height: '320px',
+              aspectRatio: '16 / 9',
               borderRadius: 'var(--radius-md)',
               border: '1px solid var(--apple-hairline)',
               background: '#101418',
             }}
           />
+          {sharp ? <div style={{ fontSize: '0.8rem' }}>{sharp}</div> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <button type="button" className="app-button" onClick={() => setIsPlaying((prev) => !prev)}>
+            <button type="button" className="app-button" disabled={Boolean(live?.running)} onClick={() => setIsPlaying((prev) => !prev)}>
               {isPlaying ? 'Pause' : 'Play'}
             </button>
             <input
@@ -405,6 +480,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
               max={durationSec}
               step={0.05}
               value={Math.min(timeSec, durationSec)}
+              disabled={Boolean(live?.running)}
               onChange={(event) => {
                 setIsPlaying(false);
                 setTimeSec(Number(event.target.value));
@@ -449,7 +525,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             <button
               type="button"
               className="app-button app-primary"
-              disabled={recordState.status === 'recording'}
+              disabled={recordState.status === 'recording' || Boolean(live?.running)}
               onClick={handleRecordVideo}
             >
               {recordState.status === 'recording' ? 'Recording…' : 'Record Video'}
@@ -465,7 +541,8 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             ) : null}
             {recordState.status === 'done' ? (
               <span style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)' }}>
-                Saved ({Math.max(1, Math.round(recordState.bytes / 1024))} KB).
+                The video is ready ({Math.max(1, Math.round(recordState.bytes / 1024))} KB).
+                {recordState.url ? <button type="button" className="app-button" style={{ marginLeft: '0.5rem' }} onClick={() => void saveVideo(recordState.url!)}>Save the video</button> : null}
               </span>
             ) : null}
             {recordState.status === 'error' ? (
@@ -497,6 +574,23 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             />
           ) : null}
         </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4">
+        {live ? null : <SendMovePanel score={typedScore} activeShotId={activeShot?.id} shotPrompts={shotPrompts || []} desk={desk} />}
+        <LiveCutPanel
+          score={typedScore}
+          live={live}
+          defaultSec={liveLength(typedScore)}
+          onStart={startLive}
+          onCut={(cameraId) => setLive((prev) => (prev?.running ? { ...prev, cuts: addCut(prev.cuts, { atSec: timeRef.current, cameraId }) } : prev))}
+          onStop={stopLive}
+          onUse={() => { desk.setText(serializeScore(score)); endLive(); }}
+          onSave={(name) => { desk.saveAs(name, serializeScore(score)); endLive(); }}
+          onDrop={endLive}
+        />
+        {live ? null : <ContactSheetPanel score={typedScore} desk={desk} />}
+        <ModelsPanel models={models} score={typedScore} desk={desk} loadError={modelError} />
       </div>
 
       <div className="ck-group" style={{ marginTop: '1rem', padding: '0.75rem', border: '1px solid var(--apple-hairline)', borderRadius: 'var(--radius-md)' }}>
