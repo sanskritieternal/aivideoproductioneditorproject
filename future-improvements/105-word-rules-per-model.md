@@ -1,6 +1,6 @@
 # Plan 105: word rules per model
 
-Status: Built 2026-12-23 (APP-1045), all five stages; not yet released. Seen live with a stand-in provider, not with a real one.
+Status: Built 2026-12-23 (APP-1045), all five stages; released in 4.0.8. Seen live with a stand-in provider, not with a real one.
 
 Each image or video model can have its own list of words to soften. The film chooses when the lists apply, and nothing is changed without the user seeing it.
 Source: owner request 2026-12-23, after a child-safety refusal (APP-1040).
