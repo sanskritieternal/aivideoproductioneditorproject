@@ -8,10 +8,10 @@ const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolv
   request.onerror = () => reject(request.error || new Error('The series could not be read or saved.'));
 });
 
-export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-video-series', what = 'The series'): SeriesBackend => {
+export const createIdbBackend = (factory: IDBFactory = indexedDB, name = 'ai-video-series', what = 'The series', onCreated: () => void = () => {}): SeriesBackend => {
   const transact = createReopeningDatabase(() => new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open(name, 1);
-    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE); };
+    request.onupgradeneeded = (event) => { if (event?.oldVersion === 0) onCreated(); if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE); };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error(`${what}: the store could not be opened.`));
     request.onblocked = () => reject(new Error(`${what}: the store is in use by another window.`));

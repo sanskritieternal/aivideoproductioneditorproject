@@ -360,6 +360,13 @@ contextBridge.exposeInMainWorld('electron', {
     // The path of a file dropped on the page (the page cannot read it; the main process can).
     pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   },
+  storeCopy: {
+    write: (payload) => ipcRenderer.invoke('storeCopy:write', payload),
+    remove: (payload) => ipcRenderer.invoke('storeCopy:remove', payload),
+    read: (payload) => ipcRenderer.invoke('storeCopy:read', payload),
+    restoring: (payload) => ipcRenderer.invoke('storeCopy:restoring', payload),
+    setRestoring: (payload) => ipcRenderer.invoke('storeCopy:setRestoring', payload),
+  },
   wordRules: {
     load: () => ipcRenderer.invoke('wordRules:load'),
     save: (payload) => ipcRenderer.invoke('wordRules:save', payload),

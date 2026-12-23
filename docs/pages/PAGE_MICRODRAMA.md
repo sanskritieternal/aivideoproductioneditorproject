@@ -47,5 +47,6 @@ Microdrama helps you make short vertical drama. It has five tabs: "Series builde
 - What you write in the three parts is saved with the project as you type. It stays apart from the project script.
 - When the project already has another script, the page shows both side by side and asks. If you press "Replace it", the old script is kept as a version in Project Space.
 - The audio tab writes notes into the production guidelines. It does not process any sound.
+- The desktop app keeps a copy of your series on disk. If the app's database is ever lost, they are brought back and a notice tells you.
 - A bar of three beats sits above the screenplay. A beat is outlined in green when the checklist found it. Press it to jump to its text box.
 - In "After filming", lip sync and character swap make a new take of the shot. Character swap opens the Avatar page with your clip already chosen. An old take is never replaced.

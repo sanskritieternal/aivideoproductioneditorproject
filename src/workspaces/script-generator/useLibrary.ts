@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
+import { withKeyedCopy } from '../../services/diskCopyApp.ts';
 import { seedMusicIfNeeded } from '../../scriptgen/music.ts';
 import { addCinematicGenresIfNeeded, addSocialExtrasIfNeeded, fillVariationLinesIfNeeded, seedLibraryIfEmpty } from '../../scriptgen/seed.ts';
 import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
@@ -11,7 +12,9 @@ let store: ScriptGenStore | null = null;
 export const getScriptGenStore = (): ScriptGenStore => {
   if (!store) {
     let backend;
-    try { backend = typeof indexedDB !== 'undefined' ? createIdbBackend() : createMemoryBackend(); } catch { backend = createMemoryBackend(); }
+    try { backend = typeof indexedDB !== 'undefined'
+      ? withKeyedCopy('script-generator', 'Script Generator', ['niches', 'structures', 'styles', 'extras', 'music', 'runs', 'settings'], (onCreated) => createIdbBackend(indexedDB, undefined, onCreated))
+      : createMemoryBackend(); } catch { backend = createMemoryBackend(); }
     store = createScriptGenStore(backend);
   }
   return store;
