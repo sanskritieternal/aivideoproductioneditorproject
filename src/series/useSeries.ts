@@ -1,5 +1,6 @@
 /** The series of this window: one store, and a hook that follows it. */
 import { useCallback, useEffect, useState } from 'react';
+import { withListCopy } from '../services/diskCopyApp';
 import { createIdbBackend } from './idbBackend';
 import { createMemoryBackend, createSeriesStore, type SeriesStore } from './store';
 import type { Series } from './types';
@@ -9,7 +10,7 @@ let onDisk = true;
 export const getSeriesStore = (): SeriesStore => {
   if (!store) {
     onDisk = typeof indexedDB !== 'undefined';
-    store = createSeriesStore(onDisk ? createIdbBackend() : createMemoryBackend());
+    store = createSeriesStore(onDisk ? withListCopy('series', 'series', (onCreated) => createIdbBackend(indexedDB, undefined, undefined, onCreated)) : createMemoryBackend());
   }
   return store;
 };

@@ -20,7 +20,7 @@ A run is one film in the Script Generator: brief, research, bible, script, shots
 
 ## Good to know
 - The title and **New run** are in the bar at the top.
-- Runs are saved in the app's data on this computer. Export a backup from Generator settings.
+- Runs are saved in the app's data on this computer. The desktop app also keeps a copy of every run and Library item as files in its data folder. If the app's database is ever lost, they are brought back from that copy and a notice tells you. The copy is on the same drive, so still export a backup from Generator settings and keep it somewhere else.
 - "Run all" lets the app's model draft and approve the steps. In full research it stops at the research sources, because you must open and tick each one; with light research or no research it does not. It also stops if the model fails or an approval is refused, and before the import into a project.
 - AI steps need a working text model or a connected MCP agent. A paid model uses your provider's credits.
 - If the Library has no niches, you can still start with General, or import the old generator folder first.

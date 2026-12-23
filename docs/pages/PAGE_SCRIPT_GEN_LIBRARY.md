@@ -31,7 +31,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 - The tabs and **Import from D:** are in the bar at the top.
 - A Library made before the cinematic genres gets them once, the next time it opens. Your own items with the same name are never replaced.
 - A run that uses one of these niches gets its camera notes in the shot prompts.
-- Everything is kept in the app on this computer. Files are not read while you work.
+- Everything is kept in the app on this computer. Files are not read while you work. The desktop app also keeps a copy of the Library on disk and brings it back if the app's database is lost.
 - Some tabs offer "Import from D:". It reads the source folder again, shows what it holds and saves only the items you tick. It needs the desktop app, and the folder is never changed.
 - An item you edited in the app is replaced only if you tick it.
 - Structures cannot be saved while they have check problems.

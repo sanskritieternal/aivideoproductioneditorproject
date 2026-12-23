@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AiChangeRecord, MediaItem } from '../types';
 import { createIdbBackend } from '../series/idbBackend';
+import { withListCopy } from '../services/diskCopyApp';
 import { createMemoryBackend } from '../series/store';
 import { textRoute } from '../clipping/clippingApp';
 import { drawPlainPicture } from '../services/plainPicture';
@@ -16,7 +17,7 @@ import { adLabel, adPictures, adPrompt, cleanAdSet, newAdId, splitAd } from './a
 import { runAds } from './adRun';
 import type { AdReference, AdReferenceKind, AdSet } from './adTypes';
 
-const store = (name: string, what: string) => (typeof indexedDB === 'undefined' ? createMemoryBackend() : createIdbBackend(indexedDB, name, what));
+const store = (name: string, what: string) => (typeof indexedDB === 'undefined' ? createMemoryBackend() : withListCopy(name.replace('ai-video-', ''), what.replace(/^The (kept )?/, ''), (onCreated) => createIdbBackend(indexedDB, name, what, onCreated)));
 const setsStore = store('ai-video-ads', 'The ads');
 const peopleStore = store('ai-video-ad-presenters', 'The kept presenters');
 
