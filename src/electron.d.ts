@@ -87,6 +87,13 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 pathForFile: (file: File) => string;
             };
+            storeCopy?: {
+                write: (payload: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
+                remove: (payload: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
+                read: (payload: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
+                restoring: (payload: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
+                setRestoring: (payload: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
+            };
             wordRules?: {
                 load: () => Promise<{ lists: unknown }>;
                 save: (payload: { lists: unknown }) => Promise<{ ok: boolean; error?: string }>;

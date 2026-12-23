@@ -12,10 +12,11 @@ const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolv
   request.onerror = () => reject(request.error || new Error('The browser database refused the request.'));
 });
 
-export const createIdbBackend = (factory: IDBFactory = indexedDB, name: string = DATABASE): StoreBackend => {
+export const createIdbBackend = (factory: IDBFactory = indexedDB, name: string = DATABASE, onCreated: () => void = () => {}): StoreBackend => {
   const transact = createReopeningDatabase(() => new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open(name, VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
+      if (event?.oldVersion === 0) onCreated();
       const db = request.result;
       for (const store of STORES) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store);
     };

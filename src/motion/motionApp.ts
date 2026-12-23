@@ -4,6 +4,7 @@ import type { PromoImages } from '../promo/promoRender';
 import { hasClippingBridge, hearingRoute, pictureRoute, textRoute } from '../clipping/clippingApp';
 import { wordsOfPart } from '../clipping/transcriptParts';
 import { createIdbBackend } from '../series/idbBackend';
+import { withListCopy } from '../services/diskCopyApp';
 import { createMemoryBackend } from '../series/store';
 import { reelMediaItem } from '../reel/reelSession';
 import { MOTION_MAX_SECONDS } from '../promo/promoSchema';
@@ -18,7 +19,7 @@ import { lookOf } from './looks';
 import { buildPlanPrompt, buildTalkPrompt, parsePlan, parseTalkPlan } from './plan';
 import type { MotionFilm, MotionLookId, MotionPicture, MotionScene, SceneVoice } from './motionTypes';
 
-const backend = typeof indexedDB === 'undefined' ? createMemoryBackend() : createIdbBackend(indexedDB, 'ai-video-motion', 'The motion films');
+const backend = typeof indexedDB === 'undefined' ? createMemoryBackend() : withListCopy('motion', 'motion film', (onCreated) => createIdbBackend(indexedDB, 'ai-video-motion', 'The motion films', onCreated));
 export const listFilms = async (): Promise<MotionFilm[]> => (await backend.getAll()).map(cleanFilm).filter((film): film is MotionFilm => film !== null).sort((a, b) => b.updatedAt - a.updatedAt);
 export const saveFilm = (film: MotionFilm): Promise<void> => backend.put(film.id, film as never);
 export const removeFilm = (id: string): Promise<void> => backend.remove(id);
