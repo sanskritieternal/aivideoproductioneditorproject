@@ -1,5 +1,5 @@
 /* Shot-Matcher panel (ShotMatchPanel.tsx). Colours come from the Photo page, so it follows the theme. */
-.psx-shotmatch { position: absolute; left: 16px; bottom: 64px; width: 380px; max-width: calc(100% - 32px); display: flex; flex-direction: column; background: var(--psx-panel); border: 1px solid var(--psx-line-soft); border-radius: 12px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.3); z-index: 30; color: var(--psx-text); font-size: 12px; overflow: hidden; }
+.psx-shotmatch { position: absolute; left: 16px; bottom: 64px; width: 380px; max-width: calc(100% - 32px); display: flex; flex-direction: column; background: var(--psx-panel); border: 1px solid var(--psx-line-soft); border-radius: 12px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.3); z-index: 30; color: var(--psx-text); font-size: var(--fs-2xs); overflow: hidden; }
 .psx-shotmatch--drop { border-color: rgb(var(--psx-accent-rgb)); }
 .psx-shotmatch__head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--psx-line-soft); }
 .psx-shotmatch__sub { color: var(--psx-dim); font-size: var(--fs-2xs); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

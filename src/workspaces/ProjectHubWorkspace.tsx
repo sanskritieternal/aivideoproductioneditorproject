@@ -1,4 +1,6 @@
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
+import { ScrollStrip } from '../components/calm/CalmParts';
+import { chosenPlatforms } from '../services/publishPlan';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
@@ -5222,7 +5224,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         filming: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
         review: Boolean(reviewFeedback),
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
-        publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim() || storyBible.extraDocuments?.length),
+        publishing: chosenPlatforms(storyBible.publishPlan).length > 0,
     };
     const canOpenExportStep = !teamMode && Boolean(onOpenWorkspace);
     const stepPanelSteps = buildStepPanelSteps({ phases, phaseDone, deliveryState: projectProgress.delivery.state, canOpenExport: canOpenExportStep });
@@ -5319,7 +5321,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const runScenes = projectScenes.map((scene) => ({ sceneNumber: scene.sceneNumber, shotIds: shotPrompts.filter((entry) => entry.sceneNumber === scene.sceneNumber).map((entry) => String(entry.shot)) }));
         return (
             <>
-            <nav className="scene-strip" aria-label="Scenes">
+            <ScrollStrip className="scene-strip" label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
                     <span>All</span>
                     <small>{mode === 'storyboard' ? projectProgress.production.framed : projectProgress.production.rendered}/{shotPrompts.length} {mode === 'storyboard' ? 'framed' : 'rendered'}</small>
@@ -5357,7 +5359,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         </button>
                     );
                 })()}
-            </nav>
+            </ScrollStrip>
             <SceneRunControls batch={sceneBatch} scenes={runScenes} noun={mode === 'storyboard' ? 'frame' : 'clip'} />
             </>
         );
@@ -5730,7 +5732,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <MarketingPhase {...{ apiKeyReady, generateMarketingImage, handleError, imageSize, marketingImageModel, references, sceneWallState, setImageSize, setMarketingImageModel, setStoryBible, shotPrompts, storyBible }} />
                         )}
                         {activePhase === 'review' && (
-                            <ReviewPhase {...{ canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
+                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
                         )}
                     </div>
                 </div>

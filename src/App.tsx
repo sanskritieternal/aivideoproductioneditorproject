@@ -1,4 +1,5 @@
 
+import { runState } from './services/runStatus';
 import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
@@ -9875,6 +9876,7 @@ Or add the new clips after the last one?`,
                     shotPrompts={shotPrompts}
                     references={references}
                     timelineClipCount={timelineClips.length}
+                    autonomousRun={runState(autonomousRun.snapshot?.status, autonomousRun.holdReason)}
                     apiKeyReady={apiKeyReady}
                     recentProjects={recentProjects}
                     onOpenRecentProject={handleOpenRecentProject}
@@ -9907,6 +9909,7 @@ Or add the new clips after the last one?`,
                     autonomousControl={autonomousRun.snapshot ? {
                         status: autonomousRun.snapshot.status,
                         pauseReason: autonomousRun.holdReason || autonomousRun.snapshot.pauseReason,
+                        waiting: Boolean(autonomousRun.holdReason),
                         onPause: autonomousRun.pause,
                         onResume: autonomousRun.resume,
                         onStop: autonomousRun.stop,

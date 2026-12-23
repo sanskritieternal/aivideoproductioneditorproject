@@ -35,11 +35,11 @@ export const SitePictures: React.FC<{
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-fg/10 p-2" data-testid="reel-site-pictures">
       <h4 className="text-xs font-semibold text-fg">Pictures of the page (optional)</h4>
-      <p className="text-[10.5px]" data-testid="reel-capture-notice">{SITE_PICTURE_RIGHTS_NOTICE}</p>
+      <p className="text-[11px]" data-testid="reel-capture-notice">{SITE_PICTURE_RIGHTS_NOTICE}</p>
       <label className="flex items-start gap-2 text-[11px]"><input type="checkbox" className="mt-0.5" checked={rights} onChange={(e) => setRights(e.target.checked)} data-testid="reel-capture-rights" /> I own this site or have permission to use its pictures in my ad.</label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="app-button app-secondary" disabled={!rights || !siteUrl.trim() || busy || disabled} onClick={() => void capture()} data-testid="reel-capture">{busy ? 'Photographing…' : 'Photograph this page'}</button>
-        <span className="text-[10.5px]">Public https pages only. It opens the page in a hidden window with none of your sign-ins, and takes up to 4 pictures, top to bottom.</span>
+        <span className="text-[11px]">Public https pages only. It opens the page in a hidden window with none of your sign-ins, and takes up to 4 pictures, top to bottom.</span>
       </div>
       {note && <p className="text-[11px]" role="status" data-testid="reel-capture-note">{note}</p>}
       {site.length > 0 && (
@@ -48,7 +48,7 @@ export const SitePictures: React.FC<{
             <li key={picture.id} className="flex flex-col gap-1">
               <label className="flex items-center gap-1.5 text-[11px]"><input type="checkbox" checked={picture.on} onChange={(e) => setPictures(pictures.map((p) => (p.id === picture.id ? { ...p, on: e.target.checked } : p)))} aria-label={`Use: ${picture.name}`} data-testid={`reel-site-picture-use-${picture.id}`} /><span className="min-w-0 flex-1 truncate" title={picture.name}>{picture.name}</span></label>
               <img src={picture.url} alt={picture.name} className="h-auto w-full rounded border border-fg/10" />
-              <button type="button" className="self-start text-[10.5px] underline" onClick={() => setPictures(pictures.filter((p) => p.id !== picture.id))}>Remove</button>
+              <button type="button" className="self-start text-[11px] underline" onClick={() => setPictures(pictures.filter((p) => p.id !== picture.id))}>Remove</button>
             </li>
           ))}
         </ul>

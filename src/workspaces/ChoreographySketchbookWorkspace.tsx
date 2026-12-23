@@ -383,13 +383,13 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             }}
           />
           {errors.length > 0 ? (
-            <ul style={{ color: 'var(--app-danger, #d9534f)', fontSize: '0.8rem', margin: 0, paddingLeft: '1.1rem' }}>
+            <ul style={{ color: 'var(--app-danger, #d9534f)', fontSize: 'var(--fs-2xs)', margin: 0, paddingLeft: '1.1rem' }}>
               {errors.map((error, index) => (
                 <li key={`${index}-${error}`}>{error}</li>
               ))}
             </ul>
           ) : (
-            <div style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)' }}>
+            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>
               {typedScore.entities.length} entities, {typedScore.shots.length} shots.{live ? ' The text is locked while you cut live.' : ''}
             </div>
           )}
@@ -428,7 +428,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
               ))}
             </div>
 
-            <label htmlFor="choreography-label-mode" style={{ fontSize: '0.8rem' }}>
+            <label htmlFor="choreography-label-mode" style={{ fontSize: 'var(--fs-2xs)' }}>
               Labels
               <select
                 id="choreography-label-mode"
@@ -469,7 +469,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
               background: '#101418',
             }}
           />
-          {sharp ? <div style={{ fontSize: '0.8rem' }}>{sharp}</div> : null}
+          {sharp ? <div style={{ fontSize: 'var(--fs-2xs)' }}>{sharp}</div> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <button type="button" className="app-button" disabled={Boolean(live?.running)} onClick={() => setIsPlaying((prev) => !prev)}>
               {isPlaying ? 'Pause' : 'Play'}
@@ -488,7 +488,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
               style={{ flex: '1 1 auto' }}
               aria-label="Choreography time"
             />
-            <span style={{ fontSize: '0.8rem', minWidth: '4.5rem', textAlign: 'right' }}>
+            <span style={{ fontSize: 'var(--fs-2xs)', minWidth: '4.5rem', textAlign: 'right' }}>
               {timeSec.toFixed(1)}s / {durationSec.toFixed(1)}s
             </span>
             <button type="button" className="app-button" onClick={handleSnapshotPng}>
@@ -510,7 +510,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
               rows={2}
               style={{
                 fontFamily: 'var(--font-mono, monospace)',
-                fontSize: '0.78rem',
+                fontSize: 'var(--fs-2xs)',
                 padding: '0.5rem',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--apple-hairline)',
@@ -533,20 +533,20 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             {recordState.status === 'recording' ? (
               <>
                 <progress value={recordState.done} max={recordState.total} style={{ flex: '1 1 auto' }} />
-                <span style={{ fontSize: '0.8rem' }}>
+                <span style={{ fontSize: 'var(--fs-2xs)' }}>
                   {Math.round((recordState.done / Math.max(1, recordState.total)) * 100)}%
                 </span>
                 <button type="button" className="app-button" onClick={handleCancelRecording}>Cancel</button>
               </>
             ) : null}
             {recordState.status === 'done' ? (
-              <span style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)' }}>
+              <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>
                 The video is ready ({Math.max(1, Math.round(recordState.bytes / 1024))} KB).
                 {recordState.url ? <button type="button" className="app-button" style={{ marginLeft: '0.5rem' }} onClick={() => void saveVideo(recordState.url!)}>Save the video</button> : null}
               </span>
             ) : null}
             {recordState.status === 'error' ? (
-              <span style={{ fontSize: '0.8rem', color: 'var(--app-danger, #d9534f)' }}>
+              <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-danger, #d9534f)' }}>
                 {recordState.message}
               </span>
             ) : null}
@@ -622,7 +622,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
         ) : null}
 
         {savedScores.length === 0 ? (
-          <div style={{ fontSize: '0.8rem', color: 'var(--app-text-muted, inherit)', marginTop: '0.5rem' }}>
+          <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)', marginTop: '0.5rem' }}>
             No saved scores yet.
           </div>
         ) : (
@@ -630,7 +630,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
             {savedScores.map((entry) => (
               <li key={entry.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 600 }}>{entry.name}</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--app-text-muted, inherit)' }}>
+                <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>
                   {formatSavedAt(entry.updatedAt)}
                 </span>
                 <button type="button" className="app-button" onClick={() => handleLoadFromLibraryClick(entry.id)}>Load</button>

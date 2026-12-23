@@ -21,6 +21,7 @@ interface ProjectsTableViewProps {
     autonomousState?: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string; held?: boolean }>;
     autonomousControl?: {
         status: 'idle' | 'running' | 'pausing' | 'paused' | 'stopped' | 'finished';
+        waiting?: boolean;
         pauseReason?: string;
         onPause: () => void;
         onResume: () => void;
@@ -320,7 +321,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             {autonomousControl && autonomousControl.status !== 'idle' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border rounded-xl px-4 py-2.5" style={{ borderColor: 'var(--app-border)', background: 'var(--app-inset)' }}>
                     <span className="text-sm" style={cellStyle}>
-                        Autonomous run: {{ running: 'running', pausing: 'pausing after the current step…', paused: 'paused', stopped: 'stopped', finished: 'finished', idle: '' }[autonomousControl.status]}
+                        Autonomous run: {autonomousControl.waiting ? 'waiting for you' : { running: 'running', pausing: 'pausing after the current step…', paused: 'paused', stopped: 'stopped', finished: 'finished', idle: '' }[autonomousControl.status]}
                         {autonomousControl.pauseReason ? ` — ${autonomousControl.pauseReason}` : ''}
                     </span>
                     <div className="flex items-center gap-2">
@@ -371,10 +372,10 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                         <td className="px-4 py-3 font-semibold truncate max-w-[220px]" style={cellStyle} title={path}>{name}</td>
                                         <td className="px-4 py-3">
                                             <span className="text-xs font-semibold" style={{ color: status === 'needs-you' ? 'var(--app-danger)' : status === 'done' ? 'var(--app-success)' : status === 'running' ? 'var(--app-accent)' : 'var(--app-muted)' }}>
-                                                {status === 'queued' && held ? 'Held' : { queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
+                                                {status === 'running' && autonomousControl?.waiting ? 'Waiting for you' : status === 'queued' && held ? 'Held' : { queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? 'Working on it now' : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
+                                        <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? (autonomousControl?.waiting ? 'Held until you fix it and press Resume' : 'Working on it now') : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {status === 'running' && autonomousControl && (

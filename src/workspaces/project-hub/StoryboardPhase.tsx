@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { formatCinemascopeLabel } from './aspectRatio';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { picturePrice } from './modelCatalogs';
@@ -737,6 +738,10 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             );
                                         })()}
                                         {shotPrompts.length > 0 && (
+                                        <details className="bar-more" onClick={(event) => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}>
+                                            <summary className="app-button app-secondary">More ▾</summary>
+                                            <div className="bar-more__list">
+                                        {shotPrompts.length > 0 && (
                                             <button
                                                 type="button"
                                                 onClick={() => setBurstShotNumber(focusedStoryboardShot?.shot ?? storyboardVisibleShots[0]?.shot ?? shotPrompts[0].shot)}
@@ -759,7 +764,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             </button>
                                         )}
                                         {canUseSceneWall && allowedPhaseIds.includes('scene_wall') && (
-                                            <button onClick={() => setActivePhase('scene_wall')} className="app-button app-tertiary" title="Reels, scene cards, parking and ordering for long scripts">
+                                            <button onClick={() => setActivePhase('scene_wall')} className="app-button app-secondary" title="Reels, scene cards, parking and ordering for long scripts">
                                                 Scene Wall
                                             </button>
                                         )}
@@ -771,6 +776,9 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             >
                                                 <PdfIcon className="w-5 h-5" /> Export PDF
                                             </button>
+                                        )}
+                                            </div>
+                                        </details>
                                         )}
 
                                         {canGenerateFilming && (
@@ -795,8 +803,8 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         drawerTitle="Setup: format, model, camera and context"
                                         drawerSummary={`${CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto'} · ${LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto'}${shotPersonaFilter !== 'all' ? ' · persona filter' : ''}`}
                                         chips={[
-                                            { id: 'format', label: 'Format', value: String(referenceAspectRatio) },
-                                            { id: 'model', label: 'Image model', value: String(referenceModelOptions().find(o => o.id === referenceImageModel)?.label ?? referenceImageModel) },
+                                            { id: 'format', label: 'Format', value: formatCinemascopeLabel(referenceAspectRatio) },
+                                            { id: 'model', label: 'Image model', value: referenceModelName(referenceImageModel) === referenceImageModel ? 'Unknown model' : referenceModelName(referenceImageModel), title: referenceImageModel },
                                             { id: 'size', label: 'Size', value: String(imageSize) },
                                             { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)) },
                                             { id: 'camera', label: 'Camera', value: CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto' },

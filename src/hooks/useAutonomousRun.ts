@@ -2,6 +2,7 @@
 // run them one after another (import → references → frames → videos → save to Output) until the
 // user pauses. A project that fails is parked as "needs you" and the next one starts.
 
+import { runLocksGenerate } from '../services/runStatus';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createAutonomousQueue, type AutonomousQueue, type AutonomousQueueSnapshot } from '../services/autonomousQueue';
 import { runAutonomousProject, type AutonomousDeps } from '../services/autonomousProject';
@@ -131,7 +132,8 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
         },
         onChange: (next) => {
           // Locked while a project is being worked on; a paused or finished queue gives the page back.
-          setAutonomousLock(next.status === 'running' || next.status === 'pausing');
+          // A run that is waiting for the person (a problem, or their OK) holds nothing: they need the page to fix it.
+          setAutonomousLock(runLocksGenerate(next.status, Boolean(holdRef.current)));
           setSnapshot(next);
         },
         runProject: (path) => {

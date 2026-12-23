@@ -22,12 +22,9 @@ body[data-style="calm"][data-theme] .snd {
   --snd-line: var(--app-border);
   --snd-text: var(--app-text);
   --snd-dim: var(--app-muted);
-  --snd-accent: var(--app-accent);
   --snd-warn: var(--app-warm);
   --snd-hot: var(--app-danger);
 }
-body[data-style="calm"][data-theme] .snd--protools,
-body[data-style="calm"][data-theme] .snd--studio { --snd-accent: var(--app-accent); }
 body[data-style="calm"][data-theme] .snd .snd-btn--on,
 body[data-style="calm"][data-theme] .snd .snd-btn--primary,
 body[data-style="calm"][data-theme] .snd .snd-seg > button[aria-pressed='true'] { background: var(--app-action-bg); border-color: transparent; color: white; }

@@ -20,7 +20,7 @@
   --ppx-accent: var(--app-accent, #7c8cff);
   --ppx-accent-rgb: var(--app-accent-rgb, 124 140 255);
   --ppx-focus: rgb(var(--ppx-accent-rgb) / 0.95);
-  --ppx-tc: #6cc3ff;
+  --ppx-tc: var(--app-accent);
 }
 
 /* Docked workspaces use a dark neutral palette in the dark theme; the light theme block at the end of this file overrides it. */
@@ -66,7 +66,7 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
   border-bottom: 1px solid var(--edit-hairline, rgb(127 127 127 / 0.2));
   background: rgb(var(--app-panel-rgb) / 0.85);
   color: var(--app-text);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 .ppx-dark .ppx-wsbar { background: var(--ppx-well); border-bottom-color: #000; }
 .ppx-wsbar__tabs { display: flex; align-items: stretch; height: 100%; gap: 2px; }
@@ -146,7 +146,7 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
   background: var(--ppx-head);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
 }
-.ppx-menu__item { display: flex; align-items: center; width: 100%; gap: 4px; padding: 4px 12px 4px 6px; border: 0; background: none; color: var(--ppx-text); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.ppx-menu__item { display: flex; align-items: center; width: 100%; gap: 4px; padding: 4px 12px 4px 6px; border: 0; background: none; color: var(--ppx-text); font: inherit; font-size: var(--fs-2xs); text-align: left; cursor: pointer; }
 .ppx-menu__item:hover { background: rgb(var(--ppx-accent-rgb) / 0.85); color: #fff; }
 .ppx-menu__check { width: 14px; text-align: center; }
 
@@ -332,7 +332,7 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .ppx-prop:hover { background: rgb(var(--wash) / 0.025); }
 .ppx-prop__label { color: var(--ppx-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ppx-prop__value { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.ppx-scrub { color: var(--ppx-tc); cursor: ew-resize; user-select: none; font-variant-numeric: tabular-nums; border-bottom: 1px dotted rgb(108 195 255 / 0.45); outline: none; white-space: nowrap; }
+.ppx-scrub { color: var(--ppx-tc); cursor: ew-resize; user-select: none; font-variant-numeric: tabular-nums; border-bottom: 1px dotted color-mix(in srgb, currentColor 45%, transparent); outline: none; white-space: nowrap; }
 .ppx-scrub:focus-visible { box-shadow: 0 0 0 1px var(--ppx-focus); }
 .ppx-scrub--disabled { opacity: 0.4; cursor: default; }
 .ppx-scrub-input { width: 64px; height: 18px; border: 1px solid var(--ppx-focus); border-radius: 2px; background: var(--ppx-well); color: var(--ppx-text); font-size: var(--fs-2xs); padding: 0 3px; }
@@ -416,7 +416,7 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 /* Compact media bin inside docked panels */
 .media-bin--compact { padding: 6px 8px; background: transparent; }
 .media-bin--compact .media-bin__titlebar { margin-bottom: 6px; }
-.media-bin--compact .media-bin__title { font-size: 12px; font-weight: 600; color: var(--ppx-text); }
+.media-bin--compact .media-bin__title { font-size: var(--fs-2xs); font-weight: 600; color: var(--ppx-text); }
 .media-bin--compact .media-bin__filters { padding: 6px; border-radius: 3px; gap: 6px; }
 .media-bin--compact .media-bin__filters > * + * { margin-top: 6px; }
 .media-bin--compact .media-bin__meta { display: none; }
@@ -468,7 +468,7 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-modebar__tab:disabled { opacity: 0.4; cursor: default; }
 .ppx-modebar__tab--active { color: #fff; }
 .ppx-modebar__tab--active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 5px; height: 2px; background: #e8e8ea; border-radius: 1px; }
-.ppx-modebar__title { position: absolute; left: 50%; transform: translateX(-50%); max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ppx-text); font-size: 12.5px; pointer-events: none; }
+.ppx-modebar__title { position: absolute; left: 50%; transform: translateX(-50%); max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ppx-text); font-size: var(--fs-2xs); pointer-events: none; }
 .ppx-modebar__trailing { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: var(--fs-2xs); }
 .ppx-modebar__shuttle { padding: 1px 7px; border-radius: 3px; background: rgb(var(--ppx-accent-rgb) / 0.22); color: var(--ppx-accent); font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
 .ppx-modebar__notice { color: #e6d27a; }
@@ -480,7 +480,7 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-panelmenu__list { z-index: 9600; min-width: 220px; }
 .ppx-menu__sep { height: 1px; margin: 4px 0; background: rgb(var(--wash) / 0.08); }
 .ppx-group__head { height: 28px; }
-.ppx-tab { font-size: 12px; padding: 0 9px; }
+.ppx-tab { font-size: var(--fs-2xs); padding: 0 9px; }
 .ppx-tab--active::after { left: 9px; right: 9px; bottom: 3px; height: 1.5px; background: #e6e6e8; }
 .ppx-group--focused .ppx-tab--active::after { background: var(--ppx-accent); }
 
@@ -625,7 +625,7 @@ body[data-theme] .ppx-root textarea.ppx-input { background: #0f0f10 !important; 
   border-radius: 4px;
   background: rgb(36 36 38 / 0.96);
   color: var(--ppx-text);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   pointer-events: none;
 }
@@ -642,7 +642,7 @@ body[data-theme="light"] .ppx-root {
   --ppx-text: #1a1f29;
   --ppx-dim: #586373;
   --ppx-hover: rgb(15 23 42 / 0.06);
-  --ppx-tc: #0369a1;
+  --ppx-tc: var(--app-accent);
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;
   --app-card: #f1f3f6;

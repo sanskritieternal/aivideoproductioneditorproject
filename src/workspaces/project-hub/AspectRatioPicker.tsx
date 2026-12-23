@@ -7,7 +7,8 @@ export const AspectRatioPicker: React.FC<{
 }> = ({ value, onChange }) => (
     <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-line">
         {ASPECT_RATIO_OPTIONS.map(option => {
-            const isActive = value === option.value;
+            // Older projects hold 239:100, which is the same frame as 2.39:1.
+            const isActive = value === option.value || (value === '239:100' && option.value === '2.39:1');
             return (
                 <button
                     key={option.value}

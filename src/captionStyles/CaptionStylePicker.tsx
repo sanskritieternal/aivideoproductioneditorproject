@@ -161,7 +161,7 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
               <CaptionLookSample style={style} text={shownSample} scale={0.5} standIn={standInsReady} />
             </span>
             <span className="text-[11px] font-semibold text-fg">{style.name}</span>
-            <span className="text-[10.5px] leading-tight text-fg-muted">{style.bestFor}</span>
+            <span className="text-[11px] leading-tight text-fg-muted">{style.bestFor}</span>
             {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' || (bundledFonts && drawsInBundledArabicFont(style)) ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style, bundledFonts)}</span>}
           </button>
         ))}

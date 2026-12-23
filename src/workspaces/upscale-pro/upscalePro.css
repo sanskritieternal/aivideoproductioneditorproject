@@ -30,12 +30,13 @@
   min-height: 0;
   background: var(--ups-bg);
   color: var(--ups-text);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   line-height: 1.35;
 }
 .ups-root *, .ups-root *::before, .ups-root *::after { box-sizing: border-box; }
 .ups-root button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.ups-root button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ups-root button:disabled { opacity: 0.6; cursor: not-allowed; }
+.ups-root button.ups-btn:disabled { opacity: 1; color: var(--ups-dim); }
 .ups-root input, .ups-root select { font: inherit; color: inherit; }
 
 /* --- top bar ------------------------------------------------------------ */
@@ -94,7 +95,7 @@
   display: flex; align-items: center; justify-content: center; color: var(--ups-faint);
 }
 .ups-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ups-queue-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ups-queue-name { font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ups-queue-meta { color: var(--ups-faint); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
 .ups-drop {
   margin: 6px; padding: 14px 10px; border: 1px dashed #3a3a40; border-radius: 8px; text-align: center; color: var(--ups-dim);
@@ -114,6 +115,8 @@
 .ups-stage { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .ups-viewport {
   position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0d0d0e;
+  /* The picture area stays dark in both themes, so its words stay light (plan 106, E1). */
+  --ups-text: #e8e8ea; --ups-dim: #b4b6bf;
   background-image: linear-gradient(45deg, #111 25%, transparent 25%), linear-gradient(-45deg, #111 25%, transparent 25%),
     linear-gradient(45deg, transparent 75%, #111 75%), linear-gradient(-45deg, transparent 75%, #111 75%);
   background-size: 16px 16px;
@@ -192,7 +195,7 @@
 .ups-settings-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
 .ups-group { border-bottom: 1px solid var(--ups-line-soft); }
 .ups-group-head {
-  width: 100%; display: flex; align-items: center; gap: 6px; padding: 9px 12px; font-weight: 600; font-size: 12px; text-align: left;
+  width: 100%; display: flex; align-items: center; gap: 6px; padding: 9px 12px; font-weight: 600; font-size: var(--fs-2xs); text-align: left;
 }
 .ups-group-head svg { width: 14px; height: 14px; color: var(--ups-dim); }
 .ups-group-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -206,7 +209,7 @@
 .ups-card { border: 1px solid var(--ups-line); border-radius: 8px; background: var(--ups-panel-2); }
 .ups-card.is-off { opacity: 0.62; }
 .ups-card-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
-.ups-card-head strong { flex: 1; font-size: 12px; }
+.ups-card-head strong { flex: 1; font-size: var(--fs-2xs); }
 .ups-card-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
 .ups-hint { color: var(--ups-faint); font-size: var(--fs-2xs); }
 .ups-switch {

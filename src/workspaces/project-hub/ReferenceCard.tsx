@@ -164,7 +164,7 @@ export const ReferenceCard: React.FC<{
                 )}
 
                 {referenceFailure && !reference.isGenerating && (
-                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
+                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: 'var(--fs-2xs)', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
                         <strong>Failed in the last batch.</strong> <ProviderErrorText error={referenceFailure} />
                     </div>
                 )}
@@ -246,7 +246,7 @@ export const ReferenceCard: React.FC<{
                 )}
 
                 {reference.type === 'character' && (
-                    <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
+                    <label className="ref-card__base" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
                         <input
                             type="checkbox"
                             checked={Boolean(reference.voiceOnly)}

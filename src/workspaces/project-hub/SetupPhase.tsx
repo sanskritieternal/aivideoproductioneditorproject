@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { needsNoLimitConfirm } from '../../services/runStatus';
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../../types';
 import CharacterVoicePicker from '../../components/CharacterVoicePicker';
 import { isNarratorVoice, narratorFromProfile, narratorOwnProfile } from '../../services/narratorVoice';
@@ -22,7 +23,7 @@ import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelec
 import { RANKING_MODELS, describeRankingSelection, rankingOptionValueToSelection, rankingSelectionToOptionValue, writeRankingDefault, type RankingSelection } from '../../services/rankingChoice';
 import { describeFilmLook } from '../../services/filmLook';
 import { parseProjectPackage, type PackageFile } from '../../services/projectPackage';
-import { notify } from '../../services/appDialogs';
+import { confirmAction, notify } from '../../services/appDialogs';
 import { projectPictures, type FinalPictureSize } from '../../services/pictureSizing';
 import {
     AUTONOMOUS_STEPS, EXPORT_TARGETS, IMAGE_SIZES, PAUSE_LABELS, PRESET_LABELS, SETUP_FIELD_LABELS,
@@ -95,16 +96,14 @@ const Seg: React.FC<{ value: string; options: Array<{ id: string; label: string;
 );
 
 const Toggle: React.FC<{ on: boolean; onChange: (next: boolean) => void; label: string }> = ({ on, onChange, label }) => (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-7 w-12 shrink-0 rounded-full border border-line transition-colors ${on ? 'bg-success' : 'bg-inset'}`}>
-        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
-    </button>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="app-toggle" />
 );
 
 const Linked: React.FC<{ where: string }> = ({ where }) => <span className="text-[10px] px-2 py-0.5 rounded-full border border-accent/40 text-accent whitespace-nowrap" title="The same value is on this page. Change it in either place.">linked: {where}</span>;
 
 const Row: React.FC<{ label: string; sub?: string; first?: boolean; children: React.ReactNode; id?: string }> = ({ label, sub, first, children, id }) => (
     <div className={`grid grid-cols-1 md:grid-cols-[210px_1fr] gap-2 md:gap-3 py-2.5 items-center ${first ? '' : 'border-t border-line/70'}`} data-automation-id={id}>
-        <div className="text-xs font-bold text-fg">{label}{sub && <span className="block text-[10px] font-normal text-fg-muted">{sub}</span>}</div>
+        <div className="text-xs font-bold text-fg md:self-start md:pt-1.5">{label}{sub && <span className="block text-[10px] font-normal text-fg-muted">{sub}</span>}</div>
         <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
 );
@@ -286,7 +285,10 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const undoImport = () => { if (record) { record.rows.filter((row) => row.result === 'filled' || row.result === 'overwritten').forEach((row) => applyOrClear(row.field, rowValue(row, 'previous'))); updateSetupPrefs({ lastImport: undefined }); } };
 
     // ---- run ----
-    const saveAndGo = () => {
+    const saveAndGo = async () => {
+        // Nothing would stop this run: no pause for an OK and no spending limit (plan 106, U1).
+        if (needsNoLimitConfirm(runMode, pauseMode, spend.maxCost)
+            && !await confirmAction('This run will not pause for your OK and has no spending limit, so it can spend until it finishes. Start it anyway?', { title: 'No spending limit', confirmLabel: 'Start without a limit' })) return;
         updateSetupPrefs({ confirmed: true, runMode });
         if (runMode === 'autonomous' && onRunAutonomous && projectPath) { onRunAutonomous([projectPath]); onOpenProjects?.(); return; }
         setActivePhase('script');
@@ -572,8 +574,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Toggle on={mix.duck ?? true} label="Lower the music under speech" onChange={(next) => setMix({ duck: next })} />
                         </Row>
                         <Row label="Fade in and out" sub="seconds, at the start and end of the cut" id="setup.music.fades">
-                            <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade in seconds" value={mix.fadeInSeconds ?? 0} onChange={(event) => setMix({ fadeInSeconds: Math.max(0, Number(event.target.value) || 0) })} />
-                            <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade out seconds" value={mix.fadeOutSeconds ?? 0} onChange={(event) => setMix({ fadeOutSeconds: Math.max(0, Number(event.target.value) || 0) })} />
+                            <label className="inline-flex items-center gap-1 text-xs text-fg">In (s) <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade in seconds" value={mix.fadeInSeconds ?? 0} onChange={(event) => setMix({ fadeInSeconds: Math.max(0, Number(event.target.value) || 0) })} /></label>
+                            <label className="inline-flex items-center gap-1 text-xs text-fg">Out (s) <input type="number" min={0} max={30} className="app-input text-xs" style={{ width: '5rem' }} aria-label="Fade out seconds" value={mix.fadeOutSeconds ?? 0} onChange={(event) => setMix({ fadeOutSeconds: Math.max(0, Number(event.target.value) || 0) })} /></label>
                         </Row>
                         <Row label="More sound options" sub="effects, sound policy">
                             <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('filming')}>Open sound tools on Filming</button>
@@ -592,9 +594,11 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Toggle on={useGeminiContextMemory} label="Context memory" onChange={setUseGeminiContextMemory} />
                             <Linked where="Storyboard, Filming" />
                         </Row>
-                        <Row label="Auto-fix continuity" id="setup.memory.refine">
-                            <span className="inline-flex items-center gap-2 mr-6"><Toggle on={useStoryboardContinuityAutoRefine} label="Auto-fix continuity in Storyboard" onChange={setUseStoryboardContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Storyboard (2 tries)</span></span>
-                            <span className="inline-flex items-center gap-2"><Toggle on={useFilmingContinuityAutoRefine} label="Auto-fix continuity in Filming" onChange={setUseFilmingContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Filming (3 tries)</span></span>
+                        <Row label="Auto-fix in Storyboard" sub="fix continuity problems" id="setup.memory.refine">
+                            <Toggle on={useStoryboardContinuityAutoRefine} label="Auto-fix continuity in Storyboard" onChange={setUseStoryboardContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Storyboard (2 tries)</span>
+                        </Row>
+                        <Row label="Auto-fix in Filming" sub="fix continuity problems" id="setup.memory.refine-filming">
+                            <Toggle on={useFilmingContinuityAutoRefine} label="Auto-fix continuity in Filming" onChange={setUseFilmingContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Filming (3 tries)</span>
                         </Row>
                         <Row label="Film look" id="setup.look">
                             <span className="text-xs text-fg">{describeFilmLook(storyBible.filmLook) || 'No film look set'}{visualStyle ? ` · style: ${visualStyle}` : ''}</span>
@@ -634,14 +638,14 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         <h4 className="text-xs font-bold text-fg mt-3 mb-1">Cost still to come</h4>
                         <div className="text-[11px] text-fg-muted" data-automation-id="setup.estimate">
                             {estimate.pictures + estimate.clips === 0 ? 'Nothing is waiting to be made.' : (
-                                <>About <b className="text-fg">{estimate.priced > 0 ? `$${estimate.total.toFixed(2)}` : 'no price known'}</b> for {estimate.pictures} picture{estimate.pictures === 1 ? '' : 's'} and {estimate.clips} clip{estimate.clips === 1 ? '' : 's'} not made yet, from the editor's own price list{estimate.unpriced > 0 ? ` (${estimate.unpriced} of them on a model with no listed price)` : ''}. Your provider's bill decides.</>
+                                <>About <b className="text-fg">{estimate.priced > 0 ? `$${estimate.total.toFixed(2)}${estimate.unpriced > 0 ? ` plus ${estimate.unpriced} item${estimate.unpriced === 1 ? '' : 's'} with unknown price` : ''}` : 'no price known'}</b> for {estimate.pictures} picture{estimate.pictures === 1 ? '' : 's'} and {estimate.clips} clip{estimate.clips === 1 ? '' : 's'} not made yet, from the editor's own price list. Your provider's bill decides.</>
                             )}
                         </div>
                         <h4 className="text-xs font-bold text-fg mt-3 mb-1">Ready check</h4>
                         <ul className="text-[11px] space-y-0.5">
                             <li className={projectPath ? 'text-success' : 'text-warn'}>{projectPath ? '✓ Saved in a folder' : '! Not saved in a folder yet'}</li>
                             <li className={hasScript ? 'text-success' : 'text-warn'}>{hasScript ? '✓ A script is loaded' : '! No script yet (the next step)'}</li>
-                            <li className={characters.every((ref) => ref.elevenLabsVoiceId) || characters.length === 0 ? 'text-success' : 'text-warn'}>{characters.every((ref) => ref.elevenLabsVoiceId) || characters.length === 0 ? '✓ Character voices set' : `! ${characters.filter((ref) => !ref.elevenLabsVoiceId).length} character(s) have no voice`}</li>
+                            <li className={characters.every((ref) => ref.elevenLabsVoiceId) || characters.length === 0 ? 'text-success' : 'text-warn'}>{characters.every((ref) => ref.elevenLabsVoiceId) || characters.length === 0 ? '✓ Character voices set' : <>! {characters.filter((ref) => !ref.elevenLabsVoiceId).length} {characters.filter((ref) => !ref.elevenLabsVoiceId).length === 1 ? 'character has' : 'characters have'} no voice <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('concept')}>Assign voices</button></>}</li>
                         </ul>
                     </Card>
                     <Card id="setup.run" title="After saving" hint="Manual: you go to Script and run each step yourself. Autonomous: the editor runs the next steps by itself with these settings.">
@@ -652,7 +656,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                     <div>Steps it runs: {[...new Set(AUTONOMOUS_STEPS.map((step) => step.label.split(':')[0]))].join(', ')}. It reads the script folder linked to this project. Any problem holds the run until you fix it and press Resume on the Projects page.</div>
                                     <div className="flex items-center gap-2"><span className="text-fg">Pause for my OK</span></div>
                                     <Seg value={pauseMode} ariaLabel="Pause for my OK" onChange={(id) => updateSetupPrefs({ pauseMode: id as PauseMode })} options={(['never', 'step', 'spend'] as PauseMode[]).map((id) => ({ id, label: PAUSE_LABELS[id] }))} />
-                                    <div>It stays inside the spending limit above. You can pause or stop it any time on the Projects page.</div>
+                                    <div>{spend.maxCost > 0 ? 'It stays inside the spending limit above.' : 'There is no spending limit.'} You can pause or stop it any time on the Projects page.</div>
                                 </div>
                             )}
                             {autonomousBlock && <div className="text-[11px] text-warn">{autonomousBlock}</div>}

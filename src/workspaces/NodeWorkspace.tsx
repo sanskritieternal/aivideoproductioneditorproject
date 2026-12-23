@@ -4414,7 +4414,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 snapToGrid
                 snapGrid={[20, 20]}
               >
-                <MiniMap pannable zoomable />
+                <MiniMap pannable zoomable style={{ width: 130, height: 90 }} />
                 <Controls />
                 <Background gap={20} size={1} color="#1f2937" />
               </ReactFlow>

@@ -16,7 +16,7 @@
   --cutp-image: #5a4e86;
   --cutp-audio: #2f6b52;
   --cutp-trim: #46d67b;
-  --cutp-tc: #6cc3ff;
+  --cutp-tc: var(--app-accent);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -50,11 +50,13 @@
 .cutp .cutp-btn:disabled { opacity: 0.4; cursor: default; }
 .cutp .cutp-seg { display: inline-flex; gap: 1px; padding: 1px; border-radius: 4px; background: rgb(0 0 0 / 0.35); }
 .cutp .cutp-seg .cutp-btn { border-radius: 3px; }
+.cutp .cutp-seg .cutp-btn.cutp-btn--on { background: var(--app-action-bg); border-color: transparent; color: #fff; }
+body[data-theme="light"] .cutp .cutp-seg { background: var(--cutp-head); box-shadow: inset 0 0 0 1px var(--cutp-line-strong); }
 .cutp .cutp-select {
   height: 24px; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--cutp-line-strong);
   background: var(--cutp-well); color: var(--cutp-text); font-size: var(--fs-2xs);
 }
-.cutp .cutp-tc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--cutp-tc); letter-spacing: 0.02em; }
+.cutp .cutp-tc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-2xs); color: var(--cutp-tc); letter-spacing: 0.02em; }
 .cutp .cutp-tc--dim { color: var(--cutp-dim); font-size: var(--fs-2xs); }
 
 /* Page bar */
@@ -63,7 +65,7 @@
   min-height: 34px; padding: 0 0.6rem;
   background: var(--cutp-head); border-bottom: 1px solid var(--cutp-line);
 }
-.cutp-bar__title { font-size: 12px; letter-spacing: 0.04em; }
+.cutp-bar__title { font-size: var(--fs-2xs); letter-spacing: 0.04em; }
 .cutp-bar__project { color: var(--cutp-dim); }
 .cutp-notice {
   padding: 2px 8px; border-radius: 3px; background: rgb(var(--cutp-accent-rgb) / 0.18);
@@ -245,7 +247,7 @@ body[data-theme="light"] .cutp {
   --cutp-text: #1a1f29;
   --cutp-dim: #586373;
   --cutp-hover: rgb(15 23 42 / 0.06);
-  --cutp-tc: #0369a1;
+  --cutp-tc: var(--app-accent);
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;
   --app-card: #f1f3f6;
@@ -270,3 +272,4 @@ body[data-theme="light"] .cutp-dt__head--active { color: var(--cutp-text) !impor
 /* END light-theme */
 /* The overview strip sits on a fixed dark bar, so it keeps the dark palette's text colours. */
 body[data-theme="light"] .cutp-ov { --cutp-dim: #b5b7bf; --cutp-text: #d6d6d9; }
+body[data-theme="light"] .cutp .cutp-seg .cutp-btn.cutp-btn--on { color: #fff !important; }

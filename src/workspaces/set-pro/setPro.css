@@ -14,8 +14,8 @@
   --sdx-text: #dcdcde;
   --sdx-dim: #9b9ba1;
   --sdx-faint: #b5b6bc;
-  --sdx-accent: #355d9b;
-  --sdx-accent-soft: rgb(71 114 179 / 0.35);
+  --sdx-accent: var(--app-action-bg);
+  --sdx-accent-soft: color-mix(in srgb, var(--app-action-bg) 35%, transparent);
   --sdx-select: #f29d38;
   --sdx-active: #ffd27a;
   --sdx-x: #e8495d;
@@ -52,7 +52,7 @@
 .sdx-btn:hover { background: var(--sdx-field-hover); }
 .sdx-btn:disabled { opacity: 0.45; cursor: default; }
 .sdx-btn--primary { background: var(--sdx-accent); border-color: rgb(0 0 0 / 0.35); color: #fff; }
-.sdx-btn--primary:hover { background: #5583c6; }
+.sdx-btn--primary:hover { background: color-mix(in srgb, var(--sdx-accent) 88%, #fff); }
 .sdx-btn--icon { width: 24px; min-width: 24px; flex-shrink: 0; padding: 0; justify-content: center; }
 .sdx-btn--on { background: var(--sdx-accent); color: #fff; }
 .sdx-seg { display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--sdx-line-strong); }

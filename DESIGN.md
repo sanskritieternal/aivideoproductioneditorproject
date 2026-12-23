@@ -95,8 +95,8 @@ Use the rem-based scale tokens in `index.css` (`--fs-2xs` … `--fs-2xl`, ratio 
 - Card / panel title: `--fs-md` (0.9375rem) / semibold — the browser panels (Effects, Transitions, Titles…) all use this one size
 - Body: `--fs-sm` / regular / line-height `--lh-body` (1.45)
 - Meta / helper copy: `--fs-xs` / medium
-- Micro labels: `--fs-2xs` (12px) / semibold / 0.08em tracking — **this is the floor; never go smaller**, in CSS too (`designTokens.test.ts`)
-- Sizes: 12, 13, 14, 15, 17, 20, 24px (`--fs-2xs` to `--fs-2xl`)
+- Micro labels: `--fs-2xs` (13px) / semibold / 0.08em tracking — **this is the floor; never go smaller**, in CSS too (`designTokens.test.ts`)
+- Sizes: 13, 14, 15, 18, 20, 24px (`--fs-2xs` to `--fs-2xl`)
 - A selected chip or row on a see-through accent fill is a light tint with accent or page text; a solid fill takes white text
 - Timecodes and numbers: IBM Plex Mono with tabular figures
 

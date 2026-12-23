@@ -768,6 +768,12 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     return (
 <div className="space-y-6 fl-page">
     <ActionBar title="Principal Photography" hint="Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.">
+        {filmingBatchItems.some((item) => !item.done) && filmingBatchItems.every((item) => item.done || item.blocked === 'No storyboard frame yet') && (
+            <>
+                <span className="batch-controls__status" role="status">Make the storyboard frame first</span>
+                <button type="button" className="app-button app-secondary" onClick={() => setActivePhase('storyboard')}>Open Storyboard</button>
+            </>
+        )}
         {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" laneKind="video" scope={batchSceneScope} />}
         <button
             onClick={() => setActivePhase('review')}

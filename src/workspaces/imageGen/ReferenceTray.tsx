@@ -218,7 +218,7 @@ export const ReferenceTray: React.FC<Props> = ({
                 <span className="absolute left-1 top-1 rounded bg-surface/90 px-1 text-[10px] text-fg">{index + 1}</span>
                 <button
                   type="button"
-                  className="absolute right-1 top-1 h-5 w-5 rounded-full bg-surface/90 text-[12px] leading-none text-fg hover:bg-danger"
+                  className="absolute right-1 top-1 h-5 w-5 rounded-full bg-surface/90 text-[11px] leading-none text-fg hover:bg-danger"
                   onClick={() => onRemove(ref.id)}
                   aria-label={`Remove reference ${index + 1}`}
                   data-automation-id={`image-gen.references.remove.${ref.id}`}

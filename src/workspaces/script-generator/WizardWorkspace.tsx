@@ -315,7 +315,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             {general.length > 0 && <ul className="sg-warnings">{general.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             <div className="sg-actions">
-              <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the brief'}</button>
+              {locked ? <span className="pk-chip pk-chip--ok">✓ Approved</span> : <button type="button" className="app-button app-primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>Approve the brief</button>}
             </div>
             <p className="sg-hint">Each step opens once the one before it is approved. The extras (step 6) are optional; the import (step 7) opens once the package is approved.</p>
           </section>

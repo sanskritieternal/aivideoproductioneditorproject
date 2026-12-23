@@ -721,10 +721,10 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                     role="switch"
                     aria-checked={checked && !disabled}
                     disabled={disabled}
-                    className={`mpx-switch ${checked && !disabled ? 'mpx-switch--on' : ''}`}
+                    className="app-toggle mpx-switch"
                     onClick={() => onChange(!checked)}
                     data-automation-id={`media.setting.${key}`}
-                ><span /></button>
+                 />
             </label>
             {hint && <p className="mpx-setting__hint">{hint}</p>}
             {checked && !disabled && children}

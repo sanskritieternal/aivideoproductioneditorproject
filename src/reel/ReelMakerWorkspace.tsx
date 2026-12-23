@@ -524,7 +524,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
               <input className="app-input" value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="20% off until Friday" data-testid="reel-offer" />
             </label>
             {thinNote && <p className="text-warn dark:text-amber-400" data-testid="reel-thin-facts">{thinNote}</p>}
-            <p className="text-[10.5px]">Pictures and logos on a website belong to its owner. Use them only if you have the right to.</p>
+            <p className="text-[11px]">Pictures and logos on a website belong to its owner. Use them only if you have the right to.</p>
             <SitePictures siteUrl={site?.url ?? siteUrl} pictures={pictures} setPictures={setPictures} disabled={busy !== null} />
           </div>
         ) : mode === 'topic' ? (
@@ -577,7 +577,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
                 className={`flex flex-col gap-1 rounded-lg border p-2 text-left ${look === entry.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'}`} data-testid={`reel-look-${entry.id}`}>
                 <FrameCanvas look={entry.id} lines={SAMPLE_LINES} t={1.2} rtl={false} width={108} height={192} brand={brand || undefined} label={`${entry.name} sample`} className="mx-auto w-full max-w-[96px]" />
                 <span className="text-xs font-semibold text-fg">{entry.name}</span>
-                <span className="text-[10.5px] leading-tight text-fg-muted">{entry.blurb}</span>
+                <span className="text-[11px] leading-tight text-fg-muted">{entry.blurb}</span>
               </button>
             ))}
           </div>

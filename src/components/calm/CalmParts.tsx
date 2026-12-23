@@ -2,7 +2,7 @@
  * Shared page parts of the new look (plan 96 stage 2). Thin wrappers over the `ck-*` classes at the
  * end of index.css. Buttons stay the shared `app-button` classes; a bar carries one `app-primary`.
  */
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ApertureIcon, AudioIcon, CameraIcon, CreditCardIcon, ImageIcon, MaximizeIcon, MusicNoteIcon, SparklesIcon, TransformIcon, VideoIcon } from '../icons';
 
 type Children = { children?: React.ReactNode };
@@ -26,7 +26,7 @@ export const ActionBar: React.FC<Children & { title: string; hint?: string; as?:
   </div>
 );
 
-export interface SetupChip { id: string; label: string; value: string; on?: boolean }
+export interface SetupChip { id: string; label: string; value: string; on?: boolean; title?: string }
 
 const CHIP_ICONS: Record<string, React.FC<{ className?: string }>> = {
   aspect: TransformIcon, format: TransformIcon, frame: TransformIcon, model: SparklesIcon, size: MaximizeIcon, resolution: MaximizeIcon,
@@ -47,7 +47,7 @@ export const SetupChips: React.FC<Children & {
   <div className="ck-setup">
     <div className="ck-setup__chips">
       {chips.map((chip) => (
-        <button key={chip.id} type="button" className={`ck-setup__chip${chip.on ? ' ck-setup__chip--on' : ''}`} onClick={() => onChip?.(chip.id)}>
+        <button key={chip.id} type="button" title={chip.title} className={`ck-setup__chip${chip.on ? ' ck-setup__chip--on' : ''}`} onClick={() => onChip?.(chip.id)}>
           <SetupChipIcon id={chip.id} /><span>{chip.label}</span>{chip.value}
         </button>
       ))}
@@ -60,6 +60,34 @@ export const SetupChips: React.FC<Children & {
     ) : null}
   </div>
 );
+
+/** A sideways strip with a soft edge and arrow buttons when there is more to see (plan 106, S7). */
+export const ScrollStrip: React.FC<Children & { className: string; label: string }> = ({ className, label, children }) => {
+  const ref = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setMore((was) => (was.left === left && was.right === right ? was : { left, right }));
+  };
+  useEffect(measure);
+  useEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  const move = (direction: number) => ref.current?.scrollBy({ left: direction * ref.current.clientWidth * 0.8, behavior: 'smooth' });
+  return (
+    <div className="scroll-strip">
+      {more.left && <button type="button" className="scroll-strip__arrow" aria-label="Scroll left" onClick={() => move(-1)}>‹</button>}
+      <nav ref={ref} className={`${className}${more.left ? ' scroll-strip--left' : ''}${more.right ? ' scroll-strip--right' : ''}`} aria-label={label} onScroll={measure}>{children}</nav>
+      {more.right && <button type="button" className="scroll-strip__arrow" aria-label="Scroll right" onClick={() => move(1)}>›</button>}
+    </div>
+  );
+};
 
 /** Main area plus a sticky inspector panel on the right. */
 export const SplitWithInspector: React.FC<Children & { inspector: React.ReactNode; inspectorTitle: string }> = ({ inspector, inspectorTitle, children }) => (

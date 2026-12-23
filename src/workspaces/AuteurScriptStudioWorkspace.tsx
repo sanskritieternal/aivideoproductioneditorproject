@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { ActionBar } from '../components/calm/CalmParts';
 import type { ShotPrompt } from '../types.ts';
 import {
@@ -110,12 +111,12 @@ const GraphView: React.FC<{ states: MacroState[] }> = ({ states }) => {
           <React.Fragment key={state.index}>
             <div style={{ ...boxStyle, minWidth: '150px', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
               <div style={{ fontWeight: 700 }}>S{state.index}</div>
-              <div style={{ fontSize: '0.78rem' }}>{state.firstLine.rawLine.slice(0, 60)}</div>
+              <div style={{ fontSize: 'var(--fs-2xs)' }}>{state.firstLine.rawLine.slice(0, 60)}</div>
               <div>
                 {uniqueSlots.length === 0 ? (
-                  <span style={{ fontSize: '0.7rem', color: 'var(--app-text-muted, inherit)' }}>No camera cue</span>
+                  <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>No camera cue</span>
                 ) : uniqueSlots.map((slot) => (
-                  <span key={slot} className={SEGMENT_CLASS.camera} style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '999px', marginRight: '0.25rem' }}>
+                  <span key={slot} className={SEGMENT_CLASS.camera} style={{ fontSize: 'var(--fs-2xs)', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '999px', marginRight: '0.25rem' }}>
                     CAM {slot}
                   </span>
                 ))}
@@ -144,7 +145,7 @@ const TimelineView: React.FC<{ states: MacroState[] }> = ({ states }) => {
   if (states.length === 0) return <p>No macro-states to lay out yet.</p>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <div style={{ display: 'flex', gap: '1rem', fontSize: '0.78rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '1rem', fontSize: 'var(--fs-2xs)', flexWrap: 'wrap' }}>
         {(Object.keys(SEGMENT_CLASS) as SegmentKind[]).map((kind) => (
           <span key={kind} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
             <span className={SEGMENT_CLASS[kind]} style={{ width: '10px', height: '10px', borderRadius: '2px', border: '1px solid var(--app-border-strong)', display: 'inline-block' }} />
@@ -167,7 +168,7 @@ const TimelineView: React.FC<{ states: MacroState[] }> = ({ states }) => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '0.72rem',
+                fontSize: 'var(--fs-2xs)',
                 fontWeight: 700,
                 overflow: 'hidden',
               }}
@@ -177,7 +178,7 @@ const TimelineView: React.FC<{ states: MacroState[] }> = ({ states }) => {
           );
         })}
       </div>
-      <div style={{ display: 'flex', fontSize: '0.72rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', fontSize: 'var(--fs-2xs)', gap: '0.5rem', flexWrap: 'wrap' }}>
         {states.map((state) => (
           <span key={state.index} style={{ color: 'var(--app-text-muted, inherit)' }}>
             S{state.index}: {state.firstLine.rawLine.slice(0, 40)}{state.firstLine.rawLine.length > 40 ? '…' : ''}
@@ -195,6 +196,8 @@ const LibraryPanel: React.FC<{
   onChange: (next: AuteurScriptState) => void;
   onClose: () => void;
 }> = ({ state, onChange, onClose }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');
   const [folder, setFolder] = useState('');
@@ -224,7 +227,7 @@ const LibraryPanel: React.FC<{
   };
 
   return (
-    <div role="dialog" aria-label="Library" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 50, padding: '2rem' }}>
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Library" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '2rem' }}>
       <div style={{ ...boxStyle, width: '100%', maxWidth: '640px', maxHeight: '85vh', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0 }}>Library</h2>
@@ -257,9 +260,9 @@ const LibraryPanel: React.FC<{
             {results.map((doc) => (
               <li key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 600 }}>{doc.name}</span>
-                {doc.folder ? <span style={{ fontSize: '0.75rem', color: 'var(--app-text-muted, inherit)' }}>({doc.folder})</span> : null}
-                {doc.tags?.length ? <span style={{ fontSize: '0.72rem' }}>{doc.tags.join(', ')}</span> : null}
-                <span style={{ fontSize: '0.72rem', color: 'var(--app-text-muted, inherit)' }}>{formatDateTime(doc.updatedAt)}</span>
+                {doc.folder ? <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>({doc.folder})</span> : null}
+                {doc.tags?.length ? <span style={{ fontSize: 'var(--fs-2xs)' }}>{doc.tags.join(', ')}</span> : null}
+                <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>{formatDateTime(doc.updatedAt)}</span>
                 <button type="button" className="app-button" onClick={() => setPendingLoadId(doc.id)}>Load</button>
                 <button type="button" className="app-button" onClick={() => onChange(deleteDocument(state, doc.id))}>Delete</button>
               </li>
@@ -278,6 +281,8 @@ const VersionHistoryPanel: React.FC<{
   onChange: (next: AuteurScriptState) => void;
   onClose: () => void;
 }> = ({ state, onChange, onClose }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
   const entries: SnapshotListEntry[] = useMemo(() => listSnapshots(state), [state]);
   const [diffFor, setDiffFor] = useState<string | null>(null);
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null);
@@ -294,7 +299,7 @@ const VersionHistoryPanel: React.FC<{
   };
 
   return (
-    <div role="dialog" aria-label="Version History" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 50, padding: '2rem' }}>
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Version History" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '2rem' }}>
       <div style={{ ...boxStyle, width: '100%', maxWidth: '640px', maxHeight: '85vh', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0 }}>Version History</h2>
@@ -331,13 +336,13 @@ const VersionHistoryPanel: React.FC<{
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{entry.kind}</span>
                   {entry.label ? <span>{entry.label}</span> : null}
-                  <span style={{ fontSize: '0.72rem', color: 'var(--app-text-muted, inherit)' }}>{formatDateTime(entry.createdAt)}</span>
+                  <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--app-text-muted, inherit)' }}>{formatDateTime(entry.createdAt)}</span>
                   <button type="button" className="app-button" onClick={() => setPendingRestoreId(entry.id)}>Restore</button>
                   <button type="button" className="app-button" onClick={() => setDiffFor(diffFor === entry.id ? null : entry.id)}>Diff vs current</button>
                 </div>
                 {diffFor === entry.id ? (() => {
                   const d = diffOf(entry.id);
-                  return d ? <div style={{ fontSize: '0.78rem' }}>+{d.added} / -{d.removed} lines{d.sameLength ? ' (same line count)' : ''}</div> : null;
+                  return d ? <div style={{ fontSize: 'var(--fs-2xs)' }}>+{d.added} / -{d.removed} lines{d.sameLength ? ' (same line count)' : ''}</div> : null;
                 })() : null}
               </li>
             ))}

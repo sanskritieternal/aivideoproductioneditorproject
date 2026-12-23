@@ -322,7 +322,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
             {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 20).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             {drift.length > 0 && <><p className="sg-hint"><strong>Colour drift</strong> (a warning; it does not stop the approval)</p><ul className="sg-warnings">{drift.slice(0, 10).map((line, index) => <li key={index}>{line}</li>)}</ul></>}
             {warnings.length > 20 && <p className="sg-hint">… and {warnings.length - 20} more warnings.</p>}
-            <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the bible'}</button></div>
+            <div className="sg-actions">{locked ? <span className="pk-chip pk-chip--ok">✓ Approved</span> : <button type="button" className="app-button app-primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>Approve the bible</button>}</div>
             <p className="sg-hint">The chapter ranges, marketing rows and the registry's first-appearance column are filled in with the script and shots (step 4).</p>
           </section>
           <NicheRulesCard niche={run.snapshots.niche} section="bible" />

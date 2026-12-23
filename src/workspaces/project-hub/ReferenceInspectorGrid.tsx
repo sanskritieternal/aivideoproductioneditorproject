@@ -49,10 +49,10 @@ export const ReferenceInspectorGrid: React.FC<{
                         onClick={() => pick(item.id)}
                     >
                         <span className="cp-tile__pic">
-                            {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="cp-tile__none">No picture</span>}
+                            {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span className="cp-tile__none">{item.voiceOnly ? 'Voice only' : 'No picture'}</span>}
                         </span>
                         <span className="cp-tile__name">{item.name || `New ${noun}`}</span>
-                        <span className="cp-tile__state">{item.isGenerating ? 'Making…' : item.imageUrl ? 'Ready' : 'Needs a picture'}</span>
+                        <span className="cp-tile__state">{item.isGenerating ? 'Making…' : item.imageUrl ? 'Ready' : item.voiceOnly ? 'Voice only' : 'Needs a picture'}</span>
                     </button>
                 );
             })}

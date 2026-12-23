@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ConceptPhase block of the render. Everything it reads comes in as props.
+import { formatCinemascopeLabel } from './aspectRatio';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { picturePrice } from './modelCatalogs';
@@ -681,11 +682,11 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
         { id: 'branding', label: 'Products', count: conceptCount('product') },
         { id: 'brand_kit', label: 'Brand Kit' },
     ];
-    const modelLabel = referenceModelOptions().find(o => o.id === referenceImageModel)?.label || referenceImageModel;
+    const modelLabel = referenceModelName(referenceImageModel) === referenceImageModel ? 'Unknown model' : referenceModelName(referenceImageModel);
     const hasImageSize = (referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1');
     const setupChips: SetupChip[] = [
-        { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
-        { id: 'model', label: 'Model', value: modelLabel, on: setupOpen },
+        { id: 'aspect', label: 'Aspect', value: formatCinemascopeLabel(referenceAspectRatio), on: setupOpen },
+        { id: 'model', label: 'Model', value: modelLabel, title: referenceImageModel, on: setupOpen },
         { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)), on: setupOpen },
         ...(hasImageSize ? [{ id: 'size', label: 'Size', value: imageSize, on: setupOpen }] : []),
     ];
@@ -715,7 +716,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 }
                                                 setActivePhase('storyboard');
                                             }}
-                                            className="app-button app-secondary phase-next"
+                                            className={`app-button ${references.every((ref) => ref.imageUrl || ref.voiceOnly) && references.length > 0 ? 'app-primary' : 'app-secondary'} phase-next`}
                                         >
                                             Next: Storyboard <span aria-hidden="true">→</span>
                                         </button>

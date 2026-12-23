@@ -453,7 +453,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {clusters.map((cluster, index) => (
           <div key={cluster[0].id} className="app-card" style={{ padding: '0.5rem' }}>
-            <div style={{ fontSize: '0.75rem', opacity: 0.7 }}>
+            <div style={{ fontSize: 'var(--fs-2xs)', opacity: 0.7 }}>
               Group {index + 1} — {formatSeconds(cluster[0].startSec)} to {formatSeconds(cluster[cluster.length - 1].endSec)}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.3rem' }}>
@@ -490,7 +490,7 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
         />
         {lanes.map(([key, cues]) => (
           <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: '7rem', flex: '0 0 auto', fontSize: '0.75rem' }}>
+            <div style={{ width: '7rem', flex: '0 0 auto', fontSize: 'var(--fs-2xs)' }}>
               {key === 'uncategorized' ? 'Uncategorized' : CATEGORY_LABELS[key as ScriptCueCategory]}
             </div>
             <div style={{ position: 'relative', flex: '1 1 auto', height: '1.6rem', background: 'var(--app-card, rgba(0,0,0,0.04))', borderRadius: 'var(--radius-sm, 4px)' }}>

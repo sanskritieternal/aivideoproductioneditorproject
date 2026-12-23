@@ -31,6 +31,8 @@ interface DashboardWorkspaceProps {
     shotPrompts: ShotPrompt[];
     references: ReferenceItem[];
     timelineClipCount: number;
+    /** The Autonomous run is one job too: without this the Dashboard said 0 while a run was going. */
+    autonomousRun?: 'running' | 'waiting' | null;
     apiKeyReady: boolean;
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
@@ -125,6 +127,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     shotPrompts,
     references,
     timelineClipCount,
+    autonomousRun = null,
     apiKeyReady,
     recentProjects,
     onOpenRecentProject,
@@ -335,7 +338,8 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Active jobs</div>
-                    <div className="ws-stat__value">{activeJobs.length}</div>
+                    <div className="ws-stat__value">{activeJobs.length + (autonomousRun ? 1 : 0)}</div>
+                    {autonomousRun === 'waiting' && <div className="ws-stat__label">The Autonomous run is waiting for you</div>}
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Providers connected</div>

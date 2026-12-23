@@ -98,7 +98,7 @@ const TakeThumb: React.FC<{
       )}
       <span
         style={{
-          position: 'absolute', top: '0.25rem', left: '0.25rem', fontSize: '0.65rem', fontWeight: 700,
+          position: 'absolute', top: '0.25rem', left: '0.25rem', fontSize: 'var(--fs-2xs)', fontWeight: 700,
           padding: '0.1rem 0.35rem', borderRadius: 'var(--radius-sm)', background: 'rgb(0 0 0 / 0.55)', color: '#fff',
         }}
       >
@@ -108,7 +108,7 @@ const TakeThumb: React.FC<{
         <span
           title="Currently selected"
           style={{
-            position: 'absolute', top: '0.25rem', right: '0.25rem', fontSize: '0.7rem', fontWeight: 700,
+            position: 'absolute', top: '0.25rem', right: '0.25rem', fontSize: 'var(--fs-2xs)', fontWeight: 700,
             padding: '0.05rem 0.3rem', borderRadius: '999px', background: 'var(--app-action-bg, #3b82f6)', color: '#fff',
           }}
         >

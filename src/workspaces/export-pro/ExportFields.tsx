@@ -115,7 +115,7 @@ export const Switch: React.FC<{ aid: string; checked: boolean; onChange: (value:
     <button
         type="button"
         role="switch"
-        className="xp-switch"
+        className="app-toggle xp-switch"
         aria-checked={checked}
         aria-label={label}
         title={label}

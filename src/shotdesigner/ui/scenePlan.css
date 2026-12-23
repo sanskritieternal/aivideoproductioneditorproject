@@ -1,14 +1,14 @@
 /* Scene Map – camera plan (own dark pro chrome, scoped with .sp-) */
-.sp-root { --sp-bg: #15171a; --sp-panel: #1c1f23; --sp-panel2: #23272c; --sp-line: #2e3339; --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-accent: #4cc2ff; --sp-warn: #ff6b6b;
-  display: grid; grid-template-rows: auto 1fr auto; height: 100%; min-height: 0; background: var(--sp-bg); color: var(--sp-text); font: 12px/1.35 Inter, system-ui, -apple-system, sans-serif; }
+.sp-root { --sp-bg: #15171a; --sp-panel: #1c1f23; --sp-panel2: #23272c; --sp-line: #2e3339; --sp-text: #e6e6e6; --sp-muted: #9aa4ae; --sp-accent: color-mix(in srgb, var(--app-action-bg) 55%, #fff); --sp-warn: #ff6b6b;
+  display: grid; grid-template-rows: auto 1fr auto; height: 100%; min-height: 0; background: var(--sp-bg); color: var(--sp-text); font: var(--fs-2xs)/1.35 Inter, system-ui, -apple-system, sans-serif; }
 .sp-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--sp-line); background: var(--sp-panel); flex-wrap: wrap; }
 .sp-sep { width: 1px; height: 20px; background: var(--sp-line); margin: 0 4px; }
 .sp-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--sp-text); cursor: pointer; font: inherit; white-space: nowrap; }
 .sp-btn:hover { background: var(--sp-panel2); }
-.sp-btn[aria-pressed="true"], .sp-btn.sp-on { background: #1e3a4c; border-color: #2c5a75; color: #fff; }
+.sp-btn[aria-pressed="true"], .sp-btn.sp-on { background: var(--app-action-bg); border-color: var(--app-action-bg); color: #fff; }
 .sp-btn:disabled { opacity: 0.4; cursor: default; }
-.sp-btn--primary { background: #0a6fb8; color: #fff; }
-.sp-btn--primary:hover { background: #0b7fd2; }
+.sp-btn--primary { background: var(--app-action-bg); color: #fff; }
+.sp-btn--primary:hover { background: color-mix(in srgb, var(--app-action-bg) 88%, #fff); }
 .sp-btn--small { height: 22px; padding: 0 6px; font-size: var(--fs-2xs); }
 .sp-icon { width: 15px; height: 15px; }
 .sp-menu { position: relative; }

@@ -11,7 +11,7 @@
   --aev-line: rgb(var(--wash) / 0.07);
   --aev-line-strong: rgb(var(--wash) / 0.14);
   --aev-text: #cfcfd2;
-  --aev-dim: #8a8a90;
+  --aev-dim: #9a9aa1;
   --aev-hover: rgb(var(--wash) / 0.06);
   --aev-accent: #2d8ceb;
   --aev-value: #4aa3ff;
@@ -235,7 +235,7 @@
 /* ── modal ─────────────────────────────────────────────────────────── */
 .aev-modal { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(0 0 0 / 0.45); }
 .aev-modal-box { width: 380px; padding: 14px; background: var(--aev-head); border: 1px solid var(--aev-line-strong); border-radius: 6px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 16px 48px rgb(0 0 0 / 0.6); }
-.aev-modal-title { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
+.aev-modal-title { font-weight: 600; font-size: var(--fs-2xs); margin-bottom: 4px; }
 .aev-modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .aev-head-sep { border-top: 1px solid var(--aev-gap); }
 
@@ -283,3 +283,9 @@ body[data-theme="light"] .aev-seg button.is-on,
 body[data-theme="light"] .aev-chip.is-on,
 body[data-theme="light"] .aev-chip.is-primary { color: #fff !important; }
 /* END light-theme */
+body[data-theme="light"] .aev-root { --aev-value: #0a5db0; --aev-cti: #0a5db0; }
+body[data-theme="light"] .aev-root .aev-info-grid .r, body[data-theme="light"] .aev-root .aev-error { color: #b42318; }
+body[data-theme="light"] .aev-root .aev-info-grid .g { color: #066a42; }
+body[data-theme="light"] .aev-root .aev-info-grid .b { color: #175cd3; }
+body[data-theme="light"] .aev-root .aev-fx-glyph { color: #3f5f86; border-color: #8aa0bd; }
+body[data-theme="light"] .aev-root .aev-status { color: #6b4d00; }

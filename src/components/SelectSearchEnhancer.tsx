@@ -169,7 +169,7 @@ export const SelectSearchEnhancer: React.FC = () => {
                 aria-selected={isCurrent}
                 aria-disabled={choice.disabled || undefined}
                 data-choice={choice.index}
-                className={`px-2 py-1.5 text-[12px] border-b border-line/60 last:border-0 ${choice.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${row === active ? 'bg-accent/15' : ''} ${isCurrent ? 'font-bold text-accent' : 'text-fg'}`}
+                className={`px-2 py-1.5 text-[11px] border-b border-line/60 last:border-0 ${choice.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${row === active ? 'bg-accent/15' : ''} ${isCurrent ? 'font-bold text-accent' : 'text-fg'}`}
                 onClick={() => choose(choice)}
                 onMouseEnter={() => { if (!choice.disabled) setActive(row); }}
               >
