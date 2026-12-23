@@ -1,5 +1,6 @@
 // The browser database behind voiceLineStore.ts and voiceAnswerStore.ts (the app's window has one; the tests use a Map). Two stores for each:
 // a small index of what is kept (read at start, so the contents are never loaded just to count them) and the contents themselves.
+import { createReopeningDatabase } from './idbReopen.ts';
 import type { LineBackend, LineInfo, StoredLine } from './voiceLineStore';
 import type { AnswerBackend, AnswerInfo, StoredAnswer } from './voiceAnswerStore';
 
@@ -22,42 +23,29 @@ export type IdbDatabase = {
 };
 
 export const createIdbDatabase = (factory: IDBFactory = indexedDB, name: string = DATABASE): IdbDatabase => {
-  let opened: Promise<IDBDatabase> | null = null;
-  const open = (): Promise<IDBDatabase> => {
-    if (!opened) {
-      opened = new Promise<IDBDatabase>((resolve, reject) => {
-        const request = factory.open(name, VERSION);
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          for (const store of [INDEX, LINES, ANSWER_INDEX, ANSWERS]) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'key' });
-        };
-        request.onsuccess = () => {
-          const db = request.result;
-          // Another window upgrading the database must not be held up by this one.
-          db.onversionchange = () => { db.close(); opened = null; };
-          resolve(db);
-        };
-        request.onerror = () => reject(request.error || new Error('The browser would not open its voice memory.'));
-        request.onblocked = () => reject(new Error('The voice memory is in use by another window.'));
-      });
-      opened.catch(() => { opened = null; });
-    }
-    return opened;
-  };
+  const transact = createReopeningDatabase(() => new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open(name, VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const store of [INDEX, LINES, ANSWER_INDEX, ANSWERS]) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'key' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('The browser would not open its voice memory.'));
+    request.onblocked = () => reject(new Error('The voice memory is in use by another window.'));
+  }));
 
   return {
-    transact: async (stores, mode, work) => {
-      const db = await open();
-      const transaction = db.transaction(stores, mode);
+    transact: (stores, mode, work) => transact(stores, mode, async (transaction) => {
       const done = new Promise<void>((resolve, reject) => {
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error || new Error('The browser database refused the change.'));
         transaction.onabort = () => reject(transaction.error || new Error('The browser database stopped the change (it may be full).'));
       });
+      done.catch(() => undefined);
       const result = await work((store) => transaction.objectStore(store));
       await done;
       return result;
-    },
+    }),
   };
 };
 

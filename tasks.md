@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 124 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 885 (listed at the end) |
+| Completed or closed tracker rows | 886 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -296,7 +296,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>885 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>886 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -438,6 +438,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1036 | Completed | A sound that failed to decode once stayed silent until a restart |
 | APP-1037 | Completed | `npm test` stopped at once on Windows without a message: the list of test files was longer than one command line may be |
 | APP-1038 | Completed | An agent could not open a video in AI Clipping ("Choose the video file again."), and the YouTube form got a file:// address the upload cann… |
+| APP-1039 | Completed | A full drive broke saving until restart: after one failed write every save said "The database connection is closing" |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |

@@ -6,7 +6,7 @@ import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
 import { installSecretStorage } from './services/secretStorage';
 import { describeStorageFull, installStorageGuard } from './services/storageGuard';
-import { decideFatalErrorAction, describeError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
+import { decideFatalErrorAction, describeError, explainError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
 import { confirmAction, notify } from './services/appDialogs';
 import { setPaidToolApprover } from './mcp/paidApproval';
 import { installHealthProbe } from './services/healthProbe';
@@ -54,7 +54,7 @@ const handleUncaught = (error: unknown) => {
   const message = describeError(error);
   if (isIgnorableWindowError(message)) return;
   console.error('[uncaught]', error);
-  notify(`Something went wrong in the background: ${message}`, { tone: 'warning' });
+  notify(`Something went wrong in the background: ${explainError(message)}`, { tone: 'warning' });
 };
 
 window.addEventListener('error', (event) => {
