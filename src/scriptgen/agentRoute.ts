@@ -3,6 +3,7 @@
 // agent's answer goes through the same draft*WithAi functions (so the same merge, the same "left out" notes and the same refusals).
 // The agent never writes a file or the run itself. Plain functions (they run under node's test runner).
 
+import { withWritingRules } from '../services/wordRulesStore.ts';
 import { approveBible, bibleIssues, bibleOf, draftBibleSection, withBible, type BibleSection } from './bible.ts';
 import { REQUIRED_KEYS, approveBrief, briefIssues, briefToText, withBrief, type RunLibrary } from './brief.ts';
 import { fillBriefWithAi, keysToAsk, type AiMode } from './briefAi.ts';
@@ -86,7 +87,8 @@ export const promptForStep = async (run: Run, ref: StepRef, library: AgentLibrar
   const ask = async (prompt: string, schema: Record<string, unknown>): Promise<string> => { got = { prompt, schema }; throw new Captured('captured'); };
   try { await drive(ask, run, ref, library, mode); } catch (error) { if (!(error instanceof Captured)) throw error; }
   if (!got) throw new Error('That step builds no question for a model.');
-  return { step: stepId(ref), ...(got as { prompt: string; schema: Record<string, unknown> }) };
+  const { prompt, schema } = got as { prompt: string; schema: Record<string, unknown> };
+  return { step: stepId(ref), prompt: withWritingRules(prompt), schema };
 };
 
 /** Runs the app's own function for one step with the given `ask`; returns the changed run and the merge's notes. */

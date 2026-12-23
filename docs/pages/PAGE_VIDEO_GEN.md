@@ -27,6 +27,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 7. See the clip under **Latest results**.
 
 ## Good to know
+- Word rules: when the open film applies them "When sending" or "Both" (Project work, Setup), a clip prompt with a listed word shows you the change before it is sent.
 - The bar at the top holds **Generate Video** (or **Stop waiting** while it runs) and, under it, small chips for the engine, duration, format and readiness. The button carries a "credits" tag when a price is known.
 - Generating video needs API keys connected in Settings. A model of your own endpoint needs only that endpoint's key, or no key if the server runs on your computer or network.
 - Each generation can use credits or your provider account.

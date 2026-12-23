@@ -60,7 +60,7 @@ export const TopicStartPage: React.FC<Props> = ({ row, nicheName, setup, channel
   const ask = async (all: boolean) => {
     setFill({ state: 'working' });
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const found = await askForDetails(askStructuredJson, nicheName, row.type, row.topic, setup);
       proposed.set(key, found);
       apply(found, all);

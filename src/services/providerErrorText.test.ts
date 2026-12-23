@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readableProviderError, READABLE_ERROR_MAX } from './providerErrorText.ts';
+import { explainFailure, readableProviderError, shotFailureMessage, READABLE_ERROR_MAX } from './providerErrorText.ts';
+
+test("a child-safety refusal says what it is and drops the advice about references and sketches", () => {
+  const raw = 'The prompt or image involves a minor (a child or teenager). (PUBLIC_ERROR_MINOR)';
+  const banner = shotFailureMessage(raw);
+  assert.match(banner, /child-safety rule/);
+  assert.ok(!/sketching/.test(banner));
+  assert.equal(readableProviderError(banner).message, banner, 'the banner is shown whole');
+  const card = readableProviderError(new Error(raw));
+  assert.match(card.message, /^The model's child-safety rule/);
+  assert.equal(card.detail, 'Child safety');
+  assert.equal(shotFailureMessage('Something odd happened..'), 'Failed to generate shot: Something odd happened.');
+});
 
 test('a JSON error body becomes its message, with the code and status as detail', () => {
   const out = readableProviderError('{"error":{"code":400,"message":"stand-in: simulated provider error","status":"INVALID_ARGUMENT"}}');
@@ -52,4 +64,24 @@ test('a web page where text was expected is shown by its title (a 502 from a hos
   assert.match(shown.message, /502 Bad Gateway/);
   assert.ok(!/<html|<center/i.test(shown.message));
   assert.equal(shown.detail, 'HTTP 502');
+});
+
+test('a full queue and a polling limit are explained, without the advice about references', () => {
+  for (const [raw, expected] of [
+    ['VEO Studio images (hosted) returned HTTP 429: You already have 4 images in progress. Wait for one to finish.', /as many at once as it allows/],
+    ['The custom video server did not finish before the polling limit.', /stopped waiting/],
+  ] as const) {
+    const banner = shotFailureMessage(raw);
+    assert.match(banner, expected);
+    assert.ok(!/sketching/.test(banner));
+    assert.ok(banner.length <= READABLE_ERROR_MAX);
+    assert.equal(readableProviderError(banner).message, banner);
+  }
+  assert.match(shotFailureMessage('Blocked by the safety filter'), /Try removing complex references/);
+});
+
+test('a missing key is named as such, not as an unknown cause', () => {
+  const advice = explainFailure('API Key is missing. Please enter your Google Gemini API Key in the settings.');
+  assert.equal(advice.title, 'Key missing');
+  assert.match(advice.nextStep, /Settings/);
 });

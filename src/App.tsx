@@ -103,6 +103,7 @@ import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfi
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
+import WordReviewHost from './components/WordReviewHost';
 import MusicChoiceDialog from './components/MusicChoiceDialog';
 import GuideSyncPrompt from './components/GuideSyncPrompt';
 import KitAutoWriter from './workspaces/script-generator/KitAutoWriter';
@@ -344,6 +345,7 @@ const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
+const ErrorLogWorkspace = lazy(() => import('./workspaces/ErrorLogWorkspace'));
 const McpWorkspace = lazy(() => import('./workspaces/McpWorkspace'));
 const DesignSystemWorkspace = lazy(() => import('./workspaces/DesignSystemWorkspace'));
 const ProjectHubWorkspace = lazy(() => import('./workspaces/ProjectHubWorkspace'));
@@ -10388,6 +10390,7 @@ Or add the new clips after the last one?`,
             case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'GUIDE': return <GuideWorkspace />;
             case 'CHANGELOG': return <ChangelogWorkspace />;
+            case 'ERROR_LOG': return <ErrorLogWorkspace />;
             case 'MCP': return <McpWorkspace otherTools={[...assistantTools, ...PROJECT_AGENT_TOOL_DECLARATIONS]} />;
             case 'DESIGN_SYSTEM': return <DesignSystemWorkspace theme={theme} onSelectTheme={setTheme} />;
             case 'PLUGINS': return (
@@ -10540,6 +10543,7 @@ Or add the new clips after the last one?`,
                 Skip to the page
             </a>
             <AppDialogHost />
+            <WordReviewHost />
             <MusicChoiceDialog />
             <GuideSyncPrompt />
             <KitAutoWriter />

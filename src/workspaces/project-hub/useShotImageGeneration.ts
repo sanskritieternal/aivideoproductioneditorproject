@@ -8,6 +8,9 @@ import { movementHintForWriter, applyCameraMovementsToPrompt } from '../../servi
 import { characterRuleLinesForShot } from '../../services/characterPromptNotes';
 import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
 import { type MovementPreset } from '../../services/customMovements';
+import { shotFailureMessage } from '../../services/providerErrorText';
+import { recordError } from '../../services/errorLog';
+import { forgetApproval, gatePrompt, wasChangedByWordRules } from '../../services/wordRulesGate';
 import { probeDrawThings, isDrawThingsEditModel } from '../../services/drawThingsService';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointReferenceLimit, endpointImageInput } from '../../services/endpointPages';
@@ -113,7 +116,7 @@ export type UseShotImageGenerationInputs = {
 export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt }: UseShotImageGenerationInputs) {
     // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
     // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
-    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean } | undefined, run: ShotRun) => {
+    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
 
@@ -422,7 +425,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 const ownEndpoint = activeReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX);
                 const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel)
                     && (!ownEndpoint || gptInputs.slice(0, endpointReferenceLimit(activeReferenceModel)).includes(styleFrame!));
-                const fullPrompt = withSeriesLocks(adaptPromptForModel(activeReferenceModel, withoutSeriesLocks(rawPrompt), { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame }), shot, storyBible);
+                const fullPrompt = await gatePrompt(withSeriesLocks(adaptPromptForModel(activeReferenceModel, withoutSeriesLocks(rawPrompt), { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame }), shot, storyBible), { modelId: activeReferenceModel, key: `image:${shotNumber}`, label: `Shot ${shotNumber}`, unattended: runOptions?.unattended });
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
                     ? `${fullPrompt}\n\nUse the first input image as a strict composition reference${poseData ? ' (OpenPose pose map)' : ''}. Use remaining images as style/character/environment references.`
@@ -886,16 +889,18 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             return true;
         } catch (e) {
             // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
-            if (run.isStopped() || isShotStoppedError(e)) return false;
+            if (run.isStopped()) return false;
+            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s)); return false; }
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
+            recordError({ source: wasChangedByWordRules(`image:${shotNumber}`) ? 'Storyboard picture (words changed)' : 'Storyboard picture', reason: msg, project: storyBible.title, shot: String(shotNumber), model: referenceImageModel });
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
                 handleError(e);
             } else if (msg.includes('Qwen 2511') || msg.includes('Qwen Multi-Angle') || msg.includes('Qwen Image Max') || msg.includes('FireRed')) {
                 setError(msg);
             } else {
-                setError(`Failed to generate shot: ${msg}. Try removing complex references or sketching simpler composition.`);
+                setError(shotFailureMessage(msg));
             }
             return false;
         } finally {
@@ -904,7 +909,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     };
 
     // Every start of a shot's picture goes through here, so Stop on the shot (card or batch) can end it (plan 99).
-    const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean }): Promise<boolean> => {
+    const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean; unattended?: boolean }): Promise<boolean> => {
+        if (!runOptions?.batch) forgetApproval(`image:${shotNumber}`);
         const run = beginShotRun(shotRunKey('image', shotNumber));
         try {
             const outcome = await Promise.race([generateShotImageOnce(shotNumber, runOptions, run), run.whenStopped.then(() => 'stopped' as const)]);

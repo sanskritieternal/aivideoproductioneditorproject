@@ -63,7 +63,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     if (hasWork && !await confirmAction(kind === 'plan' ? 'Draft the chapter plan again? The chapter titles, summaries and previews are replaced; your scenes stay.' : `Draft chapter ${kind + 1} again? Its scenes are replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(String(kind)); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = kind === 'plan' ? await draftPlanWithAi(askStructuredJson, run, { niche }) : await draftChapterWithAi(askStructuredJson, run, kind, { niche });
       // The chapter's scenes are new; the scenes of other chapters keep their written shots even if their numbers shifted.
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).

@@ -6,18 +6,12 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | New | 1 |
 | Removed | 0 |
-| Changed | 3 |
+| Changed | 0 |
 
 
 ## New
 
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-seedance-25-edit`
-
-## Changed
-
-- `enum:AiChangeKind`
-- `type:AiChangeRecord.consent`
-- `type:MediaItem.aiChange`
+- `type:StoryBible.wordRulesMode`
 
 ## Counts
 
@@ -29,4 +23,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1439 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3273 |
+| Snapshot items | 3274 |

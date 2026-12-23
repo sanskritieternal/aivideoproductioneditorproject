@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 126 |
-| Plans in future-improvements/ | 11 of 88 |
-| Completed or closed tracker rows | 909 (listed at the end) |
+| Plans in future-improvements/ | 11 of 89 |
+| Completed or closed tracker rows | 915 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -33,6 +33,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
+| APP-1043 | App | Bug | A full drive lost the whole browser database: Script Generator runs (and very likely other things kept in it) were gone after the restart, with no backup and n… | Pending | Keep a copy of runs and Library items on disk, and say when the database was started afresh |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -199,8 +200,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
-| O-329 | Open | Say when to merge and build the folder, progress-bar and design fixes | They are on branch claude/design-audit, which includes claude/autonomous-folders-progress (worktree F:\wt-folder-fixes)… |
-| O-331 | Open | Read plan 106 (design audit, 98 findings) and say when to start | Plan: future-improvements/106-design-audit-98-findings.md on branch claude/design-audit. Choose one agent or several. A… |
+| O-331 | Open | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | The pairs are my proposal. It was tested with a stand-in provider only: your key was not copied into the test editor. S… |
+| O-332 | Open | Say when to merge and build the folder, progress-bar and design fixes | They are on branch claude/design-audit, which includes claude/autonomous-folders-progress (worktree F:\wt-folder-fixes)… |
 
 ## 3. Plans in future-improvements/
 
@@ -223,7 +224,8 @@ The status is read from each plan's own status line; open the file to see what i
 | [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Built or merged (check the file for leftovers) | all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22. |
 | [103-full-audit-build-plan.md](future-improvements/103-full-audit-build-plan.md) Plan 103: full audit repairs and new features | Built or merged (check the file for leftovers) | Completed 2026-12-23. All stages are merged (PRs 631 to 638) and v4.0.5 is installed. ADD-15 was left out by the owner. Features that need paid keys are built but not checked live: see [the live chec… |
 | [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
-| [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | Waiting for the owner to read it (O-331). Nothing is built. Ask for a go-ahead before starting. |
+| [105-word-rules-per-model.md](future-improvements/105-word-rules-per-model.md) Plan 105: word rules per model | Built or merged (check the file for leftovers) | Built 2026-12-23 (APP-1045), all five stages; not yet released. Seen live with a stand-in provider, not with a real one. |
+| [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -299,7 +301,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>909 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>915 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -443,8 +445,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1038 | Completed | An agent could not open a video in AI Clipping ("Choose the video file again."), and the YouTube form got a file:// address the upload cann… |
 | APP-1039 | Completed | A full drive broke saving until restart: after one failed write every save said "The database connection is closing" |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
-| APP-1045 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
-| APP-1046 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
+| APP-1040 | Completed | A picture refused under the child-safety rule (PUBLIC_ERROR_MINOR) said to remove references or simplify the sketch |
+| APP-1041 | Completed | A full queue (429) and a polling-limit stop also advised removing references or simplifying the sketch |
+| APP-1042 | Completed | Error log page: every failed generation is kept, with the reason and what to do |
+| APP-1044 | Completed | Error log: a failed video had no shot number, showed an internal project ID, and a missing key read "cause is not known" |
+| APP-1045 | Completed | Word rules per model: a list of milder words for each picture and video model, applied when sending (with your yes), while writing, or both… |
+| APP-1046 | Completed | Custom video server: a job refused at submit showed "Cannot read properties of undefined" instead of the server's reason |
 | APP-1047 | Completed | The "More" menu of a reference card was cut off by its panel |
 | APP-1048 | Completed | Wizard step 4 squeezed script and shots into two thin strips with their own scroll bars |
 | APP-1049 | Completed | Selected chips and the chosen frame shape could not be read |
@@ -468,6 +474,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1065 | Completed | Filming: the white "Video" badge on a shot picture was too faint on green |
 | APP-1066 | Completed | Sound, Studio view: the S and M buttons of a stem could land on different lines |
 | APP-1067 | Completed | The page audit did not notice text lying over text, squashed boxes or cut words |
+| APP-1068 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
+| APP-1069 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |

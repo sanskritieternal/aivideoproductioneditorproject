@@ -1,5 +1,5 @@
 // The "Generate all concept pictures" run (also what an Autonomous run and an agent use). Its progress lives here, not in the page,
-// so the person can go on working, leave the page and come back, and still see it and press Stop (APP-1046).
+// so the person can go on working, leave the page and come back, and still see it and press Stop (APP-1069).
 import { createSlotPool, type SlotPool } from './generationSlots.ts';
 import { isRateLimitFailure } from './batchRun.ts';
 

@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the state and handlers of the Concept step (references, age variants, environments and worlds, outfits, character sheets, angles, image models). Moved as written, no behaviour change.
+import { forgetApproval } from '../../services/wordRulesGate';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { type CreatureStep } from '../../components/CharacterSheetTabs';
 import { notify } from '../../services/appDialogs';
@@ -51,7 +52,7 @@ export type UseConceptPhaseInputs = {
     referenceImageModel: ReferenceImageModel;
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     isMultiAngleModel: boolean;
-    generateReferenceImageWithAngles: (reference: ReferenceItem, prompt: string, aspectRatio: AspectRatioOption, baseImageUrl?: string, modelOverride?: ReferenceImageModel) => Promise<{ image: MediaItem; angleUrls?: string[]; }>;
+    generateReferenceImageWithAngles: (reference: ReferenceItem, prompt: string, aspectRatio: AspectRatioOption, baseImageUrl?: string, modelOverride?: ReferenceImageModel, words?: { unattended?: boolean }) => Promise<{ image: MediaItem; angleUrls?: string[]; }>;
     finalizeReferenceImage: (reference: ReferenceItem, image: MediaItem, angleUrls?: string[]) => Promise<Pick<ReferenceItem, 'imageUrl' | 'multiAngleUrls'> & { extraVersions?: string[]; }>;
     applyReferenceVersion: (reference: ReferenceItem, nextUrl: string | null, nextAngles?: string[], modelLabel?: string | null, nextAngleMeta?: AngleMetadata[], extraVersions?: string[]) => Pick<ReferenceItem, 'imageUrl' | 'imageVersions' | 'selectedVersionIndex' | 'multiAngleUrls' | 'multiAngleMeta' | 'generatedBy' | 'imageVersionNotes'>;
     setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
@@ -217,7 +218,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
 
     const regenerateReferenceImageOnce = async (
         referenceId: string,
-        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean } | undefined,
+        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean } | undefined,
         run: ShotRun,
     ) => {
         const target = references.find((ref) => ref.id === referenceId);
@@ -243,7 +244,9 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 imagePrompt,
                 referenceAspectRatio,
                 // "Start over from the text" leaves the old picture out, so what is wrong in it cannot come back.
-                baseImageForRegeneration(reference.imageUrl, options?.fromText)
+                baseImageForRegeneration(reference.imageUrl, options?.fromText),
+                undefined,
+                { unattended: options?.unattended }
             );
             // Stop was pressed while the picture was being made: it is dropped, not saved.
             run.throwIfStopped();
@@ -258,8 +261,10 @@ export function useConceptPhase({ setReferences, references, setError, reference
             setError(null);
         } catch (error) {
             // A stop is not an error: the wrapper below has already cleared the card.
-            if (run.isStopped() || isShotStoppedError(error)) return;
+            if (run.isStopped()) return;
             setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: false } : ref));
+            // Stopped, or the word rules window was closed: not an error.
+            if (isShotStoppedError(error)) return;
             handleError(error);
         }
     };
@@ -267,8 +272,9 @@ export function useConceptPhase({ setReferences, references, setError, reference
     // Every start of a reference picture goes through here, so Stop on its card (or in a batch) can end it (plan 99).
     const regenerateReferenceImage = async (
         referenceId: string,
-        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean }
+        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean }
     ) => {
+        if (!options?.batch) forgetApproval(`reference:${referenceId}`);
         const run = beginShotRun(shotRunKey('image', referenceId));
         try {
             const outcome = await Promise.race([regenerateReferenceImageOnce(referenceId, options, run).then(() => 'done' as const), run.whenStopped.then(() => 'stopped' as const)]);

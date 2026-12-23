@@ -1,6 +1,6 @@
 # Plan 106: design audit, 98 findings
 
-Status: Waiting for the owner to read it (O-331). Nothing is built. Ask for a go-ahead before starting.
+Status: In progress. The owner said on 2026-12-23 to start, with one agent (O-333).
 
 Source: [the design audit](../docs/design-audit/DESIGN_AUDIT.md) of the installed 4.0.6, checked on 2026-12-23 against branch `claude/design-audit`. The verdicts come from reading the code and screenshots; only a few were confirmed by hand, so each one is confirmed again before it is changed.
 

@@ -47,6 +47,7 @@ export type Workspace =
   | 'SCRIPT_GEN_SETTINGS'
   | 'GUIDE'
   | 'CHANGELOG'
+  | 'ERROR_LOG'
   | 'MCP'
   | 'DESIGN_SYSTEM'
   | 'TEAM'
@@ -1456,6 +1457,8 @@ export type StoryBible = {
   projectLanguage?: string;
   /** A shot wanted longer than the video model's longest clip is filmed as chained clips and joined into one (Project Setup). Off: it films at the model's longest. */
   chainLongShots?: boolean;
+  /** When the word lists of the film's models apply (Project Setup, plan 105): absent is Off. */
+  wordRulesMode?: import('./services/wordRules').WordRulesMode;
   /** How the rough cut mixes music under the narration (Project Setup): level 0 to 1, dip under each line, and fades in seconds. Empty values use the old defaults. */
   musicMix?: { volume?: number; duck?: boolean; fadeInSeconds?: number; fadeOutSeconds?: number };
   /** What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. */

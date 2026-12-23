@@ -2,6 +2,8 @@
 // body such as {"error":{"code":400,"message":"...","status":"INVALID_ARGUMENT"}}; showing that body in a banner
 // is noise. The sentence is the error's own message; the HTTP code and status go in `detail`, for a small second line or a title.
 
+import { classifyFailure } from './providerFailure.ts';
+
 export const READABLE_ERROR_MAX = 200;
 
 export type ReadableProviderError = {
@@ -58,9 +60,63 @@ const htmlPage = (text: string): ReadableProviderError | null => {
   return { message, detail: code ? `HTTP ${code}` : '' };
 };
 
+export type FailureAdvice = {
+  /** A short name for the kind of problem, used as the filter on the Error log page. */
+  title: string;
+  summary: string;
+  nextStep: string;
+};
+
+// Failures whose own words mislead or say too little. Each sentence pair stays short: a banner shows 200 characters.
+const KNOWN: Array<{ pattern: RegExp; advice: FailureAdvice }> = [
+  {
+    pattern: /PUBLIC_ERROR_MINOR/,
+    advice: { title: 'Child safety', summary: "The model's child-safety rule refused it: the prompt or a picture involves a child or teenager.", nextStep: 'Use a shot without them, or try another model.' },
+  },
+  {
+    pattern: /already have \d+ (images|videos|clips) in progress/i,
+    advice: { title: 'Provider busy', summary: 'The provider is already making as many at once as it allows.', nextStep: 'Wait for one to finish, then try again.' },
+  },
+  {
+    pattern: /did not finish before the polling limit|polling limit was reached/i,
+    advice: { title: 'Stopped waiting', summary: 'The app stopped waiting; the job may still finish on the server.', nextStep: 'Check there before retrying, or raise "Maximum status checks".' },
+  },
+];
+
+const knownAdvice = (reason: string): FailureAdvice | null => KNOWN.find((entry) => entry.pattern.test(reason))?.advice ?? null;
+
+const TITLES: Record<string, string> = {
+  'auth': 'Key refused', 'quota-exhausted': 'Out of credit', 'rate-limited': 'Provider busy', 'content-policy': 'Refused by safety rules',
+  'bad-request': 'Not accepted', 'timeout': 'Too slow', 'network': 'Not reachable', 'server': 'Provider problem', 'cancelled': 'Stopped', 'unknown': 'Other',
+};
+
+/** What happened and what to do about it, for any failure reason. */
+export const explainFailure = (reason: string): FailureAdvice => {
+  const known = knownAdvice(reason);
+  if (known) return known;
+  // Kept out of KNOWN: a banner shows the message itself, which names the service whose key is missing.
+  if (/API key is missing/i.test(reason)) return { title: 'Key missing', summary: reason.trim(), nextStep: 'Add the key in Settings, then try again.' };
+  const failure = classifyFailure(reason);
+  return { title: TITLES[failure.kind], summary: failure.summary, nextStep: failure.nextStep };
+};
+
+/** The banner for a storyboard picture that could not be made. */
+export const shotFailureMessage = (reason: string): string => {
+  const known = knownAdvice(reason);
+  if (known) return `Failed to generate shot: ${known.summary} ${known.nextStep}`;
+  const said = reason.trim().replace(/\.+$/, '');
+  const failure = classifyFailure(reason);
+  // Changing references or the sketch only helps when the picture or the wording was refused.
+  const advice = failure.kind === 'content-policy' ? 'Try removing complex references or sketching simpler composition.'
+    : failure.kind === 'unknown' ? '' : failure.nextStep;
+  return `Failed to generate shot: ${said}.${advice ? ` ${advice}` : ''}`;
+};
+
 export const readableProviderError = (raw: unknown, max: number = READABLE_ERROR_MAX): ReadableProviderError => {
   const text = (raw instanceof Error ? raw.message : String(raw ?? '')).trim();
   if (!text) return { message: '', detail: '' };
+  const known = knownAdvice(text);
+  if (known) return { message: `${known.summary} ${known.nextStep}`, detail: known.title };
   const refused = refusedLocal(text);
   if (refused) return refused;
   const page = htmlPage(text);

@@ -1150,6 +1150,7 @@ ipcMain.handle('localAgents:activityText', async () => localAgents.getActivityTe
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
+require('./word-rules').register({ ipcMain, app });
 require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./pacing-measure').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });

@@ -39,6 +39,10 @@ const sync = () => {
 export class ShotStoppedError extends Error {
   constructor() { super('Stopped.'); this.name = 'ShotStoppedError'; }
 }
+/** The person closed the word rules review: nothing was sent, so nothing is counted as an attempt. */
+export class NotSentError extends ShotStoppedError {
+  constructor() { super(); this.message = 'Nothing was sent: the word rules window was closed.'; }
+}
 export const isShotStoppedError = (error: unknown): boolean => error instanceof ShotStoppedError;
 
 export type ShotRun = {

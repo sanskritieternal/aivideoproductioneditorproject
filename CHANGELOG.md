@@ -4,6 +4,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **Word rules per model**: keep a list of words to send more mildly for each picture and video model (Script Generator, Library, Word rules). In Project Setup, choose whether the lists apply when sending, while writing, both or not at all. A changed prompt is shown to you before it is sent. (APP-1045)
+
+### Fixed
+
+- **Custom video server**: a job refused at once now shows the server's reason, instead of "Cannot read properties of undefined". (APP-1046)
+- **Error log**: a failed video now shows its shot and model, a background job no longer shows an internal project ID, and a missing key is named as such. (APP-1044)
+
+## [4.0.7] - 2026-12-23
+
+### Added
+
+- **Error log** (new page, under Help): every failed generation is kept on this computer with its reason and what to do. Search it, filter it, copy it or clear it. It starts from this version. (APP-1042)
+
+### Fixed
+
+- **A full drive no longer stops saving until you restart**: the Script Generator, series and voice stores open their database again after a failed write. (APP-1039)
+- **Child-safety refusals** now say so, instead of telling you to remove references or simplify the sketch. (APP-1040)
+- **A full queue or a video that took too long** now says what happened and what to do. (APP-1041)
+
 ## [4.0.6] - 2026-12-23
 
 ### Fixed

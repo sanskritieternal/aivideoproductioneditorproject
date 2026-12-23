@@ -4,6 +4,8 @@
 import { channelsOf } from './channels.ts';
 import type { ScriptGenStore } from './store.ts';
 import { topicTypesOf } from './topics.ts';
+import { readWordLists, restoreListsFromBackup } from '../services/wordRulesStore.ts';
+import type { WordLists } from '../services/wordRules.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 
 export const BACKUP_KIND = 'script-generator-backup';
@@ -20,6 +22,8 @@ export type BackupFile = {
   /** Added later; a backup made before it has none. */
   music?: MusicStyle[];
   runs: Run[];
+  /** The word rule lists per model (plan 105); a backup made without any has none. */
+  wordLists?: WordLists;
 };
 
 export const makeBackup = async (store: ScriptGenStore, now: Date = new Date()): Promise<BackupFile> => ({
@@ -33,6 +37,7 @@ export const makeBackup = async (store: ScriptGenStore, now: Date = new Date()):
   extras: await store.extras.list(),
   music: await store.music.list(),
   runs: await store.runs.list(),
+  ...(Object.keys(readWordLists()).length ? { wordLists: readWordLists() } : {}),
 });
 
 export const backupFileName = (now: Date = new Date()): string => `script-generator-backup-${now.toISOString().slice(0, 10)}.json`;
@@ -61,6 +66,7 @@ export const parseBackup = (text: string): BackupFile => {
     extras: list<ExtraDefinition>(data.extras),
     music: list<MusicStyle>(data.music),
     runs: list<Run>(data.runs),
+    ...(data.wordLists && typeof data.wordLists === 'object' ? { wordLists: data.wordLists } : {}),
   };
 };
 
@@ -140,6 +146,7 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
     }
     await store.saveSettings(settings);
   }
+  restoreListsFromBackup(backup.wordLists, options.overwrite);
   return { restored, kept };
 };
 

@@ -13,6 +13,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 - Choose a stand-in for a preset id the app does not have.
 - See the "Built-in checks" under Extras.
 - Make the Script Format kit under "Generator kit": the app writes one clean folder with the rules and workflow, the Library (niches, structures, styles, presets and every extra), three finished example films, a checklist for each step, a ready-to-run checker (`node tools/check.mjs <project folder>`) and the skill files. You can also download the skill file for ChatGPT, Claude or Gemini and the Claude skill (.zip).
+- **Word rules**: keep one list of words for each picture and video model, with a milder word to send instead. **Add the starter list** puts in a ready list, **Copy from another model** brings one over, and **Extra rules for the writing AI** takes rules that are not word pairs. VEO Studio models start with the starter list; other models start empty. An empty "Send instead" only points the word out. At the top, choose which image and video list the Script Generator's writer is told about. The lists are also saved to a file in the app's data folder and are part of the Library backup.
 
 ## Steps
 1. If the Library is empty, open Generator settings and import the old generator folder, or add items by hand.
@@ -22,6 +23,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 5. Press "Save".
 
 ## Good to know
+- Word rules make wording milder. They cannot make a model accept something its provider refuses, pictures are not checked, and the app blocks nothing: you can always send your own words.
 - The app is the master copy of the generator rules. The kit folder, the skill file and the Claude skill are made from it, so they say the same. Make them again after you change a niche, a structure or a style.
 - Press "Choose the kit folder" once (for example F:i-video-production-editor-Script-Format) and "Write the kit now". The kit is written straight into that folder, only files that changed are written, and a file you edited there is kept as you left it. The old generator folder is not used or changed.
 - The page says whether the kit is up to date. Tick "Write the kit again by itself when the app or the Library changes" and the app keeps the folder current after an app update or a Library change (desktop app only).

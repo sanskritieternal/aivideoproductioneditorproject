@@ -25,7 +25,7 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
   const availability = agent.availability(getPipelineTextAvailability());
   const allTexts = useMemo(() => [...report.errors, ...report.warnings].map((issue) => issue.text), [report]);
   const fixList = useMemo(() => fixesFor(allTexts), [allTexts]);
-  const ask = async () => (await import('../../services/geminiService')).askStructuredJson;
+  const ask = async () => (await import('../../services/scriptWriterAsk')).askStructuredJson;
 
   const approve = () => {
     try { commit(approveCheck(run, ctx), true); setMessage({ tone: 'info', text: 'The package is approved. Step 6, the extras, is next; step 7 then imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }

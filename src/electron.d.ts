@@ -87,6 +87,10 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 pathForFile: (file: File) => string;
             };
+            wordRules?: {
+                load: () => Promise<{ lists: unknown }>;
+                save: (payload: { lists: unknown }) => Promise<{ ok: boolean; error?: string }>;
+            };
             lookLibrary?: {
                 load: () => Promise<{ looks: unknown[] }>;
                 save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;

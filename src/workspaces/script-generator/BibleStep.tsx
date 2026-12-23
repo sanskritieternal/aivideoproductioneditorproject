@@ -76,7 +76,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
     if (hasWork && !await confirmAction(`Draft this part again? What is written in ${section === 'world' ? 'World and Direction' : section} is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(section); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const niche = run.snapshots.niche ?? null;
       const result = await draftBibleSection(askStructuredJson, section, run, { niche, structure: run.snapshots.structure });
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
@@ -93,7 +93,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
     if (!await confirmAction(`Draft ${name} again? What is written for ${name} is replaced by the model's answer; the other characters stay as they are.`, { title: 'Draft one character', confirmLabel: 'Replace it' })) return;
     setBusy('characters'); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await redoBibleCharacter(askStructuredJson, run, { niche: run.snapshots.niche ?? null, structure: run.snapshots.structure }, id);
       commit((current) => withBible(current, result.bible), true);
       setMessage({ tone: 'info', text: `Drafted ${name} again. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.slice(0, 4).join('; ')}.` : ''}` });
