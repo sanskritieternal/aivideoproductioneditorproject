@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
-import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type ImportTargetId } from '../../scriptgen/importTarget.ts';
+import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, wantsFilmProject, type ImportTargetId } from '../../scriptgen/importTarget.ts';
 import type { ProjectPackageState } from '../../services/projectPackage';
 import type { StoryBible } from '../../types';
 import { sceneWallCheck } from '../../scriptgen/sceneWallCheck.ts';
@@ -20,9 +20,13 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
   const ready = importReady(run);
   const [wanted, setWanted] = useState<ImportTargetId | null>(null);
   const [typedName, setTypedName] = useState<string | null>(null);
-  const [folder, setFolder] = useState<string | null>(run.folder ?? null);
+  // The film's own folder is used unless the person picks another; it can arrive after this step is shown.
+  const [picked, setFolder] = useState<string | null>(null);
+  const folder = picked ?? run.folder ?? null;
   const [tried, setTried] = useState(false);
-  const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder) });
+  const openHasContent = Boolean(project && (project.state.shotPrompts.length || project.state.references.length || project.state.storyBible.script?.trim()));
+  const preferNew = wantsFilmProject({ filmFolder: run.folder, importedBefore: Boolean(run.projectImport), openFolder: project?.folder, openHasContent });
+  const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder), preferNew });
   const choice = resolveTarget(wanted, options);
   const openState = project?.state ?? null;
   // A new project starts empty, so its preview is taken against an empty state; the open project's follows the open project.

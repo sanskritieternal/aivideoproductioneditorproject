@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkNewProject, defaultProjectName, MAX_PROJECT_NAME, NEW_PROJECT_NEEDS_DESKTOP, resolveTarget, targetOptions } from './importTarget.ts';
+import { checkNewProject, defaultProjectName, MAX_PROJECT_NAME, NEW_PROJECT_NEEDS_DESKTOP, resolveTarget, targetOptions, wantsFilmProject } from './importTarget.ts';
 
 test('importTarget: desktop with an open project offers both and defaults to update', () => {
   const options = targetOptions({ hasOpenProject: true, desktop: true });
@@ -47,4 +47,17 @@ test('importTarget: a new project needs a name and a folder', () => {
   assert.equal(noFolder.ok, false);
   assert.match(noFolder.folderError, /folder/);
   assert.equal(checkNewProject('y'.repeat(MAX_PROJECT_NAME + 1), 'F:\\p').ok, false);
+});
+
+test('a film with its own folder starts on a new project there, unless that would lose or repeat work', () => {
+  const base = { filmFolder: 'F:\\films\\fox', importedBefore: false, openFolder: 'F:\\other', openHasContent: true };
+  assert.equal(wantsFilmProject(base), true);
+  assert.equal(wantsFilmProject({ ...base, openFolder: 'f:/films/fox/' }), false);
+  assert.equal(wantsFilmProject({ ...base, importedBefore: true }), false);
+  assert.equal(wantsFilmProject({ ...base, filmFolder: undefined }), false);
+  // An open project that was never saved and has work in it is not left behind.
+  assert.equal(wantsFilmProject({ ...base, openFolder: null }), false);
+  assert.equal(wantsFilmProject({ ...base, openFolder: null, openHasContent: false }), true);
+  assert.equal(targetOptions({ hasOpenProject: true, desktop: true, preferNew: true }).selected, 'new');
+  assert.equal(targetOptions({ hasOpenProject: true, desktop: false, preferNew: true }).selected, 'update');
 });

@@ -188,3 +188,10 @@ test('Voice, Music and Export steps: asked what is pending first, gated only whe
   assert.ok(seen.includes('voice') && seen.includes('export') && seen.at(-1) === 'output');
   assert.ok(wasExported());
 });
+
+test('a narrator, who is heard and never shown, is not counted as a missing picture', async () => {
+  const { deps, calls, state } = makeDeps();
+  state.references = [{ id: 'r1', name: 'Hero', imageUrl: 'x' }, { id: 'n', name: 'Narrator', voiceOnly: true }];
+  assert.equal(await runAutonomousProject('/p', deps), true);
+  assert.ok(!calls.includes('concepts'));
+});

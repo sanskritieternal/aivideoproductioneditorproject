@@ -5,7 +5,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createAutonomousQueue, type AutonomousQueue, type AutonomousQueueSnapshot } from '../services/autonomousQueue';
 import { runAutonomousProject, type AutonomousDeps } from '../services/autonomousProject';
-import { collectMediaIntoProject, selectProjectFolder, writeProjectMetaFile } from '../services/projectService';
+import { resolveScriptFolder, type ScriptFolderReader } from '../services/autonomousScriptFolder';
+import { collectMediaIntoProject, loadProjectFromFolder, selectProjectFolder, writeProjectMetaFile } from '../services/projectService';
 import { notify } from '../services/appDialogs';
 import { setAutonomousLock } from '../services/autonomousLock';
 import { shouldPauseBefore } from '../services/projectSetup';
@@ -26,6 +27,17 @@ const writeLinks = (links: Record<string, string>) => {
 const trimSlash = (path: string) => path.replace(/[/\\]+$/, '');
 /** "Output" folder next to the script folder: …/03_Ayurveda_Beyond_Herbs/Output. */
 export const outputFolderFor = (scriptFolder: string) => `${trimSlash(trimSlash(scriptFolder).replace(/[/\\][^/\\]+$/, ''))}/Output`;
+
+const projectFolderReader = (): ScriptFolderReader => ({
+  hasShots: async (path) => {
+    try { return Boolean((await loadProjectFromFolder(path)).projectHub?.shotPrompts?.length); } catch { return false; }
+  },
+  listDir: async (dirPath) => {
+    const listDir = (window.electron as { mediaBrowse?: { listDir?: (payload: { dirPath: string }) => Promise<{ ok: boolean; entries?: Array<{ name: string; path: string; isDir: boolean }> }> } } | undefined)?.mediaBrowse?.listDir;
+    const listing = listDir ? await listDir({ dirPath }).catch(() => null) : null;
+    return listing?.ok ? listing.entries || [] : null;
+  },
+});
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -72,13 +84,15 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const run = useCallback(async (paths: string[]) => {
     setBusy(true);
     try {
-      // Ask for the script folder once per project, then remember it.
+      // The script folder is found in the project; it is asked for only when the project has neither shots nor script files.
       const links = readLinks();
       const ready: string[] = [];
       const skipped: string[] = [];
       for (const path of paths) {
         if (!links[path]) {
-          notify(`Choose the script folder for:\n${path}`);
+          const found = await resolveScriptFolder(path, projectFolderReader());
+          if (found) { ready.push(path); links[path] = found; writeLinks(links); continue; }
+          notify(`This project has no script yet. Choose its script folder:\n${path}`);
           const picked = await selectProjectFolder();
           if (!picked) { skipped.push(path); continue; }
           links[path] = picked;

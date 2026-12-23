@@ -147,6 +147,7 @@ const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITIN
 /** Pages whose body draws no heading of its own (plan 96 leftovers, L-31): the shell adds a hidden one, so every page has exactly one h1. */
 const PAGES_WITHOUT_OWN_HEADING: ReadonlySet<Workspace> = new Set<Workspace>(['EDIT', 'PHOTO', 'UPSCALE', 'COMPOSITING', 'TRIM', 'POST', 'NODES', 'SET_DESIGN', 'SCENE_MAP', 'PREVIS', 'EXPORT']);
 import { useAutonomousRun } from './hooks/useAutonomousRun';
+import { stopConceptRunForOtherProject } from './services/conceptRun';
 import { setActiveBrandKitId } from './services/brandKitStore';
 import StudioToolHost from './workspaces/StudioToolHost';
 import { findStudioTool } from './workspaces/studioToolsRegistry';
@@ -1117,6 +1118,8 @@ function App() {
     const [projectPath, setProjectPath] = useState<string | null>(null);
     const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
+    // A picture run belongs to the project it was started in.
+    useEffect(() => { stopConceptRunForOtherProject(projectPath || ''); }, [projectPath]);
     const assistantProjectId = useMemo(() => projectPath ? hashAssistantProjectPath(projectPath) : assistantUnsavedProjectId, [assistantUnsavedProjectId, projectPath]);
     useEffect(() => {
         const workspaceLabel = activeWorkspace
@@ -10365,8 +10368,12 @@ Or add the new clips after the last one?`,
                             return made ? { storyBible: { ...INITIAL_BIBLE, title: name.trim() || 'Untitled Project' }, references: [], shotPrompts: [], sceneWall: null } : null;
                         } : undefined,
                         name: projectName || storyBible.title?.trim() || 'Untitled Project',
+                        folder: projectPath,
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
                         apply: (next) => {
+                            // A project still called "Untitled Project" takes the film's title with its script (APP-1044).
+                            const filmTitle = next.storyBible.title?.trim();
+                            if (filmTitle) setProjectName((current) => (current === 'Untitled Project' ? filmTitle : current));
                             setStoryBible(() => next.storyBible);
                             setReferences(() => next.references);
                             setShotPrompts(() => next.shotPrompts);

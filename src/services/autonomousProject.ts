@@ -9,7 +9,7 @@ import type { AutonomousProjectResult } from './autonomousQueue.ts';
 type Tools = Record<string, (args: any) => Promise<unknown>>;
 
 export type AutonomousShot = { shot: number; imageUrl?: string; startFrameUrl?: string; videoUrl?: string; voiceoverText?: string; voiceoverUrl?: string };
-export type AutonomousReference = { id: string; name?: string; imageUrl?: string };
+export type AutonomousReference = { id: string; name?: string; imageUrl?: string; /** Heard, never shown (a narrator): it gets no picture. */ voiceOnly?: boolean };
 
 export type AutonomousProblem = { step: string; label: string; message: string; fatal: boolean };
 
@@ -42,6 +42,8 @@ export const isFatalGenerationError = (message: string): boolean =>
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const hasFrame = (shot: AutonomousShot) => Boolean(shot.imageUrl || shot.startFrameUrl);
+
+const needsPicture = (ref: AutonomousReference) => !ref.imageUrl && !ref.voiceOnly;
 
 const failure = (error: string): AutonomousProjectResult => ({ ok: false, error, fatal: isFatalGenerationError(error) });
 
@@ -124,14 +126,14 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     await checkpoint();
 
     // 1. Reference images for the cast, locations and props.
-    if (getState().references.some((ref) => !ref.imageUrl)) {
+    if (getState().references.some(needsPicture)) {
       await gate('concept', 'Concept: reference pictures', true);
       const stuck = await settle('concept', 'Concept: reference pictures', async () => {
-        if (!getState().references.some((ref) => !ref.imageUrl)) return null;
+        if (!getState().references.some(needsPicture)) return null;
         say('Generating reference images');
         await tools.project_generate({ task: 'concepts', wait: true });
         await tools.project_save({});
-        const missing = getState().references.filter((ref) => !ref.imageUrl);
+        const missing = getState().references.filter(needsPicture);
         return missing.length ? `${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).` : null;
       });
       if (stuck) return stuck;

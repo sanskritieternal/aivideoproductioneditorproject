@@ -7509,6 +7509,8 @@ label.wb-btn { cursor: pointer; }
 .project-hub__tips ul { margin-top: 0.4rem; }
 .project-hub__loading { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; background: rgb(var(--app-bg-rgb) / 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--app-text); font-size: var(--fs-sm); font-weight: 600; }
 .project-hub__loading .pk-spinner { width: 1.4rem; height: 1.4rem; border-width: 3px; }
+/* A long run (pictures, shot list): a small bar at the top that leaves the page usable. */
+.project-hub__runbar { position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 0.6rem; max-width: min(40rem, calc(100% - 2rem)); padding: 0.4rem 0.8rem; background: var(--app-panel); border: 1px solid var(--app-border); border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); color: var(--app-text); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 
 /* ─── Project hub phase bars: title + one primary action on top, the few essential picks below, everything else behind a disclosure ─── */
 .phase-bar--stack { display: flex !important; flex-direction: column; gap: 0.6rem; align-items: stretch !important; }

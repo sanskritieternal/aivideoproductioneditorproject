@@ -265,7 +265,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 setNewProjectName('');
                 setNewProjectStartIn('PROJECT');
                 setNewProjectAutonomous(false);
-                // Straight into the autonomous list: it asks for the script folder, then runs.
+                // Straight into the autonomous list: it finds the script in the project, then runs.
                 if (addToAutonomous) onRunAutonomous([folderPath]);
             }
         } catch (error) {
@@ -341,7 +341,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 type="button"
                                 onClick={() => onRunAutonomous(selectedPaths)}
                                 className="app-button app-primary text-xs"
-                                title="Import each project's script folder and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts."
+                                title="Import each project's script and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts."
                             >
                                 Run autonomous
                             </button>
@@ -629,7 +629,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                     />
                                     <span>
                                         Run autonomous
-                                        <span className="block text-xs" style={mutedStyle}>Add it to the autonomous list now. You choose its script folder next, then it runs on its own until you pause.</span>
+                                        <span className="block text-xs" style={mutedStyle}>Add it to the autonomous list now. It uses the script in its folder (you are asked for one only if it has none), then runs on its own until you pause.</span>
                                     </span>
                                 </label>
                             )}

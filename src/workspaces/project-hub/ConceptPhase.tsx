@@ -700,11 +700,12 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             <>
                                                 <button
                                                     onClick={handleGenerateAllPrompts}
+                                                    disabled={Boolean(isLoading)}
                                                     className="app-button app-secondary"
                                                 >
                                                     <EditIcon className="w-5 h-5" /> Write All Prompts
                                                 </button>
-                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" laneKind="image" />
+                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" laneKind="image" disabled={Boolean(isLoading)} disabledReason="Pictures are being made now. Wait, or press Stop on the bar at the top." />
                                             </>
                                         )}
                                         <button

@@ -4,6 +4,8 @@ import type { ProjectPackageState } from '../../services/projectPackage';
 export type ProjectLink = {
   name: string;
   state: ProjectPackageState;
+  /** The folder the open project is saved in; null or absent when it has none yet. */
+  folder?: string | null;
   apply: (next: ProjectPackageState) => void;
   /**
    * Desktop only (both absent in the web build). `pickFolder` asks for the folder. `createNew` saves and closes the open project

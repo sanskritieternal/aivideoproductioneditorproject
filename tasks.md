@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 124 |
+| Owner list (O-, L-) | 125 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 886 (listed at the end) |
+| Completed or closed tracker rows | 890 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -199,6 +199,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
+| O-329 | Open | Say when to merge and build the folder and progress-bar fixes | They are on branch claude/autonomous-folders-progress (worktree F:\wt-folder-fixes), not pushed. The installed app keep… |
 
 ## 3. Plans in future-improvements/
 
@@ -296,7 +297,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>886 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>890 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -440,6 +441,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1038 | Completed | An agent could not open a video in AI Clipping ("Choose the video file again."), and the YouTube form got a file:// address the upload cann… |
 | APP-1039 | Completed | A full drive broke saving until restart: after one failed write every save said "The database connection is closing" |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
+| APP-1043 | Completed | The Autonomous run asked for a script folder although the project already had its script |
+| APP-1044 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
+| APP-1045 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
+| APP-1046 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
