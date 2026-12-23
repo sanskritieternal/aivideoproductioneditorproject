@@ -1,3 +1,4 @@
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export type ReferenceTrayItem = { id: string; url: string; name?: string };
@@ -200,7 +201,7 @@ export const ReferenceTray: React.FC<Props> = ({
           onClick={() => fileInputRef.current?.click()}
           data-automation-id="image-gen.references.dropzone"
         >
-          Drop images here, paste with ⌘V, or click to upload
+          {platformKeys('Drop images here, paste with ⌘V, or click to upload')}
           {moodboardCount > 0 && <span className="block mt-1 text-fg-subtle">Empty → {moodboardCount} moodboard images are used where supported</span>}
         </button>
       ) : (

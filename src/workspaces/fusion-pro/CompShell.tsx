@@ -5,6 +5,7 @@
  * All three views edit the same Composition; switching keeps selection and
  * time.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clapperboard, FilePlus2, Redo2, Undo2, Wrench, Trash2, Copy, Film } from 'lucide-react';
 import type { MediaItem } from '../../types';
@@ -418,10 +419,10 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           ))}
         </div>
         <div className="fsh-group fsh-group--end">
-          <button type="button" className="fsh-btn" onClick={undo} disabled={!hist?.past.length} title="Undo (⌘/Ctrl+Z)" data-automation-id="fusion-undo">
+          <button type="button" className="fsh-btn" onClick={undo} disabled={!hist?.past.length} title={platformKeys('Undo (⌘/Ctrl+Z)')} data-automation-id="fusion-undo">
             <Undo2 size={13} />
           </button>
-          <button type="button" className="fsh-btn" onClick={redo} disabled={!hist?.future.length} title="Redo (⌘/Ctrl+Shift+Z)" data-automation-id="fusion-redo">
+          <button type="button" className="fsh-btn" onClick={redo} disabled={!hist?.future.length} title={platformKeys('Redo (⌘/Ctrl+Shift+Z)')} data-automation-id="fusion-redo">
             <Redo2 size={13} />
           </button>
           <button type="button" className="fsh-btn fsh-btn--primary" onClick={() => void renderToMedia().catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Render the range as video (desktop) or PNG to the media pool" data-automation-id="fusion-render-to-media">

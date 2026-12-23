@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 126 |
 | Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 932 (listed at the end) |
+| Completed or closed tracker rows | 933 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -300,7 +300,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>932 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>933 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -494,6 +494,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1083 | Completed | Storyboard, Marketing and Publishing showed their name twice |
 | APP-1084 | Completed | Nodes: two toolbar rows and a stack of notices |
 | APP-1085 | Completed | A dropdown faded the reason a choice is unavailable; Research cut off its left column at 1280 to 1500 wide; a Setup dropdown sat under the… |
+| APP-1086 | Completed | Design audit misses found in the test copy: off switches invisible in the light theme (U2), 2.39:1 listed twice on Setup (S4), Mac key sign… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |

@@ -1715,20 +1715,6 @@ body[data-theme="light"] .app-button {
   color: var(--app-muted);
 }
 
-.app-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  border: 1px solid var(--app-border);
-  background: rgb(var(--app-panel-rgb) / 0.7);
-}
-
-body[data-theme="light"] .app-toggle {
-  background: rgb(var(--app-panel-rgb) / 0.95);
-}
-
 .app-card {
   background: var(--app-card);
   border: 1px solid var(--app-border);

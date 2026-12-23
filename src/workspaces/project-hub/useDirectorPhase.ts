@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the state and handlers of the Director step (treatment, snapshots, voice and audio, run and apply). Moved as written, no behaviour change.
+import { formatDayTime } from '../../utils/formatDay';
 import React, { useState, useEffect, useRef } from 'react';
 import { type RuleFinding, planFindings, ruleShotOf } from '../../services/cameraRuleChecks';
 import { transcribeVideo, transcribeAudio, generateViMaxStoryboardSceneByScene } from '../../services/geminiService';
@@ -110,9 +111,9 @@ export function useDirectorPhase({ directorSceneRangeStart, directorSceneRangeEn
         const timestamp = new Date().toISOString();
         const sceneScope = buildDirectorSceneSelectionScope();
         const defaultName = source === 'auto'
-            ? `Director ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
+            ? `Director ${sceneScope.summary || 'All scenes'} · ${formatDayTime(timestamp)}`
             : source === 'import'
-                ? `Imported plan ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
+                ? `Imported plan ${sceneScope.summary || 'All scenes'} · ${formatDayTime(timestamp)}`
                 : `Storyboard ${sceneScope.summary || 'All scenes'}`;
         const snapshot: DirectorStoryboardSnapshot = {
             id: `dir-snap-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,

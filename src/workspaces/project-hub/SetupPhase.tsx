@@ -288,7 +288,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const saveAndGo = async () => {
         // Nothing would stop this run: no pause for an OK and no spending limit (plan 106, U1).
         if (needsNoLimitConfirm(runMode, pauseMode, spend.maxCost)
-            && !await confirmAction('This run will not pause for your OK and has no spending limit, so it can spend until it finishes. Start it anyway?', { title: 'No spending limit', confirmLabel: 'Start without a limit' })) return;
+            && !await confirmAction('This run will not pause for your OK and has no spending limit, so it can spend until it finishes. Start it anyway?', { title: 'No spending limit', confirmLabel: 'Start without a limit', danger: true })) return;
         updateSetupPrefs({ confirmed: true, runMode });
         if (runMode === 'autonomous' && onRunAutonomous && projectPath) { onRunAutonomous([projectPath]); onOpenProjects?.(); return; }
         setActivePhase('script');
@@ -456,7 +456,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Linked where="Setup only" />
                         </Row>
                         <Row label="Aspect ratio" id="setup.aspect">
-                            <Seg value={referenceAspectRatio} ariaLabel="Aspect ratio" onChange={(id) => setReferenceAspectRatio(id as AspectRatioOption)} options={ASPECT_RATIO_VALUES.map((ratio) => ({ id: ratio, label: formatCinemascopeLabel(ratio) || ratio }))} />
+                            {/* Older projects hold 239:100, which is the same frame as 2.39:1: one button for both. */}
+                            <Seg value={referenceAspectRatio === '239:100' ? '2.39:1' : referenceAspectRatio} ariaLabel="Aspect ratio" onChange={(id) => setReferenceAspectRatio(id as AspectRatioOption)} options={ASPECT_RATIO_VALUES.filter((ratio) => ratio !== '239:100').map((ratio) => ({ id: ratio, label: formatCinemascopeLabel(ratio) || ratio }))} />
                             <Linked where="Concept, Storyboard, Filming" />
                         </Row>
                     </Card>

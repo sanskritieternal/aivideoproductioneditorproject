@@ -165,7 +165,7 @@ const readProjectMark = (): string | null => {
   try { return window.localStorage.getItem(ASSISTANT_UNSAVED_ID_KEY); } catch { return null; }
 };
 
-const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+';
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const sc = (keys: string) => keys.replace('Mod+', MOD).replace('Shift+', '⇧').replace('Alt+', '⌥');
 
 type PaintStroke = {

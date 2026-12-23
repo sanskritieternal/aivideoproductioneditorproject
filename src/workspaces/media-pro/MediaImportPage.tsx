@@ -1,3 +1,4 @@
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowUp, Clock, Download, Film, Folder, FolderOpen, HardDrive, House, Image as ImageIcon, LayoutGrid, Library,
@@ -1254,7 +1255,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                             <button type="button" className="mpx-chip__x" aria-label={`Remove ${entry.name}`} onClick={(event) => { event.stopPropagation(); setSelection((prev) => toggleSelection(prev, entry.id)); }}><X className="w-3 h-3" /></button>
                         </div>
                     ))}
-                    {importables.length === 0 && <span className="mpx-tray__hint">Select with the checkbox, Space, or ⌘/Ctrl-click · Enter imports</span>}
+                    {importables.length === 0 && <span className="mpx-tray__hint">{platformKeys('Select with the checkbox, Space, or ⌘/Ctrl-click · Enter imports')}</span>}
                 </div>
                 <div className="mpx-tray__actions">
                     {status && <span className="mpx-tray__status" role="status" data-automation-id="media.status">{status}</span>}

@@ -12,7 +12,7 @@ Date: 2026-12-24. Branch `claude/design-audit` (not pushed, not merged, not rele
 
 ## Fixed and seen on screen
 
-C3, E1, E5, E6, G2, G3, G4, G6, G8, G9, G12, J1, J3, J11, J12, K2, K3, K5, K6, K7, K9, S2, T5, U7, X7, Y6, Y7, Y8, Y9
+C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G6, G7, G8, G9, G10, G11, G12, J1, J3, J5, J7, J9, J10, J11, J12, J13, K2, K3, K5, K6, K7, K8, K9, S2, S3, S4, S6, T5, T6, U1, U2, U7, X7, Y1, Y4, Y6, Y7, Y8, Y9, Y10
 
 - G8 and X7: folding and the find box were used; there is no pinning in the standard sidebar (the single sidebar has it).
 - E3: the Program toolbar wraps at 1280 and is not cut.
@@ -21,7 +21,7 @@ C3, E1, E5, E6, G2, G3, G4, G6, G8, G9, G12, J1, J3, J11, J12, K2, K3, K5, K6, K
 
 These need real content, a running job, a saved key, a dialog or the desktop app. Please treat them as unverified.
 
-C2, C4, C5, C6, C7, E2, E4, G1, G5, G7, G10, G11, J2, J4, J5, J6, J7, J8, J9, J10, J13, K1, K4, K8, S3, S4, S6, S7, S8, T1, T2, T3, T4, T6, T7, U1, U2, U4, U5, U6, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, Y1, Y2, Y3, Y4, Y5, Y10, Y11
+C2, C7, E4, G1, G5, J2, J4, J6, J8, K1, K4, S7, S8, T1, T2, T3, T4, T7, U4, U5, U6, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, Y2, Y3, Y5, Y11
 
 ## Not fixed
 
@@ -51,3 +51,24 @@ The defaults in plan 106's table of small choices, plus: 13 px smallest text; a 
 ## Before and after pictures
 
 Setup, Wizard, Concept, Storyboard, Composite, Sound and Upscale, light and dark: `before-after-light-1.png` and `before-after-dark-1.png`, sent with the report (left column before, right column after). "Before" is main at 4.0.8.
+
+## Second check, in the packaged test copy (2026-12-24)
+
+A sample film in a scratch folder, an empty profile, no API keys, nothing generated.
+
+Missed the first time, now fixed and seen (APP-1086):
+
+- U2: every "off" switch was invisible in the light theme (white on white).
+- S4: Setup listed 2.39:1 twice.
+- G10: Mac key signs on Import, Images and some editor tooltips; "Strg+" on Photo.
+- G11: Team still showed the old date format.
+- J10: two back links on World.
+- U1: the "no spending limit" question started on "Start without a limit", so Enter started the run. It now starts on Cancel.
+
+The tooltips on the Fusion and mixer views were changed but not seen.
+
+Noticed and not changed: the Images page lists the two wide frames as "235:100" and "239:100". K8's file buttons are themed but still read "Choose File".
+
+While checking, the test script once connected to another session's test window (the installed app with its own scratch profile, same debugging port). Your own data was not touched; that session re-ran its checks.
+
+Counts now: 51 seen on screen, 39 tested in code only.
