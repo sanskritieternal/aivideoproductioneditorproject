@@ -2,7 +2,7 @@
 
 import { applyWordRules, sendsRules, type WordMatch, type WordRow } from './wordRules.ts';
 import { readFilmWordMode, wordListFor } from './wordRulesStore.ts';
-import { ShotStoppedError } from './shotRunControl.ts';
+import { NotSentError } from './shotRunControl.ts';
 
 export type ReviewEntry = { key: string; label: string; original: string; changed: string; matches: WordMatch[] };
 export type ReviewAnswer = { decision: 'changed' | 'original'; text: string };
@@ -65,7 +65,7 @@ export const gatePrompt = async (prompt: string, options: GateOptions): Promise<
   return inTurn(async () => {
     if (covered(approvals.get(options.key), result.matches)) return send(approvals.get(options.key)!);
     const answer = await new Promise<ReviewAnswer | null>((resolve) => present!({ kind: 'one', model: options.modelId || '', answer: resolve, entry: { key: options.key, label: options.label, original: prompt, changed: result.text, matches: result.matches } }));
-    if (!answer) throw new ShotStoppedError();
+    if (!answer) throw new NotSentError();
     const approval: Approval = { decision: answer.decision, words: wordsOf(result.matches), from: prompt, text: answer.text };
     approvals.set(options.key, approval);
     return send(approval);

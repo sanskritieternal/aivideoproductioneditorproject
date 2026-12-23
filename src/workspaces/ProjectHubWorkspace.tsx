@@ -202,6 +202,8 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { reviewBatch } from '../services/wordRulesGate';
+import { setFilmWordMode } from '../services/wordRulesStore';
 import { takeOut } from '../utils/removed';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
@@ -4438,6 +4440,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const batchLiveRef = useRef({ resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
     batchLiveRef.current = { resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
     const batchProjectKey = projectPath || '';
+    // The batch review shows each shot's prompt; the previews are made further down and put here.
+    const promptPreviewRef = useRef<{ image: (shot: ShotPrompt) => string; video: (shot: ShotPrompt) => string }>({ image: () => '', video: () => '' });
+    // Pages outside Project work follow the open film's word rules choice (plan 105).
+    useEffect(() => { setFilmWordMode(storyBible.wordRulesMode); }, [storyBible.wordRulesMode]);
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
     const batchOutcome = (ok: unknown) => {
@@ -4489,6 +4495,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Midjourney renders several jobs at once (its own setting); API models get the shared "generations at the same time" lanes.
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : pictureLanes, sharedLanes: referenceImageModel !== 'midjourney', stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
+        // One word rules window for the whole batch, before anything is sent (plan 105).
+        beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
+            const live = batchLiveRef.current;
+            const shot = (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+            return shot ? [{ key: `image:${id}`, label: `Shot ${id}`, prompt: promptPreviewRef.current.image(shot), modelId: referenceImageModel }] : [];
+        })),
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
         // Frames take their look from the reference images. Without them every frame invents its
@@ -4555,8 +4567,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Each clip is priced at its own length: the shot's Length, else the Seconds setting (APP-933).
         secondsOf: (id: string) => { const live = batchLiveRef.current; return live.resolveShotSeconds(live.videoModel, (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id))); },
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
-        beforeStartAsk: async () => {
+        beforeStartAsk: async (queue) => {
             const live = batchLiveRef.current;
+            const approved = await reviewBatch(queue.flatMap((id) => {
+                const shot = (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+                return shot ? [{ key: `video:${id}`, label: `Shot ${id}`, prompt: promptPreviewRef.current.video(shot), modelId: live.videoModel }] : [];
+            }));
+            if (!approved) return false;
             // A voice chosen on this page (such as "No voice") already answers the question.
             if (!shouldAskWhoSpeaks(live.storyBible, live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim()))) {
                 if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
@@ -4820,11 +4837,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 };
             },
             generateShotImage: async ({ shot }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotImage(shot));
+                // An agent cannot answer the word rules window, so a listed word stops the shot with a message.
+                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotImage(shot, { unattended: true }));
                 return { detail: `Shot ${shot} rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             generateShotVideo: async ({ shot }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot));
+                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot, { unattended: true }));
                 return { detail: `Shot ${shot} filmed with ${filmingModelOptions().find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
             },
             reviewVideos: async ({ shots, compareVersions, selectBest, force, isCancelled }) => {
@@ -5254,6 +5272,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean);
         return { prompt, later };
     };
+    promptPreviewRef.current = { image: previewStoryboardPrompt, video: (shot) => previewFilmingPrompt(shot).prompt };
 
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;

@@ -6,6 +6,7 @@ import { type PresetOption } from '../../data/shotPresetIds';
 import { appendShotKnowledge, shotVideoLensWords } from '../../knowledge/registry';
 import { notify } from '../../services/appDialogs';
 import { recordError } from '../../services/errorLog';
+import { forgetApproval, gatePrompt, wasChangedByWordRules } from '../../services/wordRulesGate';
 import { audioPolicyEffects, applyAudioPolicyToPrompt, resolveAudioPolicy, getProjectAudioPolicies } from '../../services/audioPolicy';
 import { BURST_REFERENCE_VIDEO_MODELS } from '../../services/burstFrame';
 import { applyCameraFeelToPrompt } from '../../services/cameraFeelPrompt';
@@ -129,7 +130,7 @@ export type UseShotVideoGenerationInputs = {
 
 /** A Filming batch gives each clip its own place for the failure message: several clips run at the same time, so one shared "last error" would mix them up. */
 /** `segment`: one clip of a long shot filmed as chained clips (longShotChain.ts): its own length, and the picture it starts from. */
-export type FilmShotOptions = { errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string } };
+export type FilmShotOptions = { unattended?: boolean; errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string } };
 
 export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
     const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
@@ -924,7 +925,12 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 const promptSpeaker = narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character'
                     ? completeSpeakerFromVoice({ ...speakerWords }, await lockedVoiceFacts(narrationSpeaker))
                     : speakerWords;
-                const candidateMotionPrompt = finishFilmingPrompt(shot, baseMotionPrompt, { burstPrompt, voicePlan, speaker: promptSpeaker, audioFx });
+                // Listed words are changed here, after the person says yes (plan 105). Every engine below sends this text.
+                const wordGate = { modelId: activeVideoModel, key: `video:${shotNumber}`, label: `Shot ${formatShotLabel(shot)}`, unattended: options?.unattended };
+                const candidateMotionPrompt = await gatePrompt(finishFilmingPrompt(shot, baseMotionPrompt, { burstPrompt, voicePlan, speaker: promptSpeaker, audioFx }), wordGate);
+                // Kling's own list of timed prompts is sent too.
+                const klingParts: typeof klingMultiPrompt = [];
+                if (isKlingFalVideoModel) for (const [index, part] of klingMultiPrompt.entries()) klingParts.push({ ...part, prompt: await gatePrompt(part.prompt, { ...wordGate, key: `${wordGate.key}:part${index}`, label: `${wordGate.label}, part ${index + 1}` }) });
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
@@ -951,7 +957,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (activeVideoModel === 'grok-video') {
                     const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
                     return generateVideoWithGrok({
-                        prompt: lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
+                        prompt: await gatePrompt(lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt), wordGate),
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: resolutionApi as '480p' | '720p',
@@ -986,7 +992,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
-                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        multiPrompt: klingParts.length > 0 ? klingParts : undefined,
                         shotType: klingShotType,
                         elements: resolvedKlingBindings.elements,
                         referenceImages: resolvedKlingBindings.referenceImages,
@@ -1004,7 +1010,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 }
                 if (isVeoPageModel(activeVideoModel)) {
                     return generateVideoWithVeo(
-                        lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
+                        await gatePrompt(lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt), wordGate),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         // Veo makes 16:9 or 9:16 only: a tall project or shot gets 9:16, anything else 16:9.
                         (resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)) === '9:16' ? '9:16' : '16:9',
@@ -1209,7 +1215,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         duration: normalizedDurationSeconds,
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         aspectRatio: klingAspectRatio,
-                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        multiPrompt: klingParts.length > 0 ? klingParts : undefined,
                         shotType: klingShotType === 'static' ? 'static' : 'dynamic',
                         referenceImages: resolvedKlingBindings.referenceImages,
                         elements: resolvedKlingBindings.elements,
@@ -1228,7 +1234,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
-                        multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
+                        multiPrompt: klingParts.length > 0 ? klingParts : undefined,
                         shotType: klingShotType,
                         elements: resolvedKlingBindings.elements,
                         referenceImages: resolvedKlingBindings.referenceImages,
@@ -1545,7 +1551,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
-            recordError({ source: 'Filming', reason: msg, project: storyBible.title, shot: String(shotNumber), model: videoModel });
+            recordError({ source: wasChangedByWordRules(`video:${shotNumber}`) ? 'Filming (words changed)' : 'Filming', reason: msg, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             // A batch passes a sink and keeps the message with the clip: it may try the clip again (a rate limit, a timeout), and the page shows no error for a try that is retried.
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${msg}`;
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
@@ -1642,6 +1648,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
     // Every start of a shot's clip goes through here, so Stop on the shot (card or batch) can end it (plan 99).
     const handleGenerateShotVideo = async (shotNumber: number, options?: FilmShotOptions): Promise<boolean> => {
+        // A press of Generate asks again; a batch keeps what was ticked in its own window.
+        if (!options?.errorSink) forgetApproval(`video:${shotNumber}`);
         const run = beginShotRun(shotRunKey('video', shotNumber));
         try {
             const plan = options?.segment ? null : longShotPlanFor(shotNumber);

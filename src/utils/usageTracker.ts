@@ -1,3 +1,4 @@
+import { NotSentError } from '../services/shotRunControl.ts';
 import type { UsageEntry, UsageKind, UsageProvider, UsageUnit } from '../types';
 
 type UsageListener = (entry: UsageEntry) => void;
@@ -159,7 +160,8 @@ export const withUsageTag = async <T>(tag: UsageTag, run: (tag: UsageTag) => Pro
     finish(outcome);
     let hint: UsageFailureHint | undefined;
     try { hint = typeof failure === 'function' ? failure() : failure; } catch { hint = undefined; }
-    if (recorded === 0 && hint?.provider) {
+    // Nothing left this computer (the word rules review was cancelled): no attempt to record.
+    if (recorded === 0 && hint?.provider && !(error instanceof NotSentError)) {
       unclaimed += 1;
       try {
         recordUsage({ provider: hint.provider, model: hint.model, kind: hint.kind, units: 1, unitLabel: hint.unitLabel, note: hint.note || `${outcome === 'cancelled' ? 'Cancelled' : 'Failed'} attempt: the cost is not known`, ...tag, outcome });
