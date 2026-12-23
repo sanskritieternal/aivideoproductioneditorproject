@@ -23,8 +23,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 123 |
-| Plans in future-improvements/ | 9 of 86 |
+| Owner list (O-, L-) | 124 |
+| Plans in future-improvements/ | 10 of 87 |
 | Completed or closed tracker rows | 884 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -116,6 +116,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-37 | Later | Re-check taruma's ScriptFlow, SceneFlow, StageFlow and shotbase repos for new ideas worth porting natively | None of the four publish a package or API, so there is nothing to version-bump; "keeping in sync" means re-reading each… |
 | L-38 | Later | Security warnings under `electron-builder` (8 left in `npm audit`) | Every 26.x release has them (newest is 26.18.1) and the only fix npm offers is the older 26.0.20. It runs only while pa… |
 | L-39 | Later | Longer music: Lyria 4 on Replicate makes 45 s to 5 min | Its price is not on the page, so it was not added. Read the price first, then add it next to Lyria 2 |
+| L-40 | Later | Interactive stories: a film where the viewer chooses what happens next (plan 104) | You decided on 2026-12-23 to work on this in the future. The plan and a clickable mockup are ready; nothing is built. S… |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -219,6 +220,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [101-taruma-tools-gap-analysis.md](future-improvements/101-taruma-tools-gap-analysis.md) Plan 101: three new pages inspired by taruma's AI-filmmaking tools | Open | Stages 0-4 built 2026-12-22, all three pages wired and working, full test suite green (6550 pass, 0 fail, 5 skipped), UI audit clean in dark/light at 1600/1024 for all three. Unreleased, not yet pack… |
 | [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Built or merged (check the file for leftovers) | all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22. |
 | [103-full-audit-build-plan.md](future-improvements/103-full-audit-build-plan.md) Plan 103: full audit repairs and new features | Built or merged (check the file for leftovers) | Completed 2026-12-23. All stages are merged (PRs 631 to 638) and v4.0.5 is installed. ADD-15 was left out by the owner. Features that need paid keys are built but not checked live: see [the live chec… |
+| [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |

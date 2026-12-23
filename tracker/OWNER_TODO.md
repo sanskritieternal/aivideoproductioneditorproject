@@ -97,6 +97,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | L-37 | Re-check taruma's ScriptFlow, SceneFlow, StageFlow and shotbase repos for new ideas worth porting natively | Later | None of the four publish a package or API, so there is nothing to version-bump; "keeping in sync" means re-reading each repo's CHANGELOG.md every so often and deciding if a new idea is worth building here, the same way plan 101 was done. Worth a look again in a month or two, or whenever the owner mentions them. | future-improvements/101-taruma-tools-gap-analysis.md, APP-968 |
 | L-38 | Security warnings under `electron-builder` (8 left in `npm audit`) | Later | Every 26.x release has them (newest is 26.18.1) and the only fix npm offers is the older 26.0.20. It runs only while packaging and is not in the app. Update when 27 is final | APP-986 |
 | L-39 | Longer music: Lyria 4 on Replicate makes 45 s to 5 min | Later | Its price is not on the page, so it was not added. Read the price first, then add it next to Lyria 2 | APP-984 |
+| L-40 | Interactive stories: a film where the viewer chooses what happens next (plan 104) | Later | You decided on 2026-12-23 to work on this in the future. The plan and a clickable mockup are ready; nothing is built. Say "start plan 104" when you want it. The YouTube rules in the plan were read on 2026-12-23: read them again first. | future-improvements/104-interactive-stories.md, ADD-15 |
 
 ## Rule for agents
 

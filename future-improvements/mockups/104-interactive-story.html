@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan 104 - Interactive Story (mockup)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a20;--card:#1d2128;--inset:#11141a;--line:#2f3742;--text:#f3f4f6;--muted:#b3bbc7;--accent:#8b95ff;--action:#4f46e5;--warm:#d8b46a;--ok:#57b894;--bad:#f08a8a;--sel:rgb(124 140 255/.16)}
+.light{--bg:#f6f7f9;--panel:#fff;--card:#f1f3f6;--inset:#eceff3;--line:#d5dae2;--text:#1a1f29;--muted:#586373;--accent:#4f46e5;--warm:#8a5a00;--ok:#047857;--bad:#b42318;--sel:rgb(79 70 229/.1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:16px 10px}
+nav b{display:block;padding:0 10px 8px;color:var(--muted);font-weight:500;font-size:12.5px}
+nav span{display:block;padding:7px 10px;border-radius:8px;color:var(--muted)}
+nav .on{background:var(--sel);color:var(--text)}
+main{padding:20px;min-width:0;max-width:1500px}
+button,input,textarea,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 12px}
+button{cursor:pointer}input,textarea,select{width:100%;background:var(--inset);padding:7px 10px}textarea{resize:vertical;min-height:66px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--action);border-color:var(--action);color:#fff}
+button[aria-selected=true],button[aria-pressed=true]{background:var(--sel);border-color:var(--accent)}
+h1{font-size:21px;margin:0}h2{font-size:15px;margin:0 0 10px}p{margin:3px 0}
+.m{color:var(--muted)}.s{font-size:12.5px}.ok{color:var(--ok)}.warn{color:var(--warm)}.bad{color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start;margin-top:14px}
+.facts{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:14px}.facts b{font-variant-numeric:tabular-nums}
+.mapbox{overflow:auto;background:var(--inset);border:1px solid var(--line);border-radius:10px}
+#map{position:relative;width:960px;height:430px}
+#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map path{fill:none;stroke:var(--muted);stroke-width:1.6}
+.lab{position:absolute;transform:translate(-50%,-50%);background:var(--inset);padding:1px 7px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.node{position:absolute;width:150px;text-align:left;padding:9px 11px;line-height:1.3}
+.node.end{border-style:dashed}.node.prob{border-color:var(--bad)}
+.node small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:12.5px}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.ch button{padding:6px 10px}
+.player{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0b0d12;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:22px}
+.player svg{position:absolute;inset:0;width:100%;height:100%}
+.player>div{position:relative}
+.player h3{margin:0 0 4px;font-size:20px;text-shadow:0 1px 4px #000}.player p{max-width:62ch;text-shadow:0 1px 4px #000}
+.player .opts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.player .opts button{flex:1 1 180px;padding:12px;background:rgb(10 12 18/.78);border-color:rgb(255 255 255/.5);color:#fff}
+.player .opts button:hover{background:rgb(10 12 18/.95);border-color:#fff}
+.player.client .opts button{background:#1d5c4a;border-color:#1d5c4a}
+.brand{position:absolute!important;top:16px;left:20px;font-weight:650}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}td input{width:auto}li.ok::before{content:"\2713\00a0\00a0"}li.bad::before{content:"\2717\00a0\00a0"}ul{margin:6px 0;padding-left:18px}li{margin:4px 0}
+.note{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:10px 12px;margin-top:10px}
+@media(max-width:1150px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}nav{display:none}main{padding:14px}.player{aspect-ratio:auto;min-height:330px;padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Sidebar"><b>Projects</b><span>Dashboard</span><span>Projects</span><span>Distribution</span><span>Project work</span><span>Microdrama</span><span class="on">Interactive Story</span><span>Library</span><span>Brand Kit</span></nav>
+<main>
+<div class="head"><div><h1>Interactive Story: The Old Radio</h1><p class="m">Mystery, 16:9. The viewer chooses what Mira does.</p></div><button id="theme">Light theme</button></div>
+<div class="row" role="tablist" aria-label="Steps" id="tabs"></div>
+<div id="view"></div>
+</main></div>
+<script>
+const S={start:{t:'The radio speaks',d:'Mira finds an old radio. It is not plugged in, but it says her name.',s:30,x:10,y:170,q:'Does Mira answer?'},
+voice:{t:'The voice',d:'The voice belongs to a girl who lived here long ago. She asks Mira to come down.',s:35,x:258,y:60,q:'Does she trust the voice?'},
+attic:{t:'The attic',d:'Mira runs upstairs and finds a sealed letter with her own name on it.',s:30,x:258,y:285,q:'Does she open the letter?'},
+cellar:{t:'The cellar',d:'A small door, a silver ring, and a girl made of light who waits.',s:40,x:510,y:170,q:'What does she do with the ring?'},
+good:{t:'The song ends',d:'Mira gives the ring back. The radio plays one last song and goes quiet.',s:35,x:790,y:50,e:'Good ending'},
+loop:{t:'New voice',d:'Mira keeps the ring. Now the radio speaks with her voice.',s:30,x:790,y:170,e:'Bad ending'},
+leave:{t:'The next owner',d:'Mira leaves the house. Behind her the radio says another name.',s:25,x:790,y:315,e:'Open ending'}};
+let C=[['start','voice','Yes, answer'],['start','attic','No, run'],['voice','cellar','Trust her'],['voice','attic','Go away'],['attic','cellar','Open it'],['attic','leave','Leave it closed'],['cellar','good','Give it back'],['cellar','loop','Keep it']];
+const TABS=['1. Story map','2. Test','3. Scenes','4. Export'];let tab=0,sel='start',kind='YouTube',kids=false,path=['start'],seen=new Set(['start']),done={};
+const $=(q)=>document.querySelector(q),esc=(t)=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const out=(id)=>C.filter(c=>c[0]===id),time=(s)=>s>=60?`${Math.floor(s/60)} min ${s%60?s%60+' s':''}`.trim():`${s} s`;
+function reach(){const r=new Set(['start']),q=['start'];while(q.length)for(const c of out(q.pop()))if(!r.has(c[1])){r.add(c[1]);q.push(c[1])}return r}
+function ways(id,seenIds=[]){if(seenIds.includes(id))return[];const p=[...seenIds,id];if(!out(id).length)return[p];return out(id).flatMap(c=>ways(c[1],p))}
+function problems(){const r=reach(),p=[];for(const[id,n]of Object.entries(S)){if(!n.e&&!out(id).length)p.push([id,`"${n.t}" is a dead end: it has no choice and is not an ending.`]);if(!r.has(id))p.push([id,`Nobody can reach "${n.t}".`])}return p}
+function facts(){const w=ways('start').map(p=>p.reduce((a,i)=>a+S[i].s,0)),total=Object.values(S).reduce((a,n)=>a+n.s,0);
+return`<div class="facts"><span><b>${Object.keys(S).length}</b> scenes to make</span><span><b>${time(total)}</b> of video</span><span><b>${Object.values(S).filter(n=>n.e).length}</b> endings</span><span>One viewer sees <b>${time(Math.min(...w))}</b> to <b>${time(Math.max(...w))}</b></span><span>Price: <b>$${(total*.05).toFixed(2)}</b> <span class="m">(example, at $0.05 a second)</span></span></div>`}
+function map(){const p=problems(),bad=new Set(p.map(x=>x[0])),n=S[sel];let lines='',labs='';
+for(const[a,b,l]of C){const A=S[a],B=S[b],x1=A.x+150,y1=A.y+30,x2=B.x,y2=B.y+30;
+if(A.x===B.x){const x=A.x+75,t=A.y+57;lines+=`<path d="M${x} ${t} L${x} ${B.y-5}" marker-end="url(#a)"/>`;labs+=`<span class="lab" style="left:${x}px;top:${(t+B.y)/2}px">${esc(l)}</span>`}
+else{const m=(x1+x2)/2;lines+=`<path d="M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2-5} ${y2}" marker-end="url(#a)"/>`;labs+=`<span class="lab" style="left:${m}px;top:${(y1+y2)/2}px">${esc(l)}</span>`}}
+$('#view').innerHTML=facts()+`<div class="cols"><div class="panel"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Story map</h2><div class="row"><button id="add">Add scene</button><button data-say="Your text model writes a map from your idea. You see it before it replaces anything.">Draft from an idea</button><button class="pri" data-say="Makes the shots of every scene in Project work. Shots you already have are kept.">Make the shots</button></div></div>
+<div class="mapbox"><div id="map"><svg aria-hidden="true"><defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--muted);stroke:none"/></marker></defs>${lines}</svg>${labs}${Object.entries(S).map(([id,k])=>`<button class="node${k.e?' end':''}${bad.has(id)?' prob':''}" style="left:${k.x}px;top:${k.y}px" aria-pressed="${id===sel}" data-n="${id}">${esc(k.t)}<small>${k.e||out(id).length+' choices'}, ${k.s} s</small></button>`).join('')}</div></div>
+<div class="note" role="status" id="say">${p.length?p.map(x=>`<p class="bad">${esc(x[1])}</p>`).join(''):'<p class="ok">No problems: every scene can be reached and every way has an ending.</p>'}</div></div>
+<div class="panel"><h2>Scene</h2><label for="t">Title</label><input id="t" value="${esc(n.t)}"><label for="d">What happens</label><textarea id="d">${esc(n.d)}</textarea><label for="e">This scene</label><select id="e"><option value="">ends with a choice</option>${['Good ending','Bad ending','Open ending'].map(o=>`<option${n.e===o?' selected':''}>${o}</option>`).join('')}</select>
+${n.e?'':`<label for="q">Question on the screen</label><input id="q" value="${esc(n.q||'')}"><label>Choices and where they lead</label>${C.map((c,i)=>c[0]!==sel?'':`<div class="ch"><input aria-label="Words on the button" data-l="${i}" value="${esc(c[2])}"><select aria-label="Leads to" data-to="${i}">${Object.entries(S).filter(([id])=>id!==sel).map(([id,k])=>`<option value="${id}"${id===c[1]?' selected':''}>${esc(k.t)}</option>`).join('')}</select><button data-x="${i}" aria-label="Remove this choice">×</button></div>`).join('')}<button id="ac"${out(sel).length>3?' disabled':''}>Add choice</button><p class="s m" style="margin-top:8px">Two choices work best. Four is the most YouTube shows. Remove one to see the check.</p>`}</div></div>`;
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{sel=b.dataset.n;draw();document.querySelector(`[data-n="${sel}"]`).focus()});
+$('#t').onchange=e=>{n.t=e.target.value;draw()};$('#d').onchange=e=>{n.d=e.target.value};$('#e').onchange=e=>{n.e=e.target.value;if(n.e)C=C.filter(c=>c[0]!==sel);draw()};if($('#q'))$('#q').onchange=e=>{n.q=e.target.value};
+document.querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{C[i.dataset.l][2]=i.value;draw()});document.querySelectorAll('[data-to]').forEach(i=>i.onchange=()=>{C[i.dataset.to][1]=i.value;draw()});document.querySelectorAll('[data-x]').forEach(i=>i.onclick=()=>{C.splice(+i.dataset.x,1);draw()});
+if($('#ac'))$('#ac').onclick=()=>{C.push([sel,Object.keys(S).find(i=>i!==sel&&!out(sel).some(c=>c[1]===i)),'New choice']);draw()};
+const mb=$('.mapbox');$('#map').style.zoom=Math.max(.72,Math.min(1,(mb.clientWidth-2)/960));$('#add').onclick=()=>{const id='n'+Object.keys(S).length;const k=Object.keys(S).length-7;S[id]={t:'New scene',d:'',s:30,x:510,y:k%2?50:315,q:''};sel=id;draw()};says()}
+function says(){document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{$('#say').innerHTML=`<p>${b.dataset.say}</p>`})}
+const art=(id)=>{const h={start:255,voice:190,attic:30,cellar:220,good:45,loop:350,leave:205}[id]??270;return`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="hsl(${h} 32% 20%)"/><circle cx="116" cy="26" r="14" fill="hsl(${h} 55% 62%)" opacity=".8"/><path d="M0 62H160V90H0z" fill="hsl(${h} 34% 12%)"/><path d="M46 66q0-20 9-20t9 20z" fill="hsl(${h} 25% 7%)"/><circle cx="55" cy="40" r="6.5" fill="hsl(${h} 25% 7%)"/></svg>`};
+function screen(id,client){const n=S[id],o=out(id);return`<div class="player${client?' client':''}">${art(id)}${client?'<div class="brand">Client logo</div>':''}<div><h3>${esc(n.t)}</h3><p>${esc(n.d)}</p>${o.length?`<p><b>${esc(n.q||'What happens next?')}</b></p><div class="opts">${o.map((c,i)=>`<button data-go="${c[1]}">${esc(c[2])}</button>`).join('')}</div>`:`<div class="opts">${client?'<button data-say2>Book now</button>':''}<button data-re>${n.e||'Dead end'}: play again</button></div>`}</div></div>`}
+function wire(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{path.push(b.dataset.go);seen.add(b.dataset.go);draw()});document.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{path=['start'];draw()});document.querySelectorAll('[data-say2]').forEach(b=>b.onclick=()=>{b.textContent="Opens the client's web page"})}
+function test(){const id=path.at(-1),left=Object.keys(S).filter(i=>!seen.has(i));$('#view').innerHTML=`<div class="cols"><div class="panel">${screen(id)}<div class="row" style="margin-top:12px"><button id="back"${path.length<2?' disabled':''}>Back one scene</button><button id="re">Start again</button><button id="jump">Edit this scene</button></div></div><div class="panel"><h2>Your way so far</h2><ol style="margin:0;padding-left:20px">${path.map(i=>`<li>${esc(S[i].t)}</li>`).join('')}</ol><h2 style="margin-top:18px">Not seen yet</h2>${left.length?`<ul>${left.map(i=>`<li>${esc(S[i].t)}</li>`).join('')}</ul>`:'<p class="ok">You have seen every scene.</p>'}<p class="s m" style="margin-top:12px">Uses storyboard pictures until the clips are ready, so testing is free.</p></div></div>`;
+$('#back').onclick=()=>{path.pop();draw()};$('#re').onclick=()=>{path=['start'];draw()};$('#jump').onclick=()=>{sel=id;tab=0;draw()};wire()}
+function scenes(){const st=[['Clip ready','ok'],['Clip ready','ok'],['Pictures ready','warn'],['Pictures ready','warn'],['Script only','m'],['Script only','m'],['Script only','m']];$('#view').innerHTML=facts()+`<div class="panel scroll" style="margin-top:14px"><table><thead><tr><th>Scene</th><th>Length</th><th>Leads to</th><th>State</th><th></th></tr></thead><tbody>${Object.entries(S).map(([id,n],i)=>`<tr><td>${i+1}. ${esc(n.t)}</td><td>${n.s} s</td><td>${out(id).map(c=>esc(S[c[1]].t)).join(', ')||n.e||'<span class="bad">nothing yet</span>'}</td><td class="${(st[i]||st[6])[1]}">${(st[i]||st[6])[0]}</td><td><button data-say="Opens the shots of this scene in Project work, with the same characters and places.">Open in Project work</button></td></tr>`).join('')}</tbody></table><div class="note" id="say" role="status"><p class="m">Pictures and clips are made in Project work, as for any film.</p></div></div>`;says()}
+function exp(){const ids=Object.keys(S),yt=kind==='YouTube';let body;
+if(yt){const short=ids.filter(i=>S[i].s<25);body=`<div class="cols"><div class="panel"><h2>${ids.length} videos, one for each scene</h2><label class="row" style="color:var(--text);font-size:14px"><input type="checkbox" id="kids" style="width:auto"${kids?' checked':''}> This story is made for kids</label>${kids?'<div class="note"><p class="bad"><b>YouTube choices do not work for this story.</b></p><p>YouTube shows no end screens on videos made for kids. Use the website version instead.</p><button id="web" style="margin-top:8px">Go to Website</button></div>':`<h2 style="margin-top:16px">Links to set in YouTube Studio</h2><p class="m">YouTube does not let an app set these. Tick each one when it is done.</p><div class="scroll"><table><thead><tr><th>In this video</th><th>Left box</th><th>Right box</th><th>Done</th></tr></thead><tbody>${ids.filter(i=>out(i).length).map(i=>`<tr><td>${esc(S[i].t)}</td>${[0,1].map(k=>`<td>${out(i)[k]?`${esc(out(i)[k][2])}<br><span class="m">${esc(S[out(i)[k][1]].t)}</span>`:''}</td>`).join('')}<td><input type="checkbox" data-d="${i}" aria-label="Done: ${esc(S[i].t)}"${done[i]?' checked':''}></td></tr>`).join('')}</tbody></table></div>`}</div>
+<div class="panel"><h2>Before the upload</h2><ul style="list-style:none;padding:0"><li class="ok">Shape is 16:9</li><li class="${short.length?'bad':'ok'}">${short.length?short.length+' scenes are shorter than 25 s':'Every scene is 25 s or longer'}</li><li class="ok">No scene has more than 4 choices</li><li class="${kids?'bad':'ok'}">${kids?'Made for kids: no end screens':'Not made for kids'}</li></ul><p class="m">A choice picture of 10 s is added to the end of each scene with a choice.</p><div class="row" style="margin-top:12px"><button data-say="Renders one file for each scene. Only scenes that changed are made again.">Make the videos</button><button class="pri"${kids?' disabled':''} data-say="Shows every title first. After your yes, the videos go up one after the other as private.">Upload as private</button></div><div class="note" id="say" role="status"><p class="m">Order: make, upload, set to unlisted or public, then set the links.</p></div></div></div>`}
+else{const cl=kind==='Client';body=`<div class="cols"><div class="panel"><h2>${cl?'Client player':'Website player'}</h2>${screen(path.at(-1),cl)}<p class="m" style="margin-top:10px">This is how a visitor sees it. Click the choices.</p></div><div class="panel"><h2>${cl?'Client version':'Website version'}</h2>${cl?`<label for="bk">Brand Kit</label><select id="bk"><option>Client brand</option></select><label for="bt">Button at the end</label><input id="bt" value="Book now"><label for="bu">Web address</label><input id="bu" value="https://example.com/book">`:'<label for="tl">Time to choose</label><select id="tl"><option>No limit</option><option>10 seconds</option><option>20 seconds</option></select><label for="cap">Captions</label><select id="cap"><option>On, can be turned off</option><option>Off</option></select>'}<div class="row" style="margin-top:14px"><button data-say="Opens the finished player in your browser, on this computer only.">Try it</button><button class="pri" data-say="Makes a folder with the player page and all videos. Put it on any website.">Export folder</button></div><div class="note" id="say" role="status"><p class="m">You or the client put the folder online. The app does not host it.</p></div></div></div>`}
+$('#view').innerHTML=`<div class="row" style="margin-top:14px" role="group" aria-label="Where people watch">${['YouTube','Website','Client'].map(k=>`<button data-k="${k}" aria-pressed="${k===kind}">${k}</button>`).join('')}</div>`+body;
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;path=['start'];draw()});if($('#kids'))$('#kids').onchange=e=>{kids=e.target.checked;draw()};if($('#web'))$('#web').onclick=()=>{kind='Website';draw()};document.querySelectorAll('[data-d]').forEach(b=>b.onchange=()=>{done[b.dataset.d]=b.checked});says();wire()}
+function draw(){$('#tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" aria-selected="${i===tab}" data-tab="${i}">${t}</button>`).join('');document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;path=['start'];draw()});[map,test,scenes,exp][tab]()}
+$('#theme').onclick=e=>{const l=document.body.classList.toggle('light');document.documentElement.classList.toggle('light',l);e.target.textContent=l?'Dark theme':'Light theme'};
+addEventListener('resize',()=>{if(tab===0)draw()});
+draw();
+</script>
+</body>
+</html>
