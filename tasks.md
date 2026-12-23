@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 125 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 890 (listed at the end) |
+| Completed or closed tracker rows | 896 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -297,7 +297,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>890 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>896 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -445,7 +445,13 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1044 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
 | APP-1045 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
 | APP-1046 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
+| APP-1047 | Completed | The "More" menu of a reference card was cut off by its panel |
+| APP-1048 | Completed | Wizard step 4 squeezed script and shots into two thin strips with their own scroll bars |
+| APP-1049 | Completed | Selected chips and the chosen frame shape could not be read |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
+| APP-1050 | Completed | Text was as small as 8 to 11px across the app |
+| APP-1051 | Completed | Camera and lens chips ran off the side, the model picker drew over the top bar, and the two Auto-fix switches ran into each other's labels |
+| APP-1052 | Completed | Sound page: white text on the amber accent (2.2:1) in the light theme of every style but calm |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |

@@ -92,6 +92,30 @@ export const ReferenceCard: React.FC<{
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
     };
 
+    /** Puts the opened "More" menu inside the window, above its button when there is room. Scrolling closes it, as it would be left behind. */
+    const placeMenu = (details: HTMLDetailsElement) => {
+        const panel = details.querySelector<HTMLElement>('.ref-card__menu-panel');
+        const button = details.querySelector('summary');
+        if (!details.open || !panel || !button) return;
+        const at = button.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = panel;
+        panel.style.left = `${Math.max(8, Math.min(at.right - width, window.innerWidth - width - 8))}px`;
+        panel.style.top = `${at.top - height - 4 >= 8 ? at.top - height - 4 : Math.max(8, Math.min(at.bottom + 4, window.innerHeight - height - 8))}px`;
+        const close = (event: Event) => {
+            if (event.target instanceof Node && panel.contains(event.target)) return;
+            details.removeAttribute('open');
+        };
+        const stop = () => {
+            if (details.open) return;
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+            details.removeEventListener('toggle', stop);
+        };
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        details.addEventListener('toggle', stop);
+    };
+
     return (
         <div className="ref-card">
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
@@ -274,7 +298,7 @@ export const ReferenceCard: React.FC<{
                         </button>
                     )}
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
-                    <details className="ref-card__menu">
+                    <details className="ref-card__menu" onToggle={(e) => placeMenu(e.currentTarget)}>
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
                         <div className="app-menu ref-card__menu-panel" role="menu">
                             <div className="app-menu__section app-menu__section--list">

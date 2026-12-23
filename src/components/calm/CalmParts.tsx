@@ -3,6 +3,7 @@
  * end of index.css. Buttons stay the shared `app-button` classes; a bar carries one `app-primary`.
  */
 import React from 'react';
+import { ApertureIcon, AudioIcon, CameraIcon, CreditCardIcon, ImageIcon, MaximizeIcon, MusicNoteIcon, SparklesIcon, TransformIcon, VideoIcon } from '../icons';
 
 type Children = { children?: React.ReactNode };
 
@@ -27,6 +28,15 @@ export const ActionBar: React.FC<Children & { title: string; hint?: string; as?:
 
 export interface SetupChip { id: string; label: string; value: string; on?: boolean }
 
+const CHIP_ICONS: Record<string, React.FC<{ className?: string }>> = {
+  aspect: TransformIcon, format: TransformIcon, frame: TransformIcon, model: SparklesIcon, size: MaximizeIcon, resolution: MaximizeIcon,
+  cost: CreditCardIcon, camera: CameraIcon, lens: ApertureIcon, video: VideoIcon, image: ImageIcon, voice: AudioIcon, sound: AudioIcon, music: MusicNoteIcon,
+};
+const SetupChipIcon: React.FC<{ id: string }> = ({ id }) => {
+  const Icon = CHIP_ICONS[id];
+  return Icon ? <Icon className="w-3.5 h-3.5 shrink-0 text-accent" /> : null;
+};
+
 /** Row of setup chips with a folded drawer for the rest of the settings. */
 export const SetupChips: React.FC<Children & {
   chips: SetupChip[];
@@ -38,7 +48,7 @@ export const SetupChips: React.FC<Children & {
     <div className="ck-setup__chips">
       {chips.map((chip) => (
         <button key={chip.id} type="button" className={`ck-setup__chip${chip.on ? ' ck-setup__chip--on' : ''}`} onClick={() => onChip?.(chip.id)}>
-          <span>{chip.label}</span>{chip.value}
+          <SetupChipIcon id={chip.id} /><span>{chip.label}</span>{chip.value}
         </button>
       ))}
     </div>

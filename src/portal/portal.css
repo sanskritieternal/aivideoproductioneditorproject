@@ -317,7 +317,7 @@ input, select {
 }
 
 .billing-kpi-label {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -418,7 +418,7 @@ input, select {
 }
 
 .billing-plan-badge {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -530,7 +530,7 @@ input, select {
 .byok-status-chip {
   border-radius: 999px;
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--stroke);
@@ -565,7 +565,7 @@ input, select {
 
 .byok-usage-grid span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }

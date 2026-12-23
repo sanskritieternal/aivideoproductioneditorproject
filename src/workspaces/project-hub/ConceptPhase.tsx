@@ -729,7 +729,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                         {styleRefsButton}
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line" data-automation-id="concept.setup.model">
                                             <span className="text-xs font-bold text-fg-muted px-2">Model:</span>
-                                            <div className="relative z-10 w-full min-w-[220px]">
+                                            <div className={`relative w-full min-w-[220px] ${isReferenceModelDropdownOpen ? 'z-30' : ''}`}>
                                                 <div
                                                     className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsReferenceModelDropdownOpen(!isReferenceModelDropdownOpen)}

@@ -783,6 +783,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         )}
                                     </ActionBar>
                                     <div className="pp-bar-note">
+                                        <FilmIcon className="w-4 h-4 text-accent" />
                                         <span className="uppercase tracking-wider">Director</span>
                                         <strong>{directorPersonaMeta.label}</strong>
                                         <button type="button" onClick={() => setActivePhase('director')} className="pp-link">
@@ -828,7 +829,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             )}
                                             <div className="h-4 w-px bg-raised-2 flex-shrink-0"></div>
                                             <span className="text-xs font-bold text-fg-muted px-2 flex-shrink-0">Model:</span>
-                                            <div className="relative z-10 w-full min-w-[220px]">
+                                            <div className={`relative w-full min-w-[220px] ${isStoryboardModelDropdownOpen ? 'z-30' : ''}`}>
                                                 <div
                                                     className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsStoryboardModelDropdownOpen(!isStoryboardModelDropdownOpen)}
@@ -925,7 +926,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <CameraIcon className="w-4 h-4 text-fg-muted" />
                                                 <span className="text-xs font-bold text-fg-muted">Camera</span>
                                             </div>
-                                            <div className="flex gap-1.5 overflow-x-auto py-0.5">
+                                            <div className="flex flex-wrap gap-1.5 py-0.5 min-w-0">
                                                 {CAMERA_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}
@@ -944,7 +945,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <ApertureIcon className="w-4 h-4 text-fg-muted" />
                                                 <span className="text-xs font-bold text-fg-muted">Lens</span>
                                             </div>
-                                            <div className="flex gap-1.5 overflow-x-auto py-0.5">
+                                            <div className="flex flex-wrap gap-1.5 py-0.5 min-w-0">
                                                 {LENS_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}

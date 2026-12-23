@@ -19,10 +19,10 @@ export const AspectRatioPicker: React.FC<{
                 >
                     <span className="flex items-center gap-1">
                         <span
-                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-fg/80 bg-fg/10' : 'border-line-strong/70 bg-panel/60'}`}
+                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-white bg-white/20' : 'border-line-strong/70 bg-panel/60'}`}
                             style={{ width: option.icon.w, height: option.icon.h }}
                         />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{option.label}</span>
+                        <span className={`text-[10px] font-semibold ${isActive ? 'text-white' : 'text-fg-muted'}`}>{option.label}</span>
                     </span>
                 </button>
             );

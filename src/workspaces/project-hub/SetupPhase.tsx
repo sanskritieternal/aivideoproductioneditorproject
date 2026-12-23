@@ -585,8 +585,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                             <Linked where="Storyboard, Filming" />
                         </Row>
                         <Row label="Auto-fix continuity" id="setup.memory.refine">
-                            <Toggle on={useStoryboardContinuityAutoRefine} label="Auto-fix continuity in Storyboard" onChange={setUseStoryboardContinuityAutoRefine} /><span className="text-[11px] text-fg-muted">Storyboard (2 tries)</span>
-                            <Toggle on={useFilmingContinuityAutoRefine} label="Auto-fix continuity in Filming" onChange={setUseFilmingContinuityAutoRefine} /><span className="text-[11px] text-fg-muted">Filming (3 tries)</span>
+                            <span className="inline-flex items-center gap-2 mr-6"><Toggle on={useStoryboardContinuityAutoRefine} label="Auto-fix continuity in Storyboard" onChange={setUseStoryboardContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Storyboard (2 tries)</span></span>
+                            <span className="inline-flex items-center gap-2"><Toggle on={useFilmingContinuityAutoRefine} label="Auto-fix continuity in Filming" onChange={setUseFilmingContinuityAutoRefine} /><span className="text-xs text-fg whitespace-nowrap">Filming (3 tries)</span></span>
                         </Row>
                         <Row label="Film look" id="setup.look">
                             <span className="text-xs text-fg">{describeFilmLook(storyBible.filmLook) || 'No film look set'}{visualStyle ? ` · style: ${visualStyle}` : ''}</span>
