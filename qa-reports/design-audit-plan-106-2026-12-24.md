@@ -71,4 +71,4 @@ Noticed and not changed: the Images page lists the two wide frames as "235:100" 
 
 While checking, the test script once connected to another session's test window (the installed app with its own scratch profile, same debugging port). Your own data was not touched; that session re-ran its checks.
 
-Counts now: 51 seen on screen, 39 tested in code only.
+Counts now: 52 seen on screen (including E3), 39 tested in code only, 6 needed no change, 1 not reproduced. Seen only in part: Y10 (the Photo dialog, not Composite), G7 (a few pages), T6 (the colour was measured), K8 (see above).
