@@ -94,6 +94,8 @@ const TITLES: Record<string, string> = {
 export const explainFailure = (reason: string): FailureAdvice => {
   const known = knownAdvice(reason);
   if (known) return known;
+  // Kept out of KNOWN: a banner shows the message itself, which names the service whose key is missing.
+  if (/API key is missing/i.test(reason)) return { title: 'Key missing', summary: reason.trim(), nextStep: 'Add the key in Settings, then try again.' };
   const failure = classifyFailure(reason);
   return { title: TITLES[failure.kind], summary: failure.summary, nextStep: failure.nextStep };
 };

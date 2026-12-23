@@ -38,13 +38,15 @@ export const addToErrorLog = (list: ErrorLogEntry[], next: ErrorLogEntry): Error
   const index = list.findIndex((old) => sameFailure(old, next));
   if (index < 0) return [next, ...list].slice(0, ERROR_LOG_MAX);
   const old = list[index];
+  // The report that names the shot comes from the page: its place, project and model are the ones a person knows.
+  const named = !old.shot && next.shot ? next : null;
   const merged: ErrorLogEntry = {
     ...old,
     reason: old.reason.length <= next.reason.length ? old.reason : next.reason,
-    source: next.shot && !old.shot ? next.source : old.source,
-    project: old.project || next.project,
+    source: named?.source ?? old.source,
+    project: named?.project || old.project || next.project,
     shot: old.shot || next.shot,
-    model: old.model || next.model,
+    model: named?.model || old.model || next.model,
   };
   return list.map((entry, at) => (at === index ? merged : entry));
 };
@@ -77,7 +79,9 @@ export const recordError = (input: { source: string; reason: unknown; project?: 
   const time = Date.now();
   save(addToErrorLog(getErrorLog(), {
     id: `err-${time.toString(36)}-${(counter += 1)}`, time, reason,
-    source: input.source, project: input.project || undefined, shot: input.shot || undefined, model: input.model || undefined,
+    source: input.source,
+    // A background task knows its project only by an internal id, which means nothing to a reader.
+    project: input.project && !/^saved-[0-9a-f]+$/.test(input.project) ? input.project : undefined, shot: input.shot || undefined, model: input.model || undefined,
   }));
 };
 

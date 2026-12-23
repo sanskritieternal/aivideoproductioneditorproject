@@ -5,6 +5,7 @@ import { fitResolution, resolveWantedResolution } from '../../config/videoResolu
 import { type PresetOption } from '../../data/shotPresetIds';
 import { appendShotKnowledge, shotVideoLensWords } from '../../knowledge/registry';
 import { notify } from '../../services/appDialogs';
+import { recordError } from '../../services/errorLog';
 import { audioPolicyEffects, applyAudioPolicyToPrompt, resolveAudioPolicy, getProjectAudioPolicies } from '../../services/audioPolicy';
 import { BURST_REFERENCE_VIDEO_MODELS } from '../../services/burstFrame';
 import { applyCameraFeelToPrompt } from '../../services/cameraFeelPrompt';
@@ -1544,6 +1545,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
+            recordError({ source: 'Filming', reason: msg, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             // A batch passes a sink and keeps the message with the clip: it may try the clip again (a rate limit, a timeout), and the page shows no error for a try that is retried.
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${msg}`;
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
@@ -1623,6 +1625,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             restore();
             if (run.isStopped() || isShotStoppedError(error)) return false;
             const message = error instanceof Error ? error.message : String(error);
+            recordError({ source: 'Filming', reason: message, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${message}`;
             else setError(`Failed to film Shot ${shotNumber}: ${message}`);
             return false;

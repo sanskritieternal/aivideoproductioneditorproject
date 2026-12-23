@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- **Error log**: a failed video now shows its shot and model, a background job no longer shows an internal project ID, and a missing key is named as such. (APP-1044)
+
 ## [4.0.7] - 2026-12-23
 
 ### Added
