@@ -143,7 +143,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
   const addMore = async (type: TopicType, how: 'ideas' | 'trending' | 'upcoming', quiet = false, forChannel: Channel | null = null) => {
     setBusy(true); if (!quiet) setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       let next = list;
       let count = 0;
       let searchedNote = '';
@@ -175,7 +175,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
     if (!phrase) return;
     setBusy(true); setMessage(null); setAbout(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const { searchTrends } = await import('../../services/trendRuntime');
       const existing = nicheTypes.flatMap((type) => type.topics);
       const result = await askAboutWords(askStructuredJson, async (words, kind) => {
@@ -211,7 +211,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
   const suggestTypes = async () => {
     setBusy(true); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const types = await askForTypes(askStructuredJson, nicheName(niche), nicheTypes.map((type) => type.name));
       setSuggested({ types, chosen: types.map(() => true) });
     } catch (error) {

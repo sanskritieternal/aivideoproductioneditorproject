@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { mergeRows, STARTER_ROWS, type ModelWordList, type WordRow } from '../../services/wordRules.ts';
-import { readWordLists, restoreWordLists, saveWordList, subscribeWordLists, wordListFor } from '../../services/wordRulesStore.ts';
+import { readWordLists, readWriterChoice, restoreWordLists, saveWordList, saveWriterChoice, subscribeWordLists, wordListFor } from '../../services/wordRulesStore.ts';
 import { filmingModelOptions, referenceModelOptions } from '../project-hub/modelCatalogs';
 import { MasterDetail } from './ui';
 
@@ -26,6 +26,16 @@ export const WordRulesTab: React.FC = () => {
   const list = wordListFor(selected?.id);
   const others = useMemo(() => models.filter((model) => model.id !== selected?.id && wordListFor(model.id).rows.length > 0), [models, selected?.id, lists]);
   if (!selected) return null;
+  const writer = readWriterChoice();
+  const writerSelect = (kind: 'Image' | 'Video', value: string, set: (id: string) => void) => (
+    <label className="sg-field">
+      <span className="sg-field__label">{kind} model list</span>
+      <select className="sg-input" value={value} onChange={(event) => set(event.target.value)}>
+        <option value="">None</option>
+        {models.filter((model) => model.kind === kind && wordListFor(model.id).rows.length > 0).map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+      </select>
+    </label>
+  );
   const put = (next: ModelWordList) => saveWordList(selected.id, next);
   const patchRow = (at: number, patch: Partial<WordRow>) => put({ ...list, rows: list.rows.map((row, index) => (index === at ? { ...row, ...patch } : row)) });
   const clear = async () => {
@@ -34,6 +44,15 @@ export const WordRulesTab: React.FC = () => {
   };
 
   return (
+    <>
+    <section className="sg-card word-rules__writer">
+      <h3>Give these rules to the Script Generator's writer</h3>
+      <p className="sg-hint">The writer is told the words of the lists chosen here, in every step it writes. Text already written is not rewritten.</p>
+      <div className="word-rules__actions">
+        {writerSelect('Image', writer.image, (image) => saveWriterChoice({ ...writer, image }))}
+        {writerSelect('Video', writer.video, (video) => saveWriterChoice({ ...writer, video }))}
+      </div>
+    </section>
     <MasterDetail
       title="Models"
       empty="No models."
@@ -73,6 +92,7 @@ export const WordRulesTab: React.FC = () => {
         <span className="sg-hint">Used only when a film applies word rules while writing.</span>
       </label>
     </MasterDetail>
+    </>
   );
 };
 

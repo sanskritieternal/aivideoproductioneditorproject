@@ -50,7 +50,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     if (!text) return;
     setDescribing(true); setDescribeError('');
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const lib = { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules };
       const found = await askDescription(askStructuredJson, text, choicesOf({ niches: library.niches, styles: library.styles, extras: library.extras }), { styles: library.styles, variations: library.settings.variations });
       const run = runFromDescription(text, found, lib, library.settings, { approvalMode: mode, researchMode: researchChoice });

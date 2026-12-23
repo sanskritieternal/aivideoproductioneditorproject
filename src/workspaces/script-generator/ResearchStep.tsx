@@ -74,7 +74,7 @@ const ResearchEditor: React.FC<Props> = ({ run, library, commit, project }) => {
     if (hasWork && !await confirmAction(`Draft the research again? Everything in this step is replaced, and every source starts unchecked.${research.notes?.length ? ' The notes you brought from the Research page stay and steer the draft.' : ''}`, { title: 'Draft the research with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
       const result = await draftResearchWithAi(askStructuredJson, run.brief, niche, research.notes);
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).

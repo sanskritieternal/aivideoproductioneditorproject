@@ -202,8 +202,9 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { writesRules } from '../services/wordRules';
 import { forgetApproval, gatePrompt, reviewBatch } from '../services/wordRulesGate';
-import { setFilmWordMode } from '../services/wordRulesStore';
+import { setFilmWordMode, withWritingRules } from '../services/wordRulesStore';
 import { takeOut } from '../utils/removed';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
@@ -2625,7 +2626,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : 'Writing Script (Slow Quality Mode)...'
         );
         try {
-            const generatedScript = await generateScriptWithMode(trimmedPrompt, resolvedLength, resolvedMode);
+            // "While writing" (Project Setup): the writer is given the word rules of this film's two models (plan 105).
+            const written = writesRules(storyBible.wordRulesMode) ? withWritingRules(trimmedPrompt, [referenceImageModel, videoModel]) : trimmedPrompt;
+            const generatedScript = await generateScriptWithMode(written, resolvedLength, resolvedMode);
             updateBible({ script: generatedScript, title: trimmedPrompt.slice(0, 30) });
             setScriptInputMode('paste');
             fetchStyleSuggestions(generatedScript);
@@ -2639,7 +2642,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } finally {
             setIsLoading(false);
         }
-    }, [fetchStyleSuggestions, scriptLength, scriptWritingMode, updateBible]);
+    }, [fetchStyleSuggestions, scriptLength, scriptWritingMode, updateBible, storyBible.wordRulesMode, referenceImageModel, videoModel]);
 
     const handleGenerateScript = async () => {
         try {

@@ -1,7 +1,7 @@
 // Where the word lists and the current film's choice are kept (plan 105). The lists are also written to a file in the app's data
 // folder, so a lost browser database does not lose them (APP-1043).
 
-import { cleanWordList, mergeRows, STARTER_ROWS, type ModelWordList, type WordLists, type WordRulesMode } from './wordRules.ts';
+import { cleanWordList, mergeRows, writingRuleLines, STARTER_ROWS, type ModelWordList, type WordLists, type WordRulesMode } from './wordRules.ts';
 import { readEndpoints } from './customEndpoints.ts';
 import { isVeoStudioOnline } from './veoStudioOnline.ts';
 
@@ -61,3 +61,31 @@ export const readFilmWordMode = (): WordRulesMode => {
   return value === 'send' || value === 'write' || value === 'both' ? value : 'off';
 };
 export const setFilmWordMode = (mode: WordRulesMode | undefined): void => { try { storage()?.setItem(WORD_MODE_KEY, mode || 'off'); } catch { /* keep the old one */ } };
+
+// The lists the Script Generator's writer is given. A run has no film yet, so this is chosen on the Word rules tab.
+export const WORD_WRITER_KEY = 'word_rules_writer_v1';
+export type WriterChoice = { image: string; video: string };
+export const readWriterChoice = (): WriterChoice => {
+  try {
+    const value = JSON.parse(storage()?.getItem(WORD_WRITER_KEY) || '{}') as Partial<WriterChoice>;
+    return { image: String(value.image || ''), video: String(value.video || '') };
+  } catch { return { image: '', video: '' }; }
+};
+export const saveWriterChoice = (choice: WriterChoice): void => {
+  try { storage()?.setItem(WORD_WRITER_KEY, JSON.stringify(choice)); } catch { /* keep the old one */ }
+  listeners.forEach((listener) => listener());
+};
+
+/** The prompt with the word rules of these models added for the writing AI. */
+export const withWritingRules = (prompt: string, modelIds: string[] = Object.values(readWriterChoice())): string => {
+  const lines = writingRuleLines(modelIds.filter(Boolean).map((id) => wordListFor(id)));
+  return lines.length ? `${prompt}\n\nWord rules for the picture and video models that will make this film — follow them in every line you write:\n${lines.map((line) => `- ${line}`).join('\n')}` : prompt;
+};
+
+/** Puts lists from a Library backup back. A list already here is kept unless `overwrite` is set. Returns how many were written. */
+export const restoreListsFromBackup = (lists: unknown, overwrite = false): number => {
+  const current = readWordLists();
+  const added = Object.entries(parse(JSON.stringify(lists ?? {}))).filter(([id]) => overwrite || !current[id]);
+  if (added.length) persist({ ...current, ...Object.fromEntries(added) });
+  return added.length;
+};
