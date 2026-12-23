@@ -1,6 +1,7 @@
 // Removing the sound from a filmed clip. The work is done by the desktop app (ffmpeg, no
 // re-encode); this side turns a clip address into a path inside the project folder.
 
+import { encodeFilePath } from '../utils/fileUrl.ts';
 import { registeredBlob } from '../utils/blobRegistry.ts';
 
 /**
@@ -43,14 +44,15 @@ export const clipVersionsOf = (shot: { videoUrl?: string | null; videoVersions?:
 export const savedClipFileUrl = (projectPath: string | null | undefined, shotNumber: number, versions?: ClipVersions): string | undefined => {
   if (!projectPath) return undefined;
   const root = String(projectPath).replace(/\\/g, '/').replace(/\/+$/, '').replace(/^\/+/, '');
-  return encodeURI(`file:///${root}/${savedClipPathForShot(shotNumber, versions)}`);
+  return `file:///${encodeFilePath(`${root}/${savedClipPathForShot(shotNumber, versions)}`)}`;
 };
 
 /** "file:///F:/p/media/videos/shot_06_video.mp4?x=1" inside "F:\p" → "media/videos/shot_06_video.mp4". null when it is not inside. */
 export const relativeClipPath = (projectPath: string | null | undefined, videoUrl: string | null | undefined, shotNumber?: number, versions?: ClipVersions): string | null => {
   if (!projectPath || !videoUrl) return null;
   if (/^data:video\//i.test(String(videoUrl)) && Number.isFinite(shotNumber)) return savedClipPathForShot(Number(shotNumber), versions);
-  let path = String(videoUrl).split('?')[0].split('#')[0];
+  // In an address ? and # end the file name (new URL drops them below); in a plain path # is a letter like any other.
+  let path = String(videoUrl).split('?')[0];
   if (/^file:\/\//i.test(path)) {
     try { path = decodeURIComponent(new URL(path).pathname); } catch { return null; }
     if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);

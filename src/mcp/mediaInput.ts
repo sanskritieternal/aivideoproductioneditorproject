@@ -3,6 +3,7 @@
  * path (the MCP server turns `imagePath`/`videoPath`/`audioPath` into file://
  * URLs) or the id of a media bin item; services want base64 payloads.
  */
+import { fileUrlOf } from '../utils/fileUrl.ts';
 import type { StudioToolContext } from './toolModules.ts';
 
 export type Base64Payload = { base64: string; mimeType: string };
@@ -58,9 +59,7 @@ export function pickMediaUrl(ctx: StudioToolContext, args: Record<string, unknow
     // A single letter before the colon is a Windows drive letter (C:\...), not a URL scheme —
     // every real scheme here (http, https, file, data, blob) is two or more letters.
     if (/^[a-z]{2,}:/i.test(value)) return value;
-    const normalized = value.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
-    const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);
-    return `${isWindowsDrive ? 'file:///' : 'file://'}${encodeURI(normalized)}`;
+    return fileUrlOf(value);
   }
   const mediaId = args[`${prefix}MediaId`];
   if (typeof mediaId === 'string' && mediaId.trim()) {

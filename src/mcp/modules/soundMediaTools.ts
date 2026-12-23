@@ -7,6 +7,7 @@
  * `placeOnTimeline: false`, on the timeline (a free audio track at the given
  * time or the playhead), routed to the matching stem bus.
  */
+import { fileUrlOf } from '../../utils/fileUrl.ts';
 import { registerStudioToolModule, str, type JsonSchema, type StudioTool, type StudioToolContext } from '../toolModules.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types.ts';
@@ -129,7 +130,7 @@ const resolveSource = async (ctx: StudioToolContext, args: Record<string, unknow
     return { name: asset.name, url: asset.url, payload: () => services.urlToPayload(asset.url as string) };
   }
   // the MCP server turns *Path args into file:// URLs; both keys are accepted
-  const url = typeof args.url === 'string' ? args.url : typeof args.filePath === 'string' ? (args.filePath.startsWith('/') ? `file://${args.filePath}` : args.filePath) : null;
+  const url = typeof args.url === 'string' ? args.url : typeof args.filePath === 'string' ? (args.filePath.startsWith('/') ? fileUrlOf(args.filePath) : args.filePath) : null;
   if (url) return { name: url.split('/').pop() || 'audio', url, payload: () => services.urlToPayload(url) };
   throw new Error('Source missing: provide clipId, mediaId, assetId, url, or filePath.');
 };
@@ -170,7 +171,7 @@ const resolveVideoSource = (ctx: StudioToolContext, args: Record<string, unknown
   // the MCP server turns *Path args into file:// URLs; plain paths are accepted too
   const raw = typeof args.videoUrl === 'string' ? args.videoUrl : typeof args.videoPath === 'string' ? args.videoPath : null;
   if (!raw) return null;
-  const url = raw.startsWith('/') ? `file://${raw}` : raw;
+  const url = raw.startsWith('/') ? fileUrlOf(raw) : raw;
   return { name: url.split(/[?#]/)[0].split('/').pop() || 'video', url };
 };
 

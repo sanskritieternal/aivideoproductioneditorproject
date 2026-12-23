@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { shownVideoSize } = require('./video-size');
 const { spawn: nodeSpawn } = require('child_process');
 const { checkPicture } = require('./picture-check');
 const { localOnlyInputs } = require('./ffmpeg-protocols');
@@ -95,16 +96,16 @@ const parseClock = (text) => {
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : NaN;
 };
 
-/** The duration, picture size and frame rate from the text `ffmpeg -i file` prints (it exits with an error after printing it). */
+/** The duration, picture size (as it is shown) and frame rate from the text `ffmpeg -i file` prints (it exits with an error after printing it). */
 const parseProbe = (stderr) => {
   const text = String(stderr || '');
   const duration = parseClock((/Duration:\s*([0-9:.]+)/.exec(text) || [])[1]);
   const video = /Stream #[^\n]*Video:[^\n]*/.exec(text);
   if (!video) return { ok: false, error: 'The file has no picture track.' };
-  const size = /,\s*(\d{2,5})x(\d{2,5})/.exec(video[0]);
+  const size = shownVideoSize(text);
   const fps = /(\d+(?:\.\d+)?)\s*fps/.exec(video[0]);
   if (!Number.isFinite(duration) || duration <= 0) return { ok: false, error: 'The length of the video could not be read.' };
-  return { ok: true, duration: Math.round(duration * 1000) / 1000, width: size ? Number(size[1]) : 0, height: size ? Number(size[2]) : 0, fps: fps ? Number(fps[1]) : 0 };
+  return { ok: true, duration: Math.round(duration * 1000) / 1000, width: size ? size.width : 0, height: size ? size.height : 0, fps: fps ? Number(fps[1]) : 0 };
 };
 
 /** Cut times from the showinfo lines of the scene-change filter. */

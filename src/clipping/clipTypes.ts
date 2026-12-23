@@ -1,4 +1,5 @@
 /** The shapes of AI Clipping (plan 103, ADD-03). All times are seconds in the original video, so a trim or a new shape never moves a crop point. */
+import { encodeFilePath } from '../utils/fileUrl.ts';
 import type { SubtitleWordTiming } from '../types.ts';
 import type { CaptionStyleOverrides } from '../captionStyles/captionStyleTypes.ts';
 
@@ -75,4 +76,4 @@ export const clipClock = (seconds: number): string => {
 
 /** A file on this computer as an address the page can play. encodeURI leaves # and ? alone, and those would cut the address short. */
 export const localFileUrl = (path: string): string =>
-  encodeURI(`file:///${path.replace(/\\/g, '/').replace(/^\/+/, '')}`).replace(/#/g, '%23').replace(/\?/g, '%3F');
+  `file:///${encodeFilePath(path.replace(/\\/g, '/').replace(/^\/+/, ''))}`;

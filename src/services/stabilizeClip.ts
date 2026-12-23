@@ -1,5 +1,6 @@
 // Steadying a filmed clip. The work is done by the desktop app (ffmpeg deshake); this side turns a clip address into a path inside the
 // project folder and the result back into a file address the shot can use as a new version (audit E-034, L-17).
+import { encodeFilePath } from '../utils/fileUrl.ts';
 import { relativeClipPath } from './stripClipAudio.ts';
 
 export type StabilizeResult = { ok: boolean; fileUrl?: string; relativePath?: string; error?: string };
@@ -8,7 +9,7 @@ export type StabilizeResult = { ok: boolean; fileUrl?: string; relativePath?: st
 export const fileUrlInProject = (projectPath: string, relativePath: string): string => {
   const root = projectPath.replace(/\\/g, '/').replace(/\/+$/, '').replace(/^\/+/, '');
   const inside = relativePath.replace(/^\/+/, '');
-  return encodeURI(`file:///${root}/${inside}`);
+  return `file:///${encodeFilePath(`${root}/${inside}`)}`;
 };
 
 export const stabilizeClip = async (projectPath: string | null | undefined, videoUrl: string | null | undefined, strength = 5): Promise<StabilizeResult> => {
