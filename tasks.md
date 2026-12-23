@@ -199,7 +199,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
-| O-329 | Open | Say when to merge and build the folder and progress-bar fixes | They are on branch claude/autonomous-folders-progress (worktree F:\wt-folder-fixes), not pushed. The installed app keep… |
+| O-329 | Open | Say when to merge and build the folder, progress-bar and design fixes | They are on branch claude/design-audit, which includes claude/autonomous-folders-progress (worktree F:\wt-folder-fixes)… |
 
 ## 3. Plans in future-improvements/
 
