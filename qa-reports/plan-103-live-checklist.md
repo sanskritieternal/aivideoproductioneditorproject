@@ -115,3 +115,8 @@ Text and word-timing services are not in the price list: check the price at the 
 - [ ] Music Video, shot plan (your text model, cost shown first): make the plan and approve 3 shots.
 - [ ] Music Video, 3 pictures (Gemini 3 Pro, about $0.42), then one film (cost shown first): put them on the timeline. The cuts are on the beat.
 - [ ] Export a film with a Hindi and a Gujarati title or lyric line from the desktop app. The letters are right. (free)
+
+## Already checked
+
+- [x] v4.0.5 as a packaged app with a clean profile, 2026-12-23: 19 pages open without page errors, and Edit a moment cuts and fits a real video (no provider call).
+- [x] One UGC ad clip from the app's own prompts, made with VEO Studio (Veo 3.1 Lite), 2026-12-23: face, clothes, bottle and kitchen match the references. The sound was not listened to.
