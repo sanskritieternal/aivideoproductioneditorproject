@@ -9,6 +9,7 @@ import {
 import { dismissFailedCallsSince, dismissFailedTasksForBatch, startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, dismissNoticesByKey, notify } from '../services/appDialogs';
 import { readableProviderError } from '../services/providerErrorText';
+import { recordError } from '../services/errorLog';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
 import { generationSlotsFor } from '../services/generationSlots';
@@ -174,6 +175,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     });
     // Several refusals can arrive together: one notice for the number the batch settles on.
     let laneNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+    const logged = new Set((carried?.failed || []).map((failure) => failure.id));
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel, dependsOn: current.dependsOn,
       // Batches that use the "At the same time" number share a pool of places for their kind of work (pictures or clips), so a Concept and a Storyboard batch together stay within the plan.
@@ -214,6 +216,10 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       onChange: (next) => {
         target.snapshot = next;
         setBatchFailures(current.page, next.failed);
+        next.failed.filter((failure) => !logged.has(failure.id)).forEach((failure) => {
+          logged.add(failure.id);
+          recordError({ source: current.title, reason: failure.error || 'No reason was reported.', project: projectId, shot: target.labelOf(failure.id), model: current.provider });
+        });
         saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
         const handled = next.completed.length + next.failed.length + next.stopped.length;
         const words = describeBatchProgress(next, target.labelOf);

@@ -47,6 +47,7 @@ export type Workspace =
   | 'SCRIPT_GEN_SETTINGS'
   | 'GUIDE'
   | 'CHANGELOG'
+  | 'ERROR_LOG'
   | 'MCP'
   | 'DESIGN_SYSTEM'
   | 'TEAM'

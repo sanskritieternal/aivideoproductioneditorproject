@@ -1625,7 +1625,7 @@
   "enum:UsageKind": "365b992edd13",
   "enum:UsageProvider": "9613fb7ccec2",
   "enum:UsageUnit": "3f8ea35dc938",
-  "enum:Workspace": "27038971327c",
+  "enum:Workspace": "39adba3deabe",
   "enum:WorldGenerationModel": "714c9898e4f3",
   "enum:WorldGenerationProvider": "3bbf3363f760",
   "enum:WorldbuildingGlossaryCategory": "134c1abcf067",

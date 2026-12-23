@@ -8,6 +8,8 @@ import { movementHintForWriter, applyCameraMovementsToPrompt } from '../../servi
 import { characterRuleLinesForShot } from '../../services/characterPromptNotes';
 import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
 import { type MovementPreset } from '../../services/customMovements';
+import { shotFailureMessage } from '../../services/providerErrorText';
+import { recordError } from '../../services/errorLog';
 import { probeDrawThings, isDrawThingsEditModel } from '../../services/drawThingsService';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointReferenceLimit, endpointImageInput } from '../../services/endpointPages';
@@ -890,12 +892,13 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
+            recordError({ source: 'Storyboard picture', reason: msg, project: storyBible.title, shot: String(shotNumber), model: referenceImageModel });
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
                 handleError(e);
             } else if (msg.includes('Qwen 2511') || msg.includes('Qwen Multi-Angle') || msg.includes('Qwen Image Max') || msg.includes('FireRed')) {
                 setError(msg);
             } else {
-                setError(`Failed to generate shot: ${msg}. Try removing complex references or sketching simpler composition.`);
+                setError(shotFailureMessage(msg));
             }
             return false;
         } finally {

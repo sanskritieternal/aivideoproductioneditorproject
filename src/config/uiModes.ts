@@ -46,6 +46,8 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'LOCAL_AI',
         'GUIDE',
         'CHANGELOG',
+
+        'ERROR_LOG',
         'MCP',
         'TEAM',
         'AI_ASSISTANT',
@@ -69,6 +71,8 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'SCRIPT_GEN_SETTINGS',
         'GUIDE',
         'CHANGELOG',
+
+        'ERROR_LOG',
         'MCP',
         'TEAM',
         'SCRIPTFLOW',
@@ -119,6 +123,8 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'SCRIPT_GEN_SETTINGS',
         'GUIDE',
         'CHANGELOG',
+
+        'ERROR_LOG',
         'MCP',
         'DESIGN_SYSTEM',
         'TEAM',

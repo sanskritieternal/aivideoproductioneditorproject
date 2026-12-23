@@ -4,20 +4,14 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 0 |
 | Removed | 0 |
-| Changed | 3 |
+| Changed | 1 |
 
-
-## New
-
-- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-seedance-25-edit`
 
 ## Changed
 
-- `enum:AiChangeKind`
-- `type:AiChangeRecord.consent`
-- `type:MediaItem.aiChange`
+- `enum:Workspace`
 
 ## Counts
 
