@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 125 |
 | Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 896 (listed at the end) |
+| Completed or closed tracker rows | 902 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -297,7 +297,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>896 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>902 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -441,7 +441,6 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1038 | Completed | An agent could not open a video in AI Clipping ("Choose the video file again."), and the YouTube form got a file:// address the upload cann… |
 | APP-1039 | Completed | A full drive broke saving until restart: after one failed write every save said "The database connection is closing" |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
-| APP-1043 | Completed | The Autonomous run asked for a script folder although the project already had its script |
 | APP-1044 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
 | APP-1045 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
 | APP-1046 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
@@ -452,6 +451,13 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1050 | Completed | Text was as small as 8 to 11px across the app |
 | APP-1051 | Completed | Camera and lens chips ran off the side, the model picker drew over the top bar, and the two Auto-fix switches ran into each other's labels |
 | APP-1052 | Completed | Sound page: white text on the amber accent (2.2:1) in the light theme of every style but calm |
+| APP-1053 | Completed | The Autonomous run asked for a script folder although the project already had its script |
+| APP-1054 | Completed | The "No frame" label on a Filming shot could not be read in the light theme |
+| APP-1055 | Completed | Voice page: an opened caption style list pushed the clips out of reach |
+| APP-1056 | Completed | Design page at 1024 wide: the tool panels were squeezed to slivers |
+| APP-1057 | Completed | Sound page at 1024 wide: the four stem controls ran into each other |
+| APP-1058 | Completed | A few faint labels (Design template shape, Classic chips and research warning) and a search box sticking out of the model list |
+| APP-1059 | Completed | The page audit did not look inside menus and drawers |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |

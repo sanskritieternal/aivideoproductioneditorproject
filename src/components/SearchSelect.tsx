@@ -93,15 +93,17 @@ export const SearchSelect: React.FC<Props> = ({ value, options, onChange, ariaLa
       </button>
       {open && (
         <div className="absolute top-full left-0 z-30 mt-1 w-full min-w-[280px] bg-panel border border-accent/30 rounded shadow-2xl" role="listbox" aria-label={ariaLabel}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="app-input w-[calc(100%-1rem)] m-2 text-xs"
-            placeholder="Search..."
-            aria-label={`Search ${ariaLabel}`}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+          <div className="p-2">
+            <input
+              ref={inputRef}
+              type="text"
+              className="app-input text-xs"
+              placeholder="Search..."
+              aria-label={`Search ${ariaLabel}`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
           <div ref={listRef} className="max-h-[260px] overflow-y-auto border-t border-line/80">
             {groups.length === 0 && <div className="p-3 text-xs text-fg-muted">Nothing matches "{query}".</div>}
             {groups.map((group) => (

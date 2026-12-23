@@ -1,4 +1,4 @@
-// Where an Autonomous run finds a project's script, so the person is not asked for a folder the project already has (APP-1043).
+// Where an Autonomous run finds a project's script, so the person is not asked for a folder the project already has (APP-1053).
 // The folder also decides where the results go: the `Output` folder beside it.
 
 export type ScriptFolderReader = {

@@ -339,7 +339,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             </div>
 
                             {!braveReady && (
-                                <div className="rounded-xl border border-warn/20 bg-warn/10 p-3 text-xs text-warn">
+                                <div className="rounded-xl border border-warn/20 bg-warn/5 p-3 text-xs text-warn">
                                     <div className="font-semibold">Brave Search API key missing.</div>
                                     <div className="mt-1">Open settings and save a Brave Search API key to use the internal research tool.</div>
                                     {onOpenSettings && (

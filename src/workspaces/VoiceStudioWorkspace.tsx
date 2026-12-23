@@ -1812,7 +1812,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < (finished.some((clip) => clip.speaker && referenceVoicesForGroups([clip.speaker], characters)[clip.speaker]) ? 1 : 2) || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
-          <details className="rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="caption-look">
+          <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="caption-look">
             <summary className="cursor-pointer text-fg">Caption look for ASS files: {CAPTION_STYLES.find((style) => style.id === captionStyleId)?.name ?? 'Original'}</summary>
             <div className="mt-2">
               <CaptionStylePicker value={captionStyleId} onChange={setCaptionStyleId} overrides={captionOverrides} onOverridesChange={setCaptionOverrides} />
