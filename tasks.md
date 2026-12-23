@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 124 |
 | Plans in future-improvements/ | 10 of 87 |
 | Completed or closed tracker rows | 889 (listed at the end) |
@@ -33,6 +33,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
+| APP-1043 | App | Bug | A full drive lost the whole browser database: Script Generator runs (and very likely other things kept in it) were gone after the restart, with no backup and n… | Pending | Keep a copy of runs and Library items on disk, and say when the database was started afresh |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
