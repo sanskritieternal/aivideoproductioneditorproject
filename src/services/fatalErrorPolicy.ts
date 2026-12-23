@@ -34,6 +34,11 @@ export const describeError = (error: unknown): string => {
   }
 };
 
+/** A full drive makes the browser database fail with a long internal message; say what to do instead (APP-1039). */
+export const explainError = (message: string): string => (/FILE_ERROR_NO_SPACE|QuotaExceededError/i.test(message)
+  ? 'The drive that holds the editor\'s data is full, so the last change was not saved. Free some space on it, then try again.'
+  : message);
+
 /** Browsers report this for harmless layout work; it is never worth a notice. */
 export const isIgnorableWindowError = (message: string): boolean =>
   /ResizeObserver loop (limit exceeded|completed with undelivered notifications)/i.test(message);
