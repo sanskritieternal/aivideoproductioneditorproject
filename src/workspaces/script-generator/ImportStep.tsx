@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatDayTime } from '../../utils/formatDay';
 import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
@@ -91,7 +92,7 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
             <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}{preview && preview.summary.extras.length ? ` and the finished extras (${preview.summary.extras.join(', ')})` : ''}) into the open project or into a new project. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
             {done && record && (
               <p className="sg-notice" role="status">
-                Imported {new Date(record.at).toLocaleString()} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
+                Imported {formatDayTime(record.at)} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
                 <button type="button" className="sg-link" onClick={() => { commit(reopenImport(run), true); setMessage(null); }}>Reopen it</button> to import again (the project keeps what was imported; a second import merges into it).
               </p>
             )}

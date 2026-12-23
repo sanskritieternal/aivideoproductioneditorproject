@@ -279,10 +279,10 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6 space-y-4">
             <ActionBar title="Projects" hint="Open a saved workspace or switch to a different project folder.">
-                <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-secondary">
+                <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-primary">
                     <AddIcon className="w-4 h-4" /> New Project
                 </button>
-                <button onClick={onOpenProjectPicker} className="app-button app-primary">
+                <button onClick={onOpenProjectPicker} className="app-button app-secondary">
                     <FolderIcon className="w-4 h-4" /> Open Project Folder
                 </button>
             </ActionBar>
@@ -505,7 +505,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                 {STATUS_META[status].label}
                                             </span>
                                             {autonomousState?.[project.path] && (
-                                                <div className="text-[11px] mt-0.5" style={mutedStyle}>In the autonomous list below</div>
+                                                <div className="text-[11px] mt-0.5" style={mutedStyle}>In the autonomous list above</div>
                                             )}
                                         </td>
                                         <td className="px-4 py-3" style={mutedStyle}>

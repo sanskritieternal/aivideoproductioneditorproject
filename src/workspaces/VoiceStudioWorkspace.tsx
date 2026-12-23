@@ -1317,13 +1317,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {!health ? 'Edge voices: not checked' : health.ok ? 'Edge voices: working' : `Edge voices: down since ${formatDay(health.failingSince || health.checkedAt)}`}
           </button>
         )}
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Voice engine">
-          {VOICE_ENGINES.map((engine) => (
-            <button key={engine} type="button" role="tab" aria-selected={settings.engine === engine}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition ${settings.engine === engine ? 'border-accent/40 bg-accent/10 text-accent' : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'}`}
-              onClick={() => setEngine(engine)}>{VOICE_ENGINE_LABELS[engine]}</button>
-          ))}
-        </div>
+        <select className="app-select" aria-label="Voice engine" title="Voice source" value={settings.engine} onChange={(event) => setEngine(event.target.value as typeof settings.engine)}>
+          {VOICE_ENGINES.map((engine) => <option key={engine} value={engine}>{VOICE_ENGINE_LABELS[engine]}</option>)}
+        </select>
         <button type="button" className="app-button app-secondary text-xs" onClick={() => { setDialogSeed(null); setCharacterDialog(true); }} title="Give each character one voice that the Voice page and the storyboard use" data-testid="open-character-voices">
           Character voices{characters.length ? ` (${lockedCount}/${characters.length})` : ''}
         </button>
@@ -1332,7 +1328,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {busy}<button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
           </span>
         )}
-        <button type="button" className="app-button app-primary" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
+        <button type="button" className="app-button app-primary ml-auto" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
           Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}
         </button>
       </ActionBar>

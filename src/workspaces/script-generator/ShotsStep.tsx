@@ -211,7 +211,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                         return (
                           <div className="sg-grid">
                             <div className="sg-field sg-field--wide" role="group" aria-label={`${s.label} in frame`}>
-                              <span className="sg-field__label">In frame in this shot {own ? '(your choice, not the scene\'s)' : '(as the scene has it; click to change this shot only)'}</span>
+                              <span className="sg-field__label">In frame in this shot {own ? '(your choice, not the scene\'s)' : locked ? '(as the scene has it)' : '(as the scene has it; click to change this shot only)'}</span>
                               <div className="sg-chips">
                                 {castChoices(bible).map((choice) => (
                                   <label key={choice.code} className="sg-chip" title={choice.code}>

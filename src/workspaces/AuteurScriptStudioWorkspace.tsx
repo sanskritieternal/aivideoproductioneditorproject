@@ -527,6 +527,7 @@ const AuteurScriptStudioWorkspace: React.FC<AuteurScriptStudioWorkspaceProps> = 
   return (
     <div className="app-page-scroll" style={{ padding: '1rem 1rem 5rem' }}>
       <ActionBar title="Auteur Script Studio" hint="Write, review and export a script in the Auteur Script grammar.">
+        {safeState.scriptText === EMPTY_AUTEUR_SCRIPT_STATE.scriptText && <span className="pk-chip" title="This is the script that ships with the app, not your project's">Example script</span>}
         <span className="text-xs text-fg-muted">Branch: {branchName}</span>
         <button type="button" className="app-button" onClick={() => setShowLibrary(true)}>Library</button>
         <button type="button" className="app-button" onClick={() => setShowHistory(true)}>Version History</button>

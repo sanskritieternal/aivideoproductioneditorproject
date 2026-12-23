@@ -2793,7 +2793,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
                     <span>Estimated Cost</span>
-                    <span>{billingMode === 'byok' ? 'BYOK' : 'Hosted'}</span>
+                    <span>{billingMode === 'byok' ? 'Your own key' : 'Hosted'}</span>
                   </div>
                   {generationCostEstimate ? (
                     <>

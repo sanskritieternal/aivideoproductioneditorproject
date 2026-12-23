@@ -873,7 +873,7 @@ function App() {
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
     // The 3D library panel (Set Design) links to its key fields in Settings.
     useEffect(() => {
-        const open = () => openSettingsAt('libraries3d');
+        const open = (event: Event) => openSettingsAt((event as CustomEvent<SettingsSection | undefined>).detail || 'libraries3d');
         window.addEventListener('avpe:open-settings', open);
         return () => window.removeEventListener('avpe:open-settings', open);
     }, [openSettingsAt]);
@@ -2454,6 +2454,7 @@ function App() {
     const handleManualWorkspaceSwitch = useCallback((workspace: Workspace) => {
         // Local AI now lives in Settings, under On this computer; its sidebar entry opens it there.
         if (workspace === 'LOCAL_AI') { openSettingsAt('local'); return; }
+        setShowSettings(false);
         if (!studioAgentAssistantControlActive) {
             setActiveWorkspace(workspace, 'a manual page switch');
             return;
@@ -10475,8 +10476,10 @@ Or add the new clips after the last one?`,
         }
     };
 
+    // Local AI is a section of Settings, but it is what was opened, so it is what is highlighted (plan 106, J5).
+    const localAiShown = showSettings && !settingsPopup && settingsSection === 'local';
     const workspaceNav = resolveWorkspaceNav({
-        activeWorkspace,
+        activeWorkspace: localAiShown ? 'LOCAL_AI' : activeWorkspace,
         uiMode,
         allowedWorkspaces,
         showReview: isDirector,
@@ -10710,7 +10713,7 @@ Or add the new clips after the last one?`,
             <div className="app-frame__body">
                 <SidebarComponent
                     nav={workspaceNav}
-                    activeWorkspace={activeWorkspace}
+                    activeWorkspace={localAiShown ? 'LOCAL_AI' : activeWorkspace}
                     onSwitch={handleManualWorkspaceSwitch}
                     uiMode={uiMode}
                     collapsed={sidebarCollapsed}
@@ -10718,7 +10721,7 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
-                    settingsOpen={showSettings && !settingsPopup && !showOnboarding}
+                    settingsOpen={showSettings && !settingsPopup && !showOnboarding && !localAiShown}
                     onCloseSettings={() => setShowSettings(false)}
                 />
                 <div className="app-frame__content">

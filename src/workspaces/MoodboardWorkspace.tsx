@@ -168,7 +168,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     // Remember the viewport per category so switching boards feels stable.
     useEffect(() => {
         const stored = viewportsRef.current[selectedCategoryId];
-        setViewport(stored || { x: 0, y: 0, zoom: 1 });
+        setViewport(stored || { x: 40, y: 40, zoom: 1 });
         setSelectedIds(new Set());
         setEditingId(null);
         setConnectFrom(null);

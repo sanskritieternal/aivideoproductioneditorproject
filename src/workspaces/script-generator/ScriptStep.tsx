@@ -118,8 +118,8 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
                     <tr key={index}>
                       <td>{index + 1}</td><td>{chapter.beat || '—'}</td>
                       <td><input className="sg-input" aria-label={`Chapter ${index + 1} title`} disabled={locked} value={chapter.title} onChange={(event) => set({ title: event.target.value })} /></td>
-                      <td><input className="sg-input" aria-label={`Chapter ${index + 1} summary`} disabled={locked} value={chapter.summary} onChange={(event) => set({ summary: event.target.value })} /></td>
-                      {framed && run.brief.cardNarration !== 'off' && <td><input className="sg-input" aria-label={`Chapter ${index + 1} banner sentence`} disabled={locked} value={chapter.preview} onChange={(event) => set({ preview: event.target.value })} /></td>}
+                      <td><textarea className="sg-input sg-textarea" rows={2} aria-label={`Chapter ${index + 1} summary`} disabled={locked} value={chapter.summary} onChange={(event) => set({ summary: event.target.value })} /></td>
+                      {framed && run.brief.cardNarration !== 'off' && <td><textarea className="sg-input sg-textarea" rows={2} aria-label={`Chapter ${index + 1} banner sentence`} disabled={locked} value={chapter.preview} onChange={(event) => set({ preview: event.target.value })} /></td>}
                       <td>{have} of {budget.perChapter[index] ?? '?'}</td>
                     </tr>
                   );

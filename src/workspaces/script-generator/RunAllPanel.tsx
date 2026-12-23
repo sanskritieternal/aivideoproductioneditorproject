@@ -57,6 +57,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
 
   return (
     <section className="sg-card" aria-label="Run all">
+      {finished && !result ? <p className="sg-hint">✓ Run all: steps 1 to 6 are done.</p> : <>
       <div className="sg-editor__head">
         <h3>Run all</h3>
         <div className="sg-actions">
@@ -64,10 +65,20 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
           {running && <button type="button" className="app-button app-secondary" onClick={() => { stopped.current = true; setProgress('Stopping after this step…'); }}>Stop</button>}
         </div>
       </div>
-      <p className="sg-hint">The model ({describePipelineTextSelection()}) drafts each step that is empty and approves each step that is ready, the same checks as your own Approve button. In full research it stops at the research sources (you open and tick each one); with light or no research it does not, at an approval the app refuses (a shot prompt over 40 words and the like are repaired first, as Fix all does), if the model fails, and before step 7, the import into a project. Every step is saved as it finishes.</p>
+      <p className="sg-hint" style={{ maxWidth: '70ch' }}>The model ({describePipelineTextSelection()}) drafts and approves steps 1 to 6, and saves each one.</p>
+      <details className="sg-hint" style={{ maxWidth: '70ch' }}>
+        <summary>Where it stops</summary>
+        <ul className="sg-side-list">
+          <li>Full research: at the sources, which you open and tick.</li>
+          <li>When the app refuses an approval (over-long shot prompts and the like are repaired first).</li>
+          <li>If the model fails.</li>
+          <li>Before step 7, the import into a project.</li>
+        </ul>
+      </details>
       {reason && <p className="sg-warning" role="alert">{reason}</p>}
       {running && <p className="sg-notice" role="status">{progress}</p>}
       {result && <p className={result.kind === 'done' || result.kind === 'cancelled' ? 'sg-notice' : 'sg-warning'} role={result.kind === 'done' || result.kind === 'cancelled' ? 'status' : 'alert'}>{result.text}</p>}
+      </>}
     </section>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatDayTime } from '../../utils/formatDay';
 import { APP_VERSION } from '../../config/appVersion';
 import { notify } from '../../services/appDialogs';
 import { claudeSkillZip, skillFileText, type KitLibrary } from '../../scriptgen/kit/kit.ts';
@@ -74,7 +75,7 @@ export const KitTab: React.FC<{ library: Library }> = ({ library }) => {
       {bridge && (
         <>
           <p><strong>Kit folder:</strong> {folder || 'not chosen yet'}{!folder && <span className="sg-hint"> (for example <code>F:\{FORMAT_KIT_FOLDER}</code>)</span>}</p>
-          {folder && <p className="sg-hint">{written ? `Last written by app version ${written.appVersion} on ${new Date(written.at).toLocaleString()}.` : 'Nothing written yet.'} {outOfDate ? (written ? 'It is out of date: the app or the Library changed since.' : 'Press "Write the kit now".') : 'It is up to date.'}</p>}
+          {folder && <p className="sg-hint">{written ? `Last written by app version ${written.appVersion} on ${formatDayTime(written.at)}.` : 'Nothing written yet.'} {outOfDate ? (written ? 'It is out of date: the app or the Library changed since.' : 'Press "Write the kit now".') : 'It is up to date.'}</p>}
           <div className="sg-actions">
             <button type="button" className="app-button app-secondary" disabled={busy} onClick={() => { void chooseFolder(); }}>{folder ? 'Change the kit folder…' : 'Choose the kit folder…'}</button>
             <button type="button" className="app-button app-primary" disabled={!folder || busy} onClick={() => { void writeNow(); }}>{busy ? 'Writing…' : 'Write the kit now'}</button>

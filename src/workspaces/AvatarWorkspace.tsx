@@ -565,7 +565,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
                         <div className="text-[10px] text-fg-subtle mt-1">Loading voices...</div>
                       )}
                       {voiceStatus === 'error' && (
-                        <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'}</div>
+                        <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'} <button type="button" className="app-button app-secondary text-xs" onClick={() => window.dispatchEvent(new CustomEvent('avpe:open-settings', { detail: 'providers' }))}>Open Settings</button></div>
                       )}
                       {voiceStatus === 'ready' && (
                         <select aria-label="Voice"

@@ -69,7 +69,8 @@ export const runCheck = (run: Run, ctx: CheckContext): RunCheck | null => {
   }
 };
 
-export const checkText = (check: RunCheck | null): string => (check ? `${check.errors} err ${check.warnings} w` : '—');
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const checkText = (check: RunCheck | null): string => (!check ? '—' : check.errors ? `${count(check.errors, 'error')}, ${count(check.warnings, 'warning')}` : check.warnings ? count(check.warnings, 'warning') : 'No problems');
 
 /** "Yes, in Why Kites Fly" or "No". */
 export const importedText = (run: Pick<Run, 'projectImport'>): string => (run.projectImport ? `Yes, in ${run.projectImport.projectName}` : 'No');

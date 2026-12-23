@@ -36,6 +36,13 @@ import { BoxIcon, ImageIcon, VideoIcon, MusicNoteIcon, TagIcon, SearchIcon, Down
  * look on double-click or space.
  */
 
+/** Stops the loading shade behind a picture, and says why when it cannot be shown (plan 106, J4). */
+const mediaLoaded = (event: React.SyntheticEvent<HTMLElement>) => { event.currentTarget.dataset.loaded = '1'; };
+const mediaMissing = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  mediaLoaded(event);
+  event.currentTarget.alt = 'The picture file could not be read';
+};
+
 type LibraryAssetKind = 'image' | 'video' | 'audio' | 'reference';
 
 const ASSET_PACK_TYPE_LABELS: Record<AssetPackItemType, string> = {
@@ -313,10 +320,10 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
 
   const renderPreview = (asset: LibraryAsset) => {
     if ((asset.kind === 'image' || asset.kind === 'reference') && asset.url && !isArchiveAsset(asset) && isLikelyImageUrl(asset.url)) {
-      return <img src={asset.url} className="lib-card__media" alt="" loading="lazy" draggable={false} />;
+      return <img src={asset.url} className="lib-card__media" alt="" loading="lazy" draggable={false} onLoad={mediaLoaded} onError={mediaMissing} />;
     }
     if (asset.kind === 'video' && asset.url && !isArchiveAsset(asset)) {
-      return <video src={asset.url} className="lib-card__media" muted playsInline preload="metadata" onMouseEnter={(e) => { void e.currentTarget.play().catch(() => undefined); }} onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }} />;
+      return <video src={asset.url} className="lib-card__media" muted playsInline preload="metadata" onLoadedData={mediaLoaded} onMouseEnter={(e) => { void e.currentTarget.play().catch(() => undefined); }} onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }} />;
     }
     if (isArchiveAsset(asset)) return <div className="lib-card__placeholder"><BoxIcon className="w-7 h-7" /><span>{/\.(glb|gltf|fbx|obj)/i.test(asset.url || asset.name) ? '3D' : 'Archive'}</span></div>;
     if (asset.kind === 'audio') return <div className="lib-card__placeholder"><MusicNoteIcon className="w-7 h-7" /><span>Audio</span></div>;
@@ -454,7 +461,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
         {stockResults.map((asset) => (
           <div key={asset.id} className="lib-card">
             <button type="button" className="lib-card__frame" onClick={() => setQuickLook({ url: asset.url, name: asset.name, kind: 'image' })}>
-              <img src={asset.previewUrl} alt="" className="lib-card__media" loading="lazy" />
+              <img src={asset.previewUrl} alt="" className="lib-card__media" loading="lazy" onLoad={mediaLoaded} onError={mediaMissing} />
               <span className="lib-card__badge">Unsplash</span>
             </button>
             <div className="lib-card__meta">
@@ -503,7 +510,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
             {selectedPack.items.map((item) => (
               <div key={item.id} className="lib-card">
                 <div className="lib-card__frame">
-                  {item.previewUrl ? <img src={item.previewUrl} alt="" className="lib-card__media" loading="lazy" /> : <div className="lib-card__placeholder"><BoxIcon className="w-7 h-7" /></div>}
+                  {item.previewUrl ? <img src={item.previewUrl} alt="" className="lib-card__media" loading="lazy" onLoad={mediaLoaded} onError={mediaMissing} /> : <div className="lib-card__placeholder"><BoxIcon className="w-7 h-7" /></div>}
                   <span className="lib-card__badge">{ASSET_PACK_TYPE_LABELS[item.type]}</span>
                 </div>
                 <div className="lib-card__meta">

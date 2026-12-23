@@ -265,7 +265,8 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
           <button
             className="app-button app-primary text-sm"
             onClick={handleGenerate}
-            disabled={isGenerating}
+            disabled={isGenerating || !hasKey}
+            title={hasKey ? undefined : 'Add a key for the world provider in Settings first'}
           >
             <MagicWandIcon className="w-4 h-4" />
             {isGenerating ? 'Generating World...' : 'Generate World'}

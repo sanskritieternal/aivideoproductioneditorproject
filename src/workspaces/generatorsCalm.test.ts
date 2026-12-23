@@ -15,7 +15,7 @@ const PAGES: Record<string, { file: string; bar: string; controls: string[] }> =
   images: {
     file: 'src/workspaces/ImageGenerationWorkspace.tsx',
     bar: 'title="Create Images"',
-    controls: ['Create Image', 'Output Size', 'Extra Look Notes', 'Creative Direction & Advanced Options', 'Photoreal Check', 'Director Mode', 'Local ComfyUI — no cost', 'BYOK', 'Final: '],
+    controls: ['Create Image', 'Output Size', 'Extra Look Notes', 'Creative Direction & Advanced Options', 'Photoreal Check', 'Director Mode', 'Local ComfyUI — no cost', 'Your own key', 'Final: '],
   },
   video: {
     file: 'src/workspaces/VideoGenerationWorkspace.tsx',

@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 126 |
 | Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 923 (listed at the end) |
+| Completed or closed tracker rows | 926 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -301,7 +301,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>923 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>926 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -485,7 +485,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1075 | Completed | Autonomous with Pause Never and no spending limit started without a question |
 | APP-1076 | Completed | Concept, Storyboard and Setup: voice-only characters asked for pictures, too many buttons on the Storyboard bar, mixed cost and ratio wordi… |
 | APP-1077 | Completed | Script, World, Filming, Review and Publishing steps: unclear tabs, doubled buttons, no next step said, Publishing ticked with no platform |
+| APP-1078 | Completed | Script Generator: cut-off chapter fields, greyed buttons with no reason, a long Run all text, code marks in rules, US dates, unclear check… |
+| APP-1079 | Completed | Dashboard, Projects, Library, Local AI, Plugins, Team, Moodboard: wrong counts and highlights, blank loading cards, green warning |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |
+| APP-1080 | Completed | Studio, World, Avatar, Explainer, Voice, Images, Promo Templates: unlabelled sample, faint placeholders, raw key error, wrapped voice list,… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |

@@ -3709,7 +3709,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           </span>
                         ) : null}
                         {currentModelEta && <span>ETA {currentModelEta}</span>}
-                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">BYOK</span>}
+                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">Your own key</span>}
                       </div>
                       <button
                         onClick={handleGenerate}

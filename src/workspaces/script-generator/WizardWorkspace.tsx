@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatDay } from '../../utils/formatDay';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
@@ -257,9 +258,10 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   };
   return (
     <div className="sg-page">
-      <ActionBar title={draft.name} hint={`Script Generator wizard · run created ${new Date(draft.createdAt).toLocaleDateString()}`}>
+      <ActionBar title={draft.name} hint={`Script Generator wizard · run created ${formatDay(draft.createdAt)}`}>
         <button type="button" className="app-button app-secondary" onClick={() => { void flush().then(onOpenRuns); }}>Back to Runs</button>
       </ActionBar>
+      {!availability.available && <p className="sg-warning" role="status">The AI buttons are off: {availability.reason} You can still fill every step by hand.</p>}
       <ol className="sg-steps" aria-label="Steps">
         {STEPS.map((name, index) => {
           const number = index + 1;

@@ -1,4 +1,5 @@
 import MasterFolderCard from './MasterFolderCard';
+import { formatDayTime } from '../../utils/formatDay';
 import React, { useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { chooseGeneratorFolder, folderImportAvailable, readGeneratorFolder, type FolderRead } from '../../scriptgen/folderImport';
@@ -117,7 +118,7 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
             <ul className="sg-history">
               {library.settings.imports.map((record) => (
                 <li key={record.at}>
-                  <strong>{new Date(record.at).toLocaleString()}</strong> — {record.folder}: {record.counts.niches} niches, {record.counts.structures} structures, {record.counts.styles} styles, {record.counts.extras} extras
+                  <strong>{formatDayTime(record.at)}</strong> — {record.folder}: {record.counts.niches} niches, {record.counts.structures} structures, {record.counts.styles} styles, {record.counts.extras} extras
                   {record.skipped.length > 0 && `, ${record.skipped.length} left alone`}
                 </li>
               ))}

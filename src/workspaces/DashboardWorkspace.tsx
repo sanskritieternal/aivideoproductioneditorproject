@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { KEY_CARDS } from '../services/providerKeyCards';
 import { ReferenceItem, ShotPrompt, RecentProject, Workspace } from '../types';
 import { calculateProjectProgress, ProjectProgressMetric } from '../services/projectProgress';
 import { getExportState, subscribeExportState } from './export-pro/exportStore';
@@ -104,8 +105,8 @@ const useConnectedProviders = () => {
     useEffect(() => {
         const check = () => {
             const next = new Set<string>();
-            for (const provider of PROVIDER_CHECKS) {
-                if (localStorage.getItem(provider.key)) next.add(provider.key);
+            for (const card of KEY_CARDS) {
+                if (localStorage.getItem(card.storageKey)?.trim()) next.add(card.storageKey);
             }
             setConnected(next);
         };
@@ -343,7 +344,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Providers connected</div>
-                    <div className="ws-stat__value">{connectedProviders.size + connectedAgentCount}<small> / {PROVIDER_CHECKS.length + localAgents.length}</small></div>
+                    <div className="ws-stat__value">{connectedProviders.size + connectedAgentCount}<small> / {KEY_CARDS.length + localAgents.length}</small></div>
                 </div>
             </div>
 
