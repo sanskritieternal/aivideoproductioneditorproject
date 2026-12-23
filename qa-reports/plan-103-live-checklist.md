@@ -118,5 +118,5 @@ Text and word-timing services are not in the price list: check the price at the 
 
 ## Already checked
 
-- [x] v4.0.5 as a packaged app with a clean profile, 2026-12-23: 19 pages open without page errors, and Edit a moment cuts and fits a real video (no provider call).
+- [x] v4.0.5 as a packaged app with a clean profile, 2026-12-23: 16 pages open without page errors, and Edit a moment cuts and fits a real video (no provider call).
 - [x] One UGC ad clip from the app's own prompts, made with VEO Studio (Veo 3.1 Lite), 2026-12-23: face, clothes, bottle and kitchen match the references. The sound was not listened to.
