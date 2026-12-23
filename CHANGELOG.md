@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.6] - 2026-12-23
+
 ### Fixed
 
 - **# or ? in a file or folder name**: a project folder such as "Film #1" shows its pictures and clips again, and files with these signs in their names play everywhere. (APP-1014)
