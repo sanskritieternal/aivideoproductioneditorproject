@@ -1,3 +1,4 @@
+import { formatAspectRatio } from './imageGen/imageGenModelUtils';
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { visibleRowWindow } from '../services/rowWindow';
 import type { MediaItem } from '../types';
@@ -213,7 +214,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs text-fg-muted">Aspect
               <select className="app-select" value={settings.aspectRatio} aria-label="Default aspect ratio" onChange={(event) => update({ aspectRatio: event.target.value })}>
-                {(route?.aspectRatios() || ['16:9', '9:16', '1:1']).map((aspect) => <option key={aspect} value={aspect}>{aspect}</option>)}
+                {(route?.aspectRatios() || ['16:9', '9:16', '1:1']).map((aspect) => <option key={aspect} value={aspect}>{formatAspectRatio(aspect)}</option>)}
                 {route && !route.aspectRatios().includes(settings.aspectRatio) && <option value={settings.aspectRatio}>{settings.aspectRatio}</option>}
               </select>
             </label>
@@ -311,7 +312,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                         <td className="px-1 py-1">
                           <select className="app-select min-w-[76px] text-[11px]" value={row.aspectRatio} disabled={locked} aria-label={`Aspect of row ${row.number}`}
                             onChange={(event) => patchBulkRow(row.id, { aspectRatio: event.target.value })}>
-                            {[...new Set([...(rowRoute?.aspectRatios() || []), row.aspectRatio])].map((aspect) => <option key={aspect} value={aspect}>{aspect}</option>)}
+                            {[...new Set([...(rowRoute?.aspectRatios() || []), row.aspectRatio])].map((aspect) => <option key={aspect} value={aspect}>{formatAspectRatio(aspect)}</option>)}
                           </select>
                         </td>
                         <td className="px-1 py-1">

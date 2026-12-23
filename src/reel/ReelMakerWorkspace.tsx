@@ -1,3 +1,4 @@
+import { FileButton } from '../components/FileButton';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
@@ -459,7 +460,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         {mode === 'catalogue' ? (
           <div className="flex flex-col gap-2 text-xs text-fg-muted" data-testid="reel-catalogue">
             <p>One video per product from your store's product file: a CSV export (Shopify, WooCommerce, a sheet) or an XML feed (Google Merchant). Each ad uses only that product's own title, brand and description, and the price only if the file has one.</p>
-            <input type="file" accept=".csv,.tsv,.xml,.txt,text/csv,text/xml" onChange={(e) => void pickFeedFile(e.target.files?.[0])} aria-label="Product file" data-testid="reel-feed-file" />
+            <FileButton text="Choose product file" accept=".csv,.tsv,.xml,.txt,text/csv,text/xml" onChange={(e) => void pickFeedFile(e.target.files?.[0])} aria-label="Product file" data-testid="reel-feed-file" />
             <textarea className="app-input min-h-[64px] font-mono text-[11px]" value={feedText} onChange={(e) => setFeedText(e.target.value)} placeholder="…or paste the file's text here" aria-label="Product file text" data-testid="reel-feed-text" />
             <button type="button" className="app-button app-secondary" disabled={!feedText.trim() || busy !== null} onClick={() => readFeed(feedText)} data-testid="reel-feed-read">Read the products</button>
             {feedNote && <p data-testid="reel-feed-note">{feedNote}</p>}
@@ -623,7 +624,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             </label>
           )}
           <label className="flex flex-col gap-1">Music bed (optional audio file, looped and lowered under the voice)
-            <input type="file" accept="audio/*" onChange={(e) => void pickMusic(e.target.files?.[0])} data-testid="reel-music" />
+            <FileButton text="Choose audio file" accept="audio/*" onChange={(e) => void pickMusic(e.target.files?.[0])} data-testid="reel-music" />
           </label>
           <details className="flex flex-col gap-1" data-testid="reel-music-assistant">
             <summary className="cursor-pointer">Or let the music assistant make it</summary>
@@ -724,7 +725,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <p>A talking presenter in a corner of the video, lip-synced to the reel's own voice. It uses a paid provider, charged by the second of speech, and is added to a single video (not to batches or versions).</p>
           <p data-testid="reel-presenter-notice">{PRESENTER_NOTICE}</p>
           <label className="flex flex-col gap-1">Picture of the presenter
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void pickPresenterPicture(e.target.files?.[0])} data-testid="reel-presenter-file" />
+            <FileButton text="Choose picture" accept="image/png,image/jpeg,image/webp" onChange={(e) => void pickPresenterPicture(e.target.files?.[0])} data-testid="reel-presenter-file" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1">Provider

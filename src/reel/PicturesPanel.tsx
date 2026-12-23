@@ -1,3 +1,4 @@
+import { FileButton } from '../components/FileButton';
 import React, { useState } from 'react';
 import { MAX_PICTURES, SITE_PICTURE_RIGHTS_NOTICE, checkPictureFile, pictureFromBytes, sitePicturesFromCapture, type ReelPicture } from './pictures';
 import { REEL_ANIMATIONS, crowdedVisuals, describePlacement, lineWords, type CueOverride, type PlacedVisual, type ReelAnimation } from './visuals';
@@ -97,7 +98,7 @@ export const PicturesPanel: React.FC<{
         ))}
       </fieldset>
       <label className="flex flex-col gap-1">Add your own pictures (PNG, JPEG or WebP; a product photo, a logo)
-        <input type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} data-testid="reel-pictures-file" />
+        <FileButton text="Choose pictures" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} data-testid="reel-pictures-file" />
       </label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={wordCards} onChange={(e) => setWordCards(e.target.checked)} data-testid="reel-wordcards" /> Show the key word of the other lines as a big word card</label>
       {note && <p role="status" className="text-warn dark:text-amber-400">{note}</p>}

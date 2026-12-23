@@ -1,3 +1,4 @@
+import { formatAspectRatio } from './imageGen/imageGenModelUtils';
 import { formatDayTime } from '../utils/formatDay';
 import { listedBatchCost } from '../services/batchEstimate';
 import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -373,7 +374,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
-            <option key={ratio} value={ratio}>{ratio}</option>
+            <option key={ratio} value={ratio}>{formatAspectRatio(ratio)}</option>
           ))}
           <option value="custom">Custom</option>
         </select>
@@ -519,7 +520,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
-            <option key={ratio} value={ratio}>{ratio}</option>
+            <option key={ratio} value={ratio}>{formatAspectRatio(ratio)}</option>
           ))}
           <option value="custom">Custom</option>
         </select>

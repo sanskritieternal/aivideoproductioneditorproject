@@ -1,3 +1,4 @@
+import { formatAspectRatio } from './imageGen/imageGenModelUtils';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NearViewport } from '../components/NearViewport';
@@ -2005,7 +2006,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             <div className="ck-setup__chips gn-chips" aria-label="Current setup">
               <span className="ck-setup__chip gn-chip"><span>Engine</span>{modelOption?.label || 'Model'}</span>
               <span className="ck-setup__chip gn-chip"><span>Duration</span>{followsAudioLength ? 'follows audio' : `${normalizedDurationSeconds}s`}</span>
-              <span className="ck-setup__chip gn-chip"><span>Format</span>{aspectRatio}</span>
+              <span className="ck-setup__chip gn-chip"><span>Format</span>{formatAspectRatio(aspectRatio)}</span>
               <span className={`ck-setup__chip gn-chip${generationBlockers.length === 0 ? ' ck-setup__chip--on' : ''}`}><span>Readiness</span>{generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}</span>
             </div>
 
@@ -2136,7 +2137,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                           onClick={() => setAspectRatio(ratio)}
                           className={`app-button ${aspectRatio === ratio ? 'app-primary' : 'app-secondary'} text-xs`}
                         >
-                          {ratio}
+                          {formatAspectRatio(ratio)}
                         </button>
                       ))}
                     </div>

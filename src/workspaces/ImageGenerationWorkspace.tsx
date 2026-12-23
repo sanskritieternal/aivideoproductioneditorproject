@@ -3886,7 +3886,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         >
                           {availableAspectRatios.map((ratio) => (
                             <option key={ratio} value={ratio}>
-                              {ratio}
+                              {formatAspectRatio(ratio)}
                             </option>
                           ))}
                         </select>

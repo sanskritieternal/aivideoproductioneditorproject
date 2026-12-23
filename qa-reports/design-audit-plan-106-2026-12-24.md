@@ -67,8 +67,8 @@ Missed the first time, now fixed and seen (APP-1086):
 
 The tooltips on the Fusion and mixer views were changed but not seen.
 
-Noticed and not changed: the Images page lists the two wide frames as "235:100" and "239:100". K8's file buttons are themed but still read "Choose File".
+Then fixed and seen (APP-1087): the wide frames read 2.35:1 and 2.39:1 (seen on Images and Video; Nodes and Bulk queue use the same function, not seen), and K8: the four Reel Maker file pickers are now the app's own upload buttons (all four seen, the picker dialog opened on one).
 
 While checking, the test script once connected to another session's test window (the installed app with its own scratch profile, same debugging port). Your own data was not touched; that session re-ran its checks.
 
-Counts now: 52 seen on screen (including E3), 39 tested in code only, 6 needed no change, 1 not reproduced. Seen only in part: Y10 (the Photo dialog, not Composite), G7 (a few pages), T6 (the colour was measured), K8 (see above).
+Counts now: 52 seen on screen (including E3), 39 tested in code only, 6 needed no change, 1 not reproduced. Seen only in part: Y10 (the Photo dialog, not Composite), G7 (a few pages), T6 (the colour was measured), and the Reel Maker file pickers (only one was clicked).
