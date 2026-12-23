@@ -1,6 +1,6 @@
 # Plan 103: full audit repairs and new features
 
-Status: Approved by the owner 2026-12-23; stage 1 in progress.
+Status: Completed 2026-12-23. All stages are merged (PRs 631 to 638) and v4.0.5 is installed. ADD-15 was left out by the owner. Features that need paid keys are built but not checked live: see [the live checklist](../qa-reports/plan-103-live-checklist.md).
 
 Source: [the full app audit](../qa-reports/full-app-audit-2026-12-22.md). Its FIX, IMP and ADD numbers are used here, and its "Done when" lines are the acceptance tests.
 Mockups: [103-new-screens.html](mockups/103-new-screens.html).
