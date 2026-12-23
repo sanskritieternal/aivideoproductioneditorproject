@@ -8,6 +8,7 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - Insert a ready-made graph from **Blueprints**.
 - Describe what you want under **Plan from a brief** and get a draft graph with its cost.
 - Give a graph to other people with **Save recipe**, and look at theirs with **Open recipe**.
+- Keep a graph as a file, or open one, under **Graph file** in the top row.
 - See what changes in the storyboard, then send several results at once with **Send results to shots**.
 - Search the **Node library** and drag nodes onto the canvas.
 - Select a node to see its role, links and settings in the **Inspector**.
