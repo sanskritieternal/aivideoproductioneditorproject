@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.8] - 2026-12-23
+
 ### Added
 
 - **Word rules per model**: keep a list of words to send more mildly for each picture and video model (Script Generator, Library, Word rules). In Project Setup, choose whether the lists apply when sending, while writing, both or not at all. A changed prompt is shown to you before it is sent. (APP-1045)
