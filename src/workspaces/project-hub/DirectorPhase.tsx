@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the DirectorPhase block of the render. Everything it reads comes in as props.
+import { formatDayTime } from '../../utils/formatDay';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -706,7 +707,7 @@ const DirectorPhase: React.FC<DirectorPhaseProps> = ({
                                                                         <div className="min-w-0">
                                                                             <p className="text-xs font-semibold text-fg truncate">{entry.name}</p>
                                                                             <p className="text-[10px] text-fg-subtle">
-                                                                                {(entry.sceneSelection?.summary || 'All scenes')} · {(entry.treatment?.shots || []).length} shots · {new Date(entry.createdAt).toLocaleString()}
+                                                                                {(entry.sceneSelection?.summary || 'All scenes')} · {(entry.treatment?.shots || []).length} shots · {formatDayTime(entry.createdAt)}
                                                                             </p>
                                                                         </div>
                                                                         <div className="flex items-center gap-1">

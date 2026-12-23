@@ -1252,7 +1252,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
                 const active = selectedIds.includes(look.id);
                 return (
                   <div key={look.id} className="wb-style-wrap">
-                    <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => toggleLookStyle(look.id)} title={look.prompt}>
+                    <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => toggleLookStyle(look.id)} title={`${look.label}: ${look.prompt}`}>
                       {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
                       <span className="wb-style__name">{look.label}</span>
                       {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
@@ -1283,7 +1283,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
               {libraryToAdd.map((look) => (
                 <div key={look.id} className="wb-style-wrap">
-                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={look.prompt}>
+                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={`${look.label}: ${look.prompt}`}>
                     {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
                     <span className="wb-style__name">{look.label}</span>
                     <span className="wb-style__badge">Yours</span>

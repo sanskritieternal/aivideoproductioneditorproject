@@ -1,6 +1,7 @@
 /**
  * Scene Map · Kameraplan panels: inspector with viewfinder, timeline with blocking marks, shot list.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useMemo, useRef } from 'react';
 import { ArrowDown, ArrowUp, Camera, Clapperboard, Diamond, Link, Lock, Pause, Play, Plus, SkipBack, SkipForward, Trash2, Unlock } from 'lucide-react';
 import type { ReferenceItem, ShotPrompt } from '../../types';
@@ -244,7 +245,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
             </div>
           ))}
           <div className="sp-h">Keyboard</div>
-          <div style={{ color: 'var(--sp-muted)', lineHeight: 1.6 }}>V Select · W Wall · M Measure · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space play · ⌘Z/⇧⌘Z · 0 Show all</div>
+          <div style={{ color: 'var(--sp-muted)', lineHeight: 1.6 }}>{platformKeys("V Select · W Wall · M Measure · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space play · ⌘Z/⇧⌘Z · 0 Show all")}</div>
         </div>
       )}
     </div>

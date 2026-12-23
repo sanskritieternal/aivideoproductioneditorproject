@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { RecentProject, StoryBible } from '../types';
 import { queueFromProjects, readProjectStory, summarize, conflictKeys, type QueueProject } from '../services/distributionQueue';
@@ -28,7 +29,7 @@ const STATE_LABEL: Record<QueueState, string> = {
 const when = (value?: string) => {
   if (!value) return 'No time set';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : formatDayTime(date);
 };
 
 /**

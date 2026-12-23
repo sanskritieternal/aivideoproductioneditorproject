@@ -8,6 +8,7 @@
  * `run()`; menus, shortcuts, buttons and MCP live commands ("ae.command.run",
  * "ae.state.get") share it. Controls carry data-automation-id attributes.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Hand, MousePointer2, PenTool, RotateCw, Search, Type, Move } from 'lucide-react';
 import type { FusionViewProps } from '../fusion-shared/viewProps.ts';
@@ -72,7 +73,7 @@ const TOOLS: { id: AeToolId; label: string; key: string; icon: React.ReactNode }
   { id: 'rotate', label: 'Rotation tool', key: 'W', icon: <RotateCw size={14} /> },
   { id: 'anchor', label: 'Pan-Behind tool (Anchor Point)', key: 'Y', icon: <Move size={14} /> },
   { id: 'mask', label: 'Shape/Mask tool', key: 'Q', icon: <PenTool size={14} /> },
-  { id: 'text', label: 'Text tool', key: '⌘T', icon: <Type size={14} /> },
+  { id: 'text', label: 'Text tool', key: platformKeys('⌘T'), icon: <Type size={14} /> },
 ];
 
 function loadUi(): AeUiState {

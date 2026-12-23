@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -58,7 +59,7 @@ const toDisplayDate = (value?: string) => {
   if (!value) return '';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString();
+  return formatDayTime(parsed);
 };
 
 

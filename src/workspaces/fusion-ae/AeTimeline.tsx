@@ -4,6 +4,7 @@
  * with work area and current-time indicator; layer bars (move/trim);
  * twirl-down Transform / Masks / Effects with stopwatches and keyframes.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Eye, Lock } from 'lucide-react';
 import type { CompBlendMode, CompNode, Composition } from '../fusion-shared/compModel.ts';
@@ -381,11 +382,11 @@ export default function AeTimeline(props: Props) {
       y: e.clientY,
       items: [
         { id: 'ease.easy', label: 'Easy Ease', shortcut: 'F9' },
-        { id: 'ease.in', label: 'Easy Ease In', shortcut: '⇧ F9' },
-        { id: 'ease.out', label: 'Easy Ease Out', shortcut: '⇧⌘ F9' },
+        { id: 'ease.in', label: 'Easy Ease In', shortcut: platformKeys('⇧ F9') },
+        { id: 'ease.out', label: 'Easy Ease Out', shortcut: platformKeys('⇧⌘ F9') },
         { id: 'sep1', label: '', separator: true },
         { id: 'ease.linear', label: 'Linear' },
-        { id: 'ease.hold', label: 'Toggle hold', shortcut: '⌥⌘ H' },
+        { id: 'ease.hold', label: 'Toggle hold', shortcut: platformKeys('⌥⌘ H') },
         { id: 'sep2', label: '', separator: true },
         { id: 'edit.delete', label: 'Delete keyframe', shortcut: '⌫' },
       ],
@@ -825,7 +826,7 @@ export default function AeTimeline(props: Props) {
           })}
           {!layers.length && (
             <div className="aev-tl-empty" style={{ width: left + width }}>
-              Drag footage here from the Project panel, or choose Layer › New › Solid (⌘ Y).
+              Drag footage here from the Project panel, or choose Layer › New › Solid ({platformKeys('⌘ Y')}).
             </div>
           )}
           <div className="aev-cti-line" style={{ left: left + time * pps }} />

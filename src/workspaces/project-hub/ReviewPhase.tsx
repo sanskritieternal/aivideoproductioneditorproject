@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ReviewPhase block of the render. Everything it reads comes in as props.
+import { formatDayTime } from '../../utils/formatDay';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -532,7 +533,7 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                             {continuityReviewedShots.length > 0 ? (
                                                 <p className="mt-2 text-xs text-accent">
                                                     Reviewed {continuityReviewedShots.length} shots.
-                                                    {continuityReviewStats.latestReviewedAt ? ` Last pass: ${new Date(continuityReviewStats.latestReviewedAt).toLocaleString()}.` : ''}
+                                                    {continuityReviewStats.latestReviewedAt ? ` Last pass: ${formatDayTime(continuityReviewStats.latestReviewedAt)}.` : ''}
                                                 </p>
                                             ) : (
                                                 <p className="mt-2 text-xs text-fg-muted">

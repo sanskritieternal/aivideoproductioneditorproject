@@ -1,4 +1,5 @@
 
+import { recordShortcut, shortcutText } from '../utils/platformKeys';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff } from 'lucide-react';
@@ -851,7 +852,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 <div className="settings__head settings__head--row">
                                     <div>
                                         <h3>Keyboard shortcuts</h3>
-                                        <p className="pk-hint">Format: mod+shift+p, ctrl+k, cmd+1. Leave a field empty to disable it.</p>
+                                        <p className="pk-hint">Click a field and press the keys. Backspace clears it, which turns the shortcut off.</p>
                                     </div>
                                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleResetShortcuts}>Reset to defaults</button>
                                 </div>
@@ -862,7 +863,13 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                 <span className="pk-row__title">{shortcut.label}</span>
                                                 <span className="pk-row__meta">{shortcut.description}</span>
                                             </span>
-                                            <input className="pk-mono" value={shortcutValues[shortcut.id] || ''} onChange={(e) => handleShortcutChange(shortcut.id, e.target.value)} placeholder="disabled" aria-label={`${shortcut.label} shortcut`} spellCheck={false} />
+                                            <input className="pk-mono" readOnly value={shortcutText(shortcutValues[shortcut.id] || '')} onKeyDown={(e) => {
+                                                if (e.key === 'Tab' || e.key === 'Escape') return;
+                                                e.preventDefault();
+                                                if (e.key === 'Backspace' || e.key === 'Delete') { handleShortcutChange(shortcut.id, ''); return; }
+                                                const combo = recordShortcut(e);
+                                                if (combo) handleShortcutChange(shortcut.id, combo);
+                                            }} placeholder="disabled" aria-label={`${shortcut.label} shortcut`} spellCheck={false} />
                                         </label>
                                     ))}
                                 </div>

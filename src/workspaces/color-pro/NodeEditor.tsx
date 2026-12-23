@@ -3,6 +3,7 @@
  * the source input (left) to the output (right). Colour nodes are
  * avpe.primary-grade instances; other GPU effects appear as effect nodes.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
 import type { FxDefinition, FxInstance, FxStack } from '../../fx/types';
@@ -59,7 +60,7 @@ const NodeEditor: React.FC<Props> = ({ stack, selected, thumbnail, effects, disa
     <div className="cp-panel" data-automation-id="color.nodes">
       <div className="cp-panel__head">
         <span className="cp-panel__title">Nodes</span>
-        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled} onClick={onAddSerial} title="Add serial node (⌥S)" data-automation-id="color.nodes.addSerial"><Plus /></button>
+        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled} onClick={onAddSerial} title={platformKeys("Add serial node (⌥S)")} data-automation-id="color.nodes.addSerial"><Plus /></button>
         <select
           className="cp-select"
           value=""
@@ -75,7 +76,7 @@ const NodeEditor: React.FC<Props> = ({ stack, selected, thumbnail, effects, disa
         <span className="cp-bar__spacer" />
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected === 0} onClick={() => onMove(selected, selected - 1)} title="Move node left" data-automation-id="color.nodes.moveLeft"><ArrowLeft /></button>
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected >= stack.length - 1} onClick={() => onMove(selected, selected + 1)} title="Move node right" data-automation-id="color.nodes.moveRight"><ArrowRight /></button>
-        <button type="button" className={`cp-btn cp-btn--icon ${current && !current.enabled ? 'cp-btn--on' : ''}`} disabled={disabled || !current} onClick={() => onToggle(selected)} title="Enable/disable node (⌘D)" data-automation-id="color.nodes.toggle"><Power /></button>
+        <button type="button" className={`cp-btn cp-btn--icon ${current && !current.enabled ? 'cp-btn--on' : ''}`} disabled={disabled || !current} onClick={() => onToggle(selected)} title={platformKeys("Enable/disable node (⌘D)")} data-automation-id="color.nodes.toggle"><Power /></button>
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || !isGradeNode(current)} onClick={() => onReset(selected)} title="Reset node grade" data-automation-id="color.nodes.reset"><RotateCcw /></button>
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current} onClick={() => onRemove(selected)} title="Delete node (Delete)" data-automation-id="color.nodes.remove"><Trash2 /></button>
       </div>

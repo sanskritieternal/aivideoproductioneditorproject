@@ -1,3 +1,4 @@
+import { formatDay } from '../utils/formatDay';
 import React, { useMemo } from 'react';
 import type { StoryBible } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -38,7 +39,7 @@ const ExtraCard: React.FC<{ doc: ExtraDocument; onRemove?: (id: string) => void 
       <summary className="cursor-pointer">
         <span className="text-lg font-semibold text-fg">Publishing: {doc.name}</span>
         <span className="text-xs text-fg-muted" style={{ marginLeft: 8 }}>
-          {Number.isNaN(made.getTime()) ? '' : `made ${made.toLocaleDateString()}`}{doc.fromRun ? ` · from the run "${doc.fromRun}"` : ''}
+          {Number.isNaN(made.getTime()) ? '' : `made ${formatDay(made)}`}{doc.fromRun ? ` · from the run "${doc.fromRun}"` : ''}
         </span>
       </summary>
       <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: 8 }}>

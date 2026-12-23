@@ -1,4 +1,5 @@
 
+import { formatDayTime } from './utils/formatDay';
 import { runState } from './services/runStatus';
 import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
@@ -3064,7 +3065,7 @@ function App() {
                     // Resume button) first rather than being dropped into a specific phase unasked.
                     const recoveredPath = autosaveMeta.projectPath;
                     const savedLabel = autosaveMeta.savedAt && !Number.isNaN(Date.parse(autosaveMeta.savedAt))
-                        ? ` Last saved ${new Date(autosaveMeta.savedAt).toLocaleString()}.`
+                        ? ` Last saved ${formatDayTime(autosaveMeta.savedAt)}.`
                         : '';
                     void (async () => {
                         // The folder the last session had open may have been moved or deleted, or sit on a
@@ -10646,8 +10647,8 @@ Or add the new clips after the last one?`,
                             originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
                             onYield={yieldStudioAgentToManual}
                             onStop={stopStudioAgentRun}
-                            onModeChange={handleStudioAgentModeChange}
-                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            onModeChange={activeWorkspace === 'AI_ASSISTANT' ? undefined : handleStudioAgentModeChange}
+                            onApprovalModeChange={activeWorkspace === 'AI_ASSISTANT' ? undefined : handleStudioAgentApprovalModeChange}
                             controlActive={studioAgentAssistantControlActive}
                         />
                     </div>
@@ -10811,6 +10812,7 @@ Or add the new clips after the last one?`,
 
             {activeWorkspace !== 'AI_ASSISTANT' && (
                 <FloatingActionButton
+                    page={activeWorkspace}
                     onAssistantClick={() => setIsAssistantVisible(true)}
                     onLiveClick={() => setIsLiveVisible(true)}
                     showLiveAction={showLiveConversationTool}

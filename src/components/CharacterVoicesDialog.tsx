@@ -3,6 +3,7 @@
 // (ElevenLabs Text to Voice, an AI-made voice that needs no agreement), and compare the voices of all characters side by side.
 // The voices can be saved as a file and read into another project (a series keeps its characters across episodes).
 // The data is saved with the character (ReferenceItem.voiceProfile).
+import { formatDay } from '../utils/formatDay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -412,7 +413,7 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                     {selected.voiceProfile ? (
                       <div className="flex flex-col gap-2 rounded-lg border border-fg/10 p-2 text-xs" data-testid="locked-voice">
                         <div><strong>{describeProfile(selected.voiceProfile)}</strong>{selected.voiceProfile.clone && <span className="ml-2 text-fg-muted">made from {selected.voiceProfile.clone.sampleCount} clip{selected.voiceProfile.clone.sampleCount === 1 ? '' : 's'} ({Math.round(selected.voiceProfile.clone.sampleSeconds)} s)</span>}{selected.voiceProfile.design && <span className="ml-2 text-fg-muted" title={selected.voiceProfile.design.description} data-testid="designed-from">designed from “{selected.voiceProfile.design.description.slice(0, 80)}{selected.voiceProfile.design.description.length > 80 ? '…' : ''}”</span>}</div>
-                        <div className="text-[11px] text-fg-subtle">Locked {new Date(selected.voiceProfile.lockedAt).toLocaleDateString()}{selected.voiceProfile.consent ? ` · ${describeConsent(selected.voiceProfile.consent)}` : ''}</div>
+                        <div className="text-[11px] text-fg-subtle">Locked {formatDay(selected.voiceProfile.lockedAt)}{selected.voiceProfile.consent ? ` · ${describeConsent(selected.voiceProfile.consent)}` : ''}</div>
                         {profileUnusableReason(selected.voiceProfile) && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">{profileUnusableReason(selected.voiceProfile)}</div>}
                         {selected.voiceProfile.clone?.libraryMatch && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">ElevenLabs says the samples match a protected voice in its library.</div>}
                         <div className="flex flex-wrap gap-1">

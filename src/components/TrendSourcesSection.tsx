@@ -51,11 +51,11 @@ const SourceCard: React.FC<{ source: TrendSource; onChanged: () => void }> = ({ 
               onChange={(event) => setValues({ ...values, [key.field]: event.target.value })}
             />
           ))}
-          <button type="button" className="app-button app-secondary" disabled={!source.keys.some((key) => values[key.field]?.trim())} onClick={save}>Save</button>
-          {source.keys.some((key) => saved(key.field)) && <button type="button" className="app-button app-secondary" onClick={remove}>Remove key</button>}
         </div>
       )}
-      <div style={{ marginTop: 8 }}>
+      <div className="flex flex-wrap justify-end gap-2" style={{ marginTop: 8 }}>
+          <button type="button" className="app-button app-secondary" disabled={!source.keys.some((key) => values[key.field]?.trim())} onClick={save}>Save</button>
+          {source.keys.some((key) => saved(key.field)) && <button type="button" className="app-button app-secondary" onClick={remove}>Remove key</button>}
         <button type="button" className="app-button app-secondary" disabled={busy || !ready} title={ready ? 'Run one short search to see that it works' : 'Add its key first'} onClick={() => { void test(); }}>{busy ? 'Testing…' : 'Test'}</button>
       </div>
       {note && <div className={`pk-alert ${note.ok ? '' : 'pk-alert--danger'}`} role={note.ok ? 'status' : 'alert'} style={{ marginTop: 8 }}>{note.text}</div>}

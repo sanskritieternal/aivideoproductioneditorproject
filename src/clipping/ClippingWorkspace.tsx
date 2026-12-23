@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import VideoSourceBox, { openVideoPath } from '../analysisTools/VideoSourceBox';
 import { filePathOf } from '../utils/fileUrl';
@@ -172,7 +173,7 @@ const ClippingWorkspace: React.FC<StudioToolProps> = ({ onOpenSettings, onAddToT
                 <div className="ck-group__head"><h3 className="ck-group__title">Saved work</h3><span className="ck-group__count">{state.saved.length}</span></div>
                 {state.saved.map((entry) => (
                   <div key={entry.id} className="ck-tool">
-                    <div className="ck-tool__text"><span className="ck-tool__name break-all">{entry.name}</span><span className="ck-tool__why">{clipClock(entry.duration)}, {plural(entry.clips, 'clip')}, {new Date(entry.savedAt).toLocaleString()}</span></div>
+                    <div className="ck-tool__text"><span className="ck-tool__name break-all">{entry.name}</span><span className="ck-tool__why">{clipClock(entry.duration)}, {plural(entry.clips, 'clip')}, {formatDayTime(entry.savedAt)}</span></div>
                     <button type="button" className="app-button app-secondary" onClick={() => go(() => actions.openSaved(entry.id))} aria-label={`Open ${entry.name}`}>Open</button>
                     <button type="button" className="app-button app-quiet" aria-label={`Delete the saved work on ${entry.name}`} onClick={() => go(async () => { if (await confirmAction(`Delete the saved words and clips of "${entry.name}"? The video and the exported files stay.`, { confirmLabel: 'Delete', danger: true })) await actions.removeSaved(entry.id); })}>Delete</button>
                   </div>

@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useCallback, useEffect, useState } from 'react';
 import { notify } from '../services/appDialogs';
 import {
@@ -114,7 +115,7 @@ const MediaHealthDialog: React.FC<Props> = ({ folderPath, onClose }) => {
                 <h3 className="font-semibold">Moved to the trash earlier</h3>
                 <ul className="text-xs text-fg-muted">{trash.slice(0, 10).map((batch) => (
                   <li key={batch.stamp} className="flex items-center gap-2">
-                    <span className="flex-1">{new Date(batch.movedAt).toLocaleString()} · {batch.files.length} file{batch.files.length === 1 ? '' : 's'}</span>
+                    <span className="flex-1">{formatDayTime(batch.movedAt)} · {batch.files.length} file{batch.files.length === 1 ? '' : 's'}</span>
                     <button type="button" className="app-button app-secondary px-2 py-0.5 text-[10px]" disabled={busy} onClick={() => void undo(batch.stamp)}>Put back</button>
                   </li>
                 ))}</ul>

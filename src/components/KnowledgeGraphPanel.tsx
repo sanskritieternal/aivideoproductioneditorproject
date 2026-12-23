@@ -1,3 +1,4 @@
+import { formatDay } from '../utils/formatDay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectResearchReport, ResearchSourceLink, StoryBible } from '../types';
 import { AddIcon, SearchIcon, TrashIcon, XIcon } from './icons';
@@ -84,7 +85,7 @@ const buildGraph = (reports: ProjectResearchReport[], links: ResearchSourceLink[
 
   reports.forEach((report) => {
     const reportId = `report:${report.id}`;
-    addNode({ id: reportId, kind: 'report', label: report.query, meta: `${report.mode.replace(/_/g, ' ')} · ${new Date(report.createdAt).toLocaleDateString()}`, weight: 3 });
+    addNode({ id: reportId, kind: 'report', label: report.query, meta: `${report.mode.replace(/_/g, ' ')} · ${formatDay(report.createdAt)}`, weight: 3 });
     registerTerms(reportId, [report.query, ...report.overview, ...report.keyFindings].join(' '));
     [...report.webHits, ...report.newsHits].forEach((hit) => {
       const sourceId = `source:${hit.url}`;

@@ -2,6 +2,7 @@
  * Small controls for the After Effects view: scrubbable blue values, menus,
  * keyframe glyphs and the stopwatch. Own drawings (no third-party icon art).
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useEffect, useRef, useState } from 'react';
 import type { KeyShape } from './aeOps.ts';
 
@@ -123,7 +124,7 @@ export function DropMenu({ label, items, onPick, automationId, className }: { la
               >
                 <span className="aev-menu-check">{item.checked ? '✓' : ''}</span>
                 <span className="aev-menu-label">{item.label}</span>
-                {item.shortcut && <span className="aev-menu-kbd">{item.shortcut}</span>}
+                {item.shortcut && <span className="aev-menu-kbd">{item.shortcut ? platformKeys(item.shortcut) : null}</span>}
               </button>
             ),
           )}
@@ -167,7 +168,7 @@ export function ContextMenu({ x, y, items, onPick, onClose, automationId }: { x:
           >
             <span className="aev-menu-check">{item.checked ? '✓' : ''}</span>
             <span className="aev-menu-label">{item.label}</span>
-            {item.shortcut && <span className="aev-menu-kbd">{item.shortcut}</span>}
+            {item.shortcut && <span className="aev-menu-kbd">{item.shortcut ? platformKeys(item.shortcut) : null}</span>}
           </button>
         ),
       )}

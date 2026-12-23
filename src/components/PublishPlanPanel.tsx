@@ -1,3 +1,4 @@
+import { formatDayTime, formatDay } from '../utils/formatDay';
 import React, { useState } from 'react';
 import type { StoryBible } from '../types';
 import { notify } from '../services/appDialogs';
@@ -50,7 +51,7 @@ const DeliveryReviewBlock: React.FC<{ review: DeliveryReview; folder?: string; n
   <div data-delivery-status={review.status} data-upload-status={review.upload} style={{ display: 'grid', gap: 4 }} aria-label={`${name} delivery review`}>
     <p className={review.status === 'current' || review.status === 'not-exported' ? 'text-fg-muted' : 'text-fg font-semibold'}>
       {STATUS_TEXT[review.status]}
-      {review.status === 'current' && review.lastExportAt ? ` · exported ${new Date(review.lastExportAt).toLocaleString()}${review.lastExportRevision ? ` · revision ${review.lastExportRevision}` : ''}` : ''}
+      {review.status === 'current' && review.lastExportAt ? ` · exported ${formatDayTime(review.lastExportAt)}${review.lastExportRevision ? ` · revision ${review.lastExportRevision}` : ''}` : ''}
     </p>
     {review.status === 'current' && review.legacy && (
       <p className="text-fg-subtle">Exported before changes were tracked, so it cannot be compared with what is chosen now.</p>
@@ -87,7 +88,7 @@ const DeliveryReviewBlock: React.FC<{ review: DeliveryReview; folder?: string; n
         )}
         {review.history.length > 0 && (
           <ul style={{ margin: '0 0 0 16px', listStyle: 'disc' }} className="text-fg-subtle" aria-label="History">
-            {review.history.slice(-5).map((event) => <li key={`${event.kind}-${event.at}`}>{event.kind} {new Date(event.at).toLocaleString()}{event.note ? ` (${event.note})` : ''}</li>)}
+            {review.history.slice(-5).map((event) => <li key={`${event.kind}-${event.at}`}>{event.kind} {formatDayTime(event.at)}{event.note ? ` (${event.note})` : ''}</li>)}
           </ul>
         )}
       </div>
@@ -142,7 +143,7 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
         entry,
         details: snapshotDetails,
         videoPath: entry.videoPath,
-        madeAt: new Date().toLocaleString(),
+        madeAt: formatDayTime(Date.now()),
       });
       const actualMedia = entry.videoPath ? mediaIdOf(entry.videoPath, written.bytes, written.videoModifiedMs) : '';
       const made = currentRevision(id, { ...entry, mediaId: actualMedia || entry.mediaId }, snapshotDetails);
@@ -201,7 +202,7 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
                 <input type="checkbox" checked={on} aria-label={`Post to ${profile.name}`} onChange={(event) => toggle(profile.id, event.target.checked)} />
                 <span className="font-semibold">{profile.name}</span>
                 {profile.directPost === 'export-only' && <span className="text-fg-subtle">export only</span>}
-                {entry.uploadedAt && <span className="text-fg-muted">{review?.upload === 'older' ? 'uploaded an earlier version' : 'uploaded'} {new Date(entry.uploadedAt).toLocaleDateString()}</span>}
+                {entry.uploadedAt && <span className="text-fg-muted">{review?.upload === 'older' ? 'uploaded an earlier version' : 'uploaded'} {formatDay(entry.uploadedAt)}</span>}
               </label>
               {on && (
                 <div style={{ display: 'grid', gap: 6, paddingLeft: 22 }}>
@@ -242,7 +243,7 @@ export const PublishPlanPanel: React.FC<Props> = ({ storyBible, setStoryBible, p
                     >
                       {busy === profile.id ? 'Writing…' : entry.exportedAt ? 'Export again' : 'Export package'}
                     </button>
-                    {entry.exportFolder && <span className="text-fg-muted">in {entry.exportFolder}{entry.exportedAt ? ` · ${new Date(entry.exportedAt).toLocaleString()}` : ''}</span>}
+                    {entry.exportFolder && <span className="text-fg-muted">in {entry.exportFolder}{entry.exportedAt ? ` · ${formatDayTime(entry.exportedAt)}` : ''}</span>}
                     {entry.uploadedAt ? (
                       <button type="button" className="app-button app-secondary" onClick={() => unsetUploaded(profile.id)}>Not uploaded yet</button>
                     ) : (

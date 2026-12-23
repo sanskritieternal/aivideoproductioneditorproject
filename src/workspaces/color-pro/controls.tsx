@@ -2,6 +2,7 @@
  * Small grading controls: scrubbable numbers, slider rows, colour wheels with
  * jog bar, vertical channel bars. Every control carries a data-automation-id.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useRef, useState } from 'react';
 import type { FxParamValues } from '../../fx/types';
 import { wheelChannels, wheelGangPatch, wheelHasMaster, wheelPatch, wheelPosition, wheelResetPatch, type WheelKind } from './wheelMath';
@@ -56,7 +57,7 @@ export const ScrubNumber: React.FC<ScrubProps> = ({ value, onChange, min, max, s
       aria-valuenow={value}
       aria-valuemin={min}
       aria-valuemax={max}
-      title={title ?? 'Drag to change (⇧ fine), click to enter, double-click to reset'}
+      title={title ?? platformKeys('Drag to change (⇧ fine), click to enter, double-click to reset')}
       data-automation-id={automationId}
       onPointerDown={(event) => {
         event.preventDefault();

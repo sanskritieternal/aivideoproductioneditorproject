@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppSidebarProps } from './AppSidebar';
-import { ClipboardCheckIcon, EditIcon, ExportIcon, FolderIcon, HomeIcon, InfoIcon, ScriptIcon, SettingsIcon, SparklesIcon, WandSparklesIcon } from './icons';
+import { ClipboardCheckIcon, EditIcon, ExportIcon, FolderIcon, HomeIcon, InfoIcon, ScriptIcon, SettingsIcon, SparklesIcon, WandSparklesIcon, SearchIcon } from './icons';
+import { useFindPage } from './useFindPage';
 import { hueOfGroup, hueOfPage } from '../config/pageHues';
 
 /** The list sidebar's group icons repeat; on a rail, where the icon carries the meaning, each group has its own. */
@@ -23,7 +24,9 @@ const subscribeNarrow = (listener: () => void) => {
 };
 const isNarrow = () => window.matchMedia(NARROW).matches;
 
-const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings, settingsOpen = false, onCloseSettings }) => {
+const VividSidebar: React.FC<AppSidebarProps> = (props) => {
+  const { nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings, settingsOpen = false, onCloseSettings } = props;
+  const find = useFindPage(props);
   const activeGroupId = nav.groups.find((group) => group.items.some((item) => item.id === activeWorkspace))?.id;
   const [shownId, setShownId] = useState(activeGroupId);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
@@ -45,6 +48,10 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
   return (
     <nav ref={root} className="vside" aria-label="Workspaces">
       <div className="vrail">
+        <button type="button" className="vrail__item" onClick={find.show} title="Find a page or tool (Ctrl K)">
+          <span className="vrail__icon"><SearchIcon className="w-5 h-5" /></span>
+          <span>Find</span>
+        </button>
         {hasHome && (
           <button type="button" className={`vrail__item${activeWorkspace === 'DASHBOARD' && !settingsOpen ? ' is-active' : ''}`} onClick={() => { if (settingsOpen) onCloseSettings?.(); onSwitch('DASHBOARD'); }} title="Home: the dashboard">
             <span className="vrail__icon"><HomeIcon className="w-5 h-5" /></span>
@@ -112,6 +119,7 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
           </section>
         ))}
       </div>
+      {find.palette}
     </nav>
   );
 };

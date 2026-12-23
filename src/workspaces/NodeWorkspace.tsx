@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import { listedBatchCost } from '../services/batchEstimate';
 import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
@@ -4653,7 +4654,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                           <button className="truncate text-left text-xs font-semibold text-fg hover:text-accent" onClick={() => { const nodeId = job.steps.find((step) => nodes.some((node) => node.id === step.nodeId))?.nodeId; if (nodeId) setSelectedNodeId(nodeId); }}>{job.kind === 'finish' ? 'Native finish' : `Graph · ${job.steps.length} steps`}</button>
                           <span className={`rounded px-1.5 py-0.5 text-[10px] ${job.status === 'completed' ? 'bg-success/15 text-success' : job.status === 'running' ? 'bg-accent/15 text-accent' : job.status === 'failed' || job.status === 'interrupted' ? 'bg-danger/15 text-danger' : 'bg-fg/10 text-fg-muted'}`}>{job.status}</span>
                         </div>
-                        <div className="mt-1 text-[10px] text-fg-subtle">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {new Date(job.updatedAt).toLocaleString()}</div>
+                        <div className="mt-1 text-[10px] text-fg-subtle">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {formatDayTime(job.updatedAt)}</div>
                         {(job.error || job.steps[0]?.detail) && <div className="mt-1 line-clamp-2 text-[10px] text-fg-subtle">{job.error || job.steps[0]?.detail}</div>}
                         <details className="mt-2 text-[10px] text-fg-subtle">
                           <summary className="cursor-pointer select-none hover:text-fg-muted">Trace · {job.steps.length} step{job.steps.length === 1 ? '' : 's'}</summary>

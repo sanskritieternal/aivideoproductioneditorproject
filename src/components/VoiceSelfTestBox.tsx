@@ -2,6 +2,7 @@
 // took, how long the audio is, where the speech is, how loud, whether it is clipped, whether the voice gave word times, and, if asked,
 // what a transcription hears). It is the answer to "does this engine really work here?" without listening to anything. The rules and
 // the measurements are in services/voiceSelfTest.ts.
+import { formatDayTime } from '../utils/formatDay';
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
 import { currentEngineEnv, testNow } from '../services/voiceSelfTestRun';
@@ -77,7 +78,7 @@ const VoiceSelfTestBox: React.FC<Props> = ({ page }) => {
   const copyReport = async () => {
     const list = probes.map((probe) => results[probe.engine]).filter((entry): entry is EngineTestResult => Boolean(entry));
     if (!list.length) { notify('Run the test first.', { tone: 'info' }); return; }
-    const text = formatReport(list, { language, hearBack, when: new Date().toLocaleString() });
+    const text = formatReport(list, { language, hearBack, when: formatDayTime(Date.now()) });
     try {
       await navigator.clipboard.writeText(text);
       notify('The report is copied. Paste it where you need it.', { tone: 'success' });

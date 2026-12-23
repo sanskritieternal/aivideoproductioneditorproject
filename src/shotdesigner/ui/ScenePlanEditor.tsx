@@ -2,6 +2,7 @@
  * Scene Map · Camera Plan: Shot Designer–style top-down blocking editor.
  * Every action goes through the shared command layer (session.dispatch), exactly like the MCP tools.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Camera, Copy, Download, Eye, FileInput, Grid3x3, Hand, Image as ImageIcon, LayoutTemplate, Maximize, MousePointer2,
@@ -401,9 +402,9 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
         {toolBtn('character', 'Character', User, 'F')}
         {toolBtn('camera', 'Camera', Camera, 'C')}
         <span className="sp-sep" />
-        <button type="button" className="sp-btn" disabled={!history.canUndo} title="Undo (⌘Z)" data-automation-id="scene-plan-undo" onClick={() => undo()}><Undo2 className="sp-icon" /></button>
-        <button type="button" className="sp-btn" disabled={!history.canRedo} title="Redo (⇧⌘Z)" data-automation-id="scene-plan-redo" onClick={() => redo()}><Redo2 className="sp-icon" /></button>
-        <button type="button" className="sp-btn" disabled={!session.selection.length} title="Duplicate (⌘D)" data-automation-id="scene-plan-duplicate" onClick={() => session.selection[0] && run('object.duplicate', { id: session.selection[0] })}><Copy className="sp-icon" /></button>
+        <button type="button" className="sp-btn" disabled={!history.canUndo} title={platformKeys("Undo (⌘Z)")} data-automation-id="scene-plan-undo" onClick={() => undo()}><Undo2 className="sp-icon" /></button>
+        <button type="button" className="sp-btn" disabled={!history.canRedo} title={platformKeys("Redo (⇧⌘Z)")} data-automation-id="scene-plan-redo" onClick={() => redo()}><Redo2 className="sp-icon" /></button>
+        <button type="button" className="sp-btn" disabled={!session.selection.length} title={platformKeys("Duplicate (⌘D)")} data-automation-id="scene-plan-duplicate" onClick={() => session.selection[0] && run('object.duplicate', { id: session.selection[0] })}><Copy className="sp-icon" /></button>
         <button type="button" className="sp-btn" disabled={!session.selection.length} title="Delete (Del)" data-automation-id="scene-plan-delete" onClick={() => { dispatchBatch(session.selection.map((id) => ({ command: 'object.delete', params: { id } }))); updateSession({ selection: [] }); }}><Trash2 className="sp-icon" /></button>
         <span className="sp-sep" />
         {toggle('showCones', 'View Cones', Eye)}

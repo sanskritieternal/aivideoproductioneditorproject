@@ -1,3 +1,4 @@
+import { formatDayTime } from '../../utils/formatDay';
 import { CreatureWorkshopTab, ReferenceSheetTab, type CreatureStep } from '../../components/CharacterSheetTabs';
 import { isCreatureReference } from '../../utils/characterSheet';
 import { hasHiggsfieldApiKey } from '../../services/higgsfieldService';
@@ -1641,7 +1642,7 @@ export const CharacterSheetModal: React.FC<{
                                                 <ul className="space-y-1" aria-label="Change history">
                                                     {[...history].reverse().map((item) => (
                                                         <li key={item.id} className="flex flex-wrap items-baseline gap-2 text-xs bg-panel/70 border border-line rounded-lg px-3 py-2">
-                                                            <span className="text-[10px] text-fg-subtle whitespace-nowrap">{new Date(item.at).toLocaleString()}</span>
+                                                            <span className="text-[10px] text-fg-subtle whitespace-nowrap">{formatDayTime(item.at)}</span>
                                                             <span className="flex-1 min-w-[200px] text-fg">{describeChange(item)}</span>
                                                             {item.auto && <span className="text-[10px] text-fg-subtle">automatic</span>}
                                                             <button

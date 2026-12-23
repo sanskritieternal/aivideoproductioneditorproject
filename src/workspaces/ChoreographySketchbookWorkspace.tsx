@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionBar } from '../components/calm/CalmParts';
 import type { ChoreographyModel, ChoreographyState } from '../choreography/types.ts';
@@ -334,7 +335,7 @@ const ChoreographySketchbookWorkspace: React.FC<ChoreographySketchbookWorkspaceP
   const formatSavedAt = (iso: string): string => {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString();
+    return formatDayTime(date);
   };
 
   return (

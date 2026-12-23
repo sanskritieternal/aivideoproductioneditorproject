@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ProjectResearchMode, ProjectResearchReport, StoryBible } from '../types';
 import {
@@ -391,7 +392,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                             <div>
                                                 <div className="text-xs font-semibold text-fg">{report.query}</div>
                                                 <div className="mt-1 text-[11px] text-fg-muted">{getProjectResearchModeLabel(report.mode)}</div>
-                                                <div className="mt-1 text-[11px] text-fg-subtle">{new Date(report.createdAt).toLocaleString()}</div>
+                                                <div className="mt-1 text-[11px] text-fg-subtle">{formatDayTime(report.createdAt)}</div>
                                             </div>
                                             {activeReport?.id === report.id && <CheckCircleIcon className="h-4 w-4 text-accent" />}
                                         </div>
@@ -444,7 +445,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                                 {getProjectResearchModeLabel(activeReport.mode)}
                                             </span>
                                             <span className="rounded-full border border-fg/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.22em] text-fg-muted">
-                                                {new Date(activeReport.createdAt).toLocaleString()}
+                                                {formatDayTime(activeReport.createdAt)}
                                             </span>
                                         </div>
                                         <h2 className="mt-3 text-2xl font-semibold text-fg">{activeReport.query}</h2>
