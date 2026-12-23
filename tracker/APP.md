@@ -838,3 +838,4 @@ Statuses: Completed, Pending, Blocked (key), Needs you, On hold, Closed. Types: 
 | APP-1034 | Bug | The clip menu on the timeline ran off the screen in a small window | Completed | v4.0.5; checked in the browser 2026-12-23 | Plan 103, found in stage 9 |  |
 | APP-1035 | Bug | Text fields had no visible border in the light theme | Completed | v4.0.5; changed 2026-12-23 | Plan 103, found in stage 9 |  |
 | APP-1036 | Bug | A sound that failed to decode once stayed silent until a restart | Completed | v4.0.5; changed 2026-12-23, not seen live | Plan 103, found in stage 9 |  |
+| APP-1037 | Bug | `npm test` stopped at once on Windows without a message: the list of test files was longer than one command line may be | Completed | v4.0.5; seen on the Windows check of the pull request 2026-12-23, the list now runs in parts | Plan 103, stage 10 | |

@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 123 |
 | Plans in future-improvements/ | 10 of 86 |
-| Completed or closed tracker rows | 881 (listed at the end) |
+| Completed or closed tracker rows | 882 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -296,7 +296,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>881 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>882 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -434,6 +434,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1034 | Completed | The clip menu on the timeline ran off the screen in a small window |
 | APP-1035 | Completed | Text fields had no visible border in the light theme |
 | APP-1036 | Completed | A sound that failed to decode once stayed silent until a restart |
+| APP-1037 | Completed | `npm test` stopped at once on Windows without a message: the list of test files was longer than one command line may be |
 | APP-104 | Completed | A save guard: warn about, or write out, any picture data left inline in project.json |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
