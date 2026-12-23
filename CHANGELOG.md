@@ -4,6 +4,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.7] - 2026-12-23
+
+### Added
+
+- **Error log** (new page, under Help): every failed generation is kept on this computer with its reason and what to do. Search it, filter it, copy it or clear it. It starts from this version. (APP-1042)
+
+### Fixed
+
+- **A full drive no longer stops saving until you restart**: the Script Generator, series and voice stores open their database again after a failed write. (APP-1039)
+- **Child-safety refusals** now say so, instead of telling you to remove references or simplify the sketch. (APP-1040)
+- **A full queue or a video that took too long** now says what happened and what to do. (APP-1041)
+
 ## [4.0.6] - 2026-12-23
 
 ### Fixed
