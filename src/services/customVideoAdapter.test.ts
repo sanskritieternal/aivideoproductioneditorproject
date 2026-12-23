@@ -246,3 +246,9 @@ test('the auth value is kept in its own slot and not inside the settings JSON; a
     if (original) Object.defineProperty(globalThis, 'window', original); else delete (globalThis as { window?: unknown }).window;
   }
 });
+
+test('a job refused at submit says the server\'s reason', async () => {
+  await assert.rejects(generateWithCustomVideoAdapter({ ...config, errorField: 'error' }, { prompt: 'A tree' }, {
+    http: async () => ({ ok: true, status: 200, text: JSON.stringify({ id: 'x', status: 'failed', error: 'Out of memory' }) }),
+  }), /Out of memory/);
+});

@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 124 |
-| Plans in future-improvements/ | 10 of 87 |
-| Completed or closed tracker rows | 890 (listed at the end) |
+| Owner list (O-, L-) | 125 |
+| Plans in future-improvements/ | 10 of 88 |
+| Completed or closed tracker rows | 892 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -200,6 +200,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
+| O-331 | Open | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | The pairs are my proposal. It was tested with a stand-in provider only: your key was not copied into the test editor. S… |
 
 ## 3. Plans in future-improvements/
 
@@ -222,6 +223,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [102-taruma-full-parity-plan.md](future-improvements/102-taruma-full-parity-plan.md) Plan 102: full feature parity with taruma's four tools | Built or merged (check the file for leftovers) | all 4 stages built, tested and merged 2026-12-22.** See "Result: built 2026-12-22" at the end. Date: 2026-12-22. |
 | [103-full-audit-build-plan.md](future-improvements/103-full-audit-build-plan.md) Plan 103: full audit repairs and new features | Built or merged (check the file for leftovers) | Completed 2026-12-23. All stages are merged (PRs 631 to 638) and v4.0.5 is installed. ADD-15 was left out by the owner. Features that need paid keys are built but not checked live: see [the live chec… |
 | [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
+| [105-word-rules-per-model.md](future-improvements/105-word-rules-per-model.md) Plan 105: word rules per model | Built or merged (check the file for leftovers) | Built 2026-12-23 (APP-1045), all five stages; not yet released. Seen live with a stand-in provider, not with a real one. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -297,7 +299,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>890 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>892 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -445,6 +447,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1041 | Completed | A full queue (429) and a polling-limit stop also advised removing references or simplifying the sketch |
 | APP-1042 | Completed | Error log page: every failed generation is kept, with the reason and what to do |
 | APP-1044 | Completed | Error log: a failed video had no shot number, showed an internal project ID, and a missing key read "cause is not known" |
+| APP-1045 | Completed | Word rules per model: a list of milder words for each picture and video model, applied when sending (with your yes), while writing, or both… |
+| APP-1046 | Completed | Custom video server: a job refused at submit showed "Cannot read properties of undefined" instead of the server's reason |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |

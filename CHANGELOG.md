@@ -4,8 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **Word rules per model**: keep a list of words to send more mildly for each picture and video model (Script Generator, Library, Word rules). In Project Setup, choose whether the lists apply when sending, while writing, both or not at all. A changed prompt is shown to you before it is sent. (APP-1045)
+
 ### Fixed
 
+- **Custom video server**: a job refused at once now shows the server's reason, instead of "Cannot read properties of undefined". (APP-1046)
 - **Error log**: a failed video now shows its shot and model, a background job no longer shows an internal project ID, and a missing key is named as such. (APP-1044)
 
 ## [4.0.7] - 2026-12-23

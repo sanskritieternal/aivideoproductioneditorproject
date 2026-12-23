@@ -1180,7 +1180,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     onConsumeSeed?.();
   }, [seedImage, onConsumeSeed]);
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (fromAgent?: unknown) => {
     const operationId = ++generationOperationRef.current;
     const parseKlingMultiPrompt = (value: string): Array<{ prompt: string; duration?: number }> => {
       const lines = (value || '')
@@ -1390,7 +1390,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       forgetApproval('video-page');
       // Listed words are changed here, after the person says yes (plan 105).
-      const shapedPrompt = await gatePrompt(burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds }), { modelId: resolvedModelId, key: 'video-page', label: 'This clip' });
+      const shapedPrompt = await gatePrompt(burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds }), { modelId: resolvedModelId, key: 'video-page', label: 'This clip', unattended: fromAgent === true });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       if (resolvedModelId.startsWith('ep-')) {
         item = await generateWithEndpoint(resolvedModelId, 'video', {
@@ -1918,7 +1918,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       },
     }),
     actions: {
-      generate: () => handleGenerate(),
+      generate: () => handleGenerate(true),
       set_frame: async (args) => {
         const target = String(args.target ?? 'start');
         const source = String(args.url ?? args.imagePath ?? args.videoPath ?? '');

@@ -2562,7 +2562,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     setStatus(`Smart router selected ${route.selected.label}. ${route.reason}`);
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (fromAgent?: unknown) => {
     if (!finalPrompt.trim()) {
       setStatus('Add a prompt before generating.');
       return;
@@ -2643,7 +2643,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       forgetApproval('image-page');
       // Listed words are changed here, after the person says yes (plan 105).
-      const shapedPrompt = await gatePrompt(adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined }), { modelId: resolvedModelId, key: 'image-page', label: 'This picture' });
+      const shapedPrompt = await gatePrompt(adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined }), { modelId: resolvedModelId, key: 'image-page', label: 'This picture', unattended: fromAgent === true });
       if (resolvedModelId.startsWith('ep-')) {
         item = await generateWithEndpoint(resolvedModelId, 'image', {
           prompt: shapedPrompt,
@@ -3501,7 +3501,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       },
     }),
     actions: {
-      generate: () => handleGenerate(),
+      generate: () => handleGenerate(true),
       apply_smart_route: (args) => handleApplySmartRoute(typeof args.goal === 'string' ? args.goal : undefined),
       add_reference: (args) => {
         if (args.mediaId) {

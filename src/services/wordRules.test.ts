@@ -52,3 +52,9 @@ test('the prompt is changed only after an answer, and an unattended job stops', 
   off();
   assert.equal(await reviewBatch([{ key: 'video:2', label: 'Shot 2', prompt: 'kill', modelId: 'm' }]), true, 'with no window nothing is pre-approved');
 });
+
+test('the writer is given the chosen lists, and nothing when none is chosen', async () => {
+  const { withWritingRules } = await import('./wordRulesStore.ts');
+  assert.equal(withWritingRules('Write it.', []), 'Write it.');
+  assert.match(withWritingRules('Write it.', ['veo-studio-image']), /Word rules for the picture and video models[\s\S]*Do not use "kill"/);
+});

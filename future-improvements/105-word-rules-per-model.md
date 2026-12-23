@@ -1,6 +1,6 @@
 # Plan 105: word rules per model
 
-Status: Ready to build, waiting for the owner's go-ahead. The preview was accepted on 2026-12-23; nothing is built.
+Status: Built 2026-12-23 (APP-1045), all five stages; not yet released. Seen live with a stand-in provider, not with a real one.
 
 Each image or video model can have its own list of words to soften. The film chooses when the lists apply, and nothing is changed without the user seeing it.
 Source: owner request 2026-12-23, after a child-safety refusal (APP-1040).
@@ -76,3 +76,9 @@ Each stage is one pull request and works on its own.
 | 5 | While writing, with the kit documents | The writer's request contains the words; `kit.test.ts` passes |
 
 No stage needs a paid provider: the checks use a stand-in server.
+
+## Differences from the plan
+
+- A Script Generator run has no film yet, so its writer takes the lists chosen at the top of the Word rules tab. The film's "While writing" choice applies to the script writer in Project work.
+- With a model on Auto, a batch cannot show one window up front; each item asks by itself.
+- The Image and Video pages follow the choice of the film that was last open.
