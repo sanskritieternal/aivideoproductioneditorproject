@@ -202,7 +202,7 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
-import { reviewBatch } from '../services/wordRulesGate';
+import { forgetApproval, gatePrompt, reviewBatch } from '../services/wordRulesGate';
 import { setFilmWordMode } from '../services/wordRulesStore';
 import { takeOut } from '../utils/removed';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
@@ -2087,7 +2087,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         aspectRatio: AspectRatioOption,
         baseImageUrl?: string,
         modelOverride?: ReferenceImageModel,
-        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean; /** The prompt alone decides the look: nothing of the project's own look goes along. */ plain?: { never: string[] } },
+        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean; /** The prompt alone decides the look: nothing of the project's own look goes along. */ plain?: { never: string[] }; /** What a word rules approval belongs to, and whether a window may be opened. */ wordKey?: string; unattended?: boolean },
     ): Promise<MediaItem> => {
         const plain = opts?.plain;
         const buildMoodboardReferences = plain ? async (base?: string) => (base ? [await getBase64FromUrl(base)] : []) : projectPictureReferences;
@@ -2107,6 +2107,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && Boolean(frameUrl) && frameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
         prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: plain ? resolveStyleLock(prompt.split('Visual style: ').pop()) : opts?.objectPicture ? null : styleLock, asWritten: Boolean(opts?.objectPicture), negatives: plain ? plain.never : opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
+        // Listed words are changed here, after the person says yes (plan 105).
+        if (!opts?.wordKey) forgetApproval('reference');
+        prompt = await gatePrompt(prompt, { modelId: selectedReferenceModel, key: opts?.wordKey || 'reference', label: 'This picture', unattended: opts?.unattended });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
@@ -2377,12 +2380,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         aspectRatio: AspectRatioOption,
         baseImageUrl?: string,
         modelOverride?: ReferenceImageModel,
+        words?: { unattended?: boolean },
     ): Promise<{ image: MediaItem; angleUrls?: string[] }> => {
         const selectedReferenceModel = modelOverride || referenceImageModel;
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
         if (!selectedIsMultiAngleModel) {
             // The world's "never show" rules name things ("danger to the birds"); on a picture of one object, naming them draws them.
-            const image = await generateReferenceImage(prompt, aspectRatio, baseImageUrl, selectedReferenceModel, { objectPicture: reference.type === 'prop' || reference.type === 'product' });
+            const image = await generateReferenceImage(prompt, aspectRatio, baseImageUrl, selectedReferenceModel, { objectPicture: reference.type === 'prop' || reference.type === 'product', wordKey: `reference:${reference.id}`, unattended: words?.unattended });
             return { image };
         }
         if (!baseImageUrl) {
@@ -4604,10 +4608,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: pictureLanes, sharedLanes: true, stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
         nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
+        beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
+            const reference = batchLiveRef.current.references.find((candidate) => candidate.id === id);
+            return reference ? [{ key: `reference:${id}`, label: reference.name || reference.type, prompt: [reference.prompt, reference.description].filter(Boolean).join('. '), modelId: referenceImageModel }] : [];
+        })),
         runItem: async (id) => {
             const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
             lastErrorRef.current = null;
-            await batchLiveRef.current.regenerateReferenceImage(id);
+            await batchLiveRef.current.regenerateReferenceImage(id, { batch: true });
             // The handler reports a failure on the page instead of throwing, so success is read
             // from the reference itself once the new state has rendered.
             for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -4939,7 +4947,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { detail: 'Outfits planned from the script and rendered.' };
             },
             generateReferenceImage: async ({ referenceId, instruction }) => {
-                await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, instruction ? { promptSuffix: instruction } : undefined));
+                await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, { promptSuffix: instruction || undefined, unattended: true }));
                 return { detail: `Reference image rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             writeProjectScript: async ({ prompt, length, mode }) => {

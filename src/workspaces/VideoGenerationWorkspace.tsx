@@ -1,3 +1,4 @@
+import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NearViewport } from '../components/NearViewport';
 import { useModelPrefs } from '../components/ModelPicker';
@@ -1387,7 +1388,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       const resolutionApi = resolvedFit?.api;
       if (resolvedFit?.changed && resolvedFit.note) setStatus(resolvedFit.note);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
-      const shapedPrompt = burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
+      forgetApproval('video-page');
+      // Listed words are changed here, after the person says yes (plan 105).
+      const shapedPrompt = await gatePrompt(burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds }), { modelId: resolvedModelId, key: 'video-page', label: 'This clip' });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       if (resolvedModelId.startsWith('ep-')) {
         item = await generateWithEndpoint(resolvedModelId, 'video', {

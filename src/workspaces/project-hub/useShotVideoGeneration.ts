@@ -1547,7 +1547,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             return true;
         } catch (e) {
             // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
-            if (run.isStopped() || isShotStoppedError(e)) return false;
+            if (run.isStopped()) return false;
+            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s)); return false; }
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
@@ -1629,7 +1630,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             return true;
         } catch (error) {
             restore();
-            if (run.isStopped() || isShotStoppedError(error)) return false;
+            if (run.isStopped()) return false;
+            if (isShotStoppedError(error)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s)); return false; }
             const message = error instanceof Error ? error.message : String(error);
             recordError({ source: 'Filming', reason: message, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${message}`;
