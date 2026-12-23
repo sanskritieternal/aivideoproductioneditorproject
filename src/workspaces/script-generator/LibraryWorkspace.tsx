@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import ExtrasTab from './ExtrasTab';
 import MusicTab from './MusicTab';
 import KitTab from './KitTab';
+import WordRulesTab from './WordRulesTab';
 import NichesTab from './NichesTab';
 import PresetsTab from './PresetsTab';
 import ReimportCard from './ReimportCard';
@@ -15,7 +16,7 @@ import '../generatorsCalm.css';
 import '../calmBodiesH.css';
 import { REIMPORT_KINDS, type ReimportKind } from '../../scriptgen/folderReimport.ts';
 
-type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras' | 'kit';
+type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras' | 'words' | 'kit';
 
 const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> = ({ onOpenWizard }) => {
   const library = useLibrary();
@@ -30,6 +31,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
     { key: 'presets', label: 'Shot presets' },
     { key: 'music', label: 'Music styles', count: library.music.length },
     { key: 'extras', label: 'Extras', count: library.extras.length },
+    { key: 'words', label: 'Word rules' },
     { key: 'kit', label: 'Generator kit' },
   ];
   const empty = library.loaded && library.niches.length + library.structures.length + library.styles.length + library.extras.length === 0;
@@ -55,6 +57,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
         {tab === 'presets' && <PresetsTab library={library} />}
         {tab === 'music' && <MusicTab library={library} />}
         {tab === 'extras' && <ExtrasTab library={library} />}
+        {tab === 'words' && <WordRulesTab />}
         {tab === 'kit' && <KitTab library={library} />}
       </div>
       <StatusLine library={library} />

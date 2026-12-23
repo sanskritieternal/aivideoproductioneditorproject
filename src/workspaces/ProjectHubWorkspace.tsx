@@ -202,6 +202,9 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { writesRules } from '../services/wordRules';
+import { forgetApproval, gatePrompt, reviewBatch } from '../services/wordRulesGate';
+import { setFilmWordMode, withWritingRules } from '../services/wordRulesStore';
 import { takeOut } from '../utils/removed';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
@@ -2085,7 +2088,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         aspectRatio: AspectRatioOption,
         baseImageUrl?: string,
         modelOverride?: ReferenceImageModel,
-        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean; /** The prompt alone decides the look: nothing of the project's own look goes along. */ plain?: { never: string[] } },
+        opts?: { keepBaseAsIdentity?: boolean; objectPicture?: boolean; /** The prompt alone decides the look: nothing of the project's own look goes along. */ plain?: { never: string[] }; /** What a word rules approval belongs to, and whether a window may be opened. */ wordKey?: string; unattended?: boolean },
     ): Promise<MediaItem> => {
         const plain = opts?.plain;
         const buildMoodboardReferences = plain ? async (base?: string) => (base ? [await getBase64FromUrl(base)] : []) : projectPictureReferences;
@@ -2105,6 +2108,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && Boolean(frameUrl) && frameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
         prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: plain ? resolveStyleLock(prompt.split('Visual style: ').pop()) : opts?.objectPicture ? null : styleLock, asWritten: Boolean(opts?.objectPicture), negatives: plain ? plain.never : opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
+        // Listed words are changed here, after the person says yes (plan 105).
+        if (!opts?.wordKey) forgetApproval('reference');
+        prompt = await gatePrompt(prompt, { modelId: selectedReferenceModel, key: opts?.wordKey || 'reference', label: 'This picture', unattended: opts?.unattended });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
@@ -2375,12 +2381,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         aspectRatio: AspectRatioOption,
         baseImageUrl?: string,
         modelOverride?: ReferenceImageModel,
+        words?: { unattended?: boolean },
     ): Promise<{ image: MediaItem; angleUrls?: string[] }> => {
         const selectedReferenceModel = modelOverride || referenceImageModel;
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
         if (!selectedIsMultiAngleModel) {
             // The world's "never show" rules name things ("danger to the birds"); on a picture of one object, naming them draws them.
-            const image = await generateReferenceImage(prompt, aspectRatio, baseImageUrl, selectedReferenceModel, { objectPicture: reference.type === 'prop' || reference.type === 'product' });
+            const image = await generateReferenceImage(prompt, aspectRatio, baseImageUrl, selectedReferenceModel, { objectPicture: reference.type === 'prop' || reference.type === 'product', wordKey: `reference:${reference.id}`, unattended: words?.unattended });
             return { image };
         }
         if (!baseImageUrl) {
@@ -2619,7 +2626,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : 'Writing Script (Slow Quality Mode)...'
         );
         try {
-            const generatedScript = await generateScriptWithMode(trimmedPrompt, resolvedLength, resolvedMode);
+            // "While writing" (Project Setup): the writer is given the word rules of this film's two models (plan 105).
+            const written = writesRules(storyBible.wordRulesMode) ? withWritingRules(trimmedPrompt, [referenceImageModel, videoModel]) : trimmedPrompt;
+            const generatedScript = await generateScriptWithMode(written, resolvedLength, resolvedMode);
             updateBible({ script: generatedScript, title: trimmedPrompt.slice(0, 30) });
             setScriptInputMode('paste');
             fetchStyleSuggestions(generatedScript);
@@ -2633,7 +2642,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } finally {
             setIsLoading(false);
         }
-    }, [fetchStyleSuggestions, scriptLength, scriptWritingMode, updateBible]);
+    }, [fetchStyleSuggestions, scriptLength, scriptWritingMode, updateBible, storyBible.wordRulesMode, referenceImageModel, videoModel]);
 
     const handleGenerateScript = async () => {
         try {
@@ -4438,6 +4447,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const batchLiveRef = useRef({ resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
     batchLiveRef.current = { resolveShotSeconds, videoModel, references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
     const batchProjectKey = projectPath || '';
+    // The batch review shows each shot's prompt; the previews are made further down and put here.
+    const promptPreviewRef = useRef<{ image: (shot: ShotPrompt) => string; video: (shot: ShotPrompt) => string }>({ image: () => '', video: () => '' });
+    // Pages outside Project work follow the open film's word rules choice (plan 105).
+    useEffect(() => { setFilmWordMode(storyBible.wordRulesMode); }, [storyBible.wordRulesMode]);
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
     const batchOutcome = (ok: unknown) => {
@@ -4489,6 +4502,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Midjourney renders several jobs at once (its own setting); API models get the shared "generations at the same time" lanes.
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : pictureLanes, sharedLanes: referenceImageModel !== 'midjourney', stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
+        // One word rules window for the whole batch, before anything is sent (plan 105).
+        beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
+            const live = batchLiveRef.current;
+            const shot = (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+            return shot ? [{ key: `image:${id}`, label: `Shot ${id}`, prompt: promptPreviewRef.current.image(shot), modelId: referenceImageModel }] : [];
+        })),
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id), { batch: true })); },
         // Frames take their look from the reference images. Without them every frame invents its
@@ -4555,8 +4574,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Each clip is priced at its own length: the shot's Length, else the Seconds setting (APP-933).
         secondsOf: (id: string) => { const live = batchLiveRef.current; return live.resolveShotSeconds(live.videoModel, (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id))); },
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
-        beforeStartAsk: async () => {
+        beforeStartAsk: async (queue) => {
             const live = batchLiveRef.current;
+            const approved = await reviewBatch(queue.flatMap((id) => {
+                const shot = (live.shotPrompts as ShotPrompt[]).find((candidate) => candidate.shot === Number(id));
+                return shot ? [{ key: `video:${id}`, label: `Shot ${id}`, prompt: promptPreviewRef.current.video(shot), modelId: live.videoModel }] : [];
+            }));
+            if (!approved) return false;
             // A voice chosen on this page (such as "No voice") already answers the question.
             if (!shouldAskWhoSpeaks(live.storyBible, live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim()))) {
                 if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
@@ -4587,10 +4611,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: pictureLanes, sharedLanes: true, stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
         nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
+        beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
+            const reference = batchLiveRef.current.references.find((candidate) => candidate.id === id);
+            return reference ? [{ key: `reference:${id}`, label: reference.name || reference.type, prompt: [reference.prompt, reference.description].filter(Boolean).join('. '), modelId: referenceImageModel }] : [];
+        })),
         runItem: async (id) => {
             const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
             lastErrorRef.current = null;
-            await batchLiveRef.current.regenerateReferenceImage(id);
+            await batchLiveRef.current.regenerateReferenceImage(id, { batch: true });
             // The handler reports a failure on the page instead of throwing, so success is read
             // from the reference itself once the new state has rendered.
             for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -4820,11 +4848,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 };
             },
             generateShotImage: async ({ shot }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotImage(shot));
+                // An agent cannot answer the word rules window, so a listed word stops the shot with a message.
+                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotImage(shot, { unattended: true }));
                 return { detail: `Shot ${shot} rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             generateShotVideo: async ({ shot }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot));
+                await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot, { unattended: true }));
                 return { detail: `Shot ${shot} filmed with ${filmingModelOptions().find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
             },
             reviewVideos: async ({ shots, compareVersions, selectBest, force, isCancelled }) => {
@@ -4921,7 +4950,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { detail: 'Outfits planned from the script and rendered.' };
             },
             generateReferenceImage: async ({ referenceId, instruction }) => {
-                await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, instruction ? { promptSuffix: instruction } : undefined));
+                await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, { promptSuffix: instruction || undefined, unattended: true }));
                 return { detail: `Reference image rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             writeProjectScript: async ({ prompt, length, mode }) => {
@@ -5254,6 +5283,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean);
         return { prompt, later };
     };
+    promptPreviewRef.current = { image: previewStoryboardPrompt, video: (shot) => previewFilmingPrompt(shot).prompt };
 
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;

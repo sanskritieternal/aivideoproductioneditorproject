@@ -103,6 +103,7 @@ import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfi
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
+import WordReviewHost from './components/WordReviewHost';
 import MusicChoiceDialog from './components/MusicChoiceDialog';
 import GuideSyncPrompt from './components/GuideSyncPrompt';
 import KitAutoWriter from './workspaces/script-generator/KitAutoWriter';
@@ -10535,6 +10536,7 @@ Or add the new clips after the last one?`,
                 Skip to the page
             </a>
             <AppDialogHost />
+            <WordReviewHost />
             <MusicChoiceDialog />
             <GuideSyncPrompt />
             <KitAutoWriter />

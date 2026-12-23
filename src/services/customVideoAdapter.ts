@@ -246,6 +246,8 @@ const generateWithCustomVideoAdapterInner = async (
   } else {
     state = withDownloadPath(parseState(parseJson(submitted), config));
   }
+  // A server may refuse at once: say its reason, instead of going on to download a video that was never made.
+  if (state.status === 'failed') throw new Error(state.message || 'The custom video server reported that the job failed.');
   if (state.status === 'pending') {
     state = await waitForCustomVideoJob(state, async (id) => {
       const pollUrl = resolveCustomVideoUrl(config.baseUrl, renderTemplate(config.statusPath!, { ...values, jobId: encodeURIComponent(id) }));

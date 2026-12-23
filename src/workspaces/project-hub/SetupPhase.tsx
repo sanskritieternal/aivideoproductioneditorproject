@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../../types';
 import CharacterVoicePicker from '../../components/CharacterVoicePicker';
 import { isNarratorVoice, narratorFromProfile, narratorOwnProfile } from '../../services/narratorVoice';
+import { WORD_RULE_MODES } from '../../services/wordRules';
 import { SCRIPT_LANGUAGES } from '../../services/narratorSuggestion';
 import { listedBatchCost } from '../../services/batchEstimate';
 import { describePlan, planLongShot } from '../../services/longShotChain';
@@ -576,6 +577,13 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                         </Row>
                         <Row label="More sound options" sub="effects, sound policy">
                             <button type="button" className="app-button app-secondary text-xs" onClick={() => setActivePhase('filming')}>Open sound tools on Filming</button>
+                        </Row>
+                    </Card>
+
+                    <Card id="setup.words" title="Word rules" hint="The word lists of this film's image and video model. Edit them in Script Generator, Library, Word rules.">
+                        <Row first label="When to apply" sub="nothing is sent changed without your yes" id="setup.words.mode">
+                            <Seg value={storyBible.wordRulesMode || 'off'} ariaLabel="Word rules" onChange={(id) => updateBible({ wordRulesMode: id === 'off' ? undefined : id as StoryBible['wordRulesMode'] })} options={WORD_RULE_MODES.map((mode) => ({ id: mode.id, label: mode.label, title: mode.hint }))} />
+                            <Linked where="Storyboard, Filming" />
                         </Row>
                     </Card>
 

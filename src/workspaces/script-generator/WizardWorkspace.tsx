@@ -140,7 +140,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
         notifyLibraryChanged();
         notify(`Saved a copy of this run as "${backup.name}".`, { tone: 'info' });
       }
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const niche = library.niches.find((entry) => entry.id.toLowerCase() === draft.brief.niche.trim().toLowerCase()) ?? null;
       const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
       const result = await fillBriefWithAi(askStructuredJson, draft.brief, draft.defaulted, draft.styleId, draft.variationId, mode,

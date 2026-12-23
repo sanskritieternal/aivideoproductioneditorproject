@@ -77,7 +77,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     if (!await confirmAction(`Write ${label} again? What is written for this shot is replaced by the model's answer; the other shots stay.`, { title: 'Redo one shot', confirmLabel: 'Replace it' })) return;
     setBusy(`shot:${key}`); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await redoShotWithAi(askStructuredJson, run, key, { niche, music: library.music });
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
       commit((latest) => withShots(latest, result.shots), true);
@@ -92,7 +92,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     setMessage(null);
     let current = run;
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       for (let chapter = 0; chapter < script.chapters.length; chapter += 1) {
         if (!chapterShots(current, chapter).length) continue;
         setBusy(String(chapter));
@@ -112,7 +112,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     if (has && !await confirmAction(`Draft the shots of chapter ${chapter + 1} again? What is written for its shots is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(String(chapter)); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche, music: library.music });
       commit((latest) => withShots(latest, result.shots), true);
       setMessage({ tone: 'info', text: `Drafted the shots of chapter ${chapter + 1}. Read them before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
@@ -128,7 +128,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const [fixing, setFixing] = useState(false);
   const fixOne = async (fix: IssueFix) => {
     setFixing(true); setMessage(null);
-    try { const ask = fix.ai ? (await import('../../services/geminiService')).askStructuredJson : null; const step = await prepareFix(ask, run, fix); let note = ''; commit((current) => { const result = step(current); note = result.note; return result.run; }, true); setMessage({ tone: 'info', text: note }); }
+    try { const ask = fix.ai ? (await import('../../services/scriptWriterAsk')).askStructuredJson : null; const step = await prepareFix(ask, run, fix); let note = ''; commit((current) => { const result = step(current); note = result.note; return result.run; }, true); setMessage({ tone: 'info', text: note }); }
     catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(false); }
   };
   const fixButton = (text: string) => {

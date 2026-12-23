@@ -29,7 +29,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
   const go = async () => {
     stopped.current = false; setRunning(true); setResult(null); setProgress('Starting…');
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const done = await runAll(run, {
         next: (current) => nextAction(current, library.extras),
         draft: async (current, step) => (await runStepWithModel(askStructuredJson, current, parseStepId(step), library)).run,

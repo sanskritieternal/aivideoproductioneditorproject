@@ -61,7 +61,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     if (youtubeHasText(run.extras?.youtube) && !await confirmAction('Draft the YouTube metadata again? What is written is replaced by the model\'s answer.', { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await draftYoutubeWithAi(askStructuredJson, run, { niche, limits });
       // The model took seconds: add the answer to the newest run, so anything changed meanwhile is kept (GEN-087).
       commit((current) => withYoutube(current, result.youtube), true);
@@ -74,7 +74,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     if (customHasText(customOf(run, definition.id)) && !await confirmAction(`Draft ${definition.name} again? What is written is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusyExtra(definition.id); setMessage(null);
     try {
-      const { askStructuredJson } = await import('../../services/geminiService');
+      const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await draftCustomWithAi(askStructuredJson, run, definition, { niche });
       commit((current) => withCustom(current, definition.id, result.custom), true);
       setMessage({ tone: 'info', text: `Drafted ${definition.name}. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });

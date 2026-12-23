@@ -59,6 +59,12 @@ the checker reports an error for it.
 
 ## Rules that apply in every step
 
+**Word rules.** When the step text ends with "Word rules for the
+picture and video models", follow that list in every line you write.
+It comes from the lists the user keeps in the app (Script Generator,
+Library, Word rules), one list for each model. Without the list, write
+as usual.
+
 1. **The app's fields only.** Every value goes in a field that exists in
    the workbook. Do not invent field names, enum values, preset ids,
    voice ids or URLs. If a value must come from the app (ElevenLabs

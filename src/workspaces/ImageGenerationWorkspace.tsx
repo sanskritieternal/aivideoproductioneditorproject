@@ -1,3 +1,4 @@
+import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import { notifyRemoved } from '../services/appDialogs';
 import { putAllBack } from '../utils/removed';
 import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
@@ -2561,7 +2562,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     setStatus(`Smart router selected ${route.selected.label}. ${route.reason}`);
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (fromAgent?: unknown) => {
     if (!finalPrompt.trim()) {
       setStatus('Add a prompt before generating.');
       return;
@@ -2640,7 +2641,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${modelOptions.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
-      const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined });
+      forgetApproval('image-page');
+      // Listed words are changed here, after the person says yes (plan 105).
+      const shapedPrompt = await gatePrompt(adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined }), { modelId: resolvedModelId, key: 'image-page', label: 'This picture', unattended: fromAgent === true });
       if (resolvedModelId.startsWith('ep-')) {
         item = await generateWithEndpoint(resolvedModelId, 'image', {
           prompt: shapedPrompt,
@@ -3498,7 +3501,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       },
     }),
     actions: {
-      generate: () => handleGenerate(),
+      generate: () => handleGenerate(true),
       apply_smart_route: (args) => handleApplySmartRoute(typeof args.goal === 'string' ? args.goal : undefined),
       add_reference: (args) => {
         if (args.mediaId) {
