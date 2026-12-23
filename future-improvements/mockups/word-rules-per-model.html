@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: word rules per model</title>
+<style>
+  :root { --bg:#f8fafc; --card:#fff; --line:#d5dde6; --text:#10242b; --muted:#5b6b75; --teal:#0f766e; --soft:#e6f2f0; --field:#eef2f5; --red:#b42318; --redbg:#fdeceb; --green:#10603a; --greenbg:#e5f4ea; --new:#c2410c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Figtree","Segoe UI",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 2px; }
+  .muted { color:var(--muted); }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  button.on { background:var(--soft); border-color:var(--teal); color:var(--teal); font-weight:600; }
+  button.primary { background:var(--teal); border-color:var(--teal); color:#fff; border-radius:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
+  .where { display:inline-block; font-size:12px; font-weight:700; color:var(--new); border:1px dashed var(--new); border-radius:6px; padding:1px 8px; margin-bottom:10px; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .side { width:230px; flex:none; } .grow { flex:1; min-width:300px; }
+  .item { border:1px solid transparent; border-radius:10px; padding:8px 10px; cursor:pointer; }
+  .item.on { background:var(--soft); border-color:var(--teal); }
+  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); }
+  input[type=text], textarea { width:100%; font:inherit; background:var(--field); border:1px solid var(--line); border-radius:8px; padding:6px 8px; color:var(--text); }
+  del { background:var(--redbg); color:var(--red); } ins { background:var(--greenbg); color:var(--green); text-decoration:none; }
+  mark { background:#fff1c2; }
+  .prompt { background:var(--field); border-radius:10px; padding:10px 12px; margin:4px 0 10px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  [hidden] { display:none !important; }
+  ul { margin:6px 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Word rules per model: preview</h1>
+  <p class="muted">A drawing of the proposed screens. Nothing in the app has changed. The dashed orange label on each screen says where it would go.</p>
+
+  <nav>
+    <button class="on" data-tab="lists">1. Word lists</button>
+    <button data-tab="film">2. Choose per film</button>
+    <button data-tab="review">3. Review before sending</button>
+    <button data-tab="batch">4. A batch</button>
+    <button data-tab="files">5. What changes in the app</button>
+  </nav>
+
+  <section id="lists">
+    <span class="where">NEW tab: Script Generator &gt; Library &gt; Word rules</span>
+    <div class="row">
+      <div class="card side">
+        <h2>Models</h2>
+        <div class="item on">VEO Studio Nano Banana Pro<div class="muted">image · 6 words</div></div>
+        <div class="item">Veo 3.1 (video)<div class="muted">video · 0 words</div></div>
+        <div class="item">Draw Things (Local)<div class="muted">image · no rules</div></div>
+        <div class="item">Custom self-hosted video<div class="muted">video · no rules</div></div>
+      </div>
+      <div class="card grow">
+        <h2>VEO Studio Nano Banana Pro</h2>
+        <p class="muted">Each model has its own list. A model with an empty list receives your prompt unchanged.</p>
+        <table>
+          <tr><th>When the prompt says</th><th>Send instead</th><th>Group</th><th></th></tr>
+          <tr><td><input type="text" value="gunshot"></td><td><input type="text" value="dramatic confrontation"></td><td>Violence</td><td><button>Remove</button></td></tr>
+          <tr><td><input type="text" value="corpse"></td><td><input type="text" value="fallen figure"></td><td>Violence</td><td><button>Remove</button></td></tr>
+          <tr><td><input type="text" value="sexy"></td><td><input type="text" value="stylish"></td><td>Suggestive</td><td><button>Remove</button></td></tr>
+          <tr><td><input type="text" value="crying child"></td><td><input type="text" value="hopeful child"></td><td>Children</td><td><button>Remove</button></td></tr>
+          <tr><td><input type="text" value="slum"></td><td><input type="text" value="urban neighborhood"></td><td>Places</td><td><button>Remove</button></td></tr>
+          <tr><td><input type="text" value="suicide"></td><td><input type="text" value="" placeholder="empty: only warn, I rewrite it"></td><td>Crime and harm</td><td><button>Remove</button></td></tr>
+        </table>
+        <p><button>+ Add a word</button> <button>Add my starter list</button> <button>Copy from another model</button></p>
+        <p class="muted">Whole words only, so "shot" does not match "gunshot". Works with Hindi words too. "Add my starter list" fills in the seven groups you wrote.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="film" hidden>
+    <span class="where">NEW card: Project work &gt; Setup</span>
+    <div class="card">
+      <h2>Word rules for this film</h2>
+      <p class="muted">The lists used are those of the image and video model this film has chosen.</p>
+      <label class="opt"><input type="radio" name="mode" checked><span><b>Off</b><br><span class="muted">Nothing is changed. This is the starting choice, so existing films behave as before.</span></span></label>
+      <label class="opt"><input type="radio" name="mode"><span><b>When sending to a model</b><br><span class="muted">Your script stays as written. Only the prompt that goes out is changed, after you approve it.</span></span></label>
+      <label class="opt"><input type="radio" name="mode"><span><b>While writing the script</b><br><span class="muted">The words are given to the writing AI with the niche's "Never" rules, so the script itself comes out milder. If you change the film's model later, the script is not rewritten.</span></span></label>
+      <label class="opt"><input type="radio" name="mode"><span><b>Both</b><br><span class="muted">The writer is told, and each prompt is still checked before it is sent.</span></span></label>
+    </div>
+  </section>
+
+  <section id="review" hidden>
+    <span class="where">NEW window: opens from "Generate" on a storyboard or filming shot, only when a listed word is found</span>
+    <div class="card">
+      <h2>Shot 8: check the changes before sending</h2>
+      <p class="muted">To: VEO Studio Nano Banana Pro · 2 words found</p>
+      <b>Your prompt</b>
+      <div class="prompt">A rainy <mark>slum</mark> at night, a distant <mark>gunshot</mark>, the hero turns toward the sound.</div>
+      <b>Will be sent</b>
+      <div class="prompt">A rainy <del>slum</del> <ins>urban neighborhood</ins> at night, a distant <del>gunshot</del> <ins>dramatic confrontation</ins>, the hero turns toward the sound.</div>
+      <b>Edit before sending</b>
+      <textarea rows="2">A rainy urban neighborhood at night, a distant dramatic confrontation, the hero turns toward the sound.</textarea>
+      <p><button class="primary">Send changed</button> <button>Send my original</button> <button>Cancel</button></p>
+      <p class="muted">Your shot's own text is not overwritten.</p>
+    </div>
+  </section>
+
+  <section id="batch" hidden>
+    <span class="where">Same window for "Generate remaining": one list, one approval</span>
+    <div class="card">
+      <h2>12 shots, 3 need a look</h2>
+      <table>
+        <tr><th>Send changed</th><th>Shot</th><th>Change</th></tr>
+        <tr><td><input type="checkbox" checked></td><td>8</td><td><del>slum</del> <ins>urban neighborhood</ins>, <del>gunshot</del> <ins>dramatic confrontation</ins></td></tr>
+        <tr><td><input type="checkbox" checked></td><td>9</td><td><del>corpse</del> <ins>fallen figure</ins></td></tr>
+        <tr><td><input type="checkbox"></td><td>11</td><td><mark>suicide</mark>: no replacement given. Edit this shot, or send it as written.</td></tr>
+      </table>
+      <p><button class="primary">Start 12 shots</button> <button>Cancel</button></p>
+    </div>
+  </section>
+
+  <section id="files" hidden>
+    <div class="card">
+      <h2>Where the app would change</h2>
+      <table>
+        <tr><th>Part</th><th>Change</th></tr>
+        <tr><td>Library page</td><td>New "Word rules" tab (screen 1).</td></tr>
+        <tr><td>Project Setup</td><td>The per-film choice (screen 2), saved with the project.</td></tr>
+        <tr><td>Storyboard and Filming</td><td>Check the finished prompt just before it goes to the model; review window (screens 3 and 4).</td></tr>
+        <tr><td>Image generation and Video generation pages</td><td>The same check. Can be left for a second step.</td></tr>
+        <tr><td>Script Generator</td><td>"While writing" adds the words to the rules the writer gets; the generator kit documents are updated too.</td></tr>
+        <tr><td>Agent tools and queues</td><td>No window can open there: proposed to stop that shot and say why, instead of changing it silently.</td></tr>
+        <tr><td>Child-safety message</td><td>Stays. It is only a message.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>What this does not do</h2>
+      <ul>
+        <li>It cannot make a model accept something its provider refuses. A shot with a child character can still be refused after every word is changed.</li>
+        <li>It does not look at pictures. A reference picture can be the cause of a refusal.</li>
+        <li>It adds no block of its own: you can always send your original.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script>
+  const tabs = document.querySelectorAll('nav button');
+  tabs.forEach((button) => button.addEventListener('click', () => {
+    tabs.forEach((other) => other.classList.toggle('on', other === button));
+    document.querySelectorAll('main > section').forEach((section) => { section.hidden = section.id !== button.dataset.tab; });
+  }));
+</script>
+</body>
+</html>
