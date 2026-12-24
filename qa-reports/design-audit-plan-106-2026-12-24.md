@@ -109,3 +109,11 @@ Faults found and fixed (APP-1089): Projects still said "waiting for you" after S
 Found here and fixed afterwards (APP-1090): a damaged picture on the timeline made the FFmpeg render run without end, and Cancel did not stop it. It was there before this branch. A damaged picture now stops the export with its name, and Cancel works after leaving the Export page.
 
 Counts now: 91 seen on screen (E3 included), 0 tested in code only, 6 needed no change, 1 not reproduced.
+
+## Release 4.0.11 on this PC
+
+Seen in the rebuilt test copy: the damaged-picture stop for a timeline picture, an image overlay and a brand logo; Cancel after leaving Export, from the DaVinci layout and from an assistant command.
+
+Seen in the installed app (own scratch profile, copies of two real projects): both open; Project work, Images, Video, Edit and Export show without console errors; one storyboard picture from one copy exported to MP4. The two original project files are unchanged.
+
+Not checked: the installed app with your own profile and saved keys; a real video clip from your projects in an export.
