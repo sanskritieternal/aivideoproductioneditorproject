@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 126 |
+| Owner list (O-, L-) | 127 |
 | Plans in future-improvements/ | 11 of 89 |
 | Completed or closed tracker rows | 940 (listed at the end) |
 
@@ -201,6 +201,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
 | O-338 | Open | Say whether to push release 4.0.11 and its tag, and merge it into main | Installed on this PC 2026-12-24; branch claude/design-audit and tag v4.0.11 are local only |
+| O-339 | Open | Say whether to release the two later fixes (missing-picture box, decimal points) as 4.0.12 and install it | APP-1092, APP-1093; commit 538108ce on claude/design-audit, not in a build you have |
 
 ## 3. Plans in future-improvements/
 
