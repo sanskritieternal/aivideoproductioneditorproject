@@ -74,7 +74,24 @@ const activeRender = {
     bakeAbortRef: { current: null as AbortController | null },
     currentJobRef: { current: null as ExportJob | null },
     runningRef: { current: false },
+    /** The project folder of the running job, where the FFmpeg renderer looks for the cancel file. */
+    folder: '',
 };
+
+/**
+ * Cancel is acted on here, not in the page: an assistant can ask for it while another page is open (APP-1090). Stops the browser recording loop
+ * and an FX bake (which never sees the file), and writes the file the FFmpeg renderer polls.
+ */
+subscribeExportState(() => {
+    const job = activeRender.currentJobRef.current;
+    if (!job || activeRender.cancelRef.current || !getExportState().runner.cancelRequested) return;
+    activeRender.cancelRef.current = true;
+    activeRender.bakeAbortRef.current?.abort();
+    const ipc = electronProject();
+    if (activeRender.folder && ipc?.writeProjectFile && job.kind !== 'interchange' && job.settings.engine !== 'browser') {
+        void ipc.writeProjectFile({ folderPath: activeRender.folder, relativePath: `exports/.cancel-${job.id}`, data: '1' }).catch(() => undefined);
+    }
+});
 type ElectronProject = {
     exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[]; findings?: unknown[]; checkSkipped?: string[]; notices?: string[] }>;
     checkDelivery?: (payload: { outputPath: string; fps?: number; loudnessLufs?: number | null }) => Promise<{ ok: boolean; error?: string; findings?: unknown[]; skipped?: string[] }>;
@@ -531,6 +548,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         runningRef.current = true;
         cancelRef.current = false;
         currentJobRef.current = job;
+        activeRender.folder = live.current.projectPath || '';
         patchJob(job.id, { status: 'running', progress: 0, detail: 'Starting…' });
         void executeJob(job).finally(() => {
             runningRef.current = false;
@@ -542,20 +560,6 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         // executeJob reads live refs; re-run only on queue/runner changes.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.queue, state.runner, runTick]);
-
-    // Cancel: stop the browser recording loop or drop the sentinel file the FFmpeg renderer polls.
-    useEffect(() => {
-        const job = currentJobRef.current;
-        if (!state.runner.cancelRequested || !job || cancelRef.current) return;
-        cancelRef.current = true;
-        // Stops an FX bake that runs before FFmpeg (it never sees the sentinel file).
-        bakeAbortRef.current?.abort();
-        const folder = live.current.projectPath;
-        const ipc = electronProject();
-        if (folder && ipc?.writeProjectFile && job.kind !== 'interchange' && job.settings.engine !== 'browser') {
-            void ipc.writeProjectFile({ folderPath: folder, relativePath: `exports/.cancel-${job.id}`, data: '1' }).catch(() => undefined);
-        }
-    }, [state.runner.cancelRequested]);
 
     // ─── MCP live commands (rendering needs this page) ──────────────────
     useEffect(() => registerLiveCommands({
