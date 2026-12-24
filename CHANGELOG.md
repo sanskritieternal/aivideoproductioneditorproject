@@ -4,6 +4,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.11] - 2026-12-24
+
+Tag `v4.0.11`.
+
+### Changed
+
+- **Easier to read**: the smallest text is now 13 px, and many places that could not be read in the light theme or overlapped at narrow widths are fixed across the app (design audit, plan 106). (APP-1047 to APP-1088)
+- **Clearer controls**: one On/Off switch, delete questions start on Cancel, fewer doubled buttons, and unavailable choices say why.
+- **Spending asks first**: an Autonomous run set to never pause and with no spending limit asks before it starts. (APP-1075)
+- **File sizes** read "12.8 MB", with a point. (APP-1091)
+
+### Fixed
+
+- **Folders**: a project that already has its script or film folder is not asked for one again. (APP-1053, APP-1060)
+- **Making concept pictures** no longer covers the whole page: it shows progress, has a Stop button and you can keep working. (APP-1069)
+- **Autonomous run**: a voice-only Narrator no longer stops it at Concept, and after Stop it no longer says "waiting for you". (APP-1068, APP-1089)
+- **Export**: a damaged picture stops the export with its name instead of rendering without end, and Cancel works after you have left the Export page. (APP-1090)
+- A model on your own endpoint is no longer priced from a listed model with the same name. (APP-1089)
+
 ## [4.0.10] - 2026-12-24
 
 ### Changed

@@ -30,3 +30,28 @@ test('a readable picture passes; a damaged one is named', async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a render stops on a damaged image overlay and on a damaged brand logo', { timeout: 120000 }, async () => {
+  const { renderTimeline } = require('./ffmpeg-handler');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'still-render-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'media'));
+    execFileSync(ffmpegPath, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=320x180:r=25:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(dir, 'media', 'clip.mp4')]);
+    const broken = path.join(dir, 'media', 'broken.png');
+    fs.writeFileSync(broken, Buffer.from('this is not a picture'));
+    const project = {
+      mediaItems: [{ id: 'v1', name: 'Clip', type: 'video', url: '', path: 'media/clip.mp4' }],
+      timelineTracks: [{ id: 'tv', type: 'video', name: 'V1' }],
+      timelineClips: [{ id: 'c1', mediaId: 'v1', trackId: 'tv', start: 0, end: 1, duration: 1, speed: 1, sourceIn: 0, sourceOut: 1, effect: null }],
+    };
+    const render = (overlays) => renderTimeline(dir, project, {
+      width: 320, height: 180, fps: 25, bitrateKbps: 1000, gpuAcceleration: 'off', videoCodec: 'h264', container: 'mp4', bitDepth: 8, colorProfile: 'rec709', filename: 'out.mp4',
+      delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit', overlays },
+    });
+    await assert.rejects(render({ image: { enabled: true, path: broken } }), /"broken\.png" could not be read/);
+    await assert.rejects(render({ brandLogos: [{ path: broken, corner: 'top-left' }] }), /"broken\.png" could not be read/);
+    await render({});
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
