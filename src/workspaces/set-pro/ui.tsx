@@ -77,7 +77,7 @@ type NumberFieldProps = {
 };
 
 const clamp = (value: number, min?: number, max?: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, value));
-const format = (value: number, digits: number) => value.toFixed(digits).replace('.', ',').replace(/^-0(,0+)?$/, '0$1');
+const format = (value: number, digits: number) => value.toFixed(digits).replace(/^-0(\.0+)?$/, '0$1');
 
 /**
  * Drag left/right to change (Shift = fine, Ctrl = steps), click to type, arrows nudge,
@@ -128,7 +128,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({
     if (state.frame !== null) cancelAnimationFrame(state.frame);
     if (state.pending !== null) onChange(state.pending);
     if (state.moved) onEnd?.(true);
-    else { setText(String(Number(value.toFixed(digits))).replace('.', ',')); setEditing(true); }
+    else { setText(String(Number(value.toFixed(digits)))); setEditing(true); }
   };
   const commitText = () => {
     // A small parser, not code evaluation: the content security policy blocks Function() (APP-850).

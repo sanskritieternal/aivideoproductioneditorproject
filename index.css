@@ -5762,6 +5762,8 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .lib-card__media[data-loaded] { animation: none; background: none; }
 /* A picture that cannot be read says why, clear of the type label on top of the card (plan 106, J4). */
 img.lib-card__media[data-missing] { box-sizing: border-box; padding: 48px 12px 12px; text-align: center; font-size: var(--fs-2xs); line-height: 1.4; color: rgb(var(--app-muted-rgb)); }
+/* A project picture whose file is gone (APP-1092); services/missingPicture.ts sets the mark. `content` draws the words in place of Chrome's broken-picture icon. */
+img[data-missing]:not(.lib-card__media) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 100 100'%3E%3Ctext x='50' y='54' font-family='sans-serif' font-size='13' text-anchor='middle' fill='gray'%3EFile missing%3C/text%3E%3C/svg%3E"); object-fit: contain; }
 @keyframes lib-loading { to { background-position: -250% 0; } }
 @media (prefers-reduced-motion: reduce) { .lib-card__media { animation: none; } }
 .lib-card__placeholder { display: grid; place-items: center; align-content: center; gap: 0.25rem; height: 100%; color: var(--app-muted); font-size: var(--fs-2xs); }

@@ -193,7 +193,7 @@ const drawShotListPages = (doc: PdfDoc, host: StageHost & { stage: StageState },
     cell(String(Math.round(r.lensMm)), COLS[4].w);
     cell(r.moveLabel, COLS[5].w);
     cell(r.subjectNames.join(', ') || '–', COLS[6].w);
-    cell(`${r.startS.toFixed(1)}–${r.endS.toFixed(1)} s`.replace(/\./g, ','), COLS[7].w);
+    cell(`${r.startS.toFixed(1)}–${r.endS.toFixed(1)} s`, COLS[7].w);
     const lines = wrapText([r.description, r.props && `Requisiten: ${r.props}`, r.gear && `Technik: ${r.gear}`, r.notes].filter(Boolean).join(' · '), 8.5, descW - 6, 4);
     lines.forEach((line, i) => p.text(x + 3, y + 16 + i * 10.5, line, { size: 8.5, color: '#1d232a' }));
     if (warnIds.has(r.id)) p.text(x + 3, y + rowH - 6, 'Warning: crosses the 180° line', { size: 7.5, color: '#c62828' });

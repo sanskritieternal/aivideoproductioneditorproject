@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 126 |
 | Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 938 (listed at the end) |
+| Completed or closed tracker rows | 940 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -33,7 +33,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
-| APP-1092 | App | Bug | A reference whose picture file is missing shows a plain empty box, with no reason | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -301,7 +300,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>938 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>940 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -502,6 +501,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |
 | APP-1090 | Completed | A damaged picture on the timeline makes the FFmpeg render run without end (0 %, minutes of processor time), and Cancel does not stop it. Ca… |
 | APP-1091 | Completed | File sizes used a decimal comma ("12,8 MB") in the English app |
+| APP-1092 | Completed | A reference whose picture file is missing shows a plain empty box, with no reason |
+| APP-1093 | Completed | Degrees, seconds, zoom and Set Design numbers used a decimal comma in the English app |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |
 | APP-112 | Completed | Gemini Continuity Review is not listed under Activity, so a long review shows no progress there |

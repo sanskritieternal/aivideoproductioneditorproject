@@ -39,7 +39,7 @@ test('proxy scale is a power of two covering zoom·dpr', () => {
 });
 
 test('zoom formatting and parsing use German decimals', () => {
-  assert.equal(formatZoom(1 / 3), '33,3 %');
+  assert.equal(formatZoom(1 / 3), '33.3 %');
   assert.equal(formatZoom(2), '200 %');
   assert.ok(Math.abs(parseZoom('33,3 %')! - 0.333) < 1e-9);
   assert.equal(parseZoom('abc'), null);

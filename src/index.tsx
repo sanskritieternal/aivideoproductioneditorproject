@@ -6,6 +6,7 @@ import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
 import { installSecretStorage } from './services/secretStorage';
 import { describeStorageFull, installStorageGuard } from './services/storageGuard';
+import { installMissingPictureMarks } from './services/missingPicture';
 import { decideFatalErrorAction, describeError, explainError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
 import { confirmAction, notify } from './services/appDialogs';
 import { setPaidToolApprover } from './mcp/paidApproval';
@@ -75,6 +76,7 @@ const applyPlatformAttributes = () => {
 };
 
 applyPlatformAttributes();
+installMissingPictureMarks(document);
 
 // The start animation gets its own small root so it shows before the (large) app
 // module has loaded; the app loads and renders in parallel underneath.
