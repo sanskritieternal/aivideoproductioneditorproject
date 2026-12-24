@@ -49,6 +49,7 @@ const MediaPoolStrip: React.FC<MediaPoolStripProps> = ({
         return (
             <span className="cutp-pool__thumb">
                 {poster ? <img src={poster} alt="" draggable={false} /> : <ImagePlus className="w-5 h-5 opacity-40" />}
+                {!poster && item.type === 'video' && <video className="missing-probe" src={item.url} preload="metadata" muted />}
             </span>
         );
     };

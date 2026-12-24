@@ -33,9 +33,19 @@ test('a new picture in the same box takes the mark off', () => {
   assert.equal(img.title, '');
 });
 
-test('web pictures, Library cards and videos are left alone', () => {
-  for (const target of [picture('https://example.com/a.png'), picture('data:image/png;base64,x'), picture('file:///a.png', { classes: ['lib-card__media'] }), picture('file:///a.mp4', { tagName: 'VIDEO' })]) {
+test('web pictures and Library cards are left alone', () => {
+  for (const target of [picture('https://example.com/a.png'), picture('data:image/png;base64,x'), picture('file:///a.png', { classes: ['lib-card__media'] })]) {
     fire(markMissingPicture, target);
     assert.equal(target.dataset.missing, undefined);
   }
+});
+
+test('a video whose file is gone is marked too (APP-1095)', () => {
+  const attrs: Record<string, string> = {};
+  const video = { tagName: 'VIDEO', src: 'file:///C:/gone.mp4', title: '', dataset: {} as Record<string, string>, classList: { contains: () => false }, setAttribute: (k: string, v: string) => { attrs[k] = v; }, removeAttribute: (k: string) => { delete attrs[k]; } };
+  markMissingPicture({ target: video } as unknown as Event);
+  assert.equal(video.dataset.missing, '1');
+  assert.match(video.title, /video file is missing/);
+  clearMissingPicture({ target: video } as unknown as Event);
+  assert.equal(video.dataset.missing, undefined);
 });

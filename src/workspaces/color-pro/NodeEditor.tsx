@@ -104,6 +104,7 @@ const NodeEditor: React.FC<Props> = ({ stack, selected, thumbnail, effects, disa
                   <span className="cp-node__in" />
                   <span className="cp-node__out" />
                   <span className="cp-node__thumb" style={thumbnail && grade ? { backgroundImage: `url(${thumbnail})` } : undefined}>
+                    {grade && thumbnail && <img className="missing-probe" src={thumbnail} alt="" />}
                     {!grade && <span className="cp-node__fx">FX</span>}
                     {node && !node.enabled && <span>off</span>}
                   </span>

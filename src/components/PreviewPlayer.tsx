@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useImperativeHandle, forwardRef, useCallback,
 import { PlaybackResolutionContext } from '../workspaces/edit-pro/PlaybackResolutionContext';
 import { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import { PlayIcon } from './icons';
+import { isLocalPicture } from '../services/missingPicture';
 import { BrandLogoOverlay } from './BrandLogoOverlay';
 import { BrandClipPreview } from './BrandClipPreview';
 import { useActiveBrandKit } from '../services/brandKitStore';
@@ -100,6 +101,10 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const frameMeterRef = useRef<FrameMeter>(new FrameMeter(timelineFps()));
     const [meter, setMeter] = useState<FrameMeterSnapshot | null>(null);
     const [frameRevision, setFrameRevision] = useState(0);
+    const [failedUrls, setFailedUrls] = useState<string[]>([]);
+    const markFailed = useCallback((url: string) => {
+        if (isLocalPicture(url)) setFailedUrls((prev) => prev.includes(url) ? prev : [...prev, url]);
+    }, []);
     const requestRedraw = useCallback(() => {
         setFrameRevision((prev) => prev + 1);
     }, []);
@@ -166,13 +171,14 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                     vid.addEventListener('canplay', onVideoReady);
                     vid.addEventListener('seeked', onVideoReady);
                     vid.dataset.sourceUrl = item.url;
+                    vid.addEventListener('error', () => markFailed(item.url));
                     mediaElementsRef.current.set(item.id, vid);
                 } else if (item.type === 'image') {
                     const img = new Image();
                     img.src = item.url;
                     img.crossOrigin = "anonymous";
                     img.onload = () => requestRedraw();
-                    img.onerror = () => requestRedraw();
+                    img.onerror = () => { markFailed(item.url); requestRedraw(); };
                     img.dataset.sourceUrl = item.url;
                     mediaElementsRef.current.set(item.id, img);
                 } else if (item.type === 'audio') {
@@ -355,6 +361,10 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
         return () => window.clearInterval(id);
     }, [isPlaying, timelineClips, mediaItems, canvasWidth, canvasHeight, frameRevision]);
 
+    // The canvas draws black for a file that is gone, so say why (APP-1095).
+    const missingName = failedUrls.length ? mediaItems.find((item) => failedUrls.includes(item.url)
+        && timelineClips.some((clip) => clip.mediaId === item.id && clip.start <= playheadPosition && playheadPosition < clip.end))?.name : undefined;
+
     const totalDuration = timelineClips.length > 0 ? Math.max(...timelineClips.map(c => c.end)) : 0;
 
     return (
@@ -368,6 +378,11 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 />
                 {showBrandKit && brandKit && <BrandLogoOverlay logos={brandKit.logos} frameWidth={canvasWidth} frameHeight={canvasHeight} />}
                 {showBrandKit && brandKit && <BrandClipPreview kit={brandKit} />}
+                {missingName && (
+                    <div role="status" className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-black/70 px-3 py-1 text-xs text-fg-on-media" data-automation-id="pp.preview.missing">
+                        File missing: {missingName}
+                    </div>
+                )}
                 {isPlaying && meter && meter.shownFrames > 0 && (
                     <button
                         type="button"
