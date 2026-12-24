@@ -12,7 +12,7 @@ Date: 2026-12-24. Branch `claude/design-audit` (not pushed, not merged, not rele
 
 ## Fixed and seen on screen
 
-C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, J1, J3, J5, J7, J8, J9, J10, J11, J12, J13, K2, K3, K4, K5, K6, K7, K8, K9, S2, S3, S4, S6, S7, S8, T1, T2, T3, T4, T5, T6, U1, U2, U5, U6, U7, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, X7, Y1, Y2, Y3, Y4, Y6, Y7, Y8, Y9, Y10, Y11
+C2, C3, C4, C5, C6, C7, E1, E2, E4, E5, E6, G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J13, K1, K2, K3, K4, K5, K6, K7, K8, K9, S2, S3, S4, S6, S7, S8, T1, T2, T3, T4, T5, T6, T7, U1, U2, U4, U5, U6, U7, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, X7, Y1, Y2, Y3, Y4, Y5, Y6, Y7, Y8, Y9, Y10, Y11
 
 - G8 and X7: folding and the find box were used; there is no pinning in the standard sidebar (the single sidebar has it).
 - E3: the Program toolbar wraps at 1280 and is not cut.
@@ -21,7 +21,7 @@ C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, J
 
 These need real content, a running job, a saved key, a dialog or the desktop app. Please treat them as unverified.
 
-C2, C7, E4, G1, J2, J4, J6, K1, T7, U4, Y5
+None left: see "Fourth check" below.
 
 ## Not fixed
 
@@ -86,3 +86,26 @@ Faults found and fixed (APP-1088): German "Zeit" and "S-Kurve" (and two preset m
 Still not seen, and why: C2 (only when scrolled; normal sticky bar), C7 (needs a model that is no longer listed), E4 (needs export jobs), G1 and J2 (need an Autonomous run), J4 (needs a missing picture), J6 (needs an installed plugin), K1 (needs a rejected key), T7 (the empty-shot state was not set up), U4 (needs an item with no price), Y5 (no unavailable choice appeared).
 
 Counts now: 80 seen on screen (including E3), 11 tested in code only, 6 needed no change, 1 not reproduced.
+
+## Fourth check: the states that had not been set up (2026-12-24)
+
+Sample material only, in the packaged test copy. No paid call and nothing generated.
+
+| Finding | How the state was made | Seen |
+| --- | --- | --- |
+| G1, J2 | An Autonomous run on a sample project, paused before each step, then stopped | Projects, Dashboard and Activity agree; Generate stays unlocked; "above" |
+| K1 | A made-up ElevenLabs key | The plain message with Open Settings. A local stand-in for ElevenLabs was not used, so the made-up key probably reached ElevenLabs |
+| E4, X3 | Two real local renders and one with its source moved away | "Finished" and "Error" badges readable |
+| J4 | A card's picture pointed at a missing file | The reason shows |
+| J6 | A plugin record for the featured pack | "Installed" |
+| C7, U4 | A made-up picture endpoint | The model's name; "plus 18 items with unknown price" |
+| T7 | A project with empty shots | Collapsed, "Nothing yet"; placeholders readable |
+| Y5 | One model switched off in Settings | Its reason is not faded |
+| Y2, W3 | The assistant popup; a run with spoken cards | "···" menu; Banner and Summary wrap |
+| C2 | The Concept page | At the top the bar covers nothing; scrolled, it is an ordinary sticky bar |
+
+Faults found and fixed (APP-1089): Projects still said "waiting for you" after Stop; a model on your own endpoint was priced from a listed model with the same name; "Prompt for ep-..." showed the raw ID; "Rendern" on the export queue; the library's missing-picture text was under the type label.
+
+Found, not fixed (APP-1090): a damaged picture on the timeline makes the FFmpeg render run without end, and Cancel does not stop it. It was there before this branch.
+
+Counts now: 91 seen on screen (E3 included), 0 tested in code only, 6 needed no change, 1 not reproduced.

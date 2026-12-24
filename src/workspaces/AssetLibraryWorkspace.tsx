@@ -40,6 +40,7 @@ import { BoxIcon, ImageIcon, VideoIcon, MusicNoteIcon, TagIcon, SearchIcon, Down
 const mediaLoaded = (event: React.SyntheticEvent<HTMLElement>) => { event.currentTarget.dataset.loaded = '1'; };
 const mediaMissing = (event: React.SyntheticEvent<HTMLImageElement>) => {
   mediaLoaded(event);
+  event.currentTarget.dataset.missing = '1';
   event.currentTarget.alt = 'The picture file could not be read';
 };
 

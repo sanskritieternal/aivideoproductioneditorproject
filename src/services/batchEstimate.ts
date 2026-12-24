@@ -6,6 +6,7 @@
 // none, the app's own price list is used if it knows the model (marked as a rough guide).
 
 import type { CostRate } from '../types.ts';
+import { listEndpointChoices } from './customEndpoints.ts';
 import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from '../data/defaultCostRates.ts';
 
 export type EstimateKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
@@ -78,6 +79,8 @@ const DEFAULT_VIDEO_SECONDS = 5;
 export const listedPricePerItem = (label: string | undefined, kind: EstimateKind, rates: CostRate[], clipSeconds = DEFAULT_VIDEO_SECONDS): number | null => {
   const wanted = squash(label || '');
   if (wanted.length < 4 || (kind !== 'image' && kind !== 'video')) return null;
+  // A model on your own endpoint has its own price, which the list cannot know, even when its name looks like a listed one (plan 106, U4).
+  if (listEndpointChoices(kind).some((choice) => choice.label === label)) return null;
   const matches = rates.filter((rate) => {
     if (rate.kind !== kind) return false;
     const name = squash(rate.label || '');

@@ -9911,7 +9911,7 @@ Or add the new clips after the last one?`,
                     autonomousControl={autonomousRun.snapshot ? {
                         status: autonomousRun.snapshot.status,
                         pauseReason: autonomousRun.holdReason || autonomousRun.snapshot.pauseReason,
-                        waiting: Boolean(autonomousRun.holdReason),
+                        waiting: runState(autonomousRun.snapshot.status, autonomousRun.holdReason) === 'waiting',
                         onPause: autonomousRun.pause,
                         onResume: autonomousRun.resume,
                         onStop: autonomousRun.stop,

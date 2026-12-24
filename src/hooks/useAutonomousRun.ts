@@ -187,7 +187,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
 
   const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
   const resume = useCallback(() => { holdRef.current = false; setHoldReason(null); queueRef.current?.resume(); }, []);
-  const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; queueRef.current?.stop(); }, []);
+  const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; setHoldReason(null); queueRef.current?.stop(); }, []);
   const retryProject = useCallback((path: string) => { stoppedProjectsRef.current.delete(path); queueRef.current?.retryProject(path); }, []);
   const stopProject = useCallback((path: string) => queueRef.current?.stopProject(path) ?? false, []);
   const holdProject = useCallback((path: string) => queueRef.current?.holdProject(path) ?? false, []);

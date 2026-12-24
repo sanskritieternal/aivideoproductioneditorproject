@@ -136,3 +136,16 @@ test('a typed price per clip stays per clip, whatever the lengths (APP-933)', ()
   assert.equal(estimate.cost, 6);
   assert.equal(estimate.itemPrices, undefined);
 });
+
+test('a model on your own endpoint has no listed price, even when its name looks like a listed one', () => {
+  const saved = [{ id: 'ep-mine', label: 'My studio', baseUrl: 'https://example.invalid/v1', media: 'image', models: [{ id: 'nano-banana-3', label: 'Nano Banana 3' }] }];
+  const holder = globalThis as { window?: unknown };
+  const before = holder.window;
+  holder.window = { localStorage: { getItem: (key: string) => (key === 'custom_endpoints_v1' ? JSON.stringify(saved) : null) } };
+  try {
+    assert.deepEqual(listedBatchCost([{ label: 'Nano Banana 3 (My studio)', kind: 'image' }]), { total: 0, priced: 0, unpriced: 1 });
+    assert.equal(listedBatchCost([{ label: 'Nano Banana 3 (Gemini)', kind: 'image' }]).priced, 1);
+  } finally {
+    holder.window = before;
+  }
+});

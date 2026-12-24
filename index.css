@@ -5760,6 +5760,8 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .lib-card--selected .lib-card__frame { box-shadow: 0 0 0 2px var(--app-accent), 0 10px 24px rgb(0 0 0 / 0.25); }
 .lib-card__media { display: block; width: 100%; height: 100%; object-fit: cover; background: linear-gradient(100deg, rgb(var(--app-muted-rgb) / 0.10) 30%, rgb(var(--app-muted-rgb) / 0.24) 50%, rgb(var(--app-muted-rgb) / 0.10) 70%) 0 0 / 250% 100%; animation: lib-loading 1.4s linear infinite; }
 .lib-card__media[data-loaded] { animation: none; background: none; }
+/* A picture that cannot be read says why, clear of the type label on top of the card (plan 106, J4). */
+img.lib-card__media[data-missing] { box-sizing: border-box; padding: 48px 12px 12px; text-align: center; font-size: var(--fs-2xs); line-height: 1.4; color: rgb(var(--app-muted-rgb)); }
 @keyframes lib-loading { to { background-position: -250% 0; } }
 @media (prefers-reduced-motion: reduce) { .lib-card__media { animation: none; } }
 .lib-card__placeholder { display: grid; place-items: center; align-content: center; gap: 0.25rem; height: 100%; color: var(--app-muted); font-size: var(--fs-2xs); }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { referenceModelName } from './modelCatalogs';
 import { APPROVAL_STATES, DEFAULT_PRIORITY, readApproval, readPriority } from '../../services/referenceApproval';
 import type { ReferenceItem } from '../../types';
 import { confirmAction } from '../../services/appDialogs';
@@ -318,7 +319,7 @@ export const ReferenceCard: React.FC<{
                 </div>
 
                 {previewModelId && (
-                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
+                    <PromptPreview modelId={previewModelId} modelLabel={previewModelId ? referenceModelName(previewModelId) : undefined} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
                 )}
 
                 {detailsContent && (
