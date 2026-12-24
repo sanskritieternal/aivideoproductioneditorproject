@@ -106,6 +106,6 @@ Sample material only, in the packaged test copy. No paid call and nothing genera
 
 Faults found and fixed (APP-1089): Projects still said "waiting for you" after Stop; a model on your own endpoint was priced from a listed model with the same name; "Prompt for ep-..." showed the raw ID; "Rendern" on the export queue; the library's missing-picture text was under the type label.
 
-Found, not fixed (APP-1090): a damaged picture on the timeline makes the FFmpeg render run without end, and Cancel does not stop it. It was there before this branch.
+Found here and fixed afterwards (APP-1090): a damaged picture on the timeline made the FFmpeg render run without end, and Cancel did not stop it. It was there before this branch. A damaged picture now stops the export with its name, and Cancel works after leaving the Export page.
 
 Counts now: 91 seen on screen (E3 included), 0 tested in code only, 6 needed no change, 1 not reproduced.
