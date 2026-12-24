@@ -80,9 +80,9 @@ export function parseZoom(text: string): number | null {
   return clampZoom(n / 100);
 }
 
-/** Human file size of an uncompressed RGBA document ("24,9 MB"). */
+/** Human file size of an uncompressed RGBA document ("24.9 MB"). */
 export function formatDocSize(width: number, height: number, layers = 1): string {
   const bytes = width * height * 4 * Math.max(1, layers);
   const mb = bytes / (1024 * 1024);
-  return mb >= 1024 ? `${(mb / 1024).toFixed(2).replace('.', ',')} GB` : `${mb.toFixed(1).replace('.', ',')} MB`;
+  return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
 }

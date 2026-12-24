@@ -71,7 +71,7 @@ test('file size estimate uses bitrate × duration', () => {
     assert.equal(estimateOutputBytes('interchange', s, 10), null);
     assert.equal(estimateOutputBytes('sequence', { ...s, sequence: { format: 'exr' } }, 1), 1920 * 1080 * 12 * 30);
     assert.equal(formatBytes(151_500_000), '152 MB');
-    assert.equal(formatBytes(1_234_000), '1,2 MB');
+    assert.equal(formatBytes(1_234_000), '1.2 MB');
     assert.equal(formatBytes(null), '< 1 MB');
 });
 
