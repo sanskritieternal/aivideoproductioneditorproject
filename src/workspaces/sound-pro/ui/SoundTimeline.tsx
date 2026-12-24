@@ -367,7 +367,7 @@ export const SoundTimeline: React.FC<{
                       <line x1="0" x2={totalPx} y1={autoToY(tm.gainDb, 40)} y2={autoToY(tm.gainDb, 40)} stroke="var(--snd-auto)" strokeDasharray="3 3" opacity="0.5" />
                     )}
                   </svg>
-                  <span className="snd-hint" style={{ position: 'absolute', left: 4, top: 2, fontSize: 9 }}>Volume {tm.automationMode !== 'off' && vol?.length ? `${formatDb(evaluateAutomation(vol, playhead, tm.gainDb))} dB` : ''}</span>
+                  <span className="snd-hint" style={{ position: 'absolute', left: 4, top: 2, fontSize: 'var(--fs-2xs)' }}>Volume {tm.automationMode !== 'off' && vol?.length ? `${formatDb(evaluateAutomation(vol, playhead, tm.gainDb))} dB` : ''}</span>
                   <div className="snd-tl__playhead" style={{ left: playhead * pps }} />
                 </div>
               )}

@@ -19,7 +19,7 @@ export type CompositionExt = Composition & {
   layouts?: { nuke?: Record<string, NodePos> };
   /** Render range in seconds (Fusion "render range", Nuke "frame range"). */
   renderRange?: CompRange;
-  /** Id of the Nuke exercise this comp was created from (Lernen panel). */
+  /** Id of the Nuke exercise this comp was created from (Learn panel). */
   nkExercise?: string;
 };
 

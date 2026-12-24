@@ -341,6 +341,8 @@ const CutTimeline: React.FC<CutTimelineProps> = (props) => {
                                         title={`${clip.textConfig?.content || media?.name || 'Clip'} · ${formatTimecode(clip.start)} → ${formatTimecode(clip.end)}`}
                                     >
                                         {!isAudio && poster && <span className="cutp-clip__thumbs" style={{ backgroundImage: `url("${poster}")` }} />}
+                                        {!isAudio && media?.type === 'image' && <img className="missing-probe" style={{ display: 'none' }} src={media.url} alt="" />}
+                                        {!isAudio && !poster && media?.type === 'video' && <video style={{ display: 'none' }} src={media.url} preload="metadata" muted />}
                                         <span className="cutp-clip__name">{clip.textConfig?.content || media?.name || 'Clip'}</span>
                                         {peaks && peaks.length > 0 && length > 0 && (
                                             <WaveformSvg peaks={peaks} from={from} to={Math.min(1, to)} className={`cutp-clip__wave ${isAudio ? 'cutp-clip__wave--full' : ''}`} />

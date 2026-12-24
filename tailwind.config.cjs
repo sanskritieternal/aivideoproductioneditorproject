@@ -7,6 +7,8 @@ module.exports = {
   blocklist: ['[-:–—]'],
   theme: {
     extend: {
+      // The smallest text in the app is 13px (plan 106): Tailwind's own text-xs is 12px.
+      fontSize: { xs: ['var(--fs-xs)', { lineHeight: '1.15rem' }] },
       colors: {
         surface: c('bg'),
         panel: c('panel'),

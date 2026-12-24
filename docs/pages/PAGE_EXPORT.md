@@ -2,7 +2,7 @@
 
 # Export
 
-Use this page to turn your timeline into finished files. Simple mode calls it Download and the bottom bar calls it Deliver.
+Use this page to turn your timeline into finished files. It has the same name, Export, in every mode and on the bottom bar.
 
 ## What you can do here
 - Switch between the **Premiere** and **DaVinci** layouts.
@@ -35,5 +35,7 @@ Use this page to turn your timeline into finished files. Simple mode calls it Do
 - **Lower music under voices** (Audio settings, on only when the sound comes from the clips): while a voice clip speaks, every other audio clip goes down by the amount you pick (10 dB by default), 0.15 s before the voice starts and back up 0.4 s after it. A voice clip is one with word times or speech runs, or one made by a voice maker. The sound of a video clip is not lowered. It is not used when the project has a Sound mix or **Audio from Mixer** is on: the note under the setting says so, and the finished job says **Lower music under voices was not applied**. Use **Duck music** on the Sound page for a Sound mix.
 - **AI label** (Effects settings, **Automatic** by default): when a person in a clip was changed by AI (lip sync, character swap), the film gets a small "AI-generated content" label. Choose the corner, turn it on for every film, or turn it off. With or without the label, the file's comment says what was changed, without the person's name. The browser engine cannot write the label. Rules differ by country and platform, so check the ones you publish to.
 - **Hide corner mark** (Effects settings, off by default): some clips, for example those from the hosted VEO Studio Veo 3.1 Lite model, carry a small "Veo" mark in the bottom-right corner. **Blur the bottom-right corner** softens a box there (about 14% of the width by 9% of the height, a little in from the edges), so the mark is hidden and the rest of the picture is not touched. **Crop the edges** cuts 5% off every side and zooms back to the full size; it is simple, but it also loses a little of the picture on every side and only hides a mark that sits within that 5% strip. Both work at any export size. It needs the FFmpeg engine, it applies to video, still and image sequence outputs (not audio only), it is applied before the look, timecode, name, image overlay and brand kit logos, so those are never blurred, and it is saved with the other export settings and copied into each queued job. An assistant can set it with `export_settings_set` (`effects.hideCornerMark`: `off`, `blur` or `crop`).
+- A render goes on when you open another page. Come back to Export and press **Cancel** to stop it.
+- A picture that cannot be read (a damaged file) stops the export before it renders, and the message names the file. Replace the picture and export again.
 - Rendering does not use AI credits.
 - In the **Premiere** layout the preview is first: it is the large part on the left, with Range, Scaling, In and Out, the summary and the preflight list under it. **Destinations** and the **Settings** of the chosen destination sit on the right, one above the other. In a narrow window they stack under the preview. The **DaVinci** layout keeps its three columns.

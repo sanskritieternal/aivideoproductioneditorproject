@@ -159,24 +159,10 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     ],
 };
 
-const BEGINNER_LABELS: Partial<Record<Workspace, string>> = {
-    PROJECT: 'My Project',
-    MICRODRAMA: '9:16 Microdrama',
-    IMPORT: 'Upload',
-    DESIGN: 'Design',
-    IMAGE_GEN: 'Make Image',
-    VIDEO_GEN: 'Make Video',
-    EDIT: 'Edit Video',
-    SOUND: 'Music',
-    EXPORT: 'Download',
-};
+// A page has one name in every mode (plan 106, X6): a mode chooses which pages show, never what they are called.
+const BEGINNER_LABELS: Partial<Record<Workspace, string>> = {};
 
-const ADVANCED_LABELS: Partial<Record<Workspace, string>> = {
-    IMAGE_GEN: 'Img Gen',
-    VIDEO_GEN: 'Vid Gen',
-    COMPOSITING: 'Comp',
-    ANALYSIS: 'QC',
-};
+const ADVANCED_LABELS: Partial<Record<Workspace, string>> = {};
 
 const BEGINNER_GROUP_LABELS: Record<string, string> = {
     PROJECTS: 'Start',

@@ -29,7 +29,9 @@ test('the check column is empty until the script and shots are approved, and nev
   assert.equal(checkText(null), '—');
   const rough = runCheck(make('a', [1, 2, 3, 4]), ctx);
   assert.ok(rough === null || (typeof rough.errors === 'number' && typeof rough.warnings === 'number'));
-  assert.equal(checkText({ errors: 0, warnings: 3 }), '0 err 3 w');
+  assert.equal(checkText({ errors: 0, warnings: 3 }), '3 warnings');
+  assert.equal(checkText({ errors: 1, warnings: 1 }), '1 error, 1 warning');
+  assert.equal(checkText({ errors: 0, warnings: 0 }), 'No problems');
 });
 
 test('imported column', () => {

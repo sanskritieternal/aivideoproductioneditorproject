@@ -173,25 +173,25 @@ const COACH_TIPS = [
 ];
 
 const QUICK_ACTIONS: AssistantAction[] = [
-  { id: 'open-project', label: '🎬 My Project', tool: 'navigateWorkspace', args: { workspace: 'PROJECT' } },
-  { id: 'open-image-gen', label: '🖼️ Make Image', tool: 'navigateWorkspace', args: { workspace: 'IMAGE_GEN' } },
-  { id: 'open-video-gen', label: '🎥 Make Video', tool: 'navigateWorkspace', args: { workspace: 'VIDEO_GEN' } },
-  { id: 'open-moodboard', label: '🗂️ Moodboard', tool: 'navigateWorkspace', args: { workspace: 'MOODBOARD' } },
-  { id: 'open-settings', label: '⚙️ Settings', tool: 'openSettings' },
-  { id: 'setup-check', label: '✅ Check Setup', tool: 'runSetupCheck' },
-  { id: 'open-gemini-keys', label: '🔑 Get Gemini Key', tool: 'openApiProviderWebsite', args: { provider: 'gemini' } },
-  { id: 'open-fal-keys', label: '🔑 FAL Key', tool: 'openApiProviderWebsite', args: { provider: 'fal' } },
-  { id: 'open-replicate-keys', label: '🔑 Replicate Key', tool: 'openApiProviderWebsite', args: { provider: 'replicate' } },
-  { id: 'open-sonauto-keys', label: '🔑 Sonauto Key', tool: 'openApiProviderWebsite', args: { provider: 'sonauto' } },
-  { id: 'research-lighting', label: '🌅 Get Lighting Ideas', tool: 'researchMoodboardFrames', args: { query: 'cinematic lighting references', categoryId: 'lighting', maxResults: 8 } },
+  { id: 'open-project', label: 'My Project', tool: 'navigateWorkspace', args: { workspace: 'PROJECT' } },
+  { id: 'open-image-gen', label: 'Make Image', tool: 'navigateWorkspace', args: { workspace: 'IMAGE_GEN' } },
+  { id: 'open-video-gen', label: 'Make Video', tool: 'navigateWorkspace', args: { workspace: 'VIDEO_GEN' } },
+  { id: 'open-moodboard', label: 'Moodboard', tool: 'navigateWorkspace', args: { workspace: 'MOODBOARD' } },
+  { id: 'open-settings', label: 'Settings', tool: 'openSettings' },
+  { id: 'setup-check', label: 'Check Setup', tool: 'runSetupCheck' },
+  { id: 'open-gemini-keys', label: 'Get Gemini Key', tool: 'openApiProviderWebsite', args: { provider: 'gemini' } },
+  { id: 'open-fal-keys', label: 'FAL Key', tool: 'openApiProviderWebsite', args: { provider: 'fal' } },
+  { id: 'open-replicate-keys', label: 'Replicate Key', tool: 'openApiProviderWebsite', args: { provider: 'replicate' } },
+  { id: 'open-sonauto-keys', label: 'Sonauto Key', tool: 'openApiProviderWebsite', args: { provider: 'sonauto' } },
+  { id: 'research-lighting', label: 'Get Lighting Ideas', tool: 'researchMoodboardFrames', args: { query: 'cinematic lighting references', categoryId: 'lighting', maxResults: 8 } },
 ];
 
 const QUICK_PROMPTS: AssistantAction[] = [
-  { id: 'prompt-walkthrough', label: '🗺️ How do I start?', prompt: 'I\'m new here. Give me a simple step-by-step guide to make my first video.' },
-  { id: 'prompt-next', label: '➡️ What\'s next?', prompt: 'Based on where I am, what is the best next step I should take?' },
-  { id: 'prompt-moodboard', label: '💡 Give me inspiration', prompt: 'Give me 6 creative ideas and visual mood references for my project.' },
-  { id: 'prompt-api', label: '🔑 Help me set up AI keys', prompt: 'Check my API setup status and guide me through connecting the tools I need.' },
-  { id: 'prompt-assistant-memory', label: '🧠 Personalize the assistant', prompt: 'Ask me a few questions about my project style, then remember my preferences.' },
+  { id: 'prompt-walkthrough', label: 'How do I start?', prompt: 'I\'m new here. Give me a simple step-by-step guide to make my first video.' },
+  { id: 'prompt-next', label: 'What\'s next?', prompt: 'Based on where I am, what is the best next step I should take?' },
+  { id: 'prompt-moodboard', label: 'Give me inspiration', prompt: 'Give me 6 creative ideas and visual mood references for my project.' },
+  { id: 'prompt-api', label: 'Help me set up AI keys', prompt: 'Check my API setup status and guide me through connecting the tools I need.' },
+  { id: 'prompt-assistant-memory', label: 'Personalize the assistant', prompt: 'Ask me a few questions about my project style, then remember my preferences.' },
 ];
 
 const buildMessage = (
@@ -531,7 +531,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (!hasIntro) {
       setMessages((prev) => prev.length > 0
         ? prev
-        : [buildMessage('model', '👋 Hi! I\'m your AI assistant. I can help you create images, generate videos, edit your timeline, and answer any questions. What would you like to make today?')]);
+        : [buildMessage('model', 'Hi! I\'m your AI assistant. I can help you create images, generate videos, edit your timeline, and answer any questions. What would you like to make today?')]);
       window.localStorage.setItem(STORAGE_KEYS.intro, 'true');
     }
   }, []);
@@ -1032,11 +1032,25 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               {visibleThreads.map((thread) => <option key={thread.id} value={thread.id}>{thread.title}</option>)}
             </select>
           )}
-          <button type="button" onClick={handleNewThread}>New chat</button>
-          <button type="button" onClick={() => { void handleRenameThread(); }}>Rename</button>
-          <button type="button" onClick={() => { void handleArchiveThread(); }}>Archive</button>
-          <button type="button" onClick={handleDeleteActiveThread}>Delete</button>
-          <button type="button" onClick={handleExportThread}>Export</button>
+          <details className="assistant-more" onClick={(event) => { if ((event.target as HTMLElement).closest('.assistant-more__list button')) event.currentTarget.open = false; }}>
+
+            <summary aria-label="Conversation actions" title="Conversation actions">···</summary>
+
+            <div className="assistant-more__list">
+
+              <button type="button" onClick={handleNewThread}>New chat</button>
+
+              <button type="button" onClick={() => { void handleRenameThread(); }}>Rename</button>
+
+              <button type="button" onClick={() => { void handleArchiveThread(); }}>Archive</button>
+
+              <button type="button" onClick={handleDeleteActiveThread}>Delete</button>
+
+              <button type="button" onClick={handleExportThread}>Export</button>
+
+            </div>
+
+          </details>
         </div>
         {(conversationStore.legacyMessages.length > 0 || Boolean(conversationStore.legacyDraft)) && (
           <details className="assistant-legacy">
@@ -1264,7 +1278,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         <div className="flex items-center justify-center gap-2 mb-2">
           {(['chat', 'search', 'thinking'] as AssistantMode[]).map((m) => (
             <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 min-h-[22px] text-xs rounded-full ${mode === m ? 'bg-action text-white' : 'bg-raised hover:bg-raised-2'}`}>
-              {m === 'chat' ? '💬 Chat' : m === 'search' ? '🔍 Search' : m === 'thinking' ? '🧠 Deep Think' : m}
+              {m === 'chat' ? 'Chat' : m === 'search' ? 'Search' : m === 'thinking' ? 'Deep Think' : m}
             </button>
           ))}
         </div>

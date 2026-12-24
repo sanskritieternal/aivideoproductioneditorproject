@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Workspace } from '../types';
 import type { UIMode } from '../config/uiModes';
 import type { ResolvedWorkspaceNav } from '../config/workspaceNav';
-import { FolderIcon, SettingsIcon } from './icons';
+import { FolderIcon, SearchIcon, SettingsIcon } from './icons';
+import { useFindPage } from './useFindPage';
+import { SG_FOLDED_KEY, readStringList, toggleFolded } from '../config/singleSidebarModel';
 
 export type SidebarProjectStatus = {
   label: string;
@@ -29,22 +31,25 @@ export interface AppSidebarProps {
  * macOS-style source list: grouped rows, quiet section labels, a single
  * tinted selection. Collapses to an icon rail so the canvas gets the room.
  */
-const AppSidebar: React.FC<AppSidebarProps> = ({
-  nav,
-  activeWorkspace,
-  onSwitch,
-  collapsed,
-  projectName,
-  projectStatus,
-  onOpenProject,
-  onOpenSettings,
-}) => {
+const AppSidebar: React.FC<AppSidebarProps> = (props) => {
+  const { nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings } = props;
+  const find = useFindPage(props);
+  const [folded, setFolded] = useState<string[]>(() => { try { return readStringList(window.localStorage.getItem(SG_FOLDED_KEY)); } catch { return []; } });
+  const fold = (id: string) => setFolded((current) => {
+    const next = toggleFolded(current, id);
+    try { window.localStorage.setItem(SG_FOLDED_KEY, JSON.stringify(next)); } catch { /* lasts until the window closes */ }
+    return next;
+  });
   return (
     <nav
       className={`app-sidebar ${collapsed ? 'app-sidebar--collapsed' : ''}`}
       aria-label="Workspaces"
     >
       <div className="app-sidebar__scroll">
+        <button type="button" className="app-sidebar__item app-sidebar__find" onClick={find.show} title="Find a page or tool (Ctrl K)">
+          <SearchIcon className="app-sidebar__icon" />
+          <span className="app-sidebar__text">Find a page or tool…</span>
+        </button>
         {nav.groups.map((group) => {
           const groupActive = group.items.some((item) => item.id === activeWorkspace);
           return (
@@ -53,10 +58,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
               className={`app-sidebar__group ${groupActive ? 'app-sidebar__group--active' : ''}`}
               aria-label={group.name}
             >
-              <div className="app-sidebar__label" title={group.description}>
+              <button type="button" className="app-sidebar__label" title={group.description} aria-expanded={collapsed || groupActive || !folded.includes(group.id)} onClick={() => { if (!collapsed && !groupActive) fold(group.id); }}>
                 <span>{group.name}</span>
-              </div>
-              <ul className="app-sidebar__list" role="list">
+              </button>
+              {/* The open page's group never folds; a folded list is hidden, not removed, so the agent still finds its buttons. */}
+              <ul className="app-sidebar__list" role="list" hidden={!collapsed && !groupActive && folded.includes(group.id)}>
                 {group.items.map((item) => {
                   const isActive = item.id === activeWorkspace;
                   const Icon = item.icon;
@@ -119,6 +125,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
           <span className="app-sidebar__text">Settings</span>
         </button>
       </div>
+      {find.palette}
     </nav>
   );
 };

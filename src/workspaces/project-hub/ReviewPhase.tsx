@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ReviewPhase block of the render. Everything it reads comes in as props.
+import { formatDayTime } from '../../utils/formatDay';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -428,6 +429,7 @@ export type ReviewPhaseProps = {
   handleRunGeminiContinuityReview: (targetShots?: number[], options?: { silent?: boolean; nextShots?: ShotPrompt[]; mode?: "rendered" | "storyboard"; }) => Promise<ReviewRenderedContinuityResult | { reviewedCount: number; summary: string; shotReviews: any[]; model: string; }>;
   reviewFeedback: ReviewFeedback;
   setError: (value: string | null) => void;
+  setActivePhase: (phase: ProductionPhase) => void;
   shotPrompts: ShotPrompt[];
 };
 
@@ -449,6 +451,7 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
   handleRunGeminiContinuityReview,
   reviewFeedback,
   setError,
+  setActivePhase,
   shotPrompts,
 }) => (
 <div className="space-y-6">
@@ -460,7 +463,7 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                     >
                                         <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Gemini Continuity Review'}
                                     </button>
-                                    {canAnalyzeReview && (
+                                    {canAnalyzeReview && reviewFeedback && (
                                         <button
                                             onClick={handleAnalyzeDraft}
                                             className="app-button app-primary"
@@ -530,7 +533,7 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                             {continuityReviewedShots.length > 0 ? (
                                                 <p className="mt-2 text-xs text-accent">
                                                     Reviewed {continuityReviewedShots.length} shots.
-                                                    {continuityReviewStats.latestReviewedAt ? ` Last pass: ${new Date(continuityReviewStats.latestReviewedAt).toLocaleString()}.` : ''}
+                                                    {continuityReviewStats.latestReviewedAt ? ` Last pass: ${formatDayTime(continuityReviewStats.latestReviewedAt)}.` : ''}
                                                 </p>
                                             ) : (
                                                 <p className="mt-2 text-xs text-fg-muted">
@@ -663,15 +666,20 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         </div>
                                     </div>
                                 ) : (
-                                    <EmptyState title="Ready for Review" text="Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.">
+                                    <EmptyState title={shotPrompts.some((shot) => shot.videoUrl) ? 'Ready for Review' : 'Film shots first'} text={shotPrompts.some((shot) => shot.videoUrl) ? 'Check continuity, pacing and visual consistency before export.' : 'There are no filmed clips yet. The analysis can still read your draft.'}>
                                         <div className="pp-chips">
                                             <span>Continuity Check</span>
                                             <span>Pacing Analysis</span>
                                             <span>Visual Consistency</span>
                                             <span>Shot-by-Shot Feedback</span>
                                         </div>
+                                        {!shotPrompts.some((shot) => shot.videoUrl) && (
+                                            <button type="button" onClick={() => setActivePhase('filming')} className="app-button app-secondary">
+                                                Go to Filming
+                                            </button>
+                                        )}
                                         {canAnalyzeReview && (
-                                            <button onClick={handleAnalyzeDraft} className="app-button app-primary">
+                                            <button onClick={handleAnalyzeDraft} className={shotPrompts.some((shot) => shot.videoUrl) ? 'app-button app-primary' : 'app-button app-secondary'}>
                                                 Run Analysis
                                             </button>
                                         )}

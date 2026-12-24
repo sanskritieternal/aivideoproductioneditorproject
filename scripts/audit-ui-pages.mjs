@@ -7,6 +7,7 @@
  *
  *   STUDIO_URL=http://localhost:5173/studio.html node scripts/audit-ui-pages.mjs
  *   AUDIT_ONLY=guide,mcp   AUDIT_OUT=docs/ui-audit/results/pages
+ *   AUDIT_OPEN=1         also opens every folded drawer (and measures again) and every menu, and reports menus that are cut off or covered; =drawers skips the menus
  *   AUDIT_SETDESIGN=1      fills the Set Design page with a small animated set (objects, keys, a group) and opens its timeline before measuring (APP-718)
  *   AUDIT_PROJECT=1        also opens a small seeded project (the desktop file calls are stubbed in the page) and audits every
  *                          step of the Project work page, Publishing included (APP-817). Results are named project-step-<n>-<name>.
@@ -21,15 +22,19 @@ const BASE_URL = process.env.STUDIO_URL || 'http://localhost:5173/studio.html';
 const OUT_DIR = resolve(process.cwd(), process.env.AUDIT_OUT || 'docs/ui-audit/results/pages');
 const SHOT_DIR = resolve(OUT_DIR, 'screenshots');
 const ONLY = (process.env.AUDIT_ONLY || '').split(',').map((v) => v.trim()).filter(Boolean);
-const SIZES = [
+// AUDIT_SIZES=1920x1080,1280x720 measures other windows; a 1920 screen at 150% is a 1280 window.
+const SIZES = process.env.AUDIT_SIZES
+  ? process.env.AUDIT_SIZES.split(',').map((v) => { const [width, height] = v.split('x').map(Number); return { id: String(width), width, height }; })
+  : [
   { id: 'large', width: 1600, height: 1000 },
   { id: 'small', width: 1024, height: 700 },
-];
+  ];
 const THEMES = ['dark', 'light'];
 const STYLE = process.env.AUDIT_STYLE || '';
 const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
 const WITH_SETDESIGN = process.env.AUDIT_SETDESIGN === '1';
 const WITH_EDITCACHE = process.env.AUDIT_EDITCACHE === '1';
+const WITH_OPEN = Boolean(process.env.AUDIT_OPEN);
 const PROJECT_PATH = 'C:/films/audit';
 
 /** Runs in the page: a tiny project behind window.electron, so the Project work steps have something to show.
@@ -37,6 +42,13 @@ const PROJECT_PATH = 'C:/films/audit';
  *  Edit page's media bin, timeline and render-cache bar (APP-712) have something to show, and a stub playbackCache. */
 const stubProject = ({ path, withTimeline }) => {
   const story = { title: 'Audit film', publishDetails: { titles: [], description: 'A short film used for the page audit.', tags: ['audit'], settings: {} }, publishPlan: { platforms: { youtube: { chosen: true } } } };
+  const references = [
+    { id: 'r1', type: 'character', name: 'Pip', description: 'A young fox.', prompt: 'A young fox' },
+    { id: 'r2', type: 'character', name: 'Narrator', description: 'An unseen woman.', voiceOnly: true },
+    { id: 'r3', type: 'environment', name: 'Village gate', description: 'A wooden gate.', prompt: 'A gate' },
+    { id: 'r4', type: 'prop', name: 'Lantern', description: 'A paper lantern.', prompt: 'A lantern' },
+  ];
+  const shotPrompts = [1, 2, 3].map((shot) => ({ shot, scene: shot, description: 'Pip looks at the moon.', prompt: 'A fox looks at the moon', narration: 'Pip looked up.', characters: ['Pip'], environment: 'Village gate' }));
   const enc = (value) => new TextEncoder().encode(JSON.stringify(value));
   const mediaUrl = 'data:video/mp4;base64,AAAA';
   const mediaItems = withTimeline ? [
@@ -52,7 +64,7 @@ const stubProject = ({ path, withTimeline }) => {
     project: {
       readProjectFile: async ({ relativePath }) => (relativePath === 'project.json' ? enc({ version: 1, storyBible: story }) : null),
       writeProjectFile: async () => ({ ok: true }),
-      loadProject: async () => ({ project: { version: 1, storyBible: story, mediaItems, references: [], shotPrompts: [], timelineClips, timelineTracks }, recoveredFromBackup: false }),
+      loadProject: async () => ({ project: { version: 1, storyBible: story, mediaItems, references, shotPrompts, projectHub: { references, shotPrompts }, timelineClips, timelineTracks }, recoveredFromBackup: false }),
       probeFolder: async () => ({ exists: true }),
       statProject: async () => ({ exists: true, mtimeMs: Date.now(), size: 10 }),
     },
@@ -97,6 +109,52 @@ const seedSetDesign = async () => {
 };
 
 mkdirSync(SHOT_DIR, { recursive: true });
+
+/** Opens each menu in turn and reports those a person could not read whole: outside the window, or under something else. */
+const auditMenus = async (page) => {
+  const toggles = page.locator('.app-main-surface :is(details:not([open]) > summary, [aria-haspopup]:not([disabled]))');
+  const count = Math.min(await toggles.count(), 40);
+  const found = [];
+  let opened = 0;
+  for (let i = 0; i < count; i += 1) {
+    const toggle = toggles.nth(i);
+    if (!await toggle.isVisible().catch(() => false)) continue;
+    await page.evaluate(() => { window.__seen = new Set([...document.body.querySelectorAll('*')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')); });
+    const name = ((await toggle.getAttribute('aria-label')) || (await toggle.innerText().catch(() => '')) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    try { await toggle.scrollIntoViewIfNeeded({ timeout: 1000 }); await toggle.click({ timeout: 1500 }); } catch { continue; }
+    await page.waitForTimeout(250);
+    const bad = await page.evaluate(() => {
+      const popups = [...document.body.querySelectorAll('*')].filter((el) => {
+        if (window.__seen.has(el) || !el.getClientRects().length) return false;
+        const s = getComputedStyle(el);
+        return (s.position === 'absolute' || s.position === 'fixed') && el.offsetWidth > 80 && el.offsetHeight > 40 && s.visibility !== 'hidden';
+      });
+      const top = popups.filter((el) => !popups.some((other) => other !== el && other.contains(el)));
+      return top.map((el) => {
+        const r = el.getBoundingClientRect();
+        const outside = r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || (r.bottom > innerHeight + 1 && getComputedStyle(el).position === 'fixed');
+        const points = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + 6, Math.min(r.bottom, innerHeight) - 6], [r.right - 6, Math.min(r.bottom, innerHeight) - 6]];
+        const covered = points.filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && !el.contains(document.elementFromPoint(x, y))).length;
+        return outside || covered ? { cls: String(el.className).slice(0, 80), outside, covered, box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] } : null;
+      }).filter(Boolean);
+    });
+    opened += 1;
+    if (bad.length) found.push({ menu: name, ...bad[0] });
+    await page.keyboard.press('Escape').catch(() => {});
+    await toggle.click({ timeout: 800 }).catch(() => {});
+    await page.waitForTimeout(100);
+  }
+  return { menusOpened: opened, badMenus: found.length, badMenuSample: found.slice(0, 6) };
+};
+
+/** Menus first, then every drawer unfolded and the page measured again, so what is folded away is audited too. */
+const auditOpen = async (page) => {
+  const menus = process.env.AUDIT_OPEN === 'drawers' ? {} : await auditMenus(page);
+  await page.evaluate(() => { document.querySelectorAll('.app-main-surface details:not([open])').forEach((d) => { if (!/menu/i.test(d.className)) d.open = true; }); });
+  await page.waitForTimeout(400);
+  const unfolded = await page.evaluate(measure);
+  return { ...menus, unfolded };
+};
 
 /** Runs in the page. */
 const measure = () => {
@@ -203,7 +261,50 @@ const measure = () => {
     return !el.closest('label') && !(el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) && !el.getAttribute('placeholder');
   });
   const sample = (list) => list.slice(0, 5).map(label);
+
+  // Spacing faults a number can find: words drawn over other words, boxes squeezed to a sliver, words cut off.
+  const shown = (el, r) => [[r.left + 2, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 2, r.top + r.height / 2]]
+    .some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit && (hit === el || el.contains(hit) || hit.contains(el)); });
+  const words = [];
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement;
+    if (!node.textContent.trim() || !el || el.closest('option, svg, canvas, video') || !visible(el)) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    for (const full of range.getClientRects()) {
+      // Words shortened with dots, or scrolled out of their box, are only as wide as what is painted.
+      let { left, top, right, bottom } = full;
+      for (let box = el; box && box !== main; box = box.parentElement) {
+        const s = getComputedStyle(box);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const c = box.getBoundingClientRect();
+        left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      }
+      const r = { left, top, right, bottom, width: right - left, height: bottom - top };
+      if (r.width > 3 && r.height > 3 && shown(el, r)) words.push({ el, r });
+    }
+  }
+  const overlaps = [];
+  for (let i = 0; i < words.length; i += 1) for (let j = i + 1; j < words.length; j += 1) {
+    const a = words[i], b = words[j];
+    if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (x > 3 && y > 4) overlaps.push(`${label(a.el)} over ${label(b.el)}`);
+  }
+  const squashed = [...main.querySelectorAll('*')].filter((el) => {
+    const s = getComputedStyle(el);
+    return /auto|scroll|hidden/.test(s.overflowY) && el.clientHeight > 0 && el.clientHeight < 56 && el.scrollHeight > el.clientHeight * 2
+      && el.querySelector('button, input, select, textarea') && visible(el);
+  });
+  const cut = [...main.querySelectorAll('button, label, h1, h2, h3, h4, th, summary')].filter((el) => {
+    const s = getComputedStyle(el);
+    return visible(el) && el.textContent.trim() && el.scrollWidth - el.clientWidth > 4 && s.overflowX !== 'visible' && s.textOverflow !== 'ellipsis' && !/auto|scroll/.test(s.overflowX);
+  });
   return {
+    overlaps: overlaps.length, overlapSample: overlaps.slice(0, 5),
+    squashed: squashed.length, squashedSample: squashed.slice(0, 4).map((el) => `${label(el)} (${el.clientHeight}/${el.scrollHeight}px)`),
+    cut: cut.length, cutSample: sample(cut),
     controls: controls.length,
     unreachable: unreachable.length, unreachableSample: sample(unreachable),
     clipped: clipped.length, clippedSample: clipped.slice(0, 5).map((el) => `${label(el)} (+${el.scrollHeight - el.clientHeight}px)`),
@@ -272,7 +373,7 @@ for (const size of SIZES) {
         }
         const data = await page.evaluate(measure);
         await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
-        results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });
+        results.push({ page: id, size: size.id, theme, ...data, ...(WITH_OPEN ? await auditOpen(page) : {}), errors: [...errors] });
       } catch (error) {
         results.push({ page: id, size: size.id, theme, failed: String(error).slice(0, 300), errors: [...errors] });
         await page.reload({ waitUntil: 'load' }).catch(() => {});
@@ -296,7 +397,7 @@ for (const size of SIZES) {
             await page.waitForTimeout(900);
             const data = await page.evaluate(measure);
             await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
-            results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });
+            results.push({ page: id, size: size.id, theme, ...data, ...(WITH_OPEN ? await auditOpen(page) : {}), errors: [...errors] });
           } catch (error) {
             results.push({ page: id, size: size.id, theme, failed: String(error).slice(0, 300), errors: [...errors] });
           }

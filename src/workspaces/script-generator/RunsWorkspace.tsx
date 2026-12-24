@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatDayTime } from '../../utils/formatDay';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { askDescription, choicesOf, runFromDescription } from '../../scriptgen/describeFilm.ts';
@@ -154,7 +155,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
                         <td>{stepReached(run.approved) ? `${stepReached(run.approved)}. ` : ''}{stepLabel(run.approved, Boolean(run.script?.approved))}</td>
                         <td>{checkText(checks.get(run.id) ?? null)}</td>
                         <td>{importedText(run)}</td>
-                        <td>{new Date(run.updatedAt).toLocaleString()}</td>
+                        <td>{formatDayTime(run.updatedAt)}</td>
                         <td className="sg-row-actions">
                           <button type="button" className="app-button app-secondary" onClick={() => open(run.id)}>Open</button>
                           <button type="button" className="app-icon-button sg-icon-btn" aria-label={`Duplicate ${run.name}`} title="Duplicate" onClick={() => { void copy(run.id); }}><DuplicateIcon className="sg-icon-btn__icon" /></button>

@@ -115,7 +115,7 @@ export const StorageCard: React.FC<{ library: Library }> = ({ library }) => {
       </div>
       <label className="sg-chip"><input type="checkbox" checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} /> Overwrite items I have edited or runs I changed</label>
       <div className="sg-actions">
-        <select aria-label="Run to export" value={chosenId} onChange={(event) => setRunId(event.target.value)} disabled={library.runs.length === 0}>
+        <select aria-label="Run to export" className="sg-input" style={{ width: 'auto', maxWidth: '22rem' }} value={chosenId} onChange={(event) => setRunId(event.target.value)} disabled={library.runs.length === 0}>
           {library.runs.length === 0 && <option value="">No runs yet</option>}
           {library.runs.map((run) => <option key={run.id} value={run.id}>{run.name}</option>)}
         </select>

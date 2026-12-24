@@ -2,7 +2,7 @@
 
 # Trim
 
-Use this page to assemble a rough cut fast and fine tune where clips meet. The page header and bottom bar call it Cut.
+Use this page to assemble a rough cut fast and fine tune where clips meet. It has the same name, Trim, in every mode and on the bottom bar.
 
 ## What you can do here
 - Browse clips in the **Media pool**.

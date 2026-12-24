@@ -210,7 +210,7 @@ export const JobRow: React.FC<{ vm: ExportViewModel; job: ExportJob; compact?: b
             <div className="xp-job__actions">
                 {job.status !== 'running' ? (
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id={`export.queue.renderJob.${job.id}`} disabled={busy || Boolean(vm.exportBlockReason && job.kind !== 'interchange')} title={vm.exportBlockReason || 'Render this job'} onClick={() => vm.dispatch('export.queue.renderJob', { jobId: job.id })}>
-                        <Play size={11} /> Rendern
+                        <Play size={11} /> Render
                     </button>
                 ) : null}
                 {job.status === 'error' || job.status === 'cancelled' || job.status === 'done' ? (

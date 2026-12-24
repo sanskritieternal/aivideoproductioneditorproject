@@ -2,7 +2,7 @@
 
 # Composite
 
-Use this page to combine several pictures or clips into one shot. The bottom bar calls it Fusion, and Standard mode calls it Comp.
+Use this page to combine several pictures or clips into one shot. It has the same name, Composite, in every mode and on the bottom bar.
 
 ## What you can do here
 - Create a composition from a clip, or start an **Empty composition**.

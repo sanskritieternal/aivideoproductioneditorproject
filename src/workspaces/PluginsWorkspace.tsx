@@ -163,6 +163,10 @@ const AssetList: React.FC<AssetListProps> = ({ assets, compact, pluginId, addedL
   );
 };
 
+/** The installed record of a featured pack: its id can come from the pack's own manifest, so the repository counts too. */
+const featuredRecord = (installed: PluginRecord[], entry: { id: string; repoUrl: string }): PluginRecord | undefined =>
+  installed.find((plugin) => plugin.id === entry.id || (plugin.repo ? entry.repoUrl.toLowerCase().endsWith(`/${plugin.repo.owner}/${plugin.repo.name}`.toLowerCase()) : false));
+
 const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrading }) => {
   const [installed, setInstalled] = useState<PluginRecord[]>(() => loadInstalledPlugins());
   const [input, setInput] = useState('');
@@ -361,8 +365,8 @@ const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrad
                       <div className="plugin-tags">{entry.tags.map((tag) => <span key={tag} className="status-chip">{tag}</span>)}</div>
                     </div>
                     <div className="plugin-card__actions">
-                      {installedIds.has(entry.id) ? (
-                        <button type="button" className="app-button app-secondary text-xs" onClick={() => setSelectedId(entry.id)}>Installed</button>
+                      {featuredRecord(installed, entry) ? (
+                        <button type="button" className="app-button app-secondary text-xs" onClick={() => setSelectedId(featuredRecord(installed, entry)!.id)}>Installed</button>
                       ) : (
                         <button type="button" className="app-button app-primary text-xs" onClick={() => { setInput(entry.repoUrl); void handleInspect(entry.repoUrl); }} disabled={busy}>Get</button>
                       )}

@@ -1,4 +1,6 @@
 
+import { formatDayTime } from './utils/formatDay';
+import { runState } from './services/runStatus';
 import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
@@ -148,6 +150,7 @@ const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITIN
 /** Pages whose body draws no heading of its own (plan 96 leftovers, L-31): the shell adds a hidden one, so every page has exactly one h1. */
 const PAGES_WITHOUT_OWN_HEADING: ReadonlySet<Workspace> = new Set<Workspace>(['EDIT', 'PHOTO', 'UPSCALE', 'COMPOSITING', 'TRIM', 'POST', 'NODES', 'SET_DESIGN', 'SCENE_MAP', 'PREVIS', 'EXPORT']);
 import { useAutonomousRun } from './hooks/useAutonomousRun';
+import { stopConceptRunForOtherProject } from './services/conceptRun';
 import { setActiveBrandKitId } from './services/brandKitStore';
 import StudioToolHost from './workspaces/StudioToolHost';
 import { findStudioTool } from './workspaces/studioToolsRegistry';
@@ -871,7 +874,7 @@ function App() {
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
     // The 3D library panel (Set Design) links to its key fields in Settings.
     useEffect(() => {
-        const open = () => openSettingsAt('libraries3d');
+        const open = (event: Event) => openSettingsAt((event as CustomEvent<SettingsSection | undefined>).detail || 'libraries3d');
         window.addEventListener('avpe:open-settings', open);
         return () => window.removeEventListener('avpe:open-settings', open);
     }, [openSettingsAt]);
@@ -1119,6 +1122,8 @@ function App() {
     const [projectPath, setProjectPath] = useState<string | null>(null);
     const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
+    // A picture run belongs to the project it was started in.
+    useEffect(() => { stopConceptRunForOtherProject(projectPath || ''); }, [projectPath]);
     const assistantProjectId = useMemo(() => projectPath ? hashAssistantProjectPath(projectPath) : assistantUnsavedProjectId, [assistantUnsavedProjectId, projectPath]);
     useEffect(() => {
         const workspaceLabel = activeWorkspace
@@ -2450,6 +2455,7 @@ function App() {
     const handleManualWorkspaceSwitch = useCallback((workspace: Workspace) => {
         // Local AI now lives in Settings, under On this computer; its sidebar entry opens it there.
         if (workspace === 'LOCAL_AI') { openSettingsAt('local'); return; }
+        setShowSettings(false);
         if (!studioAgentAssistantControlActive) {
             setActiveWorkspace(workspace, 'a manual page switch');
             return;
@@ -3059,7 +3065,7 @@ function App() {
                     // Resume button) first rather than being dropped into a specific phase unasked.
                     const recoveredPath = autosaveMeta.projectPath;
                     const savedLabel = autosaveMeta.savedAt && !Number.isNaN(Date.parse(autosaveMeta.savedAt))
-                        ? ` Last saved ${new Date(autosaveMeta.savedAt).toLocaleString()}.`
+                        ? ` Last saved ${formatDayTime(autosaveMeta.savedAt)}.`
                         : '';
                     void (async () => {
                         // The folder the last session had open may have been moved or deleted, or sit on a
@@ -9872,6 +9878,7 @@ Or add the new clips after the last one?`,
                     shotPrompts={shotPrompts}
                     references={references}
                     timelineClipCount={timelineClips.length}
+                    autonomousRun={runState(autonomousRun.snapshot?.status, autonomousRun.holdReason)}
                     apiKeyReady={apiKeyReady}
                     recentProjects={recentProjects}
                     onOpenRecentProject={handleOpenRecentProject}
@@ -9904,6 +9911,7 @@ Or add the new clips after the last one?`,
                     autonomousControl={autonomousRun.snapshot ? {
                         status: autonomousRun.snapshot.status,
                         pauseReason: autonomousRun.holdReason || autonomousRun.snapshot.pauseReason,
+                        waiting: runState(autonomousRun.snapshot.status, autonomousRun.holdReason) === 'waiting',
                         onPause: autonomousRun.pause,
                         onResume: autonomousRun.resume,
                         onStop: autonomousRun.stop,
@@ -10367,8 +10375,12 @@ Or add the new clips after the last one?`,
                             return made ? { storyBible: { ...INITIAL_BIBLE, title: name.trim() || 'Untitled Project' }, references: [], shotPrompts: [], sceneWall: null } : null;
                         } : undefined,
                         name: projectName || storyBible.title?.trim() || 'Untitled Project',
+                        folder: projectPath,
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
                         apply: (next) => {
+                            // A project still called "Untitled Project" takes the film's title with its script (APP-1060).
+                            const filmTitle = next.storyBible.title?.trim();
+                            if (filmTitle) setProjectName((current) => (current === 'Untitled Project' ? filmTitle : current));
                             setStoryBible(() => next.storyBible);
                             setReferences(() => next.references);
                             setShotPrompts(() => next.shotPrompts);
@@ -10465,8 +10477,10 @@ Or add the new clips after the last one?`,
         }
     };
 
+    // Local AI is a section of Settings, but it is what was opened, so it is what is highlighted (plan 106, J5).
+    const localAiShown = showSettings && !settingsPopup && settingsSection === 'local';
     const workspaceNav = resolveWorkspaceNav({
-        activeWorkspace,
+        activeWorkspace: localAiShown ? 'LOCAL_AI' : activeWorkspace,
         uiMode,
         allowedWorkspaces,
         showReview: isDirector,
@@ -10633,8 +10647,8 @@ Or add the new clips after the last one?`,
                             originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
                             onYield={yieldStudioAgentToManual}
                             onStop={stopStudioAgentRun}
-                            onModeChange={handleStudioAgentModeChange}
-                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            onModeChange={activeWorkspace === 'AI_ASSISTANT' ? undefined : handleStudioAgentModeChange}
+                            onApprovalModeChange={activeWorkspace === 'AI_ASSISTANT' ? undefined : handleStudioAgentApprovalModeChange}
                             controlActive={studioAgentAssistantControlActive}
                         />
                     </div>
@@ -10700,7 +10714,7 @@ Or add the new clips after the last one?`,
             <div className="app-frame__body">
                 <SidebarComponent
                     nav={workspaceNav}
-                    activeWorkspace={activeWorkspace}
+                    activeWorkspace={localAiShown ? 'LOCAL_AI' : activeWorkspace}
                     onSwitch={handleManualWorkspaceSwitch}
                     uiMode={uiMode}
                     collapsed={sidebarCollapsed}
@@ -10708,7 +10722,7 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
-                    settingsOpen={showSettings && !settingsPopup && !showOnboarding}
+                    settingsOpen={showSettings && !settingsPopup && !showOnboarding && !localAiShown}
                     onCloseSettings={() => setShowSettings(false)}
                 />
                 <div className="app-frame__content">
@@ -10798,6 +10812,7 @@ Or add the new clips after the last one?`,
 
             {activeWorkspace !== 'AI_ASSISTANT' && (
                 <FloatingActionButton
+                    page={activeWorkspace}
                     onAssistantClick={() => setIsAssistantVisible(true)}
                     onLiveClick={() => setIsLiveVisible(true)}
                     showLiveAction={showLiveConversationTool}

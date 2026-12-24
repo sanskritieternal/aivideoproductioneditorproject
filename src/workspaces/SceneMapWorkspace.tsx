@@ -664,7 +664,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
 
                 .palette-section h4 {
                     margin: 0 0 8px;
-                    font-size: 11px;
+                    font-size: var(--fs-2xs);
                     text-transform: uppercase;
                     color: var(--text-secondary);
                 }
@@ -742,7 +742,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 .element-label {
                     position: absolute;
                     bottom: -18px;
-                    font-size: 10px;
+                    font-size: var(--fs-2xs);
                     white-space: nowrap;
                     color: var(--text-secondary);
                     text-shadow: 0 1px 2px rgba(0,0,0,0.5);
@@ -755,7 +755,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     padding: 4px 8px;
                     background: rgba(0,0,0,0.6);
                     border-radius: 4px;
-                    font-size: 11px;
+                    font-size: var(--fs-2xs);
                     color: var(--text-secondary);
                 }
 
@@ -786,7 +786,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .property-group label {
-                    font-size: 11px;
+                    font-size: var(--fs-2xs);
                     text-transform: uppercase;
                     color: var(--text-secondary);
                 }
@@ -827,7 +827,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     background: var(--background-tertiary);
                     border: 1px solid var(--border-color);
                     border-radius: 12px;
-                    font-size: 11px;
+                    font-size: var(--fs-2xs);
                     cursor: pointer;
                     transition: all 0.2s;
                 }

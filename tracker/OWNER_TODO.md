@@ -98,6 +98,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | L-38 | Security warnings under `electron-builder` (8 left in `npm audit`) | Later | Every 26.x release has them (newest is 26.18.1) and the only fix npm offers is the older 26.0.20. It runs only while packaging and is not in the app. Update when 27 is final | APP-986 |
 | L-39 | Longer music: Lyria 4 on Replicate makes 45 s to 5 min | Later | Its price is not on the page, so it was not added. Read the price first, then add it next to Lyria 2 | APP-984 |
 | L-40 | Interactive stories: a film where the viewer chooses what happens next (plan 104) | Later | You decided on 2026-12-23 to work on this in the future. The plan and a clickable mockup are ready; nothing is built. Say "start plan 104" when you want it. The YouTube rules in the plan were read on 2026-12-23: read them again first. | future-improvements/104-interactive-stories.md, ADD-15 |
+| L-41 | Later: stop a render that cannot finish, and make Cancel stop FFmpeg | Done | Tracker APP-1090. A damaged picture on the timeline is enough to cause it. |
 
 ## Rule for agents
 
@@ -246,3 +247,8 @@ Whenever you finish a task and something is left for the owner, or you leave wor
 | O-333 | Say whether to push release 4.0.10 and its tag, and merge it into main | Done | Pushed and merged on 2026-12-24 on your word |
 | O-334 | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | Open | No removable drive on 2026-12-24; only a simulated no-space error was tried |
 | O-335 | Say whether to spend on Gemini or Replicate to check word rules and a refusal message (APP-1045, APP-1041) | Done | 2026-12-24: you said to use VEO Studio only; real busy refusals were seen for image and video. Gemini and Replicate were not tried |
+| O-336 | Say when to merge and build the folder, progress-bar and design fixes; read qa-reports/design-audit-plan-106-2026-12-24.md | Done | 2026-12-24: you said to merge and build; released as 4.0.11 | APP-1047 to APP-1069 |
+| O-337 | Read plan 106 (design audit, 98 findings) and say when to start | Done | Plan: future-improvements/106-design-audit-98-findings.md on branch claude/design-audit. Choose one agent or several. All findings come before the merge and build (O-332). |  |
+| O-338 | Say whether to push releases 4.0.11, 4.0.12 and 4.0.13 and their tags, and merge it into main | Done | Installed on this PC 2026-12-24; pushed and merged into main on the owner's word |
+| O-340 | Say whether to release the English labels and missing-file messages (APP-1094, APP-1095) as 4.0.13 | Done | Released as 4.0.13, 2026-12-24 |
+| O-339 | Say whether to release the two later fixes (missing-picture box, decimal points) as 4.0.12 and install it | Done | 2026-12-24: you said to release it; released as 4.0.12 |

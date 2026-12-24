@@ -768,6 +768,12 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
     return (
 <div className="space-y-6 fl-page">
     <ActionBar title="Principal Photography" hint="Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.">
+        {filmingBatchItems.some((item) => !item.done) && filmingBatchItems.every((item) => item.done || item.blocked === 'No storyboard frame yet') && (
+            <>
+                <span className="batch-controls__status" role="status">Make the storyboard frame first</span>
+                <button type="button" className="app-button app-secondary" onClick={() => setActivePhase('storyboard')}>Open Storyboard</button>
+            </>
+        )}
         {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" laneKind="video" scope={batchSceneScope} />}
         <button
             onClick={() => setActivePhase('review')}
@@ -791,7 +797,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                     <div className="fl-col">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line" data-automation-id="filming.setup.model">
                                             <span className="text-xs font-bold text-fg-muted px-2">Video Model:</span>
-                                            <div className="relative z-10 w-full min-w-[260px]">
+                                            <div className={`relative w-full min-w-[260px] ${isFilmingModelDropdownOpen ? 'z-30' : ''}`}>
                                                 <div
                                                     className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsFilmingModelDropdownOpen(!isFilmingModelDropdownOpen)}

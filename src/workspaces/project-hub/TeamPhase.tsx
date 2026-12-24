@@ -600,7 +600,7 @@ const TeamPhase: React.FC<TeamPhaseProps> = ({
                                                         {syncProviderLabel}
                                                     </span>
                                                     {projectPath ? (
-                                                        <span className={`px-2 py-1 rounded-full border ${isInSyncRoot || !projectSync.rootPath ? 'border-success/40 text-success' : 'border-warn/40 text-warn'}`}>
+                                                        <span className={`px-2 py-1 rounded-full border ${isInSyncRoot && projectSync.rootPath ? 'border-success/40 text-success' : 'border-warn/40 text-warn'}`}>
                                                             {projectSync.rootPath
                                                                 ? (isInSyncRoot ? 'Project in sync folder' : 'Project outside sync folder')
                                                                 : 'No sync folder selected'}

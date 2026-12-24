@@ -75,7 +75,7 @@ export function ImageModelPicker<T extends ImageModelPickerOption>({ options, va
         </span>
       );
     }
-    return <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-success/30 text-success">refs ≤{limit}</span>;
+    return <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-success/30 text-success">Up to {limit} references</span>;
   };
 
   return (

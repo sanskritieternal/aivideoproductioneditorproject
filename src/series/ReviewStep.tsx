@@ -1,4 +1,5 @@
 /** Step 5: reviews of the script, the storyboard and the finished cut. */
+import { formatDayTime } from '../utils/formatDay';
 import React, { useState } from 'react';
 import { notify } from '../services/appDialogs';
 import { addChangeRequest } from '../services/reviewLogic';
@@ -49,7 +50,7 @@ export const ReviewStep: React.FC<StepProps> = ({ series, change, episodeId, sto
         )}
         {reviews.map((review) => (
           <div key={review.by} className="space-y-2 border-t border-line pt-3">
-            <p className="text-xs text-fg-muted">{review.by === 'rules' ? 'Check by rules' : 'Text model'}, {new Date(review.at).toLocaleString()}: {review.problems.length ? `${review.problems.length} ${review.problems.length === 1 ? 'problem' : 'problems'}` : 'nothing found'}</p>
+            <p className="text-xs text-fg-muted">{review.by === 'rules' ? 'Check by rules' : 'Text model'}, {formatDayTime(review.at)}: {review.problems.length ? `${review.problems.length} ${review.problems.length === 1 ? 'problem' : 'problems'}` : 'nothing found'}</p>
             {review.problems.map((problem) => (
               <article key={problem.id} className="rounded-lg border border-line bg-surface p-3 text-xs text-fg">
                 <p className="font-semibold"><span className={LEVEL_CLASS[problem.level]}>{LEVEL_NAMES[problem.level]}</span>: {problem.place}</p>

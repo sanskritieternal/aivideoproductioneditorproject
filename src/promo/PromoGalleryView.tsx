@@ -86,9 +86,16 @@ export const PromoGallery: React.FC<GalleryProps> = ({ templates, prefs, onUse, 
       {shown.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="promo-gallery-empty">{EMPTY_TEXT[active] ?? 'No templates here yet.'}</p>
       ) : (
-        <div className="flex flex-wrap items-start gap-3">
-          {shown.map((template) => <TemplateCard key={template.id} template={template} favourite={prefs.favourites.includes(template.id)} onUse={onUse} onToggleFavourite={onToggleFavourite} />)}
-        </div>
+        <>
+          {(['16:9', '9:16'] as const).filter((aspect) => shown.some((template) => template.aspect === aspect)).map((aspect) => (
+            <section key={aspect} className="flex flex-col gap-2" aria-label={aspect === '16:9' ? 'Wide templates' : 'Tall templates'}>
+              <h2 className="text-sm font-semibold text-fg">{aspect === '16:9' ? 'Wide (16:9)' : 'Tall (9:16)'}</h2>
+              <div className="flex flex-wrap items-stretch gap-3">
+                {shown.filter((template) => template.aspect === aspect).map((template) => <TemplateCard key={template.id} template={template} favourite={prefs.favourites.includes(template.id)} onUse={onUse} onToggleFavourite={onToggleFavourite} />)}
+              </div>
+            </section>
+          ))}
+        </>
       )}
       {problems > 0 && <p className="text-[11px] text-fg-muted">{problems} template file(s) were left out because they have mistakes; the console names them.</p>}
     </div>

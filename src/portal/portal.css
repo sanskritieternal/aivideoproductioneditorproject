@@ -51,7 +51,7 @@ a { color: inherit; text-decoration: none; }
 
 .tagline {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -76,7 +76,7 @@ a { color: inherit; text-decoration: none; }
 
 .sidebar h4 {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.18em;
   color: var(--muted);
@@ -174,7 +174,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 label {
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--muted);
@@ -227,7 +227,7 @@ input, select {
 
 .status {
   color: var(--ok);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .auth-panel {
@@ -254,7 +254,7 @@ input, select {
   align-items: center;
   gap: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -270,7 +270,7 @@ input, select {
 .auth-footnote {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .auth-discord-button {
@@ -281,7 +281,7 @@ input, select {
 .auth-provider-note {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .billing-page {
@@ -317,7 +317,7 @@ input, select {
 }
 
 .billing-kpi-label {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -329,7 +329,7 @@ input, select {
 
 .billing-kpi span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .billing-alert {
@@ -418,7 +418,7 @@ input, select {
 }
 
 .billing-plan-badge {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -436,7 +436,7 @@ input, select {
 
 .billing-included-credits {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .billing-list {
@@ -472,7 +472,7 @@ input, select {
 .billing-pack-card p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .billing-settings-grid {
@@ -492,7 +492,7 @@ input, select {
 
 .billing-helper-text {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .byok-provider-list {
@@ -524,13 +524,13 @@ input, select {
 .byok-provider-head span {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
 }
 
 .byok-status-chip {
   border-radius: 999px;
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--stroke);
@@ -565,7 +565,7 @@ input, select {
 
 .byok-usage-grid span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }

@@ -1,3 +1,5 @@
+import { formatAspectRatio } from './imageGen/imageGenModelUtils';
+import { formatDayTime } from '../utils/formatDay';
 import { listedBatchCost } from '../services/batchEstimate';
 import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
@@ -372,7 +374,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
-            <option key={ratio} value={ratio}>{ratio}</option>
+            <option key={ratio} value={ratio}>{formatAspectRatio(ratio)}</option>
           ))}
           <option value="custom">Custom</option>
         </select>
@@ -518,7 +520,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
-            <option key={ratio} value={ratio}>{ratio}</option>
+            <option key={ratio} value={ratio}>{formatAspectRatio(ratio)}</option>
           ))}
           <option value="custom">Custom</option>
         </select>
@@ -4086,19 +4088,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-4">
         <div className="app-panel flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/12">
-              <Workflow className="h-6 w-6 text-accent" />
-            </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-bold">Node Space</h2>
-                <span className="rounded-md border border-success/25 bg-success/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
-                  Studio orchestration
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-fg-muted">
-                Modular AI workflows for images, video, text agents, compositing, and finishing.
-              </p>
+              <h2 className="text-base font-bold" title="Modular AI workflows for images, video, text agents, compositing, and finishing.">Node Space</h2>
             </div>
           </div>
 
@@ -4127,8 +4118,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               <GitBranch className="h-4 w-4" />
               Auto space
             </button>
-            <button className="app-button app-secondary justify-center text-xs" onClick={handleExportGraph} title="Write this graph to a file">Save graph file</button>
-            <button className="app-button app-secondary justify-center text-xs" onClick={() => graphFileInputRef.current?.click()} title="Open a graph file (replaces the canvas)">Open graph file</button>
+            <details className="relative" onClick={(event) => { if ((event.target as HTMLElement).closest('.node-more button')) event.currentTarget.open = false; }}>
+              <summary className="app-button app-secondary cursor-pointer list-none justify-center text-xs">Graph file ▾</summary>
+              <div className="node-more absolute right-0 top-full z-40 mt-1 grid min-w-[12rem] gap-1 rounded-lg border border-line bg-panel p-1 shadow-2xl">
+                <button className="app-button app-secondary justify-center text-xs" onClick={handleExportGraph} title="Write this graph to a file">Save graph file</button>
+                <button className="app-button app-secondary justify-center text-xs" onClick={() => graphFileInputRef.current?.click()} title="Open a graph file (replaces the canvas)">Open graph file</button>
+              </div>
+            </details>
             {drafts.toolbar}
             <input ref={graphFileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { void handleImportGraph(event.target.files?.[0]); event.target.value = ''; }} />
             <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
@@ -4361,18 +4357,20 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               </div>
             </div>
 
-            <div data-testid="node-mode-truth" className="grid gap-1 border-b border-accent/15 bg-accent/5 px-4 py-2 text-[11px] text-fg-muted sm:grid-cols-2">
+            <div className="node-notice border-b border-fg/10">
+
+            <div data-testid="node-mode-truth" className="grid gap-1 px-4 pt-2 pb-1 text-[11px] text-fg-muted sm:grid-cols-2">
               <div><span className="font-semibold text-accent">Routing · {executionModeMeta.label}:</span> {executionModeMeta.description}</div>
               <div><span className="font-semibold text-success">Run policy · {safetyModeMeta.label}:</span> {safetyModeMeta.description}</div>
             </div>
 
             {requiresApi && (
-              <div className="border-b border-warn/20 bg-warn/10 px-4 py-2 text-xs text-warn">
+              <div className="px-4 pb-1 text-xs text-warn">
                 Provider-backed nodes check their own setup before submission. Missing setup fails only that route; local branches remain available.
               </div>
             )}
             {validation.errors.length > 0 && (
-              <div className="node-validation-errors grid gap-1 border-b border-warn/20 bg-warn/8 px-4 py-2 text-xs text-warn">
+              <div className="node-validation-errors grid gap-1 px-4 pb-1 text-xs text-warn">
                 {validation.errors.slice(0, 3).map((error) => (
                   <div key={error}>{error}</div>
                 ))}
@@ -4383,10 +4381,12 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             )}
 
             {missingShotNodes.length > 0 && (
-              <div data-testid="node-missing-shot" className="border-b border-warn/20 bg-warn/10 px-4 py-2 text-xs text-warn">
+              <div data-testid="node-missing-shot" className="px-4 pb-1 text-xs text-warn">
                 {missingShotNodes.length === 1 ? 'A node is linked' : `${missingShotNodes.length} nodes are linked`} to a shot that is no longer in the storyboard: {missingShotNodes.map((node) => node.data.label || node.id).slice(0, 3).join(', ')}. Pick another shot or remove the link in the Inspector.
               </div>
             )}
+
+            </div>
 
             <div
               ref={flowWrapperRef}
@@ -4414,7 +4414,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 snapToGrid
                 snapGrid={[20, 20]}
               >
-                <MiniMap pannable zoomable />
+                <MiniMap pannable zoomable style={{ width: 130, height: 90 }} />
                 <Controls />
                 <Background gap={20} size={1} color="#1f2937" />
               </ReactFlow>
@@ -4653,7 +4653,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                           <button className="truncate text-left text-xs font-semibold text-fg hover:text-accent" onClick={() => { const nodeId = job.steps.find((step) => nodes.some((node) => node.id === step.nodeId))?.nodeId; if (nodeId) setSelectedNodeId(nodeId); }}>{job.kind === 'finish' ? 'Native finish' : `Graph · ${job.steps.length} steps`}</button>
                           <span className={`rounded px-1.5 py-0.5 text-[10px] ${job.status === 'completed' ? 'bg-success/15 text-success' : job.status === 'running' ? 'bg-accent/15 text-accent' : job.status === 'failed' || job.status === 'interrupted' ? 'bg-danger/15 text-danger' : 'bg-fg/10 text-fg-muted'}`}>{job.status}</span>
                         </div>
-                        <div className="mt-1 text-[10px] text-fg-subtle">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {new Date(job.updatedAt).toLocaleString()}</div>
+                        <div className="mt-1 text-[10px] text-fg-subtle">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {formatDayTime(job.updatedAt)}</div>
                         {(job.error || job.steps[0]?.detail) && <div className="mt-1 line-clamp-2 text-[10px] text-fg-subtle">{job.error || job.steps[0]?.detail}</div>}
                         <details className="mt-2 text-[10px] text-fg-subtle">
                           <summary className="cursor-pointer select-none hover:text-fg-muted">Trace · {job.steps.length} step{job.steps.length === 1 ? '' : 's'}</summary>

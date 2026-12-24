@@ -1,3 +1,4 @@
+import { formatDayTime } from '../../utils/formatDay';
 import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
@@ -484,7 +485,7 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
                         {(row.details.episodes || row.details.cast || row.details.moral || row.details.audience || row.details.length) && <span className="sg-hint"> · has details{row.details.episodes ? ` · ${row.details.episodes} episodes` : ''}</span>}</>}</td>
                     <td>{row.type}</td>
                     {allNiches && <td>{nicheName(row.niche)}</td>}
-                    <td className="sg-table__date" title={row.details.addedAt ? `Added ${new Date(row.details.addedAt).toLocaleString()}` : `Came with the app on ${builtInLabel()}`}>{addedLabel(row.details.addedAt) || <>{builtInLabel()} <span className="sg-hint">(built in)</span></>}</td>
+                    <td className="sg-table__date" title={row.details.addedAt ? `Added ${formatDayTime(row.details.addedAt)}` : `Came with the app on ${builtInLabel()}`}>{addedLabel(row.details.addedAt) || <>{builtInLabel()} <span className="sg-hint">(built in)</span></>}</td>
                     <td>{(() => { const info = states.get(`${row.typeId}|${row.topic}`); return info ? <span className={`sg-state sg-state--${info.state}`} title={info.runs.length ? `${info.runs.length} run${info.runs.length === 1 ? '' : 's'}` : 'No film made from this topic yet'}>{STATE_LABEL[info.state]}</span> : null; })()}</td>
                     <td className="sg-row-actions">
                       {isEditing

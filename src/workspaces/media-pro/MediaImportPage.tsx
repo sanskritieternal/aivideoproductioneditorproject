@@ -1,3 +1,4 @@
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowUp, Clock, Download, Film, Folder, FolderOpen, HardDrive, House, Image as ImageIcon, LayoutGrid, Library,
@@ -679,7 +680,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             { id: 'home', label: 'Home', path: places.home, icon: <House className="w-3.5 h-3.5" /> },
             { id: 'desktop', label: 'Desktop', path: places.desktop, icon: <Monitor className="w-3.5 h-3.5" /> },
             { id: 'downloads', label: 'Downloads', path: places.downloads, icon: <Download className="w-3.5 h-3.5" /> },
-            { id: 'movies', label: 'Movies', path: places.movies, icon: <Film className="w-3.5 h-3.5" /> },
+            { id: 'movies', label: /Mac/.test(navigator.platform) ? 'Movies' : 'Videos', path: places.movies, icon: <Film className="w-3.5 h-3.5" /> },
             { id: 'music', label: 'Music', path: places.music, icon: <Music className="w-3.5 h-3.5" /> },
             { id: 'pictures', label: 'Pictures', path: places.pictures, icon: <ImageIcon className="w-3.5 h-3.5" /> },
             { id: 'volumes', label: 'Drives', path: places.volumes || undefined, icon: <HardDrive className="w-3.5 h-3.5" /> },
@@ -721,10 +722,10 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                     role="switch"
                     aria-checked={checked && !disabled}
                     disabled={disabled}
-                    className={`mpx-switch ${checked && !disabled ? 'mpx-switch--on' : ''}`}
+                    className="app-toggle mpx-switch"
                     onClick={() => onChange(!checked)}
                     data-automation-id={`media.setting.${key}`}
-                ><span /></button>
+                 />
             </label>
             {hint && <p className="mpx-setting__hint">{hint}</p>}
             {checked && !disabled && children}
@@ -1254,7 +1255,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                             <button type="button" className="mpx-chip__x" aria-label={`Remove ${entry.name}`} onClick={(event) => { event.stopPropagation(); setSelection((prev) => toggleSelection(prev, entry.id)); }}><X className="w-3 h-3" /></button>
                         </div>
                     ))}
-                    {importables.length === 0 && <span className="mpx-tray__hint">Select with the checkbox, Space, or ⌘/Ctrl-click · Enter imports</span>}
+                    {importables.length === 0 && <span className="mpx-tray__hint">{platformKeys('Select with the checkbox, Space, or ⌘/Ctrl-click · Enter imports')}</span>}
                 </div>
                 <div className="mpx-tray__actions">
                     {status && <span className="mpx-tray__status" role="status" data-automation-id="media.status">{status}</span>}

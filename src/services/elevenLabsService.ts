@@ -11,6 +11,8 @@ import { fetchSpeechModels, speechModelFor } from './elevenLabsModels';
 import type { Expression } from './voiceMood';
 import { DIALOGUE_MODEL, dialogueParts, speakDialogue, type DialogueTurn } from './elevenDialogue';
 
+const KEY_REJECTED = 'ElevenLabs rejected the key. Check it in Settings, AI providers.';
+
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
 const DEFAULT_MODEL_ID = 'eleven_multilingual_v2';
@@ -57,6 +59,7 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
   });
 
   if (!response.ok) {
+    if (response.status === 401) throw new Error(KEY_REJECTED);
     const body = await response.text().catch(() => '');
     throw new Error(`ElevenLabs Voice List Error (${response.status}): ${body || response.statusText}${providerKeyHint('ElevenLabs', key, response.status)}`);
   }
@@ -150,6 +153,7 @@ const generateSpeechWithElevenLabsInner = async (
   });
 
   if (!response.ok) {
+    if (response.status === 401) throw new Error(KEY_REJECTED);
     const body = await response.text().catch(() => '');
     throw new Error(`ElevenLabs API Error (${response.status}): ${body || response.statusText}${providerKeyHint('ElevenLabs', key, response.status)}`);
   }

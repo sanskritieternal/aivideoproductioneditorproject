@@ -61,6 +61,7 @@ const NoticeCard: React.FC<{ notice: AppNotice }> = ({ notice }) => {
 const AppDialogHost: React.FC = () => {
   const [state, setState] = useState<AppDialogState>({ notices: [], confirmations: [] });
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [answer, setAnswer] = useState('');
@@ -78,7 +79,8 @@ const AppDialogHost: React.FC = () => {
       // Wait for the field to hold the default text, then select it so typing replaces it.
       window.requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
     } else {
-      confirmButtonRef.current?.focus();
+      // Enter by habit must not delete anything: a question about removing something starts on Cancel.
+      (current?.danger ? cancelButtonRef : confirmButtonRef).current?.focus();
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -128,7 +130,7 @@ const AppDialogHost: React.FC = () => {
               <p className="app-confirm__queue">{state.confirmations.length - 1} more question{state.confirmations.length === 2 ? '' : 's'} after this one.</p>
             )}
             <div className="app-confirm__actions">
-              <button type="button" className="app-button app-secondary" onClick={() => answerConfirmation(current.id, false)}>
+              <button ref={cancelButtonRef} type="button" className="app-button app-secondary" onClick={() => answerConfirmation(current.id, false)}>
                 {current.cancelLabel}
               </button>
               <button

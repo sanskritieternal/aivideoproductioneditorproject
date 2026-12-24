@@ -21,6 +21,7 @@ interface ProjectsTableViewProps {
     autonomousState?: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string; held?: boolean }>;
     autonomousControl?: {
         status: 'idle' | 'running' | 'pausing' | 'paused' | 'stopped' | 'finished';
+        waiting?: boolean;
         pauseReason?: string;
         onPause: () => void;
         onResume: () => void;
@@ -265,7 +266,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 setNewProjectName('');
                 setNewProjectStartIn('PROJECT');
                 setNewProjectAutonomous(false);
-                // Straight into the autonomous list: it asks for the script folder, then runs.
+                // Straight into the autonomous list: it finds the script in the project, then runs.
                 if (addToAutonomous) onRunAutonomous([folderPath]);
             }
         } catch (error) {
@@ -278,10 +279,10 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6 space-y-4">
             <ActionBar title="Projects" hint="Open a saved workspace or switch to a different project folder.">
-                <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-secondary">
+                <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-primary">
                     <AddIcon className="w-4 h-4" /> New Project
                 </button>
-                <button onClick={onOpenProjectPicker} className="app-button app-primary">
+                <button onClick={onOpenProjectPicker} className="app-button app-secondary">
                     <FolderIcon className="w-4 h-4" /> Open Project Folder
                 </button>
             </ActionBar>
@@ -320,7 +321,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             {autonomousControl && autonomousControl.status !== 'idle' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border rounded-xl px-4 py-2.5" style={{ borderColor: 'var(--app-border)', background: 'var(--app-inset)' }}>
                     <span className="text-sm" style={cellStyle}>
-                        Autonomous run: {{ running: 'running', pausing: 'pausing after the current step…', paused: 'paused', stopped: 'stopped', finished: 'finished', idle: '' }[autonomousControl.status]}
+                        Autonomous run: {autonomousControl.waiting ? 'waiting for you' : { running: 'running', pausing: 'pausing after the current step…', paused: 'paused', stopped: 'stopped', finished: 'finished', idle: '' }[autonomousControl.status]}
                         {autonomousControl.pauseReason ? ` — ${autonomousControl.pauseReason}` : ''}
                     </span>
                     <div className="flex items-center gap-2">
@@ -341,7 +342,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 type="button"
                                 onClick={() => onRunAutonomous(selectedPaths)}
                                 className="app-button app-primary text-xs"
-                                title="Import each project's script folder and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts."
+                                title="Import each project's script and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts."
                             >
                                 Run autonomous
                             </button>
@@ -371,10 +372,10 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                         <td className="px-4 py-3 font-semibold truncate max-w-[220px]" style={cellStyle} title={path}>{name}</td>
                                         <td className="px-4 py-3">
                                             <span className="text-xs font-semibold" style={{ color: status === 'needs-you' ? 'var(--app-danger)' : status === 'done' ? 'var(--app-success)' : status === 'running' ? 'var(--app-accent)' : 'var(--app-muted)' }}>
-                                                {status === 'queued' && held ? 'Held' : { queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
+                                                {status === 'running' && autonomousControl?.waiting ? 'Waiting for you' : status === 'queued' && held ? 'Held' : { queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? 'Working on it now' : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
+                                        <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? (autonomousControl?.waiting ? 'Held until you fix it and press Resume' : 'Working on it now') : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {status === 'running' && autonomousControl && (
@@ -504,7 +505,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                 {STATUS_META[status].label}
                                             </span>
                                             {autonomousState?.[project.path] && (
-                                                <div className="text-[11px] mt-0.5" style={mutedStyle}>In the autonomous list below</div>
+                                                <div className="text-[11px] mt-0.5" style={mutedStyle}>In the autonomous list above</div>
                                             )}
                                         </td>
                                         <td className="px-4 py-3" style={mutedStyle}>
@@ -629,7 +630,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                     />
                                     <span>
                                         Run autonomous
-                                        <span className="block text-xs" style={mutedStyle}>Add it to the autonomous list now. You choose its script folder next, then it runs on its own until you pause.</span>
+                                        <span className="block text-xs" style={mutedStyle}>Add it to the autonomous list now. It uses the script in its folder (you are asked for one only if it has none), then runs on its own until you pause.</span>
                                     </span>
                                 </label>
                             )}

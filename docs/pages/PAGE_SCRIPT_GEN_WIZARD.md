@@ -26,7 +26,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 4. Add research sources, open each one, and tick those that support your facts. For a book with no link, write its edition and page instead.
 5. Approve the research, bible, script and shots in turn.
 6. At step 5, press "Approve the package".
-7. At step 7, choose the target and import.
+7. At step 7, choose the target and import. When the film has its own folder, step 7 starts on "Create a new project" in that folder, named after the film, so you are not asked for a folder again. A project with unsaved work starts on "Update the open project".
 
 ## Good to know
 - The run name and **Back to Runs** are in the bar at the top. The steps and their approve buttons are unchanged.

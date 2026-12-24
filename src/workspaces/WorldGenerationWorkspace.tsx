@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -58,7 +59,7 @@ const toDisplayDate = (value?: string) => {
   if (!value) return '';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString();
+  return formatDayTime(parsed);
 };
 
 
@@ -265,7 +266,8 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
           <button
             className="app-button app-primary text-sm"
             onClick={handleGenerate}
-            disabled={isGenerating}
+            disabled={isGenerating || !hasKey}
+            title={hasKey ? undefined : 'Add a key for the world provider in Settings first'}
           >
             <MagicWandIcon className="w-4 h-4" />
             {isGenerating ? 'Generating World...' : 'Generate World'}

@@ -1252,7 +1252,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
                 const active = selectedIds.includes(look.id);
                 return (
                   <div key={look.id} className="wb-style-wrap">
-                    <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => toggleLookStyle(look.id)} title={look.prompt}>
+                    <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => toggleLookStyle(look.id)} title={`${look.label}: ${look.prompt}`}>
                       {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
                       <span className="wb-style__name">{look.label}</span>
                       {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
@@ -1283,7 +1283,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
               {libraryToAdd.map((look) => (
                 <div key={look.id} className="wb-style-wrap">
-                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={look.prompt}>
+                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={`${look.label}: ${look.prompt}`}>
                     {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
                     <span className="wb-style__name">{look.label}</span>
                     <span className="wb-style__badge">Yours</span>
@@ -1463,8 +1463,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
         </nav>
         <div className="wb-bar__right">
           <span className={`wb-pill ${readyCount === readiness.length ? 'wb-pill--ready' : ''}`} title="Universe, map, factions and places">{readyCount}/{readiness.length} ready</span>
-          <button type="button" className="wb-btn wb-btn--quiet" onClick={onBack} title={`Back to ${backLabel}`}><ChevronLeftIcon className="w-4 h-4" />{backLabel}</button>
-          <button type="button" className="wb-btn" onClick={onOpenConcept} title={`Open ${conceptLabel} with world context`}><SparklesIcon className="w-4 h-4" />{conceptLabel}</button>
+          {conceptLabel !== nextLabel && <button type="button" className="wb-btn" onClick={onOpenConcept} title={`Open ${conceptLabel} with world context`}><SparklesIcon className="w-4 h-4" />{conceptLabel}</button>}
           <button type="button" className="wb-btn wb-btn--primary" onClick={onNext}>Next: {nextLabel}<ChevronRightIcon className="w-4 h-4" /></button>
         </div>
       </div>

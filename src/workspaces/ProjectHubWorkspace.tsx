@@ -1,4 +1,6 @@
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
+import { ScrollStrip } from '../components/calm/CalmParts';
+import { chosenPlatforms } from '../services/publishPlan';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
@@ -505,12 +507,24 @@ import ScriptPhase from './project-hub/ScriptPhase';
 import { SetupPhase } from './project-hub/SetupPhase';
 import { readMyDefaults, type ProjectSetupPrefs } from '../services/projectSetup';
 import { isAutonomousLocked, subscribeAutonomousLock } from '../services/autonomousLock';
+import { getConceptRun, runConcepts, stopConceptRun, subscribeConceptRun, type ConceptRunState } from '../services/conceptRun';
+import { generationSlotsFor } from '../services/generationSlots';
 import ConceptPhase from './project-hub/ConceptPhase';
 import SceneWallPhase from './project-hub/SceneWallPhase';
 import StoryboardPhase from './project-hub/StoryboardPhase';
 import { storyboardBatchCreditsLatch } from './project-hub/storyboardBatchGuards';
 
 export type { ProjectHubStudioAutomationBindings, ProjectHubModelOption, ProjectHubModelCatalog } from './project-hub/types';
+
+const SHOT_LIST_MESSAGE = 'Generating Context-Aware Shot List';
+const BACKGROUND_MESSAGES = ['Generating Concept Art', SHOT_LIST_MESSAGE, 'Generating angles for all', 'Generating outfits', 'Generating required character angles'];
+/** The long waits that must not cover the page. */
+const runsInBackground = (message: string) => BACKGROUND_MESSAGES.some((start) => message.startsWith(start)) || /^Generating \d+ missing age variant/.test(message);
+const conceptRunLabel = (run: ConceptRunState) => {
+    if (run.stopping) return `Stopping… finishing ${run.names.length} already asked for`;
+    const names = run.names.slice(0, 3).join(', ') + (run.names.length > 3 ? ', …' : '');
+    return `Generating Concept Art… ${run.done} of ${run.total} done${names ? ` — ${names}` : ''}`;
+};
 
 const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     storyBible,
@@ -703,6 +717,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setConceptEntityTab(busy[0]);
     }, [references, conceptEntityTab]);
     const [isLoading, setIsLoading] = useState<string | boolean>(false);
+    const conceptRun = useSyncExternalStore(subscribeConceptRun, getConceptRun);
+    // Counts shot list requests: Stop moves it on, and an answer for an older one is thrown away.
+    const shotListRunRef = useRef(0);
+    // The references as they are now, for a picture run that outlives many renders.
+    const latestReferencesRef = useRef(references);
+    latestReferencesRef.current = references;
     const [error, setErrorState] = useState<string | null>(null);
     // The latest error, readable right away: agent bindings report it instead of a silent "done".
     const lastErrorRef = useRef<string | null>(null);
@@ -3121,18 +3141,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 alreadyComplete: true,
             };
         }
+        if (getConceptRun().running) {
+            return { generatedCount: 0, error: 'Concept pictures are already being made. Wait for them, or press Stop.' };
+        }
         const totalToGenerate = pendingReferences.length;
-        let processedCount = 0;
         setIsLoading(`Generating Concept Art… (0/${totalToGenerate})`);
         let generatedCount = 0;
         let fallbackCount = 0;
         let blockedError: string | null = null;
-        for (const ref of referencesToProcess) {
-            if (ref.imageUrl) continue;
-            processedCount += 1;
-            setIsLoading(`Generating Concept Art… (${processedCount}/${totalToGenerate}) — ${ref.name || ref.type}`);
-            try {
-                let currentRef = ref;
+        await runConcepts({
+            items: pendingReferences,
+            nameOf: (ref) => ref.name || ref.type,
+            projectKey: projectPath || '',
+            pool: generationSlotsFor('image'),
+            work: async (ref) => {
+                // The person can work while this runs: take the reference as it is now, and leave out one that got a picture or is being made.
+                const latest = latestReferencesRef.current.find((r) => r.id === ref.id) || ref;
+                if (latest.imageUrl || latest.isGenerating) return;
+                let currentRef = latest;
                 if (!currentRef.prompt) {
                     const { prompt, tags } = await generateReferenceDetails(
                         ref.type,
@@ -3142,7 +3168,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         imagePromptBrief(referenceImageModel)
                     );
                     currentRef = { ...currentRef, prompt: stylePrompt ? `${stylePrompt}. ${prompt}` : prompt, tags };
-                    setReferences(prev => prev.map(r => r.id === ref.id ? currentRef : r));
+                    setReferences(prev => prev.map(r => r.id === ref.id && !r.prompt ? { ...r, prompt: currentRef.prompt, tags } : r));
                 }
                 const needsBaseImage = isReferenceModelBaseImageOnly(referenceImageModel) && !currentRef.imageUrl;
                 const effectiveModel = needsBaseImage && options?.allowModelFallback
@@ -3152,7 +3178,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (needsBaseImage && !options?.allowModelFallback) {
                     blockedError = `${referenceModelLabel} needs a base image for concept generation. Upload a reference image or switch to ${REFERENCE_MODEL_LABELS[getAgentConceptFallbackModel()]}.`;
                     setError(blockedError);
-                    continue;
+                    return;
                 }
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: true } : r));
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
@@ -3175,17 +3201,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     fallbackCount += 1;
                 }
                 generatedCount += 1;
-            } catch (e) {
+            },
+            onError: (ref, e) => {
                 console.error(e);
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: false } : r));
                 const msg = e instanceof Error ? e.message : String(e);
                 blockedError = blockedError || msg;
                 if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
                     handleError(e);
-                    break;
+                    return 'stop';
                 }
-            }
-        }
+            },
+        });
         setIsLoading(false);
         return { generatedCount, fallbackCount, error: generatedCount === 0 ? blockedError || 'No concept images were generated.' : undefined };
     };
@@ -3405,6 +3432,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (getPendingConfirmations().some((pending) => pending.message === question)) return;
             if (!(await confirmAction(question, { confirmLabel: 'Regenerate shot list', danger: true }))) return;
         }
+        const shotListRun = ++shotListRunRef.current;
         setIsLoading(scopedForFeature
             ? `Generating Context-Aware Shot List for ${directorSceneScope.summary}...`
             : 'Generating Context-Aware Shot List...');
@@ -3415,6 +3443,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 styleForWriters(stylePrompt),
                 referenceAspectRatio
             );
+            if (shotListRunRef.current !== shotListRun) return;
             const normalized = prompts.map((p, index) => ({
                 ...p,
                 shot: Number.isFinite(p.shot) ? p.shot : index + 1,
@@ -5195,7 +5224,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         filming: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
         review: Boolean(reviewFeedback),
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
-        publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim() || storyBible.extraDocuments?.length),
+        publishing: chosenPlatforms(storyBible.publishPlan).length > 0,
     };
     const canOpenExportStep = !teamMode && Boolean(onOpenWorkspace);
     const stepPanelSteps = buildStepPanelSteps({ phases, phaseDone, deliveryState: projectProgress.delivery.state, canOpenExport: canOpenExportStep });
@@ -5292,7 +5321,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const runScenes = projectScenes.map((scene) => ({ sceneNumber: scene.sceneNumber, shotIds: shotPrompts.filter((entry) => entry.sceneNumber === scene.sceneNumber).map((entry) => String(entry.shot)) }));
         return (
             <>
-            <nav className="scene-strip" aria-label="Scenes">
+            <ScrollStrip className="scene-strip" label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
                     <span>All</span>
                     <small>{mode === 'storyboard' ? projectProgress.production.framed : projectProgress.production.rendered}/{shotPrompts.length} {mode === 'storyboard' ? 'framed' : 'rendered'}</small>
@@ -5330,7 +5359,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         </button>
                     );
                 })()}
-            </nav>
+            </ScrollStrip>
             <SceneRunControls batch={sceneBatch} scenes={runScenes} noun={mode === 'storyboard' ? 'frame' : 'clip'} />
             </>
         );
@@ -5342,15 +5371,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             {/* Main Workspace Area */}
             <div className="flex-grow overflow-hidden relative">
                 <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} references={references} shotPrompts={shotPrompts} />
-                {isLoading && (
+                {/* Long picture runs and the shot list show a small bar, so the person can go on working; short text steps still cover the page. */}
+                {(conceptRun.running || (typeof isLoading === 'string' && runsInBackground(isLoading))) ? (
+                    <div className="project-hub__runbar" role="status" aria-live="polite">
+                        <span className="pk-spinner" />
+                        <span className="min-w-0 truncate">{conceptRun.running ? conceptRunLabel(conceptRun) : isLoading}</span>
+                        {conceptRun.running && (
+                            <button type="button" className="app-button app-secondary text-xs" disabled={conceptRun.stopping} onClick={stopConceptRun}>Stop</button>
+                        )}
+                        {!conceptRun.running && typeof isLoading === 'string' && isLoading.startsWith(SHOT_LIST_MESSAGE) && (
+                            <button type="button" className="app-button app-secondary text-xs" onClick={() => { shotListRunRef.current += 1; setIsLoading(false); }}>Stop</button>
+                        )}
+                    </div>
+                ) : isLoading ? (
                     <div className="project-hub__loading" role="status" aria-live="polite">
                         <span className="pk-spinner" />
                         <span>{typeof isLoading === 'string' ? isLoading : 'Working…'}</span>
-                        {typeof isLoading === 'string' && isLoading.startsWith('Generating required character angles') && (
-                            <button type="button" className="app-button" onClick={() => setIsLoading(false)}>Run in background</button>
-                        )}
                     </div>
-                )}
+                ) : null}
 
                 <div key={activePhase} ref={phaseScrollRef} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
                     <div className={`project-hub__inner pw-inner ${stepPanelFolded ? 'pw-inner--folded' : ''} ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
@@ -5666,7 +5704,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Concept Phase */}
                         {activePhase === 'concept' && (
-                            <ConceptPhase {...{ addAgeVariant, addCustomEnvironmentCoverageZone, AGE_PRESETS, angleImageModel, angleSameLabel, appendGarmentPieceReferenceFiles, appendOutfitReferenceFiles, applyReferenceVersion, askAgentToBuildEnvironment, canGenerateConcepts, canGenerateStoryboard, charactersMissingBase, charactersMissingOutfits, conceptBatch, conceptBatchItems, conceptBrandingSubtab, conceptCharacterSubtab, conceptEntityTab, conceptEnvironmentSubtab, conceptPropSubtab, customCoverageZoneDrafts, ensureReferencePrompt, environment3dEngine, environmentWorldModel, environmentWorldModelOptions, fileToDataUrl, finalizeReferenceImage, finalReferencePrompt, generateAgeVariant, generateAllAgeVariants, generateReferenceImageWithAngles, handleBuildEnvironment3d, handleError, handleGenerateAllCharacterAges, handleGenerateAllCharacterAngles, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllPrompts, handleGenerateAllReferenceAngles, handleGenerateCharacterOutfits, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateEnvironmentWorld, handleGenerateOutfitAngles, handleGenerateOutfitGarmentPiece, handleGenerateReferenceAngles, handleGenerateStoryboard, handleReferenceUpload, handleRegenerateOutfitImage, imagePromptBrief, imageSize, isLoading, isMultiAngleModel, isReferenceModelDropdownOpen, missingAgeCount, normalizeCoverageZoneLabel, onAskAssistant, onOpenWorkspace, onSendWorldMeshToSetDesign, openLibraryPicker, openRelightForReference, outfitImageModel, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, referenceModelLabel, references, referenceStylePrompt, regenerateReferenceImage, removeAgeVariant, removeGarmentPieceReference, removeOutfitReference, sameAsImageModelLabel, setActiveCharacterSheetId, setActivePhase, setAngleImageModel, setConceptBrandingSubtab, setConceptCharacterSubtab, setConceptEntityTab: pickConceptEntityTab, setConceptEnvironmentSubtab, setConceptPropSubtab, setCustomCoverageZoneDrafts, setEnvironment3dEngine, setEnvironmentWorldModel, setFullResView, setGarmentPieceSelectedReference, setImageSize, setIsReferenceModelDropdownOpen, setOutfitImageModel, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setReferences, setVeoJobStatus, setVisualStyle, shotPrompts, storyBible, styleRefsButton, styleSuggestions, toggleEnvironmentCoverageZone, updateBible, updateCharacterOutfit, updateCharacterReference, updateReferenceFields, updateReferenceItem, upsertOutfitGarmentPiece, veoJobStatus }} />
+                            <ConceptPhase {...{ addAgeVariant, addCustomEnvironmentCoverageZone, AGE_PRESETS, angleImageModel, angleSameLabel, appendGarmentPieceReferenceFiles, appendOutfitReferenceFiles, applyReferenceVersion, askAgentToBuildEnvironment, canGenerateConcepts, canGenerateStoryboard, charactersMissingBase, charactersMissingOutfits, conceptBatch, conceptBatchItems, conceptBrandingSubtab, conceptCharacterSubtab, conceptEntityTab, conceptEnvironmentSubtab, conceptPropSubtab, customCoverageZoneDrafts, ensureReferencePrompt, environment3dEngine, environmentWorldModel, environmentWorldModelOptions, fileToDataUrl, finalizeReferenceImage, finalReferencePrompt, generateAgeVariant, generateAllAgeVariants, generateReferenceImageWithAngles, handleBuildEnvironment3d, handleError, handleGenerateAllCharacterAges, handleGenerateAllCharacterAngles, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllPrompts, handleGenerateAllReferenceAngles, handleGenerateCharacterOutfits, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateEnvironmentWorld, handleGenerateOutfitAngles, handleGenerateOutfitGarmentPiece, handleGenerateReferenceAngles, handleGenerateStoryboard, handleReferenceUpload, handleRegenerateOutfitImage, imagePromptBrief, imageSize, isLoading: isLoading || conceptRun.running, isMultiAngleModel, isReferenceModelDropdownOpen, missingAgeCount, normalizeCoverageZoneLabel, onAskAssistant, onOpenWorkspace, onSendWorldMeshToSetDesign, openLibraryPicker, openRelightForReference, outfitImageModel, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, referenceModelLabel, references, referenceStylePrompt, regenerateReferenceImage, removeAgeVariant, removeGarmentPieceReference, removeOutfitReference, sameAsImageModelLabel, setActiveCharacterSheetId, setActivePhase, setAngleImageModel, setConceptBrandingSubtab, setConceptCharacterSubtab, setConceptEntityTab: pickConceptEntityTab, setConceptEnvironmentSubtab, setConceptPropSubtab, setCustomCoverageZoneDrafts, setEnvironment3dEngine, setEnvironmentWorldModel, setFullResView, setGarmentPieceSelectedReference, setImageSize, setIsReferenceModelDropdownOpen, setOutfitImageModel, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setReferences, setVeoJobStatus, setVisualStyle, shotPrompts, storyBible, styleRefsButton, styleSuggestions, toggleEnvironmentCoverageZone, updateBible, updateCharacterOutfit, updateCharacterReference, updateReferenceFields, updateReferenceItem, upsertOutfitGarmentPiece, veoJobStatus }} />
                         )}
 
                         {/* Scene Wall Phase (Pro) */}
@@ -5694,7 +5732,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <MarketingPhase {...{ apiKeyReady, generateMarketingImage, handleError, imageSize, marketingImageModel, references, sceneWallState, setImageSize, setMarketingImageModel, setStoryBible, shotPrompts, storyBible }} />
                         )}
                         {activePhase === 'review' && (
-                            <ReviewPhase {...{ canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
+                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
                         )}
                     </div>
                 </div>

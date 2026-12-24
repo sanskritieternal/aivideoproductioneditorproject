@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { formatDayTime } from '../../utils/formatDay';
 import type { RunChange } from './runUpdate';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
-import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type ImportTargetId } from '../../scriptgen/importTarget.ts';
+import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, wantsFilmProject, type ImportTargetId } from '../../scriptgen/importTarget.ts';
 import type { ProjectPackageState } from '../../services/projectPackage';
 import type { StoryBible } from '../../types';
 import { sceneWallCheck } from '../../scriptgen/sceneWallCheck.ts';
@@ -20,9 +21,13 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
   const ready = importReady(run);
   const [wanted, setWanted] = useState<ImportTargetId | null>(null);
   const [typedName, setTypedName] = useState<string | null>(null);
-  const [folder, setFolder] = useState<string | null>(run.folder ?? null);
+  // The film's own folder is used unless the person picks another; it can arrive after this step is shown.
+  const [picked, setFolder] = useState<string | null>(null);
+  const folder = picked ?? run.folder ?? null;
   const [tried, setTried] = useState(false);
-  const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder) });
+  const openHasContent = Boolean(project && (project.state.shotPrompts.length || project.state.references.length || project.state.storyBible.script?.trim()));
+  const preferNew = wantsFilmProject({ filmFolder: run.folder, importedBefore: Boolean(run.projectImport), openFolder: project?.folder, openHasContent });
+  const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder), preferNew });
   const choice = resolveTarget(wanted, options);
   const openState = project?.state ?? null;
   // A new project starts empty, so its preview is taken against an empty state; the open project's follows the open project.
@@ -87,7 +92,7 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
             <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}{preview && preview.summary.extras.length ? ` and the finished extras (${preview.summary.extras.join(', ')})` : ''}) into the open project or into a new project. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
             {done && record && (
               <p className="sg-notice" role="status">
-                Imported {new Date(record.at).toLocaleString()} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
+                Imported {formatDayTime(record.at)} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
                 <button type="button" className="sg-link" onClick={() => { commit(reopenImport(run), true); setMessage(null); }}>Reopen it</button> to import again (the project keeps what was imported; a second import merges into it).
               </p>
             )}

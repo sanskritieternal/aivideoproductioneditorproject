@@ -1,3 +1,5 @@
+import { formatDayTime } from '../utils/formatDay';
+import { platformKeys } from '../utils/platformKeys';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppLogoIcon, UndoIcon, RedoIcon, InfoIcon, SettingsIcon, FolderIcon, ChevronRightIcon } from './icons';
 import { Theme, User, UserProfile } from '../types';
@@ -150,8 +152,8 @@ const Header: React.FC<HeaderProps> = ({
     const projectMenuRef = useOutsideClose(showProjectMenu, () => setShowProjectMenu(false));
     const profileMenuRef = useOutsideClose(showProfileMenu, () => setShowProfileMenu(false));
 
-    const formattedSavedAt = lastSavedAt ? new Date(lastSavedAt).toLocaleString() : null;
-    const formattedAutoSavedAt = lastAutoSavedAt ? new Date(lastAutoSavedAt).toLocaleString() : null;
+    const formattedSavedAt = lastSavedAt ? formatDayTime(lastSavedAt) : null;
+    const formattedAutoSavedAt = lastAutoSavedAt ? formatDayTime(lastAutoSavedAt) : null;
     const projectStatus = isProjectLoading
         ? { label: 'Loading', tone: 'busy' }
         : isProjectSaving
@@ -181,7 +183,7 @@ const Header: React.FC<HeaderProps> = ({
                         onClick={onToggleSidebar}
                         aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
                         aria-pressed={!sidebarCollapsed}
-                        title={sidebarCollapsed ? 'Show sidebar (⌘\\)' : 'Hide sidebar (⌘\\)'}
+                        title={sidebarCollapsed ? platformKeys('Show sidebar (⌘\\)') : platformKeys('Hide sidebar (⌘\\)')}
                     >
                         <SidebarToggleIcon className="w-[18px] h-[18px]" />
                     </button>
@@ -246,7 +248,7 @@ const Header: React.FC<HeaderProps> = ({
                                         className="app-menu-item"
                                     >
                                         <span>Save Project</span>
-                                        <kbd className="app-menu-item__kbd">{IS_MAC ? '⌘S' : 'Ctrl+S'}</kbd>
+                                        <kbd className="app-menu-item__kbd">{IS_MAC ? platformKeys('⌘S') : 'Ctrl+S'}</kbd>
                                     </button>
                                     <button
                                         onClick={() => { onOpenHistory?.(); setShowProjectMenu(false); }}
@@ -290,7 +292,7 @@ const Header: React.FC<HeaderProps> = ({
                             disabled={!canUndo}
                             className="toolbar-button toolbar-button--icon"
                             aria-label="Undo"
-                            title="Undo (⌘Z)"
+                            title={platformKeys("Undo (⌘Z)")}
                         >
                             <UndoIcon className="w-[18px] h-[18px]" />
                         </button>
@@ -299,7 +301,7 @@ const Header: React.FC<HeaderProps> = ({
                             disabled={!canRedo}
                             className="toolbar-button toolbar-button--icon"
                             aria-label="Redo"
-                            title="Redo (⇧⌘Z)"
+                            title={platformKeys("Redo (⇧⌘Z)")}
                         >
                             <RedoIcon className="w-[18px] h-[18px]" />
                         </button>
@@ -320,6 +322,8 @@ const Header: React.FC<HeaderProps> = ({
                             </button>
                         ))}
                     </div>
+
+                    <div id="ai-tools-slot" />
 
                     {activity && (
                         <button
@@ -433,7 +437,7 @@ const Header: React.FC<HeaderProps> = ({
                                     <div className="app-menu__section app-menu__section--list">
                                         <button onClick={() => { onOpenSettings?.(); setShowProfileMenu(false); }} className="app-menu-item">
                                             <SettingsIcon className="w-4 h-4" /> <span>Settings & API Keys…</span>
-                                            <kbd className="app-menu-item__kbd">⌘,</kbd>
+                                            <kbd className="app-menu-item__kbd">{platformKeys('⌘,')}</kbd>
                                         </button>
                                         <button onClick={() => { onOpenPricing?.(); setShowProfileMenu(false); }} className="app-menu-item">
                                             Pricing & Usage

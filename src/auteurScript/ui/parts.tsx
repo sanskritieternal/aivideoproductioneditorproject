@@ -1,4 +1,5 @@
 /** Small shared parts of Auteur Script Studio. */
+import { formatDayTime } from '../../utils/formatDay';
 import React from 'react';
 import { PriceLine } from '../../components/PriceLine';
 import { getPipelineTextAvailability } from '../../services/pipelineTextService.ts';
@@ -30,4 +31,4 @@ export const TextModelButton: React.FC<{ label: string; busy: string; disabled?:
   );
 };
 
-export const when = (iso: string): string => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(); };
+export const when = (iso: string): string => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? iso : formatDayTime(date); };

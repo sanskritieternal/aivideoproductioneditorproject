@@ -324,10 +324,10 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, laneKind, s
       </Menu>
       {batch.sharedLanes && <LanesControl kind={laneKind} />}
       <div className="batch-controls__split">
-        <button type="button" className="app-button app-primary" disabled={disabled || remaining === 0} title={disabled ? disabledReason : remaining === 0 ? `Every ${batch.noun(1)} already has a result` : `Run the ${remaining} without a result, in order`} onClick={() => { void batch.start('remaining'); }}>
+        <button type="button" className={`app-button ${remaining === 0 ? 'app-secondary' : 'app-primary'}`} disabled={disabled || remaining === 0} title={disabled ? disabledReason : remaining === 0 ? `Every ${batch.noun(1)} already has a result` : `Run the ${remaining} without a result, in order`} onClick={() => { void batch.start('remaining'); }}>
           <PlayIcon className="w-4 h-4" /> {verb} remaining ({remaining}){where}
         </button>
-        <Menu className="app-button app-primary batch-controls__more" disabled={disabled || runnable.length === 0} title="More ways to start" label={<span aria-label="More ways to start">▾</span>}>
+        <Menu className={`app-button ${remaining === 0 ? 'app-secondary' : 'app-primary'} batch-controls__more`} disabled={disabled || runnable.length === 0} title="More ways to start" label={<span aria-label="More ways to start">▾</span>}>
           {(close) => (
             <>
               <MenuItem disabled={remaining === 0} onSelect={() => { close(); void batch.start('remaining'); }} hint="Skips the ones already made">Remaining ({remaining})</MenuItem>

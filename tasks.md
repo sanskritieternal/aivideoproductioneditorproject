@@ -24,8 +24,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 125 |
-| Plans in future-improvements/ | 10 of 88 |
-| Completed or closed tracker rows | 893 (listed at the end) |
+| Plans in future-improvements/ | 11 of 89 |
+| Completed or closed tracker rows | 942 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -223,6 +223,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [103-full-audit-build-plan.md](future-improvements/103-full-audit-build-plan.md) Plan 103: full audit repairs and new features | Built or merged (check the file for leftovers) | Completed 2026-12-23. All stages are merged (PRs 631 to 638) and v4.0.5 is installed. ADD-15 was left out by the owner. Features that need paid keys are built but not checked live: see [the live chec… |
 | [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
 | [105-word-rules-per-model.md](future-improvements/105-word-rules-per-model.md) Plan 105: word rules per model | Built or merged (check the file for leftovers) | Built 2026-12-23 (APP-1045), all five stages; released in 4.0.8. Seen live with a stand-in provider, not with a real one. |
+| [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -298,7 +299,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>893 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>942 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -449,11 +450,60 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1044 | Completed | Error log: a failed video had no shot number, showed an internal project ID, and a missing key read "cause is not known" |
 | APP-1045 | Completed | Word rules per model: a list of milder words for each picture and video model, applied when sending (with your yes), while writing, or both… |
 | APP-1046 | Completed | Custom video server: a job refused at submit showed "Cannot read properties of undefined" instead of the server's reason |
+| APP-1047 | Completed | The "More" menu of a reference card was cut off by its panel |
+| APP-1048 | Completed | Wizard step 4 squeezed script and shots into two thin strips with their own scroll bars |
+| APP-1049 | Completed | Selected chips and the chosen frame shape could not be read |
 | APP-105 | Completed | The film's never-show rules reach frame prompts as "Avoid: ... shot shows danger to the birds" and can draw the thing they name (pigeons in… |
+| APP-1050 | Completed | Text was as small as 8 to 11px across the app |
+| APP-1051 | Completed | Camera and lens chips ran off the side, the model picker drew over the top bar, and the two Auto-fix switches ran into each other's labels |
+| APP-1052 | Completed | Sound page: white text on the amber accent (2.2:1) in the light theme of every style but calm |
+| APP-1053 | Completed | The Autonomous run asked for a script folder although the project already had its script |
+| APP-1054 | Completed | The "No frame" label on a Filming shot could not be read in the light theme |
+| APP-1055 | Completed | Voice page: an opened caption style list pushed the clips out of reach |
+| APP-1056 | Completed | Design page at 1024 wide: the tool panels were squeezed to slivers |
+| APP-1057 | Completed | Sound page at 1024 wide: the four stem controls ran into each other |
+| APP-1058 | Completed | A few faint labels (Design template shape, Classic chips and research warning) and a search box sticking out of the model list |
+| APP-1059 | Completed | The page audit did not look inside menus and drawers |
 | APP-106 | Completed | "Regenerate All 2 in scene 3" made two new versions of shot 5 (v2, v3) and none of shot 6 |
+| APP-1060 | Completed | An imported film stayed "Untitled Project", and import asked again for a folder instead of using the film folder |
+| APP-1061 | Completed | Edit, Sound and Review grid still wrote 9 to 11 px text into inline styles |
+| APP-1062 | Completed | Review grid: the status words and the empty tiles were hard to read |
+| APP-1063 | Completed | Trim page at 1024 wide: the edit buttons read "Smart ..." and "Ripple..." |
+| APP-1064 | Completed | Brand Kit: the "desktop app only" message was split into two halves |
+| APP-1065 | Completed | Filming: the white "Video" badge on a shot picture was too faint on green |
+| APP-1066 | Completed | Sound, Studio view: the S and M buttons of a stem could land on different lines |
+| APP-1067 | Completed | The page audit did not notice text lying over text, squashed boxes or cut words |
+| APP-1068 | Completed | A voice-only Narrator counted as a missing picture, so the Autonomous run stopped at Concept every time |
+| APP-1069 | Completed | Making concept pictures covered the whole page, could not be stopped and made one picture at a time |
 | APP-107 | Completed | An environment picture drew people and pigeons (the Clock Tower Bell Room came back with an old man, two children and pigeons), and every f… |
+| APP-1070 | Completed | Smallest text is 13 px (was 12), in stylesheets, inline styles and Tailwind text-xs |
+| APP-1071 | Completed | Shared controls: one on/off switch with On/Off written, delete questions start on Cancel, accent checkboxes and chosen segments, one field… |
+| APP-1072 | Completed | Sound, Set Design, Scene Map and the time codes ignored the chosen style colour |
+| APP-1073 | Completed | Light theme: Composite lessons and values, colour channel chips, Export status, timeline track badges, Upscale drop area, Trim mode buttons… |
+| APP-1074 | Completed | A held Autonomous run read differently on Activity, Projects and Dashboard, and kept Generate locked |
+| APP-1075 | Completed | Autonomous with Pause Never and no spending limit started without a question |
+| APP-1076 | Completed | Concept, Storyboard and Setup: voice-only characters asked for pictures, too many buttons on the Storyboard bar, mixed cost and ratio wordi… |
+| APP-1077 | Completed | Script, World, Filming, Review and Publishing steps: unclear tabs, doubled buttons, no next step said, Publishing ticked with no platform |
+| APP-1078 | Completed | Script Generator: cut-off chapter fields, greyed buttons with no reason, a long Run all text, code marks in rules, US dates, unclear check… |
+| APP-1079 | Completed | Dashboard, Projects, Library, Local AI, Plugins, Team, Moodboard: wrong counts and highlights, blank loading cards, green warning |
 | APP-108 | Completed | Pictures made before the fix keep their pigeons and people: a project needs its environment pictures, and the frames that copied them, made… |
+| APP-1080 | Completed | Studio, World, Avatar, Explainer, Voice, Images, Promo Templates: unlabelled sample, faint placeholders, raw key error, wrapped voice list,… |
+| APP-1081 | Completed | App frame: AI Tools floated over page content, page names differed by mode and bottom bar, two sidebar layouts had no search, Mac key names… |
+| APP-1082 | Completed | AI Assistant, Guide and Settings: doubled Agent controls, raw status line, cut import diagram, row of conversation buttons, unreadable lice… |
+| APP-1083 | Completed | Storyboard, Marketing and Publishing showed their name twice |
+| APP-1084 | Completed | Nodes: two toolbar rows and a stack of notices |
+| APP-1085 | Completed | A dropdown faded the reason a choice is unavailable; Research cut off its left column at 1280 to 1500 wide; a Setup dropdown sat under the… |
+| APP-1086 | Completed | Design audit misses found in the test copy: off switches invisible in the light theme (U2), 2.39:1 listed twice on Setup (S4), Mac key sign… |
+| APP-1087 | Completed | Wide frames showed as "235:100" and "239:100" (Images, Video, Nodes, Bulk queue); the Reel Maker file pickers still read "Choose File" (aud… |
+| APP-1088 | Completed | Faults found in the last screen check of the design audit: German labels ("Zeit" twice, "S-Kurve", two preset messages), the Fusion hint dr… |
+| APP-1089 | Completed | Found while setting up the last design-audit states: Projects still said "waiting for you" after Stop; a model on your own endpoint was pri… |
 | APP-109 | Completed | The Gemini Continuity Review keeps retrying a quota error and ends empty with no message |
+| APP-1090 | Completed | A damaged picture on the timeline makes the FFmpeg render run without end (0 %, minutes of processor time), and Cancel does not stop it. Ca… |
+| APP-1091 | Completed | File sizes used a decimal comma ("12,8 MB") in the English app |
+| APP-1092 | Completed | A reference whose picture file is missing shows a plain empty box, with no reason |
+| APP-1093 | Completed | Degrees, seconds, zoom and Set Design numbers used a decimal comma in the English app |
+| APP-1094 | Completed | German words in the English app: Photo tabs ("bei"), the Shot Designer PDF, the Nuke view, the Sound dialogue insert, Photo generate ("Mode… |
+| APP-1095 | Completed | With a missing file, the Trim and Edit timeline clips, the Program monitor and node thumbnails stay blank |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |
 | APP-112 | Completed | Gemini Continuity Review is not listed under Activity, so a long review shows no progress there |

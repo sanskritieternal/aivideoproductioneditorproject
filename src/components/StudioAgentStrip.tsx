@@ -237,7 +237,6 @@ const StudioAgentStrip: React.FC<StudioAgentStripProps> = ({
         {yielded && <div className="status-card__note status-card__note--attention">Manual control active. {yieldReason || 'The Studio Agent yielded control.'}</div>}
         {state.pendingApproval && <div className="status-card__note status-card__note--attention">Approval requested: {state.pendingApproval.reason}</div>}
         {approvalBundle && <div className="status-card__note">Approval scope: remaining steps in “{approvalBundle.title}” are approved, except when Every action is selected.</div>}
-        <div className="status-card__note">{state.snapshotSummary}</div>
         {activeTask && (
           <div className="status-task">
             <div className="status-task__head">

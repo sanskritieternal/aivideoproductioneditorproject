@@ -415,7 +415,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
       </div>
 
       <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)_300px] overflow-auto xl:overflow-hidden">
-        <aside className="border-b xl:border-b-0 xl:border-r border-line bg-panel/70 overflow-y-auto">
+        <aside className="border-b xl:border-b-0 xl:border-r border-line bg-panel/70 xl:overflow-y-auto">
           <div className="p-4 space-y-4">
             <section>
               <div className="flex items-center justify-between mb-2">
@@ -452,7 +452,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                     <summary className="cursor-pointer px-3 py-2 text-sm">{group}</summary>
                     <div className="grid gap-1 p-2 pt-0">
                       {DESIGN_TEMPLATES.filter((entry) => entry.group === group).map((entry) => (
-                        <button key={entry.id} type="button" onClick={() => applyTemplate(entry.id)} className="w-full text-left px-3 py-1.5 rounded-lg bg-card hover:bg-raised text-sm">{entry.name} <span className="text-[11px] text-fg-subtle">{entry.anyShape ? 'any shape' : entry.preset}</span></button>
+                        <button key={entry.id} type="button" onClick={() => applyTemplate(entry.id)} className="w-full text-left px-3 py-1.5 rounded-lg bg-card hover:bg-raised text-sm">{entry.name} <span className="text-[11px] text-fg-muted">{entry.anyShape ? 'any shape' : entry.preset}</span></button>
                       ))}
                     </div>
                   </details>
@@ -511,12 +511,12 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
           </div>
         </aside>
 
-        <main className="min-w-0 min-h-[420px] xl:min-h-0 bg-surface flex flex-col">
+        <main className="order-first xl:order-none min-w-0 min-h-[420px] xl:min-h-0 bg-surface flex flex-col">
           <div className="px-4 py-2 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-fg-subtle">
             <span>{design.width} x {design.height}px</span>
             <span>{status || 'Drag layers on the canvas. Use the corner handle to resize.'}</span>
           </div>
-          <div className="flex-1 min-h-0 overflow-auto p-4 xl:p-8 flex items-center justify-center">
+          <div className="min-h-[420px] xl:min-h-0 xl:flex-1 overflow-auto p-4 xl:p-8 flex items-center justify-center">
             <div
               ref={stageRef}
               onPointerDown={() => selectElement(null)}
@@ -597,7 +597,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
           </div>
         </main>
 
-        <aside className="border-t xl:border-t-0 xl:border-l border-line bg-panel/70 overflow-y-auto">
+        <aside className="border-t xl:border-t-0 xl:border-l border-line bg-panel/70 xl:overflow-y-auto">
           <div className="p-4 space-y-4">
             <section>
               <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Layers</h3>

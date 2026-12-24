@@ -1,3 +1,4 @@
+import { formatDayTime } from '../../utils/formatDay';
 import type React from 'react';
 import type { ShotPrompt, ShotVideoReview } from '../../types';
 import { VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, shotTakes, videoReviewFor } from '../../utils/videoReview';
@@ -93,7 +94,7 @@ export const ShotTakeReviewPanel: React.FC<{
                             })}
                         </ol>
                     )}
-                    <p className="take-review__meta">{[current?.model || comparison?.model, current ? new Date(current.reviewedAt).toLocaleString() : null].filter(Boolean).join(' · ')}</p>
+                    <p className="take-review__meta">{[current?.model || comparison?.model, current ? formatDayTime(current.reviewedAt) : null].filter(Boolean).join(' · ')}</p>
                 </details>
             )}
         </section>

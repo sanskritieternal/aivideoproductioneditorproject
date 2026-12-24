@@ -4,14 +4,10 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 1 |
+| New | 0 |
 | Removed | 0 |
 | Changed | 0 |
 
-
-## New
-
-- `type:StoryBible.wordRulesMode`
 
 ## Counts
 

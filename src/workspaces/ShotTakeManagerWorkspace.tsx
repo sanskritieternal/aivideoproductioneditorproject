@@ -98,7 +98,7 @@ const TakeThumb: React.FC<{
       )}
       <span
         style={{
-          position: 'absolute', top: '0.25rem', left: '0.25rem', fontSize: '0.65rem', fontWeight: 700,
+          position: 'absolute', top: '0.25rem', left: '0.25rem', fontSize: 'var(--fs-2xs)', fontWeight: 700,
           padding: '0.1rem 0.35rem', borderRadius: 'var(--radius-sm)', background: 'rgb(0 0 0 / 0.55)', color: '#fff',
         }}
       >
@@ -108,7 +108,7 @@ const TakeThumb: React.FC<{
         <span
           title="Currently selected"
           style={{
-            position: 'absolute', top: '0.25rem', right: '0.25rem', fontSize: '0.7rem', fontWeight: 700,
+            position: 'absolute', top: '0.25rem', right: '0.25rem', fontSize: 'var(--fs-2xs)', fontWeight: 700,
             padding: '0.05rem 0.3rem', borderRadius: '999px', background: 'var(--app-action-bg, #3b82f6)', color: '#fff',
           }}
         >
@@ -271,17 +271,22 @@ const AutoResizeTextarea: React.FC<{
   );
 };
 
+/** Whether a shot has anything to show: a picture, clip, voice, caption or note. */
+const hasShotWork = (shot: ShotPrompt): boolean => Boolean(shot.imageUrl || shot.videoUrl || shot.voiceoverUrl || shot.shotManagerCaption || shot.shotManagerNote);
+
 /** One shot's card: label, notes/caption editors, and the picture/clip/voice strips. */
 const ShotTakeCard: React.FC<{
   shot: ShotPrompt;
   onChange: (next: ShotPrompt) => void;
   cardRef?: (el: HTMLElement | null) => void;
 }> = ({ shot, onChange, cardRef }) => (
-  <article className="app-card" style={{ padding: '1rem' }} ref={cardRef}>
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+  <article className="app-card shot-take-card" style={{ padding: '1rem' }} ref={cardRef}>
+    <details open={hasShotWork(shot) || undefined}>
+    <summary style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', cursor: 'pointer' }}>
       <h3 style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 650 }}>{shotDisplayLabel(shot)}</h3>
       {shot.sceneShotNumber ? <span className="text-xs" style={{ opacity: 0.6 }}>Shot {shot.sceneShotNumber} of its scene</span> : null}
-    </div>
+      {!hasShotWork(shot) && <span className="text-xs" style={{ color: 'var(--app-muted)' }}>Nothing yet</span>}
+    </summary>
 
     <div style={{ marginTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
       <label className="text-xs" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontWeight: 700, opacity: 0.7 }}>
@@ -320,6 +325,7 @@ const ShotTakeCard: React.FC<{
     <TakeStrip shot={shot} kind="image" onChange={onChange} />
     <TakeStrip shot={shot} kind="video" onChange={onChange} />
     <TakeStrip shot={shot} kind="audio" onChange={onChange} />
+    </details>
   </article>
 );
 

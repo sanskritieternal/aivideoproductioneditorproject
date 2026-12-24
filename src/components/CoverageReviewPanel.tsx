@@ -12,7 +12,7 @@ const CoverageReviewPanel: React.FC<{ script: string; shots: ShotPrompt[]; refer
   const overridesText = useSyncExternalStore(subscribeOverrides, overridesSnapshot, overridesSnapshot);
   const report = useMemo(() => (open ? buildCoverageReview(script, shots, references, format, JSON.parse(overridesText) as string[]) : null), [open, script, shots, references, format, overridesText]);
   return (
-    <div className="rounded border border-line bg-panel/40 p-2 text-xs" data-automation-id="coverage.review">
+    <div className={open ? 'rounded border border-line bg-panel/40 p-2 text-xs' : 'text-xs'} data-automation-id="coverage.review">
       <button type="button" className="app-button app-secondary text-xs" onClick={() => setOpen((value) => !value)} data-automation-id="coverage.review.toggle">
         {open ? 'Hide coverage review' : 'Review coverage'}
       </button>

@@ -1,23 +1,23 @@
 /* Shot-Matcher panel (ShotMatchPanel.tsx). Colours come from the Photo page, so it follows the theme. */
-.psx-shotmatch { position: absolute; left: 16px; bottom: 64px; width: 380px; max-width: calc(100% - 32px); display: flex; flex-direction: column; background: var(--psx-panel); border: 1px solid var(--psx-line-soft); border-radius: 12px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.3); z-index: 30; color: var(--psx-text); font-size: 12px; overflow: hidden; }
+.psx-shotmatch { position: absolute; left: 16px; bottom: 64px; width: 380px; max-width: calc(100% - 32px); display: flex; flex-direction: column; background: var(--psx-panel); border: 1px solid var(--psx-line-soft); border-radius: 12px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.3); z-index: 30; color: var(--psx-text); font-size: var(--fs-2xs); overflow: hidden; }
 .psx-shotmatch--drop { border-color: rgb(var(--psx-accent-rgb)); }
 .psx-shotmatch__head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--psx-line-soft); }
-.psx-shotmatch__sub { color: var(--psx-dim); font-size: 10px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psx-shotmatch__sub { color: var(--psx-dim); font-size: var(--fs-2xs); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .psx-shotmatch__close { background: none; border: 0; color: var(--psx-dim); cursor: pointer; padding: 2px; }
 .psx-shotmatch__body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-.psx-shotmatch__label { color: var(--psx-dim); font-size: 11px; }
+.psx-shotmatch__label { color: var(--psx-dim); font-size: var(--fs-2xs); }
 .psx-shotmatch__ref { display: flex; gap: 10px; align-items: stretch; }
 .psx-shotmatch__thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; background: var(--psx-well); flex: none; }
-.psx-shotmatch__thumb--empty { display: grid; place-items: center; color: var(--psx-dim); font-size: 10px; border: 1px dashed var(--psx-line-soft); text-align: center; padding: 4px; }
+.psx-shotmatch__thumb--empty { display: grid; place-items: center; color: var(--psx-dim); font-size: var(--fs-2xs); border: 1px dashed var(--psx-line-soft); text-align: center; padding: 4px; }
 .psx-shotmatch__refside { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; align-items: flex-start; }
 .psx-shotmatch__refname { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--psx-text); }
-.psx-shotmatch__select { width: 100%; height: 22px; font-size: 11px; }
+.psx-shotmatch__select { width: 100%; height: 22px; font-size: var(--fs-2xs); }
 .psx-shotmatch__strength { display: flex; align-items: center; gap: 8px; }
 .psx-shotmatch__strength input { flex: 1; }
 .psx-shotmatch__strength span { width: 38px; text-align: right; color: var(--psx-text); }
-.psx-shotmatch__hint { color: var(--psx-dim); font-size: 10px; line-height: 1.4; margin: 0; }
-.psx-shotmatch__error { color: var(--app-danger, #ff8a8a); font-size: 11px; }
-.psx-shotmatch__stats { width: 100%; border-collapse: collapse; font-size: 10px; color: var(--psx-dim); }
+.psx-shotmatch__hint { color: var(--psx-dim); font-size: var(--fs-2xs); line-height: 1.4; margin: 0; }
+.psx-shotmatch__error { color: var(--app-danger, #ff8a8a); font-size: var(--fs-2xs); }
+.psx-shotmatch__stats { width: 100%; border-collapse: collapse; font-size: var(--fs-2xs); color: var(--psx-dim); }
 .psx-shotmatch__stats th { font-weight: 500; color: var(--psx-dim); text-align: right; padding: 2px 3px; }
 .psx-shotmatch__stats td { padding: 2px 3px; text-align: right; }
 .psx-shotmatch__stats td:first-child { text-align: left; color: var(--psx-dim); }

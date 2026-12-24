@@ -82,24 +82,24 @@ export const PlaybackMenu: React.FC<Props> = ({ resolution, onResolution, cache,
             </button>
             {open && (
                 <div className="ppx-menu__list" role="menu" style={{ position: 'fixed', right: 'auto', top: anchor?.top ?? 'auto', left: anchor?.left ?? 0, bottom: anchor?.bottom ?? 'auto', maxHeight: anchor?.maxHeight, minWidth: 260 }}>
-                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }}>Playback resolution</div>
+                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 'var(--fs-2xs)' }}>Playback resolution</div>
                     {PLAYBACK_RESOLUTIONS.map((entry) => item(entry.label, () => onResolution(entry.id), { checked: resolution === entry.id, id: `resolution.${entry.id}` }))}
                     <div className="ppx-menu__sep" />
-                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }}>Render cache</div>
-                    {!cache.available && <div className="ppx-menu__item" style={{ cursor: 'default', fontSize: 11 }} data-automation-id="pp.playback.desktop-only">Only in the desktop app.</div>}
+                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 'var(--fs-2xs)' }}>Render cache</div>
+                    {!cache.available && <div className="ppx-menu__item" style={{ cursor: 'default', fontSize: 'var(--fs-2xs)' }} data-automation-id="pp.playback.desktop-only">Only in the desktop app.</div>}
                     {item('Play rendered sections', () => cache.setEnabled(!cache.enabled), { checked: cache.enabled, disabled: !cache.available, id: 'cache-on', title: 'A section that is rendered plays from its file instead of being drawn live. Sound stays live.' })}
                     {item(hasRange ? 'Render In to Out' : 'Render the whole sequence', () => cache.renderRange(rangeIn, rangeOut), { disabled: !cache.available || cache.segments.length === 0, id: 'render-range', title: 'Render the sections in the In to Out range (all of them when no range is set).' })}
                     {item(`Render heavy sections${heavy > 0 ? ` (${heavy})` : ''}`, () => cache.renderHeavy(rangeIn, rangeOut), { disabled: !cache.available || heavy === 0, id: 'render-heavy', title: 'Render only the sections that are too slow to draw live.' })}
                     {item('Cancel render', cache.cancel, { disabled: !busy, id: 'cancel' })}
                     {item('Clear the render cache', () => { void cache.clear(); }, { disabled: !cache.available || snapshot.fileCount === 0, id: 'clear' })}
-                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }} data-automation-id="pp.playback.status">
+                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 'var(--fs-2xs)' }} data-automation-id="pp.playback.status">
                         {snapshot.rendering
                             ? `Rendering ${snapshot.rendering.done} of ${snapshot.rendering.total} frames${snapshot.queued > 0 ? `, ${snapshot.queued} more waiting` : ''}`
                             : `${snapshot.fileCount} file${snapshot.fileCount === 1 ? '' : 's'}, ${formatBytes(snapshot.totalBytes)}${snapshot.limitBytes ? ` of ${formatBytes(snapshot.limitBytes)}` : ''}`}
                     </div>
-                    {snapshot.lastError && <div className="ppx-menu__item text-danger" style={{ cursor: 'default', fontSize: 11 }} data-automation-id="pp.playback.error">{snapshot.lastError}</div>}
+                    {snapshot.lastError && <div className="ppx-menu__item text-danger" style={{ cursor: 'default', fontSize: 'var(--fs-2xs)' }} data-automation-id="pp.playback.error">{snapshot.lastError}</div>}
                     <div className="ppx-menu__sep" />
-                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 11 }}>Proxies</div>
+                    <div className="ppx-menu__item" style={{ cursor: 'default', opacity: 0.7, fontSize: 'var(--fs-2xs)' }}>Proxies</div>
                     {item('Use proxies', () => proxies.onUse(!proxies.use), { checked: proxies.use, id: 'use-proxies', title: 'Switched off, the monitor plays the original files. The export always uses the originals.' })}
                     {item(proxies.busy ? 'Making proxies...' : `Make proxies${proxies.canMake > 0 ? ` (${proxies.canMake})` : ''}`, proxies.onMake, { disabled: proxies.busy || proxies.canMake === 0, id: 'make-proxies', title: 'Make a smaller preview copy of every video that has none (desktop app).' })}
                     {item(`Remake proxies${proxies.canRemake > 0 ? ` (${proxies.canRemake})` : ''}`, proxies.onRemake, { disabled: proxies.busy || proxies.canRemake === 0, id: 'remake-proxies', title: 'Replace the older preview copies with new ones that have a key frame every 12 frames. The old files are deleted after the new ones are in use (desktop app).' })}

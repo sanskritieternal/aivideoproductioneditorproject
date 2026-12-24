@@ -624,12 +624,12 @@ export function fromDisplay(prop: AePropId, values: number[], comp: Pick<Composi
   }
 }
 
-/** "1x +30,0°" (revolutions + degrees, AE style). */
+/** "1x +30.0°" (revolutions + degrees, AE style). */
 export function formatRotation(deg: number): string {
   const d = num(deg);
   const turns = Math.trunc(d / 360);
   const rest = d - turns * 360;
-  return `${turns}x ${rest < 0 ? '-' : '+'}${Math.abs(rest).toFixed(1).replace('.', ',')}°`;
+  return `${turns}x ${rest < 0 ? '-' : '+'}${Math.abs(rest).toFixed(1)}°`;
 }
 
 export const isPropAnimated = (node: CompNode | null | undefined, prop: AePropId) =>

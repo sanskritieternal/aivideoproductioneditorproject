@@ -30,6 +30,23 @@ test('no text is set smaller than the smallest size', () => {
   assert.deepEqual(small, [], 'use text-[10px], which index.css raises to the smallest token');
 });
 
+test('no stylesheet sets text under 13px', () => {
+  const files = ['index.css', ...walk('src').filter((path) => path.endsWith('.css'))];
+  const small = files.flatMap((path) => [...read(path).matchAll(/font-size:\s*([0-9]*\.?[0-9]+)(px|rem)\b/g)]
+    .filter(([, value, unit]) => Number(value) > 0 && Number(value) * (unit === 'rem' ? 16 : 1) < 13)
+    .map(([rule]) => `${path}: ${rule}`));
+  assert.deepEqual(small, [], 'use var(--fs-2xs) or larger');
+});
+
+test('no component writes text under 13px into a style', () => {
+  const files = walk('src').filter((path) => path.endsWith('.tsx') && !path.includes('.test.'));
+  const small = files.flatMap((path) => [...read(path).matchAll(/fontSize: ['"]?([0-9.]+)(px|rem)?['"]?(?=[,\s}])/g)]
+    .map(([rule, value, unit]) => [rule, Number(value) * (unit === 'rem' ? 16 : 1)] as const)
+    .filter(([, size]) => size > 2 && size < 13)
+    .map(([rule]) => `${path}: ${rule}`));
+  assert.deepEqual(small, [], "use 'var(--fs-2xs)' or larger");
+});
+
 test('index.css gains no new !important', () => {
   const count = read('index.css').match(/!important/g)?.length ?? 0;
   assert.ok(count <= LIMITS.importantInIndexCss, `${count} uses of !important, the limit is ${LIMITS.importantInIndexCss}`);

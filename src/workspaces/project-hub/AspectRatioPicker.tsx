@@ -7,7 +7,8 @@ export const AspectRatioPicker: React.FC<{
 }> = ({ value, onChange }) => (
     <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-line">
         {ASPECT_RATIO_OPTIONS.map(option => {
-            const isActive = value === option.value;
+            // Older projects hold 239:100, which is the same frame as 2.39:1.
+            const isActive = value === option.value || (value === '239:100' && option.value === '2.39:1');
             return (
                 <button
                     key={option.value}
@@ -19,10 +20,10 @@ export const AspectRatioPicker: React.FC<{
                 >
                     <span className="flex items-center gap-1">
                         <span
-                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-fg/80 bg-fg/10' : 'border-line-strong/70 bg-panel/60'}`}
+                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-white bg-white/20' : 'border-line-strong/70 bg-panel/60'}`}
                             style={{ width: option.icon.w, height: option.icon.h }}
                         />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{option.label}</span>
+                        <span className={`text-[10px] font-semibold ${isActive ? 'text-white' : 'text-fg-muted'}`}>{option.label}</span>
                     </span>
                 </button>
             );

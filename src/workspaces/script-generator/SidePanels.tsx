@@ -3,10 +3,13 @@ import { rulesPanel, type ChoicesPanel, type ShotAction } from '../../scriptgen/
 import type { Niche, Run } from '../../scriptgen/types.ts';
 import { beatsPanel, type BeatStatus } from '../../scriptgen/beatsPanel.ts';
 
+/** A rule as a person reads it: no code marks and no file names (plan 106, W8). */
+export const plainRule = (line: string): string => line.replace(/\*\*|`/g, '').replace(/\b\d_([A-Za-z]+)\.md\b/g, 'the $1 file').replace(/\b([A-Z][A-Z_]+)\.md\b/g, (_, name: string) => `the ${name.replace(/_/g, ' ').toLowerCase()} guide`);
+
 const Lines: React.FC<{ title: string; lines: string[] }> = ({ title, lines }) => (lines.length === 0 ? null : (
   <>
     <h4 className="sg-side-title">{title}</h4>
-    <ul className="sg-hint sg-side-list">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>
+    <ul className="sg-hint sg-side-list">{lines.map((line, index) => <li key={index}>{plainRule(line)}</li>)}</ul>
   </>
 ));
 
@@ -80,7 +83,7 @@ export const BeatsCard: React.FC<{ run: Run }> = ({ run }) => {
   return (
     <section className="sg-card" aria-label="Beats and shot count">
       <h3>Beats{panel.structure ? ` (${panel.structure})` : ''}</h3>
-      <p className={panel.count.status === 'ok' ? 'sg-hint' : 'sg-warning'} role="status" aria-label="Live shot count"><strong>{panel.count.text}</strong>{panel.count.written > 0 ? ` Picture prompts written: ${panel.count.written}.` : ''}</p>
+      <p className={panel.count.status === 'ok' && panel.beats.every((beat) => beat.status === 'ok') ? 'sg-hint' : 'sg-warning'} role="status" aria-label="Live shot count"><strong>{panel.beats.some((beat) => beat.status !== 'ok') ? `⚠ ${panel.beats.filter((beat) => beat.status === 'ok').length} of ${panel.beats.length} beats on plan. ` : ''}{panel.count.text}</strong>{panel.count.written > 0 ? ` Picture prompts written: ${panel.count.written}.` : ''}</p>
       {panel.beats.length === 0 ? <p className="sg-hint">No structure chosen, so there are no beats.</p> : (
         <ol className="sg-hint sg-side-list" aria-label="Beats">
           {panel.beats.map((beat, index) => (

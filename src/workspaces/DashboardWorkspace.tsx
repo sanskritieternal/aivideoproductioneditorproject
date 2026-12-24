@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { KEY_CARDS } from '../services/providerKeyCards';
 import { ReferenceItem, ShotPrompt, RecentProject, Workspace } from '../types';
 import { calculateProjectProgress, ProjectProgressMetric } from '../services/projectProgress';
 import { getExportState, subscribeExportState } from './export-pro/exportStore';
@@ -31,6 +32,8 @@ interface DashboardWorkspaceProps {
     shotPrompts: ShotPrompt[];
     references: ReferenceItem[];
     timelineClipCount: number;
+    /** The Autonomous run is one job too: without this the Dashboard said 0 while a run was going. */
+    autonomousRun?: 'running' | 'waiting' | null;
     apiKeyReady: boolean;
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
@@ -102,8 +105,8 @@ const useConnectedProviders = () => {
     useEffect(() => {
         const check = () => {
             const next = new Set<string>();
-            for (const provider of PROVIDER_CHECKS) {
-                if (localStorage.getItem(provider.key)) next.add(provider.key);
+            for (const card of KEY_CARDS) {
+                if (localStorage.getItem(card.storageKey)?.trim()) next.add(card.storageKey);
             }
             setConnected(next);
         };
@@ -125,6 +128,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     shotPrompts,
     references,
     timelineClipCount,
+    autonomousRun = null,
     apiKeyReady,
     recentProjects,
     onOpenRecentProject,
@@ -335,11 +339,12 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Active jobs</div>
-                    <div className="ws-stat__value">{activeJobs.length}</div>
+                    <div className="ws-stat__value">{activeJobs.length + (autonomousRun ? 1 : 0)}</div>
+                    {autonomousRun === 'waiting' && <div className="ws-stat__label">The Autonomous run is waiting for you</div>}
                 </div>
                 <div className="ws-stat">
                     <div className="ws-stat__label">Providers connected</div>
-                    <div className="ws-stat__value">{connectedProviders.size + connectedAgentCount}<small> / {PROVIDER_CHECKS.length + localAgents.length}</small></div>
+                    <div className="ws-stat__value">{connectedProviders.size + connectedAgentCount}<small> / {KEY_CARDS.length + localAgents.length}</small></div>
                 </div>
             </div>
 

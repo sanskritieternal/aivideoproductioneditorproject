@@ -378,7 +378,7 @@ export const formatBytes = (bytes: number | null) => {
     let index = 0;
     while (value >= 1000 && index < units.length - 1) { value /= 1000; index += 1; }
     const digits = value >= 100 || index === 0 ? 0 : 1;
-    return `${value.toFixed(digits).replace('.', ',')} ${units[index]}`;
+    return `${value.toFixed(digits)} ${units[index]}`;
 };
 
 export const formatTimecode = (seconds: number, fps: number) => {

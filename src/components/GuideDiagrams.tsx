@@ -21,7 +21,7 @@ const Arrow: React.FC<{ x1: number; x2: number; y: number }> = ({ x1, x2, y }) =
 /** What happens between picking a package folder and a changed project. Matches PackageImportButton and projectPackage.ts. */
 export const ImportFlowDiagram: React.FC = () => (
   <figure className="guide-figure">
-    <svg viewBox="0 0 760 230" role="img" aria-label="How an import works: pick a folder, the app reads it, you see a preview, you confirm, the project is updated and pictures are kept." style={{ width: '100%', height: 'auto' }}>
+    <svg viewBox="0 0 760 260" role="img" aria-label="How an import works: pick a folder, the app reads it, you see a preview, you confirm, the project is updated and pictures are kept." style={{ width: '100%', height: 'auto' }}>
       <Step x={10} y={20} w={160} title="1. Pick a folder" lines={['Script → Import →', 'Script package folder…']} />
       <Arrow x1={170} x2={200} y={63} />
       <Step x={200} y={20} w={160} title="2. The app reads it" lines={['Each file is told apart', 'by name, then heading']} />

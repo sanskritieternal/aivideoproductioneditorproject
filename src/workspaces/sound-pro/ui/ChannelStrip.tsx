@@ -4,6 +4,7 @@
  *  - protools:  inserts A–E, sends A–E, I/O, automation mode, pan, fader
  *  - studio:    role, pan, fader, meter (no inserts)
  */
+import { platformKeys } from '../../../utils/platformKeys';
 import React from 'react';
 import type { TimelineTrack } from '../../../types';
 import { formatDb, MAX_INSERTS, MAX_SENDS, MIN_DB, STEM_LABELS, trackMixOf, type AutomationMode, type BusMix, type InsertSlot, type SoundMix, type StemRole } from '../model.ts';
@@ -53,7 +54,7 @@ const InsertSlots: React.FC<{ target: string; inserts: InsertSlot[]; run: RunCom
           key={slot.id}
           className={`snd-strip__slot ${slot.bypass ? 'snd-strip__slot--bypass' : ''} ${active ? 'snd-strip__slot--active' : ''}`}
           data-automation-id={`${idPrefix}-insert-${SLOT_LETTERS[i]}`}
-          title="Click: edit · ⌘-click: bypass · ⌥-click: remove"
+          title={platformKeys('Click: edit · ⌘-click: bypass · ⌥-click: remove')}
           onClick={(e) => {
             if (e.altKey) run('mixer.removeInsert', { target, insertId: slot.id });
             else if (e.metaKey || e.ctrlKey) run('mixer.bypassInsert', { target, insertId: slot.id });
@@ -207,7 +208,7 @@ export const BusStrip: React.FC<{ bus: BusMix; mix: SoundMix; meter?: MeterReadi
   return (
     <div className="snd-strip snd-strip--bus" data-automation-id={id}>
       <div className="snd-strip__name" title={bus.name}>{bus.name}</div>
-      <div className="snd-hint" style={{ textAlign: 'center', fontSize: 9 }}>{bus.kind === 'main' ? 'Main' : bus.kind === 'sub' ? 'Submix' : 'Aux'}</div>
+      <div className="snd-hint" style={{ textAlign: 'center', fontSize: 'var(--fs-2xs)' }}>{bus.kind === 'main' ? 'Main' : bus.kind === 'sub' ? 'Submix' : 'Aux'}</div>
       {variant === 'protools' && <InsertSlots target={bus.id} inserts={bus.inserts} run={run} onEdit={onEdit} editing={editing} idPrefix={id} />}
       {variant === 'fairlight' && bus.inserts.length > 0 && (
         <div className="snd-strip__section">

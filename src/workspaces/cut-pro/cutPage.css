@@ -16,14 +16,14 @@
   --cutp-image: #5a4e86;
   --cutp-audio: #2f6b52;
   --cutp-trim: #46d67b;
-  --cutp-tc: #6cc3ff;
+  --cutp-tc: var(--app-accent);
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   background: var(--cutp-gap);
   color: var(--cutp-text);
-  font-size: 11.5px;
+  font-size: var(--fs-2xs);
   color-scheme: dark;
   user-select: none;
 }
@@ -40,7 +40,7 @@
   height: 24px; padding: 0 0.55rem;
   border: 1px solid transparent; border-radius: 3px;
   background: rgb(var(--wash) / 0.04); color: var(--cutp-text);
-  font-size: 11px; white-space: nowrap; cursor: pointer;
+  font-size: var(--fs-2xs); white-space: nowrap; cursor: pointer;
 }
 .cutp .cutp-btn:hover { background: var(--cutp-hover); border-color: var(--cutp-line-strong); }
 .cutp .cutp-btn:focus-visible { outline: 2px solid rgb(var(--cutp-accent-rgb) / 0.9); outline-offset: 1px; }
@@ -50,12 +50,14 @@
 .cutp .cutp-btn:disabled { opacity: 0.4; cursor: default; }
 .cutp .cutp-seg { display: inline-flex; gap: 1px; padding: 1px; border-radius: 4px; background: rgb(0 0 0 / 0.35); }
 .cutp .cutp-seg .cutp-btn { border-radius: 3px; }
+.cutp .cutp-seg .cutp-btn.cutp-btn--on { background: var(--app-action-bg); border-color: transparent; color: #fff; }
+body[data-theme="light"] .cutp .cutp-seg { background: var(--cutp-head); box-shadow: inset 0 0 0 1px var(--cutp-line-strong); }
 .cutp .cutp-select {
   height: 24px; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--cutp-line-strong);
-  background: var(--cutp-well); color: var(--cutp-text); font-size: 11px;
+  background: var(--cutp-well); color: var(--cutp-text); font-size: var(--fs-2xs);
 }
-.cutp .cutp-tc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--cutp-tc); letter-spacing: 0.02em; }
-.cutp .cutp-tc--dim { color: var(--cutp-dim); font-size: 11px; }
+.cutp .cutp-tc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-2xs); color: var(--cutp-tc); letter-spacing: 0.02em; }
+.cutp .cutp-tc--dim { color: var(--cutp-dim); font-size: var(--fs-2xs); }
 
 /* Page bar */
 .cutp-bar {
@@ -63,7 +65,7 @@
   min-height: 34px; padding: 0 0.6rem;
   background: var(--cutp-head); border-bottom: 1px solid var(--cutp-line);
 }
-.cutp-bar__title { font-size: 12px; letter-spacing: 0.04em; }
+.cutp-bar__title { font-size: var(--fs-2xs); letter-spacing: 0.04em; }
 .cutp-bar__project { color: var(--cutp-dim); }
 .cutp-notice {
   padding: 2px 8px; border-radius: 3px; background: rgb(var(--cutp-accent-rgb) / 0.18);
@@ -98,8 +100,8 @@
 .cutp-pool__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .cutp-pool__thumb--audio { background: linear-gradient(180deg, #173a2c, #0d1f17); color: #7fd6ac; }
 .cutp-pool__meta { display: flex; flex-direction: column; min-width: 0; }
-.cutp-pool__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.cutp-pool__info { color: var(--cutp-dim); font-size: 10px; }
+.cutp-pool__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2xs); }
+.cutp-pool__info { color: var(--cutp-dim); font-size: var(--fs-2xs); }
 .cutp-pool__used { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #e0a43a; box-shadow: 0 0 0 1px #000; }
 .cutp-pool__body--list .cutp-pool__item { flex-direction: row; align-items: center; gap: 8px; padding: 2px 4px; }
 .cutp-pool__body--list .cutp-pool__thumb { width: 52px; flex: 0 0 52px; }
@@ -107,12 +109,12 @@
 .cutp-pool__body--list .cutp-pool__used { top: 50%; right: auto; left: 2px; transform: translateY(-50%); }
 
 /* Smart edit buttons under the pool */
-.cutp-smart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 4px; border-top: 1px solid var(--cutp-line); background: var(--cutp-head); }
+.cutp-smart { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 2px; padding: 4px; border-top: 1px solid var(--cutp-line); background: var(--cutp-head); }
 .cutp-smart__btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
   border: 1px solid transparent; border-radius: 3px; background: rgb(var(--wash) / 0.03); color: var(--cutp-text); cursor: pointer;
 }
-.cutp-smart__btn span { font-size: 9.5px; color: var(--cutp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cutp-smart__btn span { font-size: var(--fs-2xs); color: var(--cutp-dim); line-height: 1.2; text-align: center; max-width: 100%; }
 .cutp-smart__btn:hover:not(:disabled) { background: var(--cutp-hover); border-color: var(--cutp-line-strong); }
 .cutp-smart__btn:hover:not(:disabled) span { color: var(--cutp-text); }
 .cutp-smart__btn:disabled { opacity: 0.35; cursor: default; }
@@ -123,7 +125,7 @@
 .cutp-viewer__title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; overflow: hidden; }
 .cutp-viewer__title strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cutp-viewer__title small { color: var(--cutp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cutp-viewer__shuttle { padding: 1px 6px; border-radius: 3px; background: #b5462e; color: #fff; font-weight: 600; font-size: 10.5px; }
+.cutp-viewer__shuttle { padding: 1px 6px; border-radius: 3px; background: #b5462e; color: #fff; font-weight: 600; font-size: var(--fs-2xs); }
 .cutp-viewer__stage { position: relative; flex: 1 1 0%; min-height: 0; display: flex; align-items: center; justify-content: center; background: #050506; overflow: hidden; }
 .cutp-viewer__program { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .cutp-viewer__program .rounded-lg.border-gray-700 { border: 0 !important; border-radius: 0 !important; }
@@ -154,7 +156,7 @@
 .cutp-trimview__frame { position: relative; margin: 0; display: flex; flex-direction: column; border: 2px solid transparent; min-height: 0; }
 .cutp-trimview__frame--active { border-color: var(--cutp-trim); }
 .cutp-trimview__frame .cutp-surface { position: relative; inset: auto; flex: 1 1 0%; min-height: 0; }
-.cutp-trimview__frame figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; background: rgb(0 0 0 / 0.7); font-size: 10.5px; }
+.cutp-trimview__frame figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; background: rgb(0 0 0 / 0.7); font-size: var(--fs-2xs); }
 .cutp-trimview__frame figcaption span { color: var(--cutp-dim); font-family: ui-monospace, Menlo, monospace; }
 .cutp-trimview__badge {
   position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
@@ -179,10 +181,10 @@
 /* Dual timeline */
 .cutp-tl { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; background: var(--cutp-panel); }
 .cutp-ov { display: flex; border-bottom: 2px solid #000; background: #18181a; }
-.cutp-ov__label { width: 54px; flex: 0 0 54px; display: flex; align-items: center; justify-content: center; color: var(--cutp-dim); font-size: 10px; border-right: 1px solid var(--cutp-line); }
+.cutp-ov__label { width: 54px; flex: 0 0 54px; display: flex; align-items: center; justify-content: center; color: var(--cutp-dim); font-size: var(--fs-2xs); border-right: 1px solid var(--cutp-line); }
 .cutp-ov__lanes { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer; touch-action: none; min-height: 40px; }
 .cutp-ov__ruler { position: absolute; left: 0; right: 0; top: 0; height: 13px; border-bottom: 1px solid var(--cutp-line); }
-.cutp-ov__ruler span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid rgb(var(--wash) / 0.2); font-size: 9px; color: var(--cutp-dim); line-height: 12px; }
+.cutp-ov__ruler span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid rgb(var(--wash) / 0.2); font-size: var(--fs-2xs); color: var(--cutp-dim); line-height: 12px; }
 .cutp-ov__row { position: absolute; left: 0; right: 0; }
 .cutp-ov__clip { position: absolute; top: 0; bottom: 0; border-radius: 1px; background: var(--cutp-video); }
 .cutp-ov__clip--image { background: var(--cutp-image); }
@@ -197,8 +199,8 @@
 
 .cutp-dt { display: flex; flex: 1 1 0%; min-height: 0; }
 .cutp-dt__heads { flex: 0 0 auto; display: flex; flex-direction: column; gap: 1px; background: var(--cutp-head); border-right: 1px solid var(--cutp-line); overflow: hidden; }
-.cutp-dt__corner { display: flex; align-items: center; justify-content: center; font-family: ui-monospace, Menlo, monospace; font-size: 9.5px; color: var(--cutp-tc); border-bottom: 1px solid var(--cutp-line); flex: 0 0 auto; }
-.cutp-dt__head { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 0 0 auto; border: 0; background: transparent; color: var(--cutp-dim); font-weight: 600; font-size: 10.5px; cursor: pointer; }
+.cutp-dt__corner { display: flex; align-items: center; justify-content: center; font-family: ui-monospace, Menlo, monospace; font-size: var(--fs-2xs); color: var(--cutp-tc); border-bottom: 1px solid var(--cutp-line); flex: 0 0 auto; }
+.cutp-dt__head { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 0 0 auto; border: 0; background: transparent; color: var(--cutp-dim); font-weight: 600; font-size: var(--fs-2xs); cursor: pointer; }
 .cutp-dt__head:hover { color: var(--cutp-text); background: var(--cutp-hover); }
 .cutp-dt__head--active { color: #fff; background: rgb(var(--cutp-accent-rgb) / 0.25); box-shadow: inset 3px 0 0 var(--cutp-accent); }
 .cutp-dt__head--locked { opacity: 0.6; }
@@ -207,7 +209,7 @@
 .cutp-dt__ruler { position: absolute; left: 0; right: 0; top: 0; background: var(--cutp-well); border-bottom: 1px solid var(--cutp-line); }
 .cutp-dt__tick { position: absolute; bottom: 0; width: 1px; height: 4px; background: rgb(var(--wash) / 0.2); }
 .cutp-dt__tick--major { height: 9px; background: rgb(var(--wash) / 0.45); }
-.cutp-dt__tick em { position: absolute; bottom: 8px; left: 3px; font-style: normal; font-size: 9.5px; color: var(--cutp-dim); white-space: nowrap; }
+.cutp-dt__tick em { position: absolute; bottom: 8px; left: 3px; font-style: normal; font-size: var(--fs-2xs); color: var(--cutp-dim); white-space: nowrap; }
 .cutp-dt__mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cutp-accent); }
 .cutp-dt__before { position: absolute; left: 0; top: 20px; bottom: 0; background: repeating-linear-gradient(135deg, rgb(var(--wash) / 0.025) 0 6px, transparent 6px 12px); pointer-events: none; }
 .cutp-dt__row { position: absolute; left: 0; right: 0; border-bottom: 1px solid rgb(0 0 0 / 0.4); }
@@ -222,7 +224,7 @@
 .cutp-clip--sel { box-shadow: inset 0 0 0 2px #f3c14b; }
 .cutp-clip--trim { box-shadow: inset 0 0 0 2px var(--cutp-trim); }
 .cutp-clip__thumbs { position: absolute; left: 0; right: 0; top: 13px; bottom: 30%; background-repeat: repeat-x; background-size: auto 100%; opacity: 0.9; }
-.cutp-clip__name { position: absolute; left: 4px; right: 4px; top: 0; height: 13px; font-size: 10px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; text-shadow: 0 1px 1px #000; }
+.cutp-clip__name { position: absolute; left: 4px; right: 4px; top: 0; height: 13px; font-size: var(--fs-2xs); line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; text-shadow: 0 1px 1px #000; }
 .cutp-clip__wave { position: absolute; left: 0; bottom: 0; width: 100%; height: 30%; fill: rgb(170 230 200 / 0.75); background: rgb(0 0 0 / 0.25); }
 .cutp-clip__wave--full { top: 13px; height: auto; background: transparent; fill: rgb(170 240 205 / 0.85); }
 .cutp-clip__fx { position: absolute; right: 0; top: 13px; bottom: 0; background: linear-gradient(to bottom right, transparent 48%, rgb(255 255 255 / 0.6) 50%, transparent 52%), rgb(255 255 255 / 0.18); border-left: 1px solid rgb(255 255 255 / 0.5); }
@@ -245,7 +247,7 @@ body[data-theme="light"] .cutp {
   --cutp-text: #1a1f29;
   --cutp-dim: #586373;
   --cutp-hover: rgb(15 23 42 / 0.06);
-  --cutp-tc: #0369a1;
+  --cutp-tc: var(--app-accent);
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;
   --app-card: #f1f3f6;
@@ -270,3 +272,4 @@ body[data-theme="light"] .cutp-dt__head--active { color: var(--cutp-text) !impor
 /* END light-theme */
 /* The overview strip sits on a fixed dark bar, so it keeps the dark palette's text colours. */
 body[data-theme="light"] .cutp-ov { --cutp-dim: #b5b7bf; --cutp-text: #d6d6d9; }
+body[data-theme="light"] .cutp .cutp-seg .cutp-btn.cutp-btn--on { color: #fff !important; }

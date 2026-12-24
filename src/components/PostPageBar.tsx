@@ -1,3 +1,4 @@
+import { platformKeys } from '../utils/platformKeys';
 import React from 'react';
 import type { Workspace } from '../types';
 import { UploadIcon, TrimIcon, EditIcon, LayersIcon, ColorIcon, MusicNoteIcon, ExportIcon, ApertureIcon } from './icons';
@@ -9,14 +10,14 @@ import { UploadIcon, TrimIcon, EditIcon, LayersIcon, ColorIcon, MusicNoteIcon, E
  */
 
 export const POST_PAGES: Array<{ id: Workspace; label: string; hint: string; icon: React.FC<{ className?: string }>; shortcut: string }> = [
-  { id: 'IMPORT', label: 'Media', hint: 'Import and organise footage', icon: UploadIcon, shortcut: '⇧1' },
-  { id: 'TRIM', label: 'Cut', hint: 'Fast trims and rough assembly', icon: TrimIcon, shortcut: '⇧2' },
-  { id: 'EDIT', label: 'Edit', hint: 'Timeline, effects, titles, agent', icon: EditIcon, shortcut: '⇧3' },
-  { id: 'COMPOSITING', label: 'Fusion', hint: 'Composite, key and relight', icon: LayersIcon, shortcut: '⇧4' },
-  { id: 'POST', label: 'Color', hint: 'Wheels, LUTs and film looks', icon: ColorIcon, shortcut: '⇧5' },
-  { id: 'SOUND', label: 'Fairlight', hint: 'Voice, music and mix', icon: MusicNoteIcon, shortcut: '⇧6' },
-  { id: 'PHOTO', label: 'Photo', hint: 'Retouch stills', icon: ApertureIcon, shortcut: '⇧7' },
-  { id: 'EXPORT', label: 'Deliver', hint: 'Render and hand off', icon: ExportIcon, shortcut: '⇧8' },
+  { id: 'IMPORT', label: 'Import', hint: 'Import and organise footage', icon: UploadIcon, shortcut: platformKeys('⇧1') },
+  { id: 'TRIM', label: 'Trim', hint: 'Fast trims and rough assembly', icon: TrimIcon, shortcut: platformKeys('⇧2') },
+  { id: 'EDIT', label: 'Edit', hint: 'Timeline, effects, titles, agent', icon: EditIcon, shortcut: platformKeys('⇧3') },
+  { id: 'COMPOSITING', label: 'Composite', hint: 'Composite, key and relight', icon: LayersIcon, shortcut: platformKeys('⇧4') },
+  { id: 'POST', label: 'Color', hint: 'Wheels, LUTs and film looks', icon: ColorIcon, shortcut: platformKeys('⇧5') },
+  { id: 'SOUND', label: 'Sound', hint: 'Voice, music and mix', icon: MusicNoteIcon, shortcut: platformKeys('⇧6') },
+  { id: 'PHOTO', label: 'Photo', hint: 'Retouch stills', icon: ApertureIcon, shortcut: platformKeys('⇧7') },
+  { id: 'EXPORT', label: 'Export', hint: 'Render and hand off', icon: ExportIcon, shortcut: platformKeys('⇧8') },
 ];
 
 export const isPostPage = (workspace: Workspace) => POST_PAGES.some((page) => page.id === workspace);

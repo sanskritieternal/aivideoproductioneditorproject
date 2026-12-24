@@ -1,3 +1,4 @@
+import { platformKeys } from '../utils/platformKeys';
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { StoryBible } from '../types';
 import { confirmAction } from '../services/appDialogs';
@@ -11,7 +12,20 @@ import {
     getItemsByCategory,
 } from '../data/moodboardTypes';
 import { extractFramesFromVideoUrl, isLikelyVideoUrl, resolveImageFromWebUrl, searchWikimediaCommonsImages } from '../services/moodboardResearchService';
-import { UploadIcon, TrashIcon, AddIcon, SearchIcon, ImageIcon, TextIcon, GridIcon, XIcon } from '../components/icons';
+import { ScissorsIcon, FolderIcon,
+    UploadIcon, TrashIcon, AddIcon, SearchIcon, ImageIcon, TextIcon, GridIcon, XIcon, PaletteIcon, SparklesIcon, FitViewIcon, MapIcon, BoxIcon,
+    LayersIcon, UserCircleIcon, TagIcon, BrushIcon, AudioIcon, MusicNoteIcon, WandSparklesIcon, LockIcon, UnlockIcon,
+} from '../components/icons';
+import { DEFAULT_MOODBOARD_CATEGORIES } from '../data/moodboardTypes';
+
+// The built-in boards draw line icons (plan 106, G12); a board whose icon you chose keeps it.
+const BUILT_IN_ICONS: Record<string, React.FC<{ className?: string }>> = {
+    color_palette: PaletteIcon, lighting: SparklesIcon, composition: FitViewIcon, environment: MapIcon, set_design: BoxIcon, architecture: LayersIcon,
+    character_design: UserCircleIcon, costume: TagIcon, hair_makeup: BrushIcon, sound_design: AudioIcon, music: MusicNoteIcon, vfx: WandSparklesIcon,
+    editing: ScissorsIcon, world_building: MapIcon, uncategorized: FolderIcon,
+};
+const builtInIcon = (category: { id: string; icon: string }) =>
+    DEFAULT_MOODBOARD_CATEGORIES.some((entry) => entry.id === category.id && entry.icon === category.icon) ? BUILT_IN_ICONS[category.id] : undefined;
 import { ActionBar } from '../components/calm/CalmParts';
 import './calmBodiesH.css';
 
@@ -168,7 +182,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     // Remember the viewport per category so switching boards feels stable.
     useEffect(() => {
         const stored = viewportsRef.current[selectedCategoryId];
-        setViewport(stored || { x: 0, y: 0, zoom: 1 });
+        setViewport(stored || { x: 40, y: 40, zoom: 1 });
         setSelectedIds(new Set());
         setEditingId(null);
         setConnectFrom(null);
@@ -879,7 +893,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
 
     const toolButtons: Array<{ id: Tool; label: string; hint: string; icon: React.ReactNode }> = [
         { id: 'select', label: 'Select', hint: 'V · click, drag, marquee', icon: <span className="mood-tool__glyph">↖</span> },
-        { id: 'hand', label: 'Pan', hint: 'H · or hold space', icon: <span className="mood-tool__glyph">✋</span> },
+        { id: 'hand', label: 'Pan', hint: 'H · or hold space', icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5.5a6.5 6.5 0 0 1-6.5 6.5h-1a6 6 0 0 1-4.6-2.2L4 14.5a1.6 1.6 0 0 1 2.4-2L8 14" /></svg> },
         { id: 'note', label: 'Note', hint: 'N · click to place a sticky note', icon: <span className="mood-tool__glyph mood-tool__glyph--note" /> },
         { id: 'text', label: 'Text', hint: 'T · click to place text', icon: <TextIcon className="w-4 h-4" /> },
         { id: 'connect', label: 'Connect', hint: 'C · click two items', icon: <span className="mood-tool__glyph">⤳</span> },
@@ -937,7 +951,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                                             if (selectedIds.size > 0) moveSelectionToCategory(category.id);
                                         }}
                                     >
-                                        <span className="mood-sidebar__icon">{category.icon}</span>
+                                        <span className="mood-sidebar__icon">{(() => { const Icon = builtInIcon(category); return Icon ? <Icon className="w-4 h-4" /> : category.icon; })()}</span>
                                         <span className="mood-sidebar__label">{category.label}</span>
                                         {count > 0 && <span className="mood-sidebar__count">{count}</span>}
                                         {category.isCustom && (
@@ -985,7 +999,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
 
             <div className="mood-main">
                 <ActionBar
-                    title={`${selectedCategory?.icon ?? ''} ${selectedCategory?.label || 'Moodboard'}`.trim()}
+                    title={`${selectedCategory && !builtInIcon(selectedCategory) ? selectedCategory.icon : ''} ${selectedCategory?.label || 'Moodboard'}`.trim()}
                     hint={`${items.length} item${items.length === 1 ? '' : 's'}`}
                 >
                     <button className="toolbar-button toolbar-button--icon" onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? 'Hide boards' : 'Show boards'} aria-label={sidebarOpen ? 'Hide boards' : 'Show boards'}>
@@ -1024,14 +1038,14 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                         >
                             <option value="" disabled>Move {selectedIds.size} to…</option>
                             {board.categories.filter((c) => c.id !== selectedCategoryId).map((c) => (
-                                <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                                <option key={c.id} value={c.id}>{builtInIcon(c) ? c.label : `${c.icon} ${c.label}`}</option>
                             ))}
                         </select>
                     )}
                     <div className="mood-zoom">
-                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1 / 1.2)} title="Zoom out (⌘−)">−</button>
-                        <button type="button" className="toolbar-button mood-zoom__value" onClick={fitToContent} title="Fit to content (⌘0)">{Math.round(viewport.zoom * 100)}%</button>
-                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1.2)} title="Zoom in (⌘+)">+</button>
+                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1 / 1.2)} title={platformKeys("Zoom out (⌘−)")}>−</button>
+                        <button type="button" className="toolbar-button mood-zoom__value" onClick={fitToContent} title={platformKeys("Fit to content (⌘0)")}>{Math.round(viewport.zoom * 100)}%</button>
+                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1.2)} title={platformKeys("Zoom in (⌘+)")}>+</button>
                     </div>
                 </ActionBar>
 
@@ -1141,7 +1155,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                                         )
                                     )}
                                     {isSelected && !rawItem.locked && (
-                                        <span className="mood-item__resize" onPointerDown={(e) => handleResizePointerDown(e, rawItem)} title="Resize (hold ⌥ for free aspect)" />
+                                        <span className="mood-item__resize" onPointerDown={(e) => handleResizePointerDown(e, rawItem)} title={platformKeys("Resize (hold ⌥ for free aspect)")} />
                                     )}
                                 </div>
                             );
@@ -1180,9 +1194,9 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                                 <button type="button" className="mood-selection-bar__button" onClick={() => { setTool('connect'); setConnectFrom(selectedItems[0].id); setStatus('Click the item to connect to.'); }} title="Connect to another item (C)">⤳</button>
                                 <button type="button" className="mood-selection-bar__button" onClick={() => bringToFront(Array.from(selectedIds))} title="Bring to front (F)">↑</button>
                                 <button type="button" className="mood-selection-bar__button" onClick={() => sendToBack(Array.from(selectedIds))} title="Send to back (B)">↓</button>
-                                <button type="button" className="mood-selection-bar__button" onClick={duplicateSelection} title="Duplicate (⌘D)">⧉</button>
+                                <button type="button" className="mood-selection-bar__button" onClick={duplicateSelection} title={platformKeys("Duplicate (⌘D)")}>⧉</button>
                                 <button type="button" className="mood-selection-bar__button" onClick={() => updateItems(Array.from(selectedIds), (item) => ({ ...item, locked: !item.locked }))} title="Lock / unlock">
-                                    {selectedItems.every((item) => item.locked) ? '🔒' : '🔓'}
+                                    {selectedItems.every((item) => item.locked) ? <LockIcon className="w-4 h-4" /> : <UnlockIcon className="w-4 h-4" />}
                                 </button>
                                 <button type="button" className="mood-selection-bar__button mood-selection-bar__button--danger" onClick={() => deleteItems(Array.from(selectedIds))} title="Delete (⌫)">
                                     <TrashIcon className="w-3.5 h-3.5" />
@@ -1241,7 +1255,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                 </div>
 
                 <div className="mood-statusbar">
-                    <span>{status || (tool === 'connect' ? 'Connect: click two items.' : 'Double-click to add · Space+drag or two fingers to pan · ⌘+scroll or pinch to zoom')}</span>
+                    <span>{status || (tool === 'connect' ? 'Connect: click two items.' : platformKeys('Double-click to add · Space+drag or two fingers to pan · ⌘+scroll or pinch to zoom'))}</span>
                     {selectedIds.size > 0 && <span className="ml-auto">{selectedIds.size} selected</span>}
                 </div>
             </div>

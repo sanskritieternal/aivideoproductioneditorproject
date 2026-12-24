@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { referenceModelName } from './modelCatalogs';
 import { APPROVAL_STATES, DEFAULT_PRIORITY, readApproval, readPriority } from '../../services/referenceApproval';
 import type { ReferenceItem } from '../../types';
 import { confirmAction } from '../../services/appDialogs';
@@ -92,6 +93,30 @@ export const ReferenceCard: React.FC<{
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
     };
 
+    /** Puts the opened "More" menu inside the window, above its button when there is room. Scrolling closes it, as it would be left behind. */
+    const placeMenu = (details: HTMLDetailsElement) => {
+        const panel = details.querySelector<HTMLElement>('.ref-card__menu-panel');
+        const button = details.querySelector('summary');
+        if (!details.open || !panel || !button) return;
+        const at = button.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = panel;
+        panel.style.left = `${Math.max(8, Math.min(at.right - width, window.innerWidth - width - 8))}px`;
+        panel.style.top = `${at.top - height - 4 >= 8 ? at.top - height - 4 : Math.max(8, Math.min(at.bottom + 4, window.innerHeight - height - 8))}px`;
+        const close = (event: Event) => {
+            if (event.target instanceof Node && panel.contains(event.target)) return;
+            details.removeAttribute('open');
+        };
+        const stop = () => {
+            if (details.open) return;
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+            details.removeEventListener('toggle', stop);
+        };
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        details.addEventListener('toggle', stop);
+    };
+
     return (
         <div className="ref-card">
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
@@ -140,7 +165,7 @@ export const ReferenceCard: React.FC<{
                 )}
 
                 {referenceFailure && !reference.isGenerating && (
-                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
+                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: 'var(--fs-2xs)', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
                         <strong>Failed in the last batch.</strong> <ProviderErrorText error={referenceFailure} />
                     </div>
                 )}
@@ -222,7 +247,7 @@ export const ReferenceCard: React.FC<{
                 )}
 
                 {reference.type === 'character' && (
-                    <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
+                    <label className="ref-card__base" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
                         <input
                             type="checkbox"
                             checked={Boolean(reference.voiceOnly)}
@@ -274,7 +299,7 @@ export const ReferenceCard: React.FC<{
                         </button>
                     )}
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
-                    <details className="ref-card__menu">
+                    <details className="ref-card__menu" onToggle={(e) => placeMenu(e.currentTarget)}>
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
                         <div className="app-menu ref-card__menu-panel" role="menu">
                             <div className="app-menu__section app-menu__section--list">
@@ -294,7 +319,7 @@ export const ReferenceCard: React.FC<{
                 </div>
 
                 {previewModelId && (
-                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
+                    <PromptPreview modelId={previewModelId} modelLabel={previewModelId ? referenceModelName(previewModelId) : undefined} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
                 )}
 
                 {detailsContent && (

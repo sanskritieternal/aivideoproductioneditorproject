@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { formatCinemascopeLabel } from './aspectRatio';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { picturePrice } from './modelCatalogs';
@@ -704,7 +705,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                     />
                                 )}
                                 <div className="pp-page">
-                                    <ActionBar title="Storyboard" hint={'Visualize the narrative flow. Click "Edit" to refine prompts.'}>
+                                    <ActionBar title="Storyboard" hideTitle hint={'Visualize the narrative flow. Click "Edit" to refine prompts.'}>
                                         {canGenerateStoryboard && (shotPrompts.length === 0 || (effectiveSceneNumber !== null && storyboardVisibleShots.length === 0)) && (
                                             <button onClick={handleGenerateStoryboard} className="app-button app-primary">
                                                 {effectiveSceneNumber !== null ? `Shot list for scene ${effectiveSceneNumber}` : 'Generate from Script'}
@@ -737,6 +738,10 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             );
                                         })()}
                                         {shotPrompts.length > 0 && (
+                                        <details className="bar-more" onClick={(event) => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.open = false; }}>
+                                            <summary className="app-button app-secondary">More ▾</summary>
+                                            <div className="bar-more__list">
+                                        {shotPrompts.length > 0 && (
                                             <button
                                                 type="button"
                                                 onClick={() => setBurstShotNumber(focusedStoryboardShot?.shot ?? storyboardVisibleShots[0]?.shot ?? shotPrompts[0].shot)}
@@ -759,7 +764,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             </button>
                                         )}
                                         {canUseSceneWall && allowedPhaseIds.includes('scene_wall') && (
-                                            <button onClick={() => setActivePhase('scene_wall')} className="app-button app-tertiary" title="Reels, scene cards, parking and ordering for long scripts">
+                                            <button onClick={() => setActivePhase('scene_wall')} className="app-button app-secondary" title="Reels, scene cards, parking and ordering for long scripts">
                                                 Scene Wall
                                             </button>
                                         )}
@@ -772,6 +777,9 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <PdfIcon className="w-5 h-5" /> Export PDF
                                             </button>
                                         )}
+                                            </div>
+                                        </details>
+                                        )}
 
                                         {canGenerateFilming && (
                                             <button
@@ -783,6 +791,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         )}
                                     </ActionBar>
                                     <div className="pp-bar-note">
+                                        <FilmIcon className="w-4 h-4 text-accent" />
                                         <span className="uppercase tracking-wider">Director</span>
                                         <strong>{directorPersonaMeta.label}</strong>
                                         <button type="button" onClick={() => setActivePhase('director')} className="pp-link">
@@ -794,8 +803,8 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         drawerTitle="Setup: format, model, camera and context"
                                         drawerSummary={`${CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto'} · ${LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || 'Auto'}${shotPersonaFilter !== 'all' ? ' · persona filter' : ''}`}
                                         chips={[
-                                            { id: 'format', label: 'Format', value: String(referenceAspectRatio) },
-                                            { id: 'model', label: 'Image model', value: String(referenceModelOptions().find(o => o.id === referenceImageModel)?.label ?? referenceImageModel) },
+                                            { id: 'format', label: 'Format', value: formatCinemascopeLabel(referenceAspectRatio) },
+                                            { id: 'model', label: 'Image model', value: referenceModelName(referenceImageModel) === referenceImageModel ? 'Unknown model' : referenceModelName(referenceImageModel), title: referenceImageModel },
                                             { id: 'size', label: 'Size', value: String(imageSize) },
                                             { id: 'cost', label: 'Cost', value: priceChip(picturePrice(referenceImageModel)) },
                                             { id: 'camera', label: 'Camera', value: CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || 'Auto' },
@@ -828,7 +837,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                             )}
                                             <div className="h-4 w-px bg-raised-2 flex-shrink-0"></div>
                                             <span className="text-xs font-bold text-fg-muted px-2 flex-shrink-0">Model:</span>
-                                            <div className="relative z-10 w-full min-w-[220px]">
+                                            <div className={`relative w-full min-w-[220px] ${isStoryboardModelDropdownOpen ? 'z-30' : ''}`}>
                                                 <div
                                                     className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsStoryboardModelDropdownOpen(!isStoryboardModelDropdownOpen)}
@@ -925,7 +934,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <CameraIcon className="w-4 h-4 text-fg-muted" />
                                                 <span className="text-xs font-bold text-fg-muted">Camera</span>
                                             </div>
-                                            <div className="flex gap-1.5 overflow-x-auto py-0.5">
+                                            <div className="flex flex-wrap gap-1.5 py-0.5 min-w-0">
                                                 {CAMERA_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}
@@ -944,7 +953,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <ApertureIcon className="w-4 h-4 text-fg-muted" />
                                                 <span className="text-xs font-bold text-fg-muted">Lens</span>
                                             </div>
-                                            <div className="flex gap-1.5 overflow-x-auto py-0.5">
+                                            <div className="flex flex-wrap gap-1.5 py-0.5 min-w-0">
                                                 {LENS_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}

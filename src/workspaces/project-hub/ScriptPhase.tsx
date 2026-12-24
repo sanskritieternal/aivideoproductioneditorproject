@@ -648,9 +648,9 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                 <div className="script-page__bar">
                                     <div className="script-page__bar-left">
                                         <div className="toolbar-segmented" role="radiogroup" aria-label="Script mode">
-                                            <button type="button" role="radio" aria-checked={scriptInputMode === 'paste'} onClick={() => setScriptInputMode('paste')} className={`toolbar-segmented__item ${scriptInputMode === 'paste' ? 'toolbar-segmented__item--active' : ''}`}>Editor</button>
+                                            <button type="button" role="radio" aria-checked={scriptInputMode === 'paste'} onClick={() => setScriptInputMode('paste')} className={`inline-flex items-center gap-1.5 toolbar-segmented__item ${scriptInputMode === 'paste' ? 'toolbar-segmented__item--active' : ''}`}><EditIcon className="w-3.5 h-3.5" /> Editor</button>
                                             {canGenerateScript && (
-                                                <button type="button" role="radio" aria-checked={scriptInputMode === 'generate'} onClick={() => setScriptInputMode('generate')} className={`toolbar-segmented__item ${scriptInputMode === 'generate' ? 'toolbar-segmented__item--active' : ''}`}><MagicWandIcon className="w-3.5 h-3.5" /> AI Writer</button>
+                                                <button type="button" role="radio" aria-checked={scriptInputMode === 'generate'} onClick={() => setScriptInputMode('generate')} className={`inline-flex items-center gap-1.5 toolbar-segmented__item ${scriptInputMode === 'generate' ? 'toolbar-segmented__item--active' : ''}`}><MagicWandIcon className="w-3.5 h-3.5" /> AI Writer</button>
                                             )}
                                         </div>
                                         <span className="script-page__stats">

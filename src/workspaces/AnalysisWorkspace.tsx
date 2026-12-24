@@ -1,3 +1,4 @@
+import { BrainIcon } from '../components/icons';
 import React, { useState, useRef, useEffect } from 'react';
 import { NeurocinematicsAnalysisResult, AudioPsychoacousticsResult } from '../types';
 import { analyzeVideoWithNeurocinematics, analyzeFramesWithNeurocinematics, analyzeAudioPsychoacoustics, analyzeTargetAudience } from '../services/geminiService';
@@ -525,7 +526,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
 
                 {!videoUrl ? (
                     <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-line rounded-xl bg-card/50">
-                        <div className="text-6xl mb-4">🧠</div>
+                        <BrainIcon className="w-14 h-14 mb-4 text-fg-subtle" />
                         <p className="text-xl text-fg-muted">Drag & Drop Video Here</p>
                         <p className="text-sm text-fg-subtle mt-2">Optional: Drop a script file (.txt) alongside.</p>
                         <input

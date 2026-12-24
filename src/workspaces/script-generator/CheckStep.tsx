@@ -119,7 +119,7 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
           </section>
           <section className="sg-card">
             <h3>Approve</h3>
-            <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || report.errors.length > 0} title={report.errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Package approved' : 'Approve the package'}</button></div>
+            <div className="sg-actions">{locked ? <span className="pk-chip pk-chip--ok">✓ Package approved</span> : <button type="button" className="app-button app-primary" disabled={report.errors.length > 0} title={report.errors.length ? 'Fix the errors first' : ''} onClick={approve}>Approve the package</button>}</div>
           </section>
           <section className="sg-card">
             <div className="sg-editor__head"><h3>The files</h3><button type="button" className="app-button app-secondary" onClick={downloadAll}>Download all</button></div>

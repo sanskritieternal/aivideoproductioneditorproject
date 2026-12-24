@@ -58,7 +58,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ activePath, role, on
             </HashLink>
           ))}
         <div className="panel" style={{ padding: '14px', gap: '8px' }}>
-          <div style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.16em', color: 'var(--muted)' }}>
+          <div style={{ fontSize: 'var(--fs-2xs)', textTransform: 'uppercase', letterSpacing: '0.16em', color: 'var(--muted)' }}>
             Embed quick link
           </div>
           <HashLink to="/projects" className="button primary" style={{ justifyContent: 'center' }}>

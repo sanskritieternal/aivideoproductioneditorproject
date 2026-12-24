@@ -8,7 +8,7 @@
  * O Radial, K Keyer, C ColorCorrect, P Premult, L Lens, . Dot, D disable,
  * Shift+X swap A/B, 1/2 viewer A/B, F fit, Entf/⌫ delete, ←/→ frame step.
  * Viewer: channel buttons incl. luminance (Y), exposure (f-stops), gamma,
- * clip warning and pixel readout. The bin has a "Lernen" tab with exercises.
+ * clip warning and pixel readout. The bin has a "Learn" tab with exercises.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Columns2, LayoutGrid, Maximize2, X } from 'lucide-react';
@@ -56,7 +56,7 @@ const catRank = (def: ToolDef) => {
   const index = NK_CATEGORIES.findIndex((entry) => entry.cat === categoryOf(def));
   return index < 0 ? NK_CATEGORIES.length : index;
 };
-const CATEGORY_LABEL = (cat: string) => (cat === 'Layer' ? 'Ebenen / GPU' : NK_CATEGORIES.find((entry) => entry.cat === cat)?.label ?? cat);
+const CATEGORY_LABEL = (cat: string) => (cat === 'Layer' ? 'Layers / GPU' : NK_CATEGORIES.find((entry) => entry.cat === cat)?.label ?? cat);
 const H = 22;
 const DOT = 12;
 
@@ -347,9 +347,9 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
           ))}
           <span className="nk-spacer" />
           <button type="button" className="nk-btn" onClick={swapAB} disabled={!(active?.type === 'merge' || (active?.type === 'nk' && getNkOp(active.params.op)?.inputs.includes('a')))} title="A/B tauschen (Shift+X)" data-automation-id="nuke-swap-ab">A↔B</button>
-          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Deaktivieren (D)" data-automation-id="nuke-disable">D</button>
-          <button type="button" className="nk-btn" onClick={arrange} title="Automatisch anordnen" data-automation-id="nuke-arrange">Anordnen</button>
-          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Einpassen (F)" data-automation-id="nuke-fit">
+          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Disable (D)" data-automation-id="nuke-disable">D</button>
+          <button type="button" className="nk-btn" onClick={arrange} title="Arrange automatically" data-automation-id="nuke-arrange">Arrange</button>
+          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Fit (F)" data-automation-id="nuke-fit">
             <Maximize2 size={12} />
           </button>
         </div>
@@ -432,7 +432,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
             Properties
           </button>
           <button type="button" className={`nk-tab ${binTab === 'learn' ? 'nk-tab--on' : ''}`} onClick={() => setBinTab('learn')} data-automation-id="nuke-bin-tab-learn" title="Hands-on compositing exercises">
-            Lernen
+            Learn
           </button>
           <span className="nk-spacer" />
           {binTab === 'properties' && (

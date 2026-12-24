@@ -8,6 +8,7 @@
  * Ctrl/⌘+P pass-through, Entf/⌫ delete, Ctrl/⌘+D duplicate, Ctrl/⌘+A all,
  * F fit, ←/→ frame step. Space (play) and undo are handled by the shell.
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type LucideIcon, Blend, Circle, Contrast, Droplets, Film, LayoutGrid, Maximize2, Move, RectangleHorizontal, Repeat, Sparkles, Square, Trash2, Type, ToggleLeft, MonitorPlay } from 'lucide-react';
 import type { CompNode } from '../fusion-shared/compModel';
@@ -344,10 +345,10 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
         <button type="button" className="fxp-tool fxp-tool--text" onClick={() => setSearch({ query: '', index: 0 })} title="Search tools (Shift+Space)" data-automation-id="fusion-select-tool">
           Tool …
         </button>
-        <button type="button" className="fxp-tool" onClick={swapInputs} disabled={!active || active.type !== 'merge'} title="Swap inputs (Ctrl/⌘+T)" data-automation-id="fusion-swap-inputs">
+        <button type="button" className="fxp-tool" onClick={swapInputs} disabled={!active || active.type !== 'merge'} title={platformKeys('Swap inputs (⌘/Ctrl+T)')} data-automation-id="fusion-swap-inputs">
           <Repeat size={14} />
         </button>
-        <button type="button" className="fxp-tool" onClick={passthrough} disabled={!selectedNodeIds.length} title="Toggle passthrough (Ctrl/⌘+P)" data-automation-id="fusion-passthrough">
+        <button type="button" className="fxp-tool" onClick={passthrough} disabled={!selectedNodeIds.length} title={platformKeys('Toggle passthrough (⌘/Ctrl+P)')} data-automation-id="fusion-passthrough">
           <ToggleLeft size={14} />
         </button>
         <button type="button" className="fxp-tool" onClick={deleteSelected} disabled={!selectedNodeIds.length} title="Delete (Delete)" data-automation-id="fusion-delete">
@@ -430,7 +431,7 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
         <div className="fxp-inspector__head">
           <span>Inspector</span>
           {active && (
-            <label className="fxp-inspector__bypass" title="Bypass (Ctrl/⌘+P)">
+            <label className="fxp-inspector__bypass" title={platformKeys('Bypass (⌘/Ctrl+P)')}>
               <input type="checkbox" checked={active.enabled} disabled={active.id === comp.outputNodeId} onChange={passthrough} data-automation-id="fusion-inspector-enabled" />
               active
             </label>

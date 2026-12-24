@@ -18,6 +18,8 @@ type Props = {
 
 const STATE_LABEL: Record<GridCell['state'], string> = { done: 'Done', active: 'Running', pending: 'Waiting', failed: 'Failed', empty: 'Not made' };
 const STATE_COLOUR: Record<GridCell['state'], string> = { done: '#34d399', active: '#60a5fa', pending: '#94a3b8', failed: '#f87171', empty: '#475569' };
+/** The words under a picture use the theme's own colours; the bright ones above are for the border only. */
+const STATE_TEXT: Record<GridCell['state'], string> = { done: 'var(--app-success)', active: 'inherit', pending: 'var(--app-muted)', failed: 'var(--app-danger)', empty: 'var(--app-muted)' };
 
 /** Three still frames taken from a clip (start, middle, end), drawn into small canvases. */
 const ClipFrames: React.FC<{ url: string }> = ({ url }) => {
@@ -129,16 +131,16 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
               title={cell.error || cell.flags.join(' ') || STATE_LABEL[cell.state]}
               style={{ textAlign: 'left', padding: 0, background: 'transparent', border: `2px solid ${selected === cell.shot ? '#fff' : STATE_COLOUR[cell.state]}`, borderRadius: 8, overflow: 'hidden', cursor: 'pointer' }}
             >
-              <div style={{ aspectRatio: '16 / 9', background: '#0f172a', display: 'grid', placeItems: 'center' }}>
+              <div style={{ aspectRatio: '16 / 9', background: 'var(--app-inset)', display: 'grid', placeItems: 'center' }}>
                 {cell.media
                   ? (mode === 'clips'
                     ? <video src={cell.media} muted preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     : <img src={cell.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />)
-                  : <span className="text-xs text-fg-subtle">{STATE_LABEL[cell.state]}</span>}
+                  : <span className="text-xs text-fg-muted">{STATE_LABEL[cell.state]}</span>}
               </div>
-              <div style={{ padding: '4px 6px', display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+              <div style={{ padding: '4px 6px', display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-2xs)' }}>
                 <span>{cell.label}</span>
-                <span style={{ color: STATE_COLOUR[cell.state] }}>{cell.flags.length ? `⚠ ${STATE_LABEL[cell.state]}` : STATE_LABEL[cell.state]}</span>
+                <span style={{ color: STATE_TEXT[cell.state] }}>{cell.flags.length ? `⚠ ${STATE_LABEL[cell.state]}` : STATE_LABEL[cell.state]}</span>
               </div>
             </button>
           ))}

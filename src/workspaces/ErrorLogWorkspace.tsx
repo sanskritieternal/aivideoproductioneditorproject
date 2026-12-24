@@ -1,3 +1,4 @@
+import { formatDayTime } from '../utils/formatDay';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { clearErrorLog, getErrorLog, subscribeErrorLog, type ErrorLogEntry } from '../services/errorLog';
 import { explainFailure } from '../services/providerErrorText';
@@ -12,7 +13,7 @@ const where = (entry: ErrorLogEntry) => [
   entry.project ? entry.project.split(/[\\/]/).filter(Boolean).pop() : '',
 ].filter(Boolean).join(' · ');
 
-const asText = (entry: ErrorLogEntry) => `${new Date(entry.time).toLocaleString()} | ${where(entry)} | ${entry.reason}`;
+const asText = (entry: ErrorLogEntry) => `${formatDayTime(entry.time)} | ${where(entry)} | ${entry.reason}`;
 
 /** Every failed generation saved on this computer, newest first, with what to do about it. */
 const ErrorLogWorkspace: React.FC = () => {
@@ -80,7 +81,7 @@ const ErrorLogWorkspace: React.FC = () => {
         {entries.length > 0 && found.length === 0 && <p className="app-page__note">No entry matches. Try fewer words.</p>}
         {found.slice(0, shown).map(({ entry, advice }) => (
           <article key={entry.id} className="app-card p-4 guide-doc">
-            <h3>{advice.title} <span className="app-page__note">{new Date(entry.time).toLocaleString()}</span></h3>
+            <h3>{advice.title} <span className="app-page__note">{formatDayTime(entry.time)}</span></h3>
             <p className="app-page__note">{where(entry)}</p>
             <p>{advice.summary}</p>
             <p><strong>What to do:</strong> {advice.nextStep}</p>

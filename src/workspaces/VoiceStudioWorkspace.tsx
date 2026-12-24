@@ -1317,13 +1317,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {!health ? 'Edge voices: not checked' : health.ok ? 'Edge voices: working' : `Edge voices: down since ${formatDay(health.failingSince || health.checkedAt)}`}
           </button>
         )}
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Voice engine">
-          {VOICE_ENGINES.map((engine) => (
-            <button key={engine} type="button" role="tab" aria-selected={settings.engine === engine}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition ${settings.engine === engine ? 'border-accent/40 bg-accent/10 text-accent' : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'}`}
-              onClick={() => setEngine(engine)}>{VOICE_ENGINE_LABELS[engine]}</button>
-          ))}
-        </div>
+        <select className="app-select" aria-label="Voice engine" title="Voice source" value={settings.engine} onChange={(event) => setEngine(event.target.value as typeof settings.engine)}>
+          {VOICE_ENGINES.map((engine) => <option key={engine} value={engine}>{VOICE_ENGINE_LABELS[engine]}</option>)}
+        </select>
         <button type="button" className="app-button app-secondary text-xs" onClick={() => { setDialogSeed(null); setCharacterDialog(true); }} title="Give each character one voice that the Voice page and the storyboard use" data-testid="open-character-voices">
           Character voices{characters.length ? ` (${lockedCount}/${characters.length})` : ''}
         </button>
@@ -1332,7 +1328,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {busy}<button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
           </span>
         )}
-        <button type="button" className="app-button app-primary" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
+        <button type="button" className="app-button app-primary ml-auto" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
           Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}
         </button>
       </ActionBar>
@@ -1812,7 +1808,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < (finished.some((clip) => clip.speaker && referenceVoicesForGroups([clip.speaker], characters)[clip.speaker]) ? 1 : 2) || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
-          <details className="rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="caption-look">
+          <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="caption-look">
             <summary className="cursor-pointer text-fg">Caption look for ASS files: {CAPTION_STYLES.find((style) => style.id === captionStyleId)?.name ?? 'Original'}</summary>
             <div className="mt-2">
               <CaptionStylePicker value={captionStyleId} onChange={setCaptionStyleId} overrides={captionOverrides} onOverridesChange={setCaptionOverrides} />

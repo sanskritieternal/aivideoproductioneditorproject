@@ -8,7 +8,7 @@ import type { BrandKit } from '../services/brandKits';
  */
 const chip: React.CSSProperties = {
   pointerEvents: 'auto', cursor: 'pointer', border: '1px solid rgb(255 255 255 / 0.35)', borderRadius: '999px',
-  padding: '0.15rem 0.55rem', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.4,
+  padding: '0.15rem 0.55rem', fontSize: 'var(--fs-2xs)', fontWeight: 600, lineHeight: 1.4,
   background: 'rgb(0 0 0 / 0.6)', color: '#fff', whiteSpace: 'nowrap',
 };
 

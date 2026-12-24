@@ -269,7 +269,7 @@ export const CurvesPalette: React.FC<PaletteProps & { scopes: ScopeData | null }
         </button>
         {mode === 'custom' && (
           <button type="button" className="cp-btn cp-btn--outline" onClick={() => onPatch({ curveY: serializeCurve([[0, 0], [0.25, 0.2], [0.75, 0.82], [1, 1]]) })} data-automation-id="color.curves.sCurve">
-            S-Kurve (Y)
+            S-curve (Y)
           </button>
         )}
         <p className="cp-note" style={{ padding: 0 }}>

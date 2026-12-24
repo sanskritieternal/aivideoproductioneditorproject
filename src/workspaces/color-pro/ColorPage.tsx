@@ -9,6 +9,7 @@
  * effects), so every grade renders in the timeline preview and is baked in
  * export. Edits go through onUpdateClip / onBatchUpdateClips (undoable).
  */
+import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Aperture, Blend, Circle, Columns2, Crop, Droplet, Eye, EyeOff, Film, KeyRound, Palette, Pipette, Sparkles, Spline, SunMedium } from 'lucide-react';
 import './registerPrimaryGrade';
@@ -410,12 +411,12 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
             <div className="cp-panel" data-automation-id="color.viewerPanel">
               <div className="cp-panel__head">
                 <span className="cp-panel__title">Viewer</span>
-                <button type="button" className={`cp-btn ${bypass ? 'cp-btn--on' : ''}`} onClick={() => setBypass((v) => !v)} title="Bypass all grades (⇧D)" data-automation-id="color.viewer.bypass">{bypass ? <EyeOff /> : <Eye />} Bypass</button>
+                <button type="button" className={`cp-btn ${bypass ? 'cp-btn--on' : ''}`} onClick={() => setBypass((v) => !v)} title={platformKeys("Bypass all grades (⇧D)")} data-automation-id="color.viewer.bypass">{bypass ? <EyeOff /> : <Eye />} Bypass</button>
                 <button type="button" className={`cp-btn ${wipe ? 'cp-btn--on' : ''}`} onClick={() => setWipe((v) => !v)} title="Split-Screen: Original | Graded" data-automation-id="color.viewer.wipe"><Blend /> Wipe</button>
                 <button type="button" className={`cp-btn ${highlight ? 'cp-btn--on' : ''}`} onClick={() => setHighlight((v) => !v)} disabled={!currentIsGrade} title="Show the node key as a mask" data-automation-id="color.viewer.highlight"><KeyRound /> Mask</button>
                 <span className="cp-bar__spacer" />
                 <button type="button" className="cp-btn" onClick={exportCube} disabled={!selectedClip || stack.length === 0} title="Save this clip's grade as a .cube LUT file" data-automation-id="color.viewer.exportCube">Export .cube</button>
-                <button type="button" className="cp-btn" onClick={grabStill} disabled={!selectedClip} title="Grab still (⌥⌘G)" data-automation-id="color.viewer.grab">Grab still</button>
+                <button type="button" className="cp-btn" onClick={grabStill} disabled={!selectedClip} title={platformKeys("Grab still (⌥⌘G)")} data-automation-id="color.viewer.grab">Grab still</button>
               </div>
               <ColorViewer
                 ref={viewerRef}
@@ -493,8 +494,8 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
             <div style={{ position: 'fixed', inset: 0, zIndex: 9990 }} onPointerDown={() => setMenu(null)} onContextMenu={(event) => { event.preventDefault(); setMenu(null); }}>
               <div className="cp-panel" style={{ position: 'fixed', left: menu.x, top: Math.max(8, menu.y - 150), minWidth: 190, padding: 4, boxShadow: '0 8px 24px rgb(0 0 0 / 0.5)', border: '1px solid var(--cp-line-strong)' }} onPointerDown={(event) => event.stopPropagation()}>
                 {[
-                  { id: 'copy', label: 'Copy grade (⌘C)', run: () => { setClipboard(extractGrade(menu.clip)); setToast('Grade copied'); } },
-                  { id: 'paste', label: 'Paste grade (⌘V)', disabled: !clipboard, run: () => clipboard && applyGrade(clipboard, [menu.clip.id], 'Grade pasted') },
+                  { id: 'copy', label: platformKeys('Copy grade (⌘C)'), run: () => { setClipboard(extractGrade(menu.clip)); setToast('Grade copied'); } },
+                  { id: 'paste', label: platformKeys('Paste grade (⌘V)'), disabled: !clipboard, run: () => clipboard && applyGrade(clipboard, [menu.clip.id], 'Grade pasted') },
                   { id: 'applyCurrent', label: 'Apply current grade', disabled: !selectedClip || selectedClip.id === menu.clip.id, run: () => selectedClip && applyGrade(extractGrade(selectedClip), [menu.clip.id], 'Grade applied') },
                   { id: 'still', label: 'Grab still', run: () => { const next = createStill(loadGallery(), extractGrade(menu.clip), '', { sourceClipName: mediaItems.find((m) => m.id === menu.clip.mediaId)?.name }); saveGallery(next); setStills(next); setToast(`${next[0].name} captured`); } },
                   { id: 'reset', label: 'Reset grade', run: () => onBatchUpdateClips(timelineClips.map((clip) => (clip.id === menu.clip.id ? { ...clip, fxStack: (clip.fxStack ?? []).filter((node) => !isGradeNode(node)) } : clip))) },
@@ -555,8 +556,8 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 <div className="cp-panel__head">
                   <span className="cp-panel__title">{CENTER_TABS.find((t) => t.id === centerTab)?.label}</span>
                   <span className="cp-bar__spacer" />
-                  <button type="button" className="cp-btn" onClick={copyGrade} disabled={!selectedClip} data-automation-id="color.grade.copy" title="Copy grade (⌘C)">Copy</button>
-                  <button type="button" className="cp-btn" onClick={pasteGrade} disabled={!clipboard || !selectedClip} data-automation-id="color.grade.paste" title="Paste grade (⌘V)">Paste</button>
+                  <button type="button" className="cp-btn" onClick={copyGrade} disabled={!selectedClip} data-automation-id="color.grade.copy" title={platformKeys("Copy grade (⌘C)")}>Copy</button>
+                  <button type="button" className="cp-btn" onClick={pasteGrade} disabled={!clipboard || !selectedClip} data-automation-id="color.grade.paste" title={platformKeys("Paste grade (⌘V)")}>Paste</button>
                   <button type="button" className="cp-btn" onClick={applyToAll} disabled={!selectedClip} data-automation-id="color.grade.applyAll" title="Apply grade to all clips">Apply to all</button>
                 </div>
                 <div className="cp-panel__body">{centerPalette()}</div>

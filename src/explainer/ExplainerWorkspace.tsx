@@ -408,9 +408,9 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
               {drafts.length > 0 && (
                 <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-xs" data-testid="explainer-drafts">
                   {drafts.map((entry) => (
-                    <li key={entry.id} className={`flex items-center gap-2 rounded border px-2 py-1 ${entry.id === draftId ? 'border-fg/40' : 'border-fg/10'}`} data-testid={`explainer-draft-${entry.id}`}>
-                      <span className="min-w-0 flex-1 truncate text-fg" title={entry.name}>{entry.name}</span>
-                      <span className="shrink-0 text-fg-muted">{entry.kind === 'stickman' ? stickStyle.name : getExplainerStyle(entry.styleId).name} · {entry.scenes} {entry.scenes === 1 ? 'scene' : 'scenes'} · {entry.kind === 'stickman' ? `${entry.clips} ${entry.clips === 1 ? 'clip' : 'clips'}` : `${entry.pictures} ${entry.pictures === 1 ? 'picture' : 'pictures'}`}{entry.hasVoice ? ' · voice' : ''}</span>
+                    <li key={entry.id} className={`flex flex-wrap items-center gap-2 rounded border px-2 py-1 ${entry.id === draftId ? 'border-fg/40' : 'border-fg/10'}`} data-testid={`explainer-draft-${entry.id}`}>
+                      <span className="w-full break-words font-semibold text-fg">{entry.name}</span>
+                      <span className="mr-auto text-fg-muted">{entry.kind === 'stickman' ? stickStyle.name : getExplainerStyle(entry.styleId).name} · {entry.scenes} {entry.scenes === 1 ? 'scene' : 'scenes'} · {entry.kind === 'stickman' ? `${entry.clips} ${entry.clips === 1 ? 'clip' : 'clips'}` : `${entry.pictures} ${entry.pictures === 1 ? 'picture' : 'pictures'}`}{entry.hasVoice ? ' · voice' : ''}</span>
                       <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null || entry.id === draftId} onClick={() => void openDraft(entry.id)} data-testid={`explainer-open-${entry.id}`}>Open</button>
                       <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null} onClick={() => void removeDraft(entry.id)} data-testid={`explainer-delete-${entry.id}`}>{confirmDelete === entry.id ? 'Sure?' : 'Delete'}</button>
                     </li>

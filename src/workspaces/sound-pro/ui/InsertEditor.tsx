@@ -31,7 +31,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
       <div className="snd-panel__head" style={{ margin: '-8px -8px 0' }}>
         <span>{targetName} · {slot.kind === 'eq' ? 'Equalizer' : slot.kind === 'compressor' ? 'Compressor' : slot.kind === 'gate' ? 'Gate' : slot.kind === 'limiter' ? 'Limiter' : slot.kind === 'dialogue' ? 'Dialog Pro' : 'Delay'}</span>
         <span style={{ flex: 1 }} />
-        <button type="button" className={`snd-btn ${slot.bypass ? '' : 'snd-btn--on'}`} data-automation-id={`${id}-bypass`} onClick={() => run('mixer.bypassInsert', { target: target.target, insertId: slot.id })}>{slot.bypass ? 'Bypass' : 'Aktiv'}</button>
+        <button type="button" className={`snd-btn ${slot.bypass ? '' : 'snd-btn--on'}`} data-automation-id={`${id}-bypass`} onClick={() => run('mixer.bypassInsert', { target: target.target, insertId: slot.id })}>{slot.bypass ? 'Bypass' : 'Active'}</button>
         <button type="button" className="snd-btn" data-automation-id={`${id}-remove`} onClick={() => { run('mixer.removeInsert', { target: target.target, insertId: slot.id }); onClose(); }}>Remove</button>
         <button type="button" className="snd-btn" data-automation-id={`${id}-close`} onClick={onClose}>×</button>
       </div>
@@ -106,18 +106,18 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
             <output />
           </label>
           {([
-            ['denoiseDb', 'Rauschminderung', 0, 30, 0.5, ' dB'],
-            ['dereverb', 'Enthallung', 0, 1, 0.01, ''],
+            ['denoiseDb', 'Noise reduction', 0, 30, 0.5, ' dB'],
+            ['dereverb', 'Dereverb', 0, 1, 0.01, ''],
             ['hpfHz', 'Low Cut', 20, 300, 1, ' Hz'],
             ['warmthDb', 'Warmth 160 Hz', -12, 12, 0.5, ' dB'],
             ['mudDb', 'Mud 320 Hz', -12, 12, 0.5, ' dB'],
             ['presenceDb', 'Presence 3.8 kHz', -12, 12, 0.5, ' dB'],
             ['airDb', 'Air 11 kHz', -12, 12, 0.5, ' dB'],
             ['deessDb', 'De-Esser', 0, 18, 0.5, ' dB'],
-            ['deessFreq', 'S-Frequenz', 3000, 12000, 50, ' Hz'],
+            ['deessFreq', 'S frequency', 3000, 12000, 50, ' Hz'],
             ['levelerDb', 'Leveler ±', 0, 18, 0.5, ' dB'],
-            ['compression', 'Kompression', 0, 1, 0.01, ''],
-            ['outputDb', 'Ausgang', -24, 24, 0.5, ' dB'],
+            ['compression', 'Compression', 0, 1, 0.01, ''],
+            ['outputDb', 'Output', -24, 24, 0.5, ' dB'],
             ['mix', 'Dry/Wet', 0, 1, 0.01, ''],
           ] as const).map(([key, label, min, max, step, unit]) => (
             <Row key={key} id={`${id}-${key}`} label={label} value={slot.params[key] as number} min={min} max={max} step={step} unit={unit} onChange={(v) => set({ [key]: v, preset: 'custom' })} />
@@ -126,7 +126,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
       )}
       {slot.kind === 'delay' && (
         <>
-          <Row id={`${id}-time`} label="Zeit" value={slot.params.timeMs} min={1} max={2000} step={1} unit=" ms" onChange={(v) => set({ timeMs: v })} />
+          <Row id={`${id}-time`} label="Time" value={slot.params.timeMs} min={1} max={2000} step={1} unit=" ms" onChange={(v) => set({ timeMs: v })} />
           <Row id={`${id}-feedback`} label="Feedback" value={slot.params.feedback} min={0} max={0.95} step={0.01} unit="" onChange={(v) => set({ feedback: v })} />
           <Row id={`${id}-mix`} label="Mix" value={slot.params.mix} min={0} max={1} step={0.01} unit="" onChange={(v) => set({ mix: v })} />
         </>

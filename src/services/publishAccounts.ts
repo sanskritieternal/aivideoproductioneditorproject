@@ -1,5 +1,6 @@
 // The screen's side of the publishing accounts (plan 51, O-40). The sign-in and the tokens are in the main process
 // (electron/publish-accounts.js); this file only reads status and asks for the actions. Pure helpers are exported for the tests.
+import { formatDay } from '../utils/formatDay.ts';
 
 export type PublishAccountStatus = {
   platform: string;
@@ -39,7 +40,7 @@ export const accountLine = (status: PublishAccountStatus): string => {
     case 'ready to connect': return 'Saved. Connect to sign in.';
     case 'connected': {
       const who = status.channelTitle ? `Connected as ${status.channelTitle}` : 'Connected';
-      return status.connectedAt ? `${who} since ${new Date(status.connectedAt).toLocaleDateString()}.` : `${who}.`;
+      return status.connectedAt ? `${who} since ${formatDay(status.connectedAt)}.` : `${who}.`;
     }
   }
 };

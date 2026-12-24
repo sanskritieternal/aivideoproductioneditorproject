@@ -1,3 +1,4 @@
+import { formatDay } from '../utils/formatDay';
 import { PriceLine } from '../components/PriceLine';
 import type { PriceAsk } from '../services/priceLine';
 import LipSyncTab from './avatar/LipSyncTab';
@@ -457,7 +458,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
                   )}
                   <div className="flex-1 text-left">
                     <div className="text-sm font-semibold">{avatar.name}</div>
-                    <div className="text-xs text-fg-subtle">{new Date(avatar.createdAt).toLocaleDateString()}</div>
+                    <div className="text-xs text-fg-subtle">{formatDay(avatar.createdAt)}</div>
                   </div>
                   </button>
                   <button
@@ -565,7 +566,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
                         <div className="text-[10px] text-fg-subtle mt-1">Loading voices...</div>
                       )}
                       {voiceStatus === 'error' && (
-                        <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'}</div>
+                        <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'} <button type="button" className="app-button app-secondary text-xs" onClick={() => window.dispatchEvent(new CustomEvent('avpe:open-settings', { detail: 'providers' }))}>Open Settings</button></div>
                       )}
                       {voiceStatus === 'ready' && (
                         <select aria-label="Voice"
