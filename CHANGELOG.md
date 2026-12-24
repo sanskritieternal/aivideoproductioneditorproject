@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.10] - 2026-12-24
+
 ### Changed
 
 - **Starter word list**: "blood" now becomes "dark red stain", "hot girl" becomes "confident woman" and "crying child" becomes "tearful child". "kills", "killed", "killing", "stabs", "stabbed", "stabbing" and "gunshots" are caught too. A list you have saved yourself is not changed.
