@@ -244,3 +244,5 @@ Whenever you finish a task and something is left for the owner, or you leave wor
 | O-331 | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | Done | 2026-12-24: suggested edits applied at your word; image and video were tried with your VEO Studio account. The edits reach the app with the next build. Script Generator, Library, Word rules (APP-1045) |
 | O-332 | Say whether to push release 4.0.9 and its tag, and merge it into main | Done | Pushed and merged on 2026-12-24 on your word |
 | O-333 | Say whether to push release 4.0.10 and its tag, and merge it into main | Done | Pushed and merged on 2026-12-24 on your word |
+| O-334 | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | Open | No removable drive on 2026-12-24; only a simulated no-space error was tried |
+| O-335 | Say whether to spend on Gemini or Replicate to check word rules and a refusal message (APP-1045, APP-1041) | Done | 2026-12-24: you said to use VEO Studio only; real busy refusals were seen for image and video. Gemini and Replicate were not tried |
