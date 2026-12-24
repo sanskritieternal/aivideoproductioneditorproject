@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 124 |
+| Owner list (O-, L-) | 125 |
 | Plans in future-improvements/ | 10 of 88 |
 | Completed or closed tracker rows | 893 (listed at the end) |
 
@@ -199,6 +199,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
+| O-333 | Open | Say whether to push release 4.0.10 and its tag, and merge it into main | Built and installed 2026-12-24; commit and tag are local |
 
 ## 3. Plans in future-improvements/
 

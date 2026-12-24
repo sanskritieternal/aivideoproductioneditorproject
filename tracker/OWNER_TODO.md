@@ -243,3 +243,4 @@ Whenever you finish a task and something is left for the owner, or you leave wor
 | O-330 | Say when to build plan 105 (word rules per model) | Done | Built 2026-12-23 (APP-1045), released in 4.0.8 |
 | O-331 | Read the starter word list and edit the pairs to your taste; try it with your own VEO Studio account | Done | 2026-12-24: suggested edits applied at your word; image and video were tried with your VEO Studio account. The edits reach the app with the next build. Script Generator, Library, Word rules (APP-1045) |
 | O-332 | Say whether to push release 4.0.9 and its tag, and merge it into main | Done | Pushed and merged on 2026-12-24 on your word |
+| O-333 | Say whether to push release 4.0.10 and its tag, and merge it into main | Open | Built and installed 2026-12-24; commit and tag are local |
