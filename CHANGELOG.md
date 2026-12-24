@@ -4,6 +4,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.12] - 2026-12-24
+
+Tag `v4.0.12`.
+
+### Changed
+
+- Degrees, seconds, zoom and Set Design numbers use a decimal point. You can still type a comma.
+
+### Fixed
+
+- A picture whose file is missing or cannot be read now says "File missing" instead of showing an empty box.
+
 ## [4.0.11] - 2026-12-24
 
 Tag `v4.0.11`.
