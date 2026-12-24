@@ -60,9 +60,9 @@ const MAX_REFERENCES = 8;
 const SUBJECTS: Array<[BurstSubjectKind, string]> = [
   ['person', 'Person'],
   ['object', 'Object / product'],
-  ['animal', 'Tier'],
-  ['landscape', 'Landschaft'],
-  ['architecture', 'Architektur / Raum'],
+  ['animal', 'Animal'],
+  ['landscape', 'Landscape'],
+  ['architecture', 'Architecture / room'],
 ];
 
 const imageSize = (src: string) =>

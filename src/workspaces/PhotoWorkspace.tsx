@@ -3056,7 +3056,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
               const selected = s.id === activeId;
               return (
                 <div key={s.id} className="psx-tab" role="tab" aria-selected={selected} data-automation-id={`photo.doc-tab.${s.id}`} onMouseDown={() => { if (!selected) { finishTextEdit(); setActiveId(s.id); setLiveDoc(null); } }}>
-                  <span className="psx-tab__name" title={selected ? docTitle : d.name}>{selected ? docTitle : `${d.name}${v ? ` bei ${formatZoom(v.zoom)}` : ''}`}</span>
+                  <span className="psx-tab__name" title={selected ? docTitle : d.name}>{selected ? docTitle : `${d.name}${v ? ` at ${formatZoom(v.zoom)}` : ''}`}</span>
                   <button type="button" className="psx-tab__close" title="Close" onMouseDown={(e) => e.stopPropagation()} onClick={() => closeSession(s.id)} data-automation-id={`photo.doc-tab.${s.id}.close`}><X size={11} /></button>
                 </div>
               );
@@ -3198,8 +3198,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <div className="psx-section-title" id="photo-inpaint">Generative Fill (selection)</div>
                   <textarea className="psx-textarea" rows={3} value={inpaintPrompt} onChange={(e) => setInpaintPrompt(e.target.value)} placeholder="Describe what should be created …" data-automation-id="photo.gen.prompt" />
                   <div className="psx-row" style={{ marginTop: 6 }}>
-                    <label>Modell</label>
-                    <select aria-label="Modell" className="psx-select" style={{ flex: 1 }} value={inpaintModel} onChange={(e) => setInpaintModel(e.target.value as InpaintModel)} data-automation-id="photo.gen.model">
+                    <label>Model</label>
+                    <select aria-label="Model" className="psx-select" style={{ flex: 1 }} value={inpaintModel} onChange={(e) => setInpaintModel(e.target.value as InpaintModel)} data-automation-id="photo.gen.model">
                       <option value="nano-banana-pro">Nano Banana Pro</option>
                       <option value="nano-banana-2-fal">Nano Banana 2 Edit (FAL)</option>
                       <option value="flux-2-pro">Flux 2 Pro</option>
