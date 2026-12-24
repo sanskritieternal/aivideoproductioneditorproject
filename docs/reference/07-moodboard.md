@@ -81,7 +81,25 @@ None named by these sources.
 
 ## Presets and libraries
 
-None named by these sources.
+#### `DEFAULT_MOODBOARD_CATEGORIES` (src/data/moodboardTypes.ts)
+
+| id | label | icon | description | color |
+|---|---|---|---|---|
+| color_palette | Color Palette | 🎨 | Color schemes, mood tones, and contrast references | #FF6B6B |
+| lighting | Lighting | 💡 | Lighting setups, time of day, and atmosphere | #FFE66D |
+| composition | Composition | 📐 | Framing, camera angles, and visual hierarchy | #4ECDC4 |
+| environment | Environment | 🌍 | Landscapes, locations, and backgrounds | #45B7D1 |
+| set_design | Set Design | 🏛️ | Interior/exterior design, props, and decoration | #96CEB4 |
+| architecture | Architecture | 🏗️ | Buildings, structures, and spatial design | #A8E6CF |
+| character_design | Character Design | 👤 | Character appearance, body types, and features | #DDA0DD |
+| costume | Costume | 👔 | Wardrobe, accessories, and styling | #E8A87C |
+| hair_makeup | Hair & Makeup | 💄 | Hairstyles, makeup, and grooming | #FF9AA2 |
+| sound_design | Sound Design | 🔊 | Audio mood references and soundscapes | #B5EAD7 |
+| music | Music | 🎵 | Soundtrack mood, genre, and tempo references | #C7CEEA |
+| vfx | VFX | ✨ | Visual effects style and CGI references | #9B59B6 |
+| editing | Editing | ✂️ | Cutting pace and transition styles | #E74C3C |
+| world_building | World Building | 🌌 | Overall world design and lore references | #3498DB |
+| uncategorized | Uncategorized | 📁 | Unsorted references | #95A5A6 |
 
 ## Agent tools
 
