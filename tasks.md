@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 127 |
+| Owner list (O-, L-) | 126 |
 | Plans in future-improvements/ | 11 of 89 |
 | Completed or closed tracker rows | 942 (listed at the end) |
 
@@ -200,8 +200,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
-| O-338 | Open | Say whether to push releases 4.0.11 and 4.0.12 and their tags, and merge it into main | Installed on this PC 2026-12-24; branch claude/design-audit and tags v4.0.11 and v4.0.12 are local only |
-| O-340 | Open | Say whether to release the English labels and missing-file messages (APP-1094, APP-1095) as 4.0.13 | Committed on branch claude/design-audit only; 4.0.12 still shows the German words |
+| O-338 | Open | Say whether to push releases 4.0.11, 4.0.12 and 4.0.13 and their tags, and merge it into main | Installed on this PC 2026-12-24; branch claude/design-audit and tags v4.0.11 to v4.0.13 are local only |
 
 ## 3. Plans in future-improvements/
 

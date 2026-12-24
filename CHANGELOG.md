@@ -4,6 +4,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.13] - 2026-12-24
+
+Tag `v4.0.13`.
+
+### Fixed
+
+- German words that were left in the English app now read in English: Photo tabs and Generative Fill, the Shot Designer PDF, the Nuke view, the Sound dialogue insert and Burst frame subjects.
+- A missing picture or video now says so on Trim and Edit timeline clips, in the Program monitor and on thumbnails, instead of staying blank.
+
 ## [4.0.12] - 2026-12-24
 
 Tag `v4.0.12`.
