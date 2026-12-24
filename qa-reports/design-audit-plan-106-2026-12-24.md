@@ -12,7 +12,7 @@ Date: 2026-12-24. Branch `claude/design-audit` (not pushed, not merged, not rele
 
 ## Fixed and seen on screen
 
-C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G6, G7, G8, G9, G10, G11, G12, J1, J3, J5, J7, J9, J10, J11, J12, J13, K2, K3, K5, K6, K7, K8, K9, S2, S3, S4, S6, T5, T6, U1, U2, U7, X7, Y1, Y4, Y6, Y7, Y8, Y9, Y10
+C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, J1, J3, J5, J7, J8, J9, J10, J11, J12, J13, K2, K3, K4, K5, K6, K7, K8, K9, S2, S3, S4, S6, S7, S8, T1, T2, T3, T4, T5, T6, U1, U2, U5, U6, U7, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, X7, Y1, Y2, Y3, Y4, Y6, Y7, Y8, Y9, Y10, Y11
 
 - G8 and X7: folding and the find box were used; there is no pinning in the standard sidebar (the single sidebar has it).
 - E3: the Program toolbar wraps at 1280 and is not cut.
@@ -21,7 +21,7 @@ C3, C4, C5, C6, E1, E2, E5, E6, G2, G3, G4, G6, G7, G8, G9, G10, G11, G12, J1, J
 
 These need real content, a running job, a saved key, a dialog or the desktop app. Please treat them as unverified.
 
-C2, C7, E4, G1, G5, J2, J4, J6, J8, K1, K4, S7, S8, T1, T2, T3, T4, T7, U4, U5, U6, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, Y2, Y3, Y5, Y11
+C2, C7, E4, G1, J2, J4, J6, K1, T7, U4, Y5
 
 ## Not fixed
 
@@ -72,3 +72,17 @@ Then fixed and seen (APP-1087): the wide frames read 2.35:1 and 2.39:1 (seen on 
 While checking, the test script once connected to another session's test window (the installed app with its own scratch profile, same debugging port). Your own data was not touched; that session re-ran its checks.
 
 Counts now: 52 seen on screen (including E3), 39 tested in code only, 6 needed no change, 1 not reproduced. Seen only in part: Y10 (the Photo dialog, not Composite), G7 (a few pages), T6 (the colour was measured), and the Reel Maker file pickers (only one was clicked).
+
+## Third check, in the packaged test copy (2026-12-24)
+
+Sample material only: a Script Generator run restored from the built-in test film, a many-scene copy of the sample film, a picture and a tone on the timeline. No key, no model call.
+
+Seen now: G5, J8, K4, S7, S8, T1, T2, T3, T4, U5, U6, U8, W3, W4, W5, W6, W7, W8, W9, X1, X2, X3, X4, X5, X6, Y2, Y3, Y11.
+
+Seen only in part: W3 (the Summary column; no Banner column in the sample), X3 (track badges and key hints; no failed export to show "Error"), Y2 (the "..." button, its menu not opened).
+
+Faults found and fixed (APP-1088): German "Zeit" and "S-Kurve" (and two preset messages), the Fusion hint over the node, "9:16 Microdrama" in Simple mode only, emoji on three built-in Moodboard boards.
+
+Still not seen, and why: C2 (only when scrolled; normal sticky bar), C7 (needs a model that is no longer listed), E4 (needs export jobs), G1 and J2 (need an Autonomous run), J4 (needs a missing picture), J6 (needs an installed plugin), K1 (needs a rejected key), T7 (the empty-shot state was not set up), U4 (needs an item with no price), Y5 (no unavailable choice appeared).
+
+Counts now: 80 seen on screen (including E3), 11 tested in code only, 6 needed no change, 1 not reproduced.

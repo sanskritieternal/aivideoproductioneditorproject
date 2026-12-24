@@ -160,9 +160,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
 };
 
 // A page has one name in every mode (plan 106, X6): a mode chooses which pages show, never what they are called.
-const BEGINNER_LABELS: Partial<Record<Workspace, string>> = {
-    MICRODRAMA: '9:16 Microdrama',
-};
+const BEGINNER_LABELS: Partial<Record<Workspace, string>> = {};
 
 const ADVANCED_LABELS: Partial<Record<Workspace, string>> = {};
 

@@ -143,7 +143,7 @@
 .ng-slots { position: absolute; left: 4px; bottom: -9px; display: flex; gap: 3px; }
 .ng-slot { width: 7px; height: 7px; border-radius: 50%; background: var(--fx-head); border: 1px solid #111; cursor: pointer; }
 .ng-slot--on { background: #f2f2f2; }
-.ng-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--fx-dim); pointer-events: none; }
+.ng-empty { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; color: var(--fx-dim); pointer-events: none; }
 .ng-zoom { position: absolute; right: 6px; bottom: 4px; color: var(--fx-dim); font-size: var(--fs-2xs); pointer-events: none; }
 
 /* ─── Parameter editor ─── */

@@ -226,7 +226,7 @@ const NkParams: React.FC<Props> = ({ node, time, onNodeChange, onTimeChange, aut
               onClick={async () => {
                 setImportNote('Suche …');
                 const result = await loadLocalLensPresets();
-                setImportNote(result.count ? `${result.count} Presets importiert` : 'Keine Preset-Ordner gefunden');
+                setImportNote(result.count ? `${result.count} presets imported` : 'No preset folders found');
               }}
             >
               Load local presets

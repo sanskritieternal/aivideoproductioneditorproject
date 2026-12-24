@@ -12,7 +12,7 @@ import {
     getItemsByCategory,
 } from '../data/moodboardTypes';
 import { extractFramesFromVideoUrl, isLikelyVideoUrl, resolveImageFromWebUrl, searchWikimediaCommonsImages } from '../services/moodboardResearchService';
-import {
+import { ScissorsIcon, FolderIcon,
     UploadIcon, TrashIcon, AddIcon, SearchIcon, ImageIcon, TextIcon, GridIcon, XIcon, PaletteIcon, SparklesIcon, FitViewIcon, MapIcon, BoxIcon,
     LayersIcon, UserCircleIcon, TagIcon, BrushIcon, AudioIcon, MusicNoteIcon, WandSparklesIcon, LockIcon, UnlockIcon,
 } from '../components/icons';
@@ -22,6 +22,7 @@ import { DEFAULT_MOODBOARD_CATEGORIES } from '../data/moodboardTypes';
 const BUILT_IN_ICONS: Record<string, React.FC<{ className?: string }>> = {
     color_palette: PaletteIcon, lighting: SparklesIcon, composition: FitViewIcon, environment: MapIcon, set_design: BoxIcon, architecture: LayersIcon,
     character_design: UserCircleIcon, costume: TagIcon, hair_makeup: BrushIcon, sound_design: AudioIcon, music: MusicNoteIcon, vfx: WandSparklesIcon,
+    editing: ScissorsIcon, world_building: MapIcon, uncategorized: FolderIcon,
 };
 const builtInIcon = (category: { id: string; icon: string }) =>
     DEFAULT_MOODBOARD_CATEGORIES.some((entry) => entry.id === category.id && entry.icon === category.icon) ? BUILT_IN_ICONS[category.id] : undefined;
@@ -998,7 +999,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
 
             <div className="mood-main">
                 <ActionBar
-                    title={`${selectedCategory?.icon ?? ''} ${selectedCategory?.label || 'Moodboard'}`.trim()}
+                    title={`${selectedCategory && !builtInIcon(selectedCategory) ? selectedCategory.icon : ''} ${selectedCategory?.label || 'Moodboard'}`.trim()}
                     hint={`${items.length} item${items.length === 1 ? '' : 's'}`}
                 >
                     <button className="toolbar-button toolbar-button--icon" onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? 'Hide boards' : 'Show boards'} aria-label={sidebarOpen ? 'Hide boards' : 'Show boards'}>

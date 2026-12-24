@@ -288,7 +288,7 @@ export function InfoPanel({ pixel, layer, comp, time }: { pixel: PixelInfo; laye
           <span>Duration: {formatTimecode(layer.outPoint - layer.inPoint, comp.fps)}</span>
         </div>
       ) : (
-        <div className="aev-info-layer aev-dim">Zeit: {formatTimecode(time, comp.fps)}</div>
+        <div className="aev-info-layer aev-dim">Time: {formatTimecode(time, comp.fps)}</div>
       )}
     </div>
   );

@@ -126,7 +126,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
       )}
       {slot.kind === 'delay' && (
         <>
-          <Row id={`${id}-time`} label="Zeit" value={slot.params.timeMs} min={1} max={2000} step={1} unit=" ms" onChange={(v) => set({ timeMs: v })} />
+          <Row id={`${id}-time`} label="Time" value={slot.params.timeMs} min={1} max={2000} step={1} unit=" ms" onChange={(v) => set({ timeMs: v })} />
           <Row id={`${id}-feedback`} label="Feedback" value={slot.params.feedback} min={0} max={0.95} step={0.01} unit="" onChange={(v) => set({ feedback: v })} />
           <Row id={`${id}-mix`} label="Mix" value={slot.params.mix} min={0} max={1} step={0.01} unit="" onChange={(v) => set({ mix: v })} />
         </>
