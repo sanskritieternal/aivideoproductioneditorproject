@@ -1,5 +1,6 @@
 const ffmpeg = require('fluent-ffmpeg');
 const { addLocalInput, LOCAL_ONLY_INPUT_OPTION } = require('./ffmpeg-protocols');
+const { assertStillsReadable } = require('./still-check');
 const { buildExportAss, isSubtitleClip } = require('../src/captionStyles/exportCaptions.ts');
 const { getCaptionStyle, applyCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
 const { assFilter } = require('../src/captionStyles/assFilter.ts');
@@ -540,7 +541,8 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
     };
 };
 
-const runFfmpegCommand = (command, onProgress, progressWindow = { start: 0, end: 100 }, meta = {}) => {
+const runFfmpegCommand = async (command, onProgress, progressWindow = { start: 0, end: 100 }, meta = {}) => {
+    await assertStillsReadable(command, ffmpegBinaryPath);
     return new Promise((resolve, reject) => {
         command
             .on('progress', (progress) => {
@@ -1901,7 +1903,12 @@ const spillLongFilterGraph = (cmd) => {
     return file;
 };
 
-const runDeliveryCommand = (cmd, { durationSeconds, onProgress, meta = {}, sentinelPath }) => new Promise((resolve, reject) => {
+const runDeliveryCommand = async (cmd, options) => {
+    await assertStillsReadable(cmd, ffmpegBinaryPath);
+    return runCheckedDeliveryCommand(cmd, options);
+};
+
+const runCheckedDeliveryCommand = (cmd, { durationSeconds, onProgress, meta = {}, sentinelPath }) => new Promise((resolve, reject) => {
     let cancelled = false;
     const graphFile = spillLongFilterGraph(cmd);
     const dropGraphFile = () => { if (graphFile) { try { fs.unlinkSync(graphFile); } catch { /* already gone */ } } };
@@ -2092,7 +2099,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
             await runPass(encoderConfig);
         } catch (error) {
             const cancelled = error instanceof Error && error.message === delivery.CANCELLED_MESSAGE;
-            if (cancelled || isAudio || isImage) throw error;
+            if (cancelled || isAudio || isImage || error.stillUnreadable) throw error;
             const cpuFallbackEncoder = await getEncoderPreference('off', outputSettings.codec, outputSettings.bitDepth);
             if (encoderConfig.codec === cpuFallbackEncoder.codec) throw error;
             encoderConfig = buildEncoderConfig(cpuFallbackEncoder.codec, cpuFallbackEncoder.label, `Preferred encoder failed, switched to ${cpuFallbackEncoder.label}.`);
