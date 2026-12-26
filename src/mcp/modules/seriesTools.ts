@@ -6,6 +6,7 @@ import type { ShotPrompt, StoryBible } from '../../types.ts';
 import { getExtra } from '../projectExtras.ts';
 import { guardPaidTools } from '../paidGuard.ts';
 import { createServiceLoader } from '../serviceLoader.ts';
+import { makeUniverseTools } from './seriesUniverseTools.ts';
 import { numArg, registerStudioToolModule, str, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 import { checkLocks, lockUse } from '../../series/continuityLocks.ts';
 import { episodesFromText, lengthBreaks, moveBreak, namedBreaks, putEpisodes, roughEpisodeCount, splitParagraphs } from '../../series/episodeBreaks.ts';
@@ -186,6 +187,7 @@ export const SERIES_TOOL_MODULE: StudioToolModule = {
         await change(series, (entry) => changeEpisode(entry, episode.id, (now) => saveReview(now, { kind, by: 'model', at: new Date().toISOString(), problems })));
         return { problems };
       } },
+    ...makeUniverseTools(async () => { const { store, changed } = await seriesHost.get(); return { store, changed }; }),
   ],
 };
 
