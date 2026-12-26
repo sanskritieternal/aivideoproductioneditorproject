@@ -21,9 +21,11 @@ export type SeriesSetup = {
   format?: string;
   filmLook?: string;
   imageModel?: string;
+  /** 1K, 2K or 4K, as on the project Setup page. */
   imageResolution?: string;
   videoModel?: string;
   videoResolution?: string;
+  /** Seconds per clip as text: "auto" or a number. */
   clipSeconds?: string;
   frameChaining?: boolean;
   voiceMode?: string;
@@ -37,7 +39,8 @@ export type SeriesSetup = {
   limitSpending?: boolean;
   amountPerEpisode?: number;
   autonomous?: boolean;
-  pauseRule?: 'never' | 'each-step' | 'before-spending';
+  /** The same words as the project Setup page: never, before each step (step), before spending (spend). */
+  pauseRule?: 'never' | 'step' | 'spend';
 };
 export const SETUP_KEYS = [
   'language', 'episodeMinutes', 'format', 'filmLook', 'imageModel', 'imageResolution', 'videoModel', 'videoResolution', 'clipSeconds', 'frameChaining',

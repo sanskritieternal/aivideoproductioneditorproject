@@ -2,6 +2,7 @@
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLocks.ts';
 import { usesCount, worldMark, worldSlice } from './worldbook.ts';
+import { resolveSetup, setupIsEmpty, setupToProject, type ProjectFromSetup } from './setupMap.ts';
 import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
 import { textMark } from './textMatch.ts';
 import type { CastKind, EpisodeSend, EpisodeStage, Series, SeriesEpisode, SeriesEpisodeLink } from './types.ts';
@@ -37,7 +38,9 @@ export const episodeFingerprint = (series: Series, episode: SeriesEpisode): stri
 export const episodeLink = (series: Series, episodeId: string, stage: EpisodeStage, now: string): SeriesEpisodeLink => {
   const found = findEpisode(series, episodeId);
   if (!found) throw new Error('This episode is not in the series any more.');
-  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode) };
+  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode),
+    ...(usesCount(found.episode.uses) ? { worldSlice: worldSlice(series, found.episode) } : {}),
+    ...(setupIsEmpty(resolveSetup(series, found.episode)) ? {} : { setup: resolveSetup(series, found.episode) }) };
 };
 
 export const episodeProjectName = (series: Series, episodeId: string): string => {
@@ -72,11 +75,12 @@ export const worldForProject = (series: Series, episode: SeriesEpisode, empty: N
 };
 
 /** The new project: `empty` is the bible of an empty project. */
-export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] } => {
+export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[]; setup: ProjectFromSetup } => {
   const problem = sendProblem(series, episodeId);
   if (problem) throw new Error(problem);
   const { episode, number } = findEpisode(series, episodeId)!;
   const facts = series.cast.filter((member) => member.facts?.trim()).map((member) => `${member.name}: ${member.facts!.trim()}`);
+  const setupFrom = setupToProject(resolveSetup(series, episode));
   return {
     storyBible: {
       ...empty,
@@ -91,10 +95,12 @@ export const buildEpisodeProject = (series: Series, episodeId: string, empty: St
       ...(series.style ? { selectedStyle: series.style } : {}),
       productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". Vertical 9:16, about ${series.episodeSeconds} seconds. Film a 480p draft first.`].filter(Boolean).join('\n\n'),
       ...(empty.worldbuilding ? { worldbuilding: worldForProject(series, episode, empty.worldbuilding, facts) } : {}),
+      ...setupFrom.bible,
       seriesEpisode: episodeLink(series, episodeId, 'draft', now),
     },
     references: episodeReferences(series, episode),
     shotPrompts: [],
+    setup: setupFrom,
   };
 };
 
