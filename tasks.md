@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 125 |
-| Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 942 (listed at the end) |
+| Tracker rows (APP, GEN) | 54 |
+| Owner list (O-, L-) | 128 |
+| Plans in future-improvements/ | 11 of 90 |
+| Completed or closed tracker rows | 952 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -33,6 +33,25 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
+| APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation only; owner to confirm |
+| APP-1103 | App | Improvement | Save and reuse a visual style or look from an earlier project | Pending | Needs a design talk with the owner |
+| APP-1105 | App | Improvement | Series: structured world bible (universe, map picture with pins, factions, places, lore, look, season filter) replaces the one-line world text; series version 2 | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1106 | App | Improvement | Series: an episode uses chosen world entries and the project receives them as its World page; prompts carry only what the episode uses | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1107 | App | Improvement | Series: Parts (chapters and storylines) as script markers inside an episode, a filter on shots, split a part into its own episode; plain script modes | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1108 | App | Improvement | Series: story so far, look carry-over and a continuity check so the next video follows the last | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1109 | App | Improvement | Series: offer new places, characters, props and terms made inside an episode for the series; the owner accepts each | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1110 | App | Improvement | Series: export and import of a series package, MCP tools, page guides and changelog for all series parts | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1111 | App | Improvement | Series: its own sidebar page with a list (create, open, rename, duplicate, archive, delete, export, attach existing projects) and a timeline with no episode li… | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1112 | App | Improvement | Series: Setup page (step 0) with defaults every episode starts from, read from the same field table as the project Setup page | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1113 | App | Improvement | Series: Blueprint view of an episode in Auteur Script Studio (derived text, stale mark, changes return as change cards) | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1114 | App | Improvement | Series: places carry a reusable 3D stage and camera scores that are copied into the episode projects that use them | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1115 | App | Improvement | Series: footage check feeds the series (fidelity score per scene, "not shown" flags on story-so-far facts, YouTube chapters from Part times) | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1116 | App | Improvement | Series: "Previously on" recap, "Next time" teaser, and one intro, end card and music theme for every episode | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1117 | App | Improvement | Series: season run (make a whole season with a spending cap and pauses) and nine-step progress dots on every episode | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1118 | App | Improvement | Series: publishing (playlist, S01E08 titles, thumbnail style, chapters) and cost per series, season and episode | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1119 | App | Improvement | Series: cast time skips (age and look by season) and search across the whole series | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1120 | App | Improvement | Series: chronology (story order next to release order) and a character relationship graph that changes by episode | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
+| APP-1121 | App | Improvement | Series: Auteur-only script mode (built last, after Blueprint view has proved useful) | Pending | Plan 108 written 2026-12-26; waiting for the owner's go |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -200,6 +219,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
+| O-342 | Open | Check plan 107 with your own keys on the installed app: choose a hosted model for Pipeline text and for Picture checks in Settings, AI providers, Models, press Test or run one script step and one Che… | Stage 6 of future-improvements/107-more-text-and-picture-check-models.md; no real provider call was made while building… |
+| O-343 | Open | Tell me which command-line agents you use (Qwen Code, Kimi CLI, Mistral, Goose, Cursor, Copilot, others) so each can be checked and wired one at a time | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
+| L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 
 ## 3. Plans in future-improvements/
 
@@ -224,6 +246,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
 | [105-word-rules-per-model.md](future-improvements/105-word-rules-per-model.md) Plan 105: word rules per model | Built or merged (check the file for leftovers) | Built 2026-12-23 (APP-1045), all five stages; released in 4.0.8. Seen live with a stand-in provider, not with a real one. |
 | [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
+| [107-more-text-and-picture-check-models.md](future-improvements/107-more-text-and-picture-check-models.md) Plan 107: one place to choose models, and more models for text and picture chec… | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/models-in-one-place (stages 1 to 5c's registry; stage 6, the live checks with the owner's keys, is not done: see tracker/OWNER_TODO.md). Candidate CLIs are not added… |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -299,7 +322,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>942 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>952 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -504,9 +527,19 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1093 | Completed | Degrees, seconds, zoom and Set Design numbers used a decimal comma in the English app |
 | APP-1094 | Completed | German words in the English app: Photo tabs ("bei"), the Shot Designer PDF, the Nuke view, the Sound dialogue insert, Photo generate ("Mode… |
 | APP-1095 | Completed | With a missing file, the Trim and Edit timeline clips, the Program monitor and node thumbnails stay blank |
+| APP-1096 | Completed | A shot kept the red "Failed" mark after its picture or clip arrived later (late provider answer, retry, hand-made) |
+| APP-1097 | Completed | After a save and reopen, many clips showed "Clip out of date" (55 of 55 in the open Supervillain project) |
+| APP-1099 | Completed | Filming sends the pictures of the characters, place and props a shot names to models that take a start frame and references together (wrong… |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
+| APP-1100 | Completed | Setup page choices were not connected to a project made from a Script Generator package |
+| APP-1101 | Completed | Storyboard and Filming always opened on Sc 1 instead of All |
+| APP-1102 | Completed | One place to choose the model for Pipeline text and Picture checks (Settings, AI providers, Models), with hosted providers by API key, sign… |
+| APP-1104 | Completed | AI Writer: a large resizable story-idea box and more lengths including custom minutes |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |
 | APP-112 | Completed | Gemini Continuity Review is not listed under Activity, so a long review shows no progress there |
+| APP-1122 | Completed | Agent registry: one table of agents and a Check it step for other command-line tools (Qwen Code, Kimi CLI, Mistral, Goose, Cursor, Copilot) |
+| APP-1123 | Completed | Setup: "Pipeline text for this film" lets one film use its own text model |
+| APP-1124 | Completed | A text model chosen on the Models page ("Use for text and planning") was ignored when Agents still had Codex, Claude Code or Gemini CLI sel… |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
