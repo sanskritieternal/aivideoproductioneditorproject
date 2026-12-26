@@ -1,5 +1,6 @@
 /** Where series are kept: one record for each series, on this computer, with a backup file. The place is passed in, so tests can use a Map. */
 import type { Series } from './types.ts';
+import { readWorldbook } from './worldbook.ts';
 
 export type SeriesBackend = {
   getAll: () => Promise<unknown[]>;
@@ -19,10 +20,14 @@ const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value
 export const readSeries = (value: unknown): Series | null => {
   const data = value as Partial<Series> | null;
   if (!data || typeof data !== 'object' || !isText(data.id) || !data.id || !isText(data.title) || !Array.isArray(data.seasons)) return null;
+  const read = readWorldbook((data as { worldbook?: unknown }).worldbook, isText(data.world) ? data.world : '');
+  // A writer that only knows the old text field (an agent tool, an old backup) wins when its text differs from the notes.
+  const worldbook = isText(data.world) && data.world !== '' && data.world !== read.notes ? { ...read, notes: data.world } : read;
   return {
     ...data,
-    version: 1, id: data.id, title: data.title,
-    genreId: data.genreId || '', language: data.language || 'hi', episodeSeconds: Number(data.episodeSeconds) > 0 ? Number(data.episodeSeconds) : 90, idea: data.idea || '', world: data.world || '',
+    version: 2, id: data.id, title: data.title,
+    worldbook, world: worldbook.notes, scriptMode: data.scriptMode === 'plain' || data.scriptMode === 'auteur' ? data.scriptMode : 'plain-blueprint',
+    genreId: data.genreId || '', language: data.language || 'hi', episodeSeconds: Number(data.episodeSeconds) > 0 ? Number(data.episodeSeconds) : 90, idea: data.idea || '',
     createdAt: data.createdAt || '', updatedAt: data.updatedAt || '',
     cast: list(data.cast).filter((member) => isText(member.id) && isText(member.name)).map((member) => ({ description: '', kind: 'character', ...member, looks: list(member.looks) })) as unknown as Series['cast'],
     seasons: list(data.seasons).map((season, at) => ({
@@ -70,13 +75,13 @@ export const createSeriesStore = (backend: SeriesBackend, now: () => string = ()
 // ---- backup --------------------------------------------------------------------------------------------------------------------
 
 const KIND = 'ai-video-series-backup';
-export const makeBackup = (series: Series[], now: string = new Date().toISOString()): string => JSON.stringify({ kind: KIND, version: 1, savedAt: now, series }, null, 1);
+export const makeBackup = (series: Series[], now: string = new Date().toISOString()): string => JSON.stringify({ kind: KIND, version: 2, savedAt: now, series }, null, 1);
 export const backupName = (series: Series[], now: string = new Date().toISOString()): string => `${series.length === 1 ? series[0].title.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'series' : 'all_series'}_${now.slice(0, 10)}.json`;
 export const parseBackup = (text: string): Series[] => {
   let data: { kind?: unknown; version?: unknown; series?: unknown } | null = null;
   try { data = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { /* said below */ }
   if (data?.kind !== KIND || !Array.isArray(data.series)) throw new Error('This file is not a series backup.');
-  if (Number(data.version) > 1) throw new Error('This backup is from a newer version of the app. Update the app first.');
+  if (Number(data.version) > 2) throw new Error('This backup is from a newer version of the app. Update the app first.');
   const series = data.series.map(readSeries).filter((entry): entry is Series => Boolean(entry));
   if (!series.length) throw new Error('There is no series in this file.');
   return series;

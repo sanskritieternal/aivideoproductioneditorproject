@@ -3,6 +3,12 @@
  * An episode becomes an ordinary project when it is sent to Project work. A project keeps only `SeriesEpisodeLink`, so it works without the series.
  */
 import type { CharacterVoiceProfile } from '../services/characterVoice';
+import type { WorldbuildingState } from '../types';
+import type {
+  CastStage, EpisodeAfter, EpisodeBlueprint, EpisodeChapter, EpisodeFidelity, EpisodeProgress, EpisodeRecap, EpisodeStoryTime, EpisodeUses, Promotion, Relation, ScriptMode,
+  SeasonWorld, SeriesBudget, SeriesPackaging, SeriesPart, SeriesPublish, SeriesSetup, SeriesStatus, SeriesWorld,
+} from './typesExtra';
+export type * from './typesExtra';
 
 export type CastKind = 'character' | 'place' | 'prop';
 
@@ -36,6 +42,8 @@ export type CastMember = {
   facts?: string;
   voice?: CastVoice;
   looks: SeriesLook[];
+  /** Time skips: age, words and looks from a season or an episode on (plan 108, stage 13). */
+  stages?: CastStage[];
 };
 
 /** Which look a cast member has in an episode, from which scene. No entry = the first look. */
@@ -79,6 +87,23 @@ export type SeriesEpisode = {
   sends: EpisodeSend[];
   finished?: boolean;
   reviews?: SeriesReview[];
+  /** The world entries this episode uses. Without it the episode uses nothing of the world book (version 1 behaviour). */
+  uses?: EpisodeUses;
+  parts?: SeriesPart[];
+  after?: EpisodeAfter;
+  /** Set when a part was moved here from another episode. */
+  partOf?: { episodeId: string; partId: string };
+  /** Derived from the plain script; stale when `fromHash` is not the hash of the script. */
+  blueprint?: EpisodeBlueprint;
+  fidelity?: EpisodeFidelity;
+  chapters?: EpisodeChapter[];
+  progress?: EpisodeProgress;
+  recap?: EpisodeRecap;
+  teaser?: { text: string; at: string };
+  storyTime?: EpisodeStoryTime;
+  /** Setup values that differ from the series for this episode only. */
+  setupOverride?: SeriesSetup;
+  cost?: { at: string; total: number };
 };
 
 export type SeriesSeason = {
@@ -88,6 +113,8 @@ export type SeriesSeason = {
   episodes: SeriesEpisode[];
   /** Viewers pay to go on after this episode. */
   paywallAfterEpisodeId?: string;
+  /** World entries this season hides or adds. Without it the season allows the whole world book. */
+  world?: SeasonWorld;
 };
 
 export type StoryReport = {
@@ -103,7 +130,8 @@ export type StorySource = { name: string; kind: 'idea' | 'script' | 'story'; wor
 
 export type Series = {
   id: string;
-  version: 1;
+  /** Records of version 1 are read as version 2 (plan 108). */
+  version: 2;
   title: string;
   genreId: string;
   /** Short code such as "hi". */
@@ -116,6 +144,21 @@ export type Series = {
   seasons: SeriesSeason[];
   source?: StorySource;
   report?: StoryReport;
+  /** The structured world. `world` (text) stays equal to `worldbook.notes` for older readers. */
+  worldbook: SeriesWorld;
+  scriptMode: ScriptMode;
+  status?: SeriesStatus;
+  archivedAt?: string;
+  coverUrl?: string;
+  /** The series folder: episode projects are made inside it. */
+  folder?: string;
+  folderPattern?: string;
+  setup?: SeriesSetup;
+  packaging?: SeriesPackaging;
+  publish?: SeriesPublish;
+  relations?: Relation[];
+  budget?: SeriesBudget;
+  promotions?: Promotion[];
   createdAt: string;
   updatedAt: string;
 };
@@ -142,4 +185,12 @@ export type SeriesEpisodeLink = {
   stage: EpisodeStage;
   sentAt: string;
   locks: ProjectLock[];
+  /** The story so far when the episode was sent (plan 108, stage 5). */
+  storySoFar?: string;
+  /** The world entries this episode uses, as the project's own world (stage 3). */
+  worldSlice?: WorldbuildingState;
+  /** The series setup the project started with, to tell what the owner changed (stage 2). */
+  setup?: SeriesSetup;
+  /** Part ranges by scene number (stage 4). */
+  parts?: Array<{ id: string; title: string; kind: 'chapter' | 'storyline'; scenes: number[] }>;
 };

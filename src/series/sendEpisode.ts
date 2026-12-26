@@ -1,6 +1,7 @@
 /** An episode as a project of its own (plan 103, ADD-05): the 480p draft, the final, and remaking one episode alone. Pure; App makes the project. */
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLocks.ts';
+import { usesCount, worldMark, worldSlice } from './worldbook.ts';
 import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
 import { textMark } from './textMatch.ts';
 import type { CastKind, EpisodeSend, EpisodeStage, Series, SeriesEpisode, SeriesEpisodeLink } from './types.ts';
@@ -26,12 +27,12 @@ export const episodeReferences = (series: Series, episode: SeriesEpisode): Refer
 });
 
 /** Everything of the series that goes into this episode. When it changes, the project made from it is out of date. */
-export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([
+export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([...[
   episode.script, episode.goal, episode.hook, episode.turn, episode.payoff, episode.cliffhanger, episode.openSecrets,
   series.world, series.style ?? '', series.language, series.episodeSeconds,
   series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null]),
   episodeLocks(series.cast, episode),
-]));
+], ...(worldMark(series, episode) ? [worldMark(series, episode)] : [])]));
 
 export const episodeLink = (series: Series, episodeId: string, stage: EpisodeStage, now: string): SeriesEpisodeLink => {
   const found = findEpisode(series, episodeId);
@@ -59,6 +60,17 @@ export const sendProblem = (series: Series, episodeId: string): string => {
   return '';
 };
 
+/**
+ * The world of a new episode project. An episode that uses world entries gets exactly those, in the project's own shape (plan 108, stage 3); the
+ * facts that are true in the whole series go into the rules. An episode that uses none keeps the version 1 behaviour: the world text is added to the history.
+ */
+export const worldForProject = (series: Series, episode: SeriesEpisode, empty: NonNullable<StoryBible['worldbuilding']>, facts: string[]): NonNullable<StoryBible['worldbuilding']> => {
+  const rules = (base: string) => [base, facts.length ? `True in the whole series:\n${facts.join('\n')}` : ''].filter(Boolean).join('\n\n');
+  if (!usesCount(episode.uses)) return { ...empty, universeName: series.worldbook.universeName || series.title, history: [empty.history, series.world].filter(Boolean).join('\n\n'), rules: rules(empty.rules) };
+  const slice = worldSlice(series, episode);
+  return { ...empty, ...slice, rules: rules([empty.rules, slice.rules].filter(Boolean).join('\n\n')) };
+};
+
 /** The new project: `empty` is the bible of an empty project. */
 export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] } => {
   const problem = sendProblem(series, episodeId);
@@ -78,7 +90,7 @@ export const buildEpisodeProject = (series: Series, episodeId: string, empty: St
       videoResolution: DRAFT_SIZE,
       ...(series.style ? { selectedStyle: series.style } : {}),
       productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". Vertical 9:16, about ${series.episodeSeconds} seconds. Film a 480p draft first.`].filter(Boolean).join('\n\n'),
-      ...(empty.worldbuilding ? { worldbuilding: { ...empty.worldbuilding, universeName: series.title, history: [empty.worldbuilding.history, series.world].filter(Boolean).join('\n\n'), rules: [empty.worldbuilding.rules, facts.length ? `True in the whole series:\n${facts.join('\n')}` : ''].filter(Boolean).join('\n\n') } } : {}),
+      ...(empty.worldbuilding ? { worldbuilding: worldForProject(series, episode, empty.worldbuilding, facts) } : {}),
       seriesEpisode: episodeLink(series, episodeId, 'draft', now),
     },
     references: episodeReferences(series, episode),
