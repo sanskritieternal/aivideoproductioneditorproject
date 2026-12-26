@@ -712,7 +712,23 @@ ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
   const world = bible && bible.worldbuilding && typeof bible.worldbuilding === 'object' ? bible.worldbuilding : null;
   const hasScript = bible ? hasValue(bible.script) : undefined;
   const hasWorld = world ? ['mapRegions', 'factions', 'environments', 'glossary'].some((key) => Array.isArray(world[key]) && world[key].length > 0) : undefined;
+  // The usage ledger in groups (plan 108 follow-up). Entries carry units, not prices, and this process cannot import the app's price code,
+  // so the page prices the groups with the project's own rates. Failed and cancelled attempts stay separate: their charge is not known.
+  const ledger = data.usageLedger && Array.isArray(data.usageLedger.entries) ? data.usageLedger.entries : [];
+  const groupMap = new Map();
+  for (const entry of ledger) {
+    if (!entry || typeof entry !== 'object') continue;
+    const units = Number(entry.units);
+    const key = [entry.provider, entry.model || '', entry.kind, entry.unitLabel, entry.outcome || ''].join('|');
+    const group = groupMap.get(key) || { provider: String(entry.provider || ''), model: entry.model ? String(entry.model) : undefined, kind: String(entry.kind || ''), unitLabel: String(entry.unitLabel || ''), outcome: entry.outcome ? String(entry.outcome) : undefined, units: 0, count: 0 };
+    group.units += Number.isFinite(units) ? units : 0;
+    group.count += 1;
+    groupMap.set(key, group);
+  }
+  const costRates = data.costSettings && Array.isArray(data.costSettings.rates) && data.costSettings.rates.length ? data.costSettings.rates : null;
   return {
+    usageGroups: Array.from(groupMap.values()),
+    costRates,
     hasScript,
     hasWorld,
     shotsTotal: shots.length,

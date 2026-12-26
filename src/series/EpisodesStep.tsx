@@ -50,7 +50,7 @@ export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, p
       <EpisodeWorldBox series={series} change={change} episodeId={episodeId} />
       <StorySoFarPanel series={series} change={change} episodeId={episodeId} setReviewData={setReviewData} shotPrompts={shotPrompts} storyBible={storyBible} />
       {series.scriptMode === 'plain-blueprint' && <BlueprintPanel series={series} change={change} episodeId={episodeId} project={project} />}
-      {series.scriptMode === 'auteur' && <p className="rounded-xl border border-line bg-panel p-3 text-xs text-fg-muted">Auteur-only mode: this episode is an Auteur Script, one text. The writer makes an Auteur Script. Part markers are not read from an Auteur Script yet, so the parts strip stays empty in this mode.</p>}
+      {series.scriptMode === 'auteur' && <p className="rounded-xl border border-line bg-panel p-3 text-xs text-fg-muted">Auteur-only mode: this episode is an Auteur Script, one text. The writer makes an Auteur Script. A part marker stands in front of a beat and is kept beside the script, not in it, so the beat numbers and the Auteur check stay as they are. A part cannot be moved to its own episode in this mode.</p>}
       <Panel title="Looks in this episode">
         {!series.cast.length && <p className="text-xs text-fg-muted">Add the cast in step 2 first.</p>}
         <div className="grid gap-3 md:grid-cols-2">

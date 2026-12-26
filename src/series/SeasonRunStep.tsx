@@ -1,19 +1,24 @@
 /** Season run (plan 108, stage 11): make several episodes one after another. It will not start without a spending limit. */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { notify } from '../services/appDialogs';
-import { createRun, RUN_STEPS, type RunReport, type RunStatus, type RunStepFn, type RunStepName, type SeasonRun, type Waiting } from './seasonRun';
+import type { ShotPrompt } from '../types';
+import { makeShotList } from './episodeShots';
+import { RUN_STEPS, type RunStatus, type RunStepFn, type RunStepName } from './seasonRun';
+import { getRunView, IDLE_RUN, resumeRun, sayRun, startRun, stopRun, subscribeRun } from './seasonRunStore';
 import { projectPathOf } from './progressRead';
 import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
-import { findEpisode } from './series';
+import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Panel, useTextModel } from './seriesUi';
 import { getSeriesStore } from './useSeries';
+import { costReading, runStepCost, type EpisodeCostReading } from './usageReading';
+import { statProjectSummary } from '../services/projectService';
 
-/** How a planned amount per episode is split over the steps. These are planning numbers, not prices: the real prices are shown by each page before it spends. */
-const WEIGHTS: Record<RunStepName, number> = { send: 0, setup: 0, script: 0.01, concept: 0.1, storyboard: 0.2, filming: 0.6, review: 0.09 };
+/** How a planned amount per episode is split over the steps. These are planning numbers, used to ask before spending and as a fallback; what a finished run cost is read from the project's usage ledger. */
+const WEIGHTS: Record<RunStepName, number> = { send: 0, setup: 0, script: 0.01, shots: 0.01, concept: 0.1, storyboard: 0.2, filming: 0.59, review: 0.09 };
 const DEFAULT_PER_EPISODE = 25;
 export const estimateStep = (perEpisode: number, step: RunStepName): number => Math.round(perEpisode * WEIGHTS[step] * 100) / 100;
-const STEP_NAME: Record<RunStepName, string> = { send: 'Make the project', setup: 'Setup', script: 'Script', concept: 'Concept', storyboard: 'Storyboard', filming: 'Filming', review: 'Review' };
+const STEP_NAME: Record<RunStepName, string> = { send: 'Make the project', setup: 'Setup', script: 'Script', shots: 'Shots', concept: 'Concept', storyboard: 'Storyboard', filming: 'Filming', review: 'Review' };
 const STATUS_TEXT: Record<RunStatus, string> = { ready: 'Ready', running: 'Running', waiting: 'Waiting for your OK', stopped: 'Stopped', cap: 'Stopped at the limit', finished: 'Finished' };
 const AUTONOMOUS_FIRST: RunStepName = 'concept';
 
@@ -23,12 +28,9 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
   const [writeMissing, setWriteMissing] = useState(false);
   const [pause, setPause] = useState<'never' | 'each-step' | 'before-spending'>(series.setup?.pauseRule === 'step' ? 'each-step' : series.setup?.pauseRule === 'never' ? 'never' : 'before-spending');
   const [cap, setCap] = useState('');
-  const [status, setStatus] = useState<RunStatus>('ready');
-  const [log, setLog] = useState('Not started.');
-  const [waiting, setWaiting] = useState<Waiting | null>(null);
-  const [report, setReport] = useState<RunReport | null>(null);
-  const [spent, setSpent] = useState(0);
-  const run = useRef<SeasonRun | null>(null);
+  // The run lives outside the page: it goes on while Project work is shown, and this page shows it again.
+  const stored = useSyncExternalStore(subscribeRun, getRunView);
+  const { status, log, waiting, report, spent, cap: runCap } = stored.seriesId === series.id ? stored : IDLE_RUN;
   const text = useTextModel();
   const perEpisode = series.setup?.limitSpending && series.setup.amountPerEpisode ? series.setup.amountPerEpisode : DEFAULT_PER_EPISODE;
   const chosen = all.filter((entry) => picked.has(entry.id));
@@ -37,13 +39,41 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
   const capNumber = Number(cap);
   const desktop = Boolean(project?.createNew && project.runAutonomous);
 
+  // The autonomous run needs a shot list. An episode project starts with a script only, so the shots are made here with the app's own question.
+  const breakIntoShots = async (current: typeof series, episodeId: string, episode: { sends: Array<{ projectPath: string }> }): Promise<{ cost: number; ok: boolean; message?: string }> => {
+    const path = projectPathOf(episode as Parameters<typeof projectPathOf>[0]);
+    if (!path || !project?.apply) return { cost: 0, ok: false, message: 'The shots need the desktop app and a made project.' };
+    const read = async () => { try { return await statProjectSummary(path); } catch { return null; } };
+    const before = await read();
+    if (before && before.shotsTotal > 0) return { cost: 0, ok: true, message: 'The project already has shots.' };
+    let shots: ShotPrompt[] = [];
+    await text.run('Break the script into shots', async () => {
+      const { generateShotImagePrompts } = await import('../services/geminiService');
+      shots = await makeShotList(current, episodeId, (script, guidelines, style, aspect) => generateShotImagePrompts(script, guidelines, style, aspect as Parameters<typeof generateShotImagePrompts>[3]));
+    });
+    if (!shots.length) return { cost: 0, ok: false, message: 'The shots were not made. Nothing was changed.' };
+    // The project of this episode must be the open one. Opening it does not change the page. The newest state is read from the app, not from this page.
+    const isOpen = () => project.state?.()?.storyBible.seriesEpisode?.episodeId === episodeId;
+    if (!isOpen()) { await project.open?.(path, { stay: true }); for (let wait = 0; wait < 20 && !isOpen(); wait += 1) await new Promise((resolve) => setTimeout(resolve, 500)); }
+    const open = project.state?.();
+    if (!open || !isOpen()) return { cost: 0.06, ok: false, message: 'The project of this episode could not be opened. Open it on the Projects page and press Resume.' };
+    project.apply({ storyBible: open.storyBible, references: open.references, shotPrompts: shots });
+    // The autonomous run opens the project from its folder, so wait until the shots are saved there.
+    for (let wait = 0; wait < 25; wait += 1) {
+      const now = await read();
+      if (now && now.shotsTotal >= shots.length) return { cost: 0.06, ok: true, message: `${shots.length} shots made.` };
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return { cost: 0.06, ok: false, message: 'The shots were made but the project did not save them in time. Press Resume to try again.' };
+  };
+
   const stepFn: RunStepFn = async (episodeId, step) => {
     const fresh = (await getSeriesStore().get(series.id)) ?? series;
     const found = findEpisode(fresh, episodeId);
     if (!found) return { cost: 0, ok: false, message: 'The episode is not in the series any more.' };
     if (step === 'send') {
       if (found.episode.sends.length) return { cost: 0, ok: true, message: 'The project exists.' };
-      await actions.send(episodeId);
+      await actions.send(episodeId, { stay: true });
       const after = (await getSeriesStore().get(series.id)) ?? fresh;
       return findEpisode(after, episodeId)?.episode.sends.length ? { cost: 0, ok: true } : { cost: 0, ok: false, message: 'The project was not made (no folder was chosen, or this window cannot make projects).' };
     }
@@ -56,33 +86,34 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       return { cost: 0.06, ok: true };
     }
     if (step === 'setup') return { cost: 0, ok: true, message: 'Setup came with the project.' };
+    if (step === 'shots') return breakIntoShots(fresh, episodeId, found.episode);
     // The picture and clip steps are the app's own autonomous run, started once for the project at its first step.
     if (step === AUTONOMOUS_FIRST) {
       const path = projectPathOf(found.episode);
       if (!path || !project?.runAutonomous) return { cost: 0, ok: false, message: 'The autonomous run needs the desktop app and a made project.' };
-      await project.runAutonomous([path]);
-      return { cost: (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0), ok: true, message: 'Made by the autonomous run.' };
+      // The real cost is the change in the project's priced usage ledger over the run (read from its folder). The planning number is the fallback.
+      const readCost = async (): Promise<EpisodeCostReading | null> => { try { return costReading(await statProjectSummary(path), new Date().toISOString()); } catch { return null; } };
+      const before = await readCost();
+      const result = await project.runAutonomous([path]);
+      const after = await readCost();
+      const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
+      const counted = runStepCost(before, after, planning);
+      if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
+      sayRun(result && result.ok === false && counted.source !== 'read' ? 'The run stopped before it made anything, so no cost was counted.' : counted.note);
+      // A run that stopped before making anything is not charged the planning number: only a cost that was read counts.
+      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume.${counted.source === 'read' ? ` ${counted.note}` : ''}` };
+      return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };
   };
 
-  const go = async () => {
-    const instance = run.current;
-    if (!instance) return;
-    setStatus('running');
-    const last = await instance.go(stepFn);
-    setStatus(last); setWaiting(instance.waiting()); setSpent(instance.cost()); setReport(instance.report());
-    setLog(last === 'finished' ? `Finished. ${instance.report().done.length} of ${chosen.length} episodes made.` : last === 'cap' ? 'Stopped at the limit. Raise the limit and press Resume.' : last === 'waiting' ? 'Waiting for your OK.' : 'Stopped.');
-  };
   const start = () => {
     try {
-      run.current = createRun({ episodes: chosen.map((entry) => ({ id: entry.id, title: entry.title, hasScript: entry.hasScript, sent: entry.sent })), cap: capNumber, pauseRule: pause, writeMissingScripts: writeMissing, estimate: (_id, step) => estimateStep(perEpisode, step) });
-      setReport(null); setSpent(0); setWaiting(null);
-      void go();
+      startRun(series.id, { episodes: chosen.map((entry) => ({ id: entry.id, title: entry.title, hasScript: entry.hasScript, sent: entry.sent })), cap: capNumber, pauseRule: pause, writeMissingScripts: writeMissing, estimate: (_id, step) => estimateStep(perEpisode, step) }, stepFn);
     } catch (problem) { notify(problem instanceof Error ? problem.message : String(problem), { tone: 'error' }); }
   };
-  const resume = () => { run.current?.resume(); void go(); };
-  const stop = () => { run.current?.stop(); setLog('Stopping after the step that is running.'); };
+  const resume = () => resumeRun(stepFn);
+  const stop = () => stopRun();
   const working = status === 'running';
 
   return (
@@ -104,7 +135,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={writeMissing} disabled={working} onChange={(event) => setWriteMissing(event.target.checked)} />Write missing scripts (about 6 cents each)</label>
         <label className="block text-xs text-fg-muted">Pause for my OK<select className="app-select mt-1 w-full text-sm text-fg" value={pause} disabled={working} onChange={(event) => setPause(event.target.value as typeof pause)}><option value="before-spending">Before spending</option><option value="each-step">Before each step</option><option value="never">Never</option></select></label>
         <label className="block text-xs text-fg-muted">Spending limit for this run (required)<input className="app-input mt-1 w-full text-sm text-fg" type="number" min={0} value={cap} disabled={working} placeholder="For example 40" onChange={(event) => setCap(event.target.value)} /></label>
-        <p className="rounded-md bg-surface p-2 text-xs text-fg-muted">{chosen.length} {chosen.length === 1 ? 'episode' : 'episodes'}, about {estimate.toFixed(2)} in all as a planning number (your amount per episode, {perEpisode}, split over the steps). Each page shows the real price before it spends. {capNumber > 0 && capNumber < estimate ? <span className="text-warn">The run will stop at the limit before the last episode.</span> : null}</p>
+        <p className="rounded-md bg-surface p-2 text-xs text-fg-muted">{chosen.length} {chosen.length === 1 ? 'episode' : 'episodes'}, about {estimate.toFixed(2)} in all as a planning number (your amount per episode, {perEpisode}, split over the steps). Each page shows the real price before it spends, and after an episode's run the cost counted is read from that project's usage ledger (the planning number is only used when it cannot be read). {capNumber > 0 && capNumber < estimate ? <span className="text-warn">The run will stop at the limit before the last episode.</span> : null}</p>
         {!desktop && <p className="text-xs text-warn">Making projects and the autonomous run need the desktop app.</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="app-button app-primary" disabled={working || !(capNumber > 0) || chosen.length === 0 || !desktop} onClick={start}>Start the run</button>
@@ -115,8 +146,8 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
         <div aria-live="polite" className="space-y-1 text-sm">
           <p><span className="font-medium text-fg">{STATUS_TEXT[status]}.</span> <span className="text-fg-muted">{log}</span></p>
           {waiting && <p className="text-warn">{waiting.text}</p>}
-          <p className="text-xs text-fg-muted">Counted so far: {spent.toFixed(2)} of {capNumber > 0 ? capNumber : '(no limit set)'}</p>
-          <div className="h-2 overflow-hidden rounded-full border border-line bg-surface" role="progressbar" aria-valuenow={capNumber > 0 ? Math.min(100, Math.round((spent / capNumber) * 100)) : 0} aria-valuemin={0} aria-valuemax={100} aria-label="Share of the limit used"><div className="h-full bg-accent" style={{ width: `${capNumber > 0 ? Math.min(100, (spent / capNumber) * 100) : 0}%` }} /></div>
+          <p className="text-xs text-fg-muted">Counted so far: {spent.toFixed(2)} of {runCap > 0 ? runCap : capNumber > 0 ? capNumber : '(no limit set)'}</p>
+          <div className="h-2 overflow-hidden rounded-full border border-line bg-surface" role="progressbar" aria-valuenow={(runCap || capNumber) > 0 ? Math.min(100, Math.round((spent / (runCap || capNumber)) * 100)) : 0} aria-valuemin={0} aria-valuemax={100} aria-label="Share of the limit used"><div className="h-full bg-accent" style={{ width: `${(runCap || capNumber) > 0 ? Math.min(100, (spent / (runCap || capNumber)) * 100) : 0}%` }} /></div>
         </div>
         {report && (
           <div className="space-y-1 text-xs">

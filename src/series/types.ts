@@ -5,7 +5,7 @@
 import type { CharacterVoiceProfile } from '../services/characterVoice';
 import type { WorldbuildingState } from '../types';
 import type {
-  CastStage, EpisodeAfter, EpisodeBlueprint, EpisodeChapter, EpisodeFidelity, EpisodeProgress, EpisodeRecap, EpisodeStoryTime, EpisodeUses, Promotion, Relation, ScriptMode,
+  AuteurPartAnchor, CastStage, EpisodeAfter, EpisodeBlueprint, EpisodeChapter, EpisodeFidelity, EpisodeProgress, EpisodeRecap, EpisodeStoryTime, EpisodeUses, Promotion, Relation, ScriptMode,
   SeasonWorld, SeriesBudget, SeriesPackaging, SeriesPart, SeriesPublish, SeriesSetup, SeriesStatus, SeriesWorld,
 } from './typesExtra';
 export type * from './typesExtra';
@@ -90,6 +90,8 @@ export type SeriesEpisode = {
   /** The world entries this episode uses. Without it the episode uses nothing of the world book (version 1 behaviour). */
   uses?: EpisodeUses;
   parts?: SeriesPart[];
+  /** Part markers of an Auteur Script. They are kept beside the script, never in it, so the beat numbers and the linter do not change. */
+  auteurParts?: AuteurPartAnchor[];
   after?: EpisodeAfter;
   /** Set when a part was moved here from another episode. */
   partOf?: { episodeId: string; partId: string };
@@ -105,7 +107,8 @@ export type SeriesEpisode = {
   storyTime?: EpisodeStoryTime;
   /** Setup values that differ from the series for this episode only. */
   setupOverride?: SeriesSetup;
-  cost?: { at: string; total: number };
+  /** What the episode project cost when it was read. `partial` and `unpriced`: some prices are not known, so `total` is at least this much. */
+  cost?: { at: string; total: number; partial?: boolean; unpriced?: number };
 };
 
 export type SeriesSeason = {

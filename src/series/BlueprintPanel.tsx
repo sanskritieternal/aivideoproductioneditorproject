@@ -1,12 +1,14 @@
 /** The Blueprint view of one episode: made from the plain script, never the other way round (plan 108, stage 7). */
 import React, { useState } from 'react';
-import { notify } from '../services/appDialogs';
+import { confirmAction, notify } from '../services/appDialogs';
 import { auditWithStory, applyToPlain, askApplied, blueprintStale, continuityProtocolBlock, makeBlueprint, saveBlueprint } from './blueprint';
 import type { Applied } from './blueprint';
+import { auteurLibraryName } from './auteurSave';
 import { blueprintName } from './blueprintName';
 import { syncParts } from './parts';
 import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
+import { extrasOf } from './projectExtras';
 import { AiButton, Panel, useTextModel } from './seriesUi';
 
 export const BlueprintPanel: React.FC<Pick<StepProps, 'series' | 'change' | 'episodeId' | 'project'>> = ({ series, change, episodeId, project }) => {
@@ -30,6 +32,19 @@ export const BlueprintPanel: React.FC<Pick<StepProps, 'series' | 'change' | 'epi
   });
   const open = async () => {
     if (!blueprint) return;
+    const library = extrasOf(project).auteur;
+    if (library) {
+      // Saved in the Auteur script library under "<Series> S01E08 - Title" and selected there. A script of the same name is replaced only after a yes.
+      const name = auteurLibraryName(series, episodeId);
+      if (library.exists?.(name) && !(await confirmAction(`A script called "${name}" is already in the Auteur library. Replace its text with this Blueprint? This cannot be undone.`, { confirmLabel: 'Replace it', danger: true }))) return;
+      const saved = await library.save(name, blueprint.text, series.title);
+      if (saved) {
+        notify(`The Blueprint is saved in the Auteur library as "${name}" and open on the page.`, { tone: 'success' });
+        if (library.open) library.open(saved.id); else project?.show('AUTEUR_SCRIPT_STUDIO');
+        return;
+      }
+      notify('The Blueprint could not be saved in the Auteur library. It is copied instead.', { tone: 'warning' });
+    }
     try { await navigator.clipboard.writeText(blueprint.text); notify(`The Blueprint is copied. In Auteur Script Studio paste it and save it as "${blueprintName(series, episodeId)}".`, { tone: 'success' }); } catch { notify('The text could not be copied. Select it below and copy it by hand.', { tone: 'warning' }); }
     project?.show('AUTEUR_SCRIPT_STUDIO');
   };

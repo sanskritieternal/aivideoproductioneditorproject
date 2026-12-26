@@ -144,6 +144,7 @@ import type { SwapSeed } from './workspaces/avatar/SwapTab';
 import { EMPTY_CUE_TIMELINE_STATE, type CueTimelineState } from './cueTimeline/types.ts';
 import { EMPTY_CHOREOGRAPHY_STATE, type ChoreographyState } from './choreography/types.ts';
 import { EMPTY_AUTEUR_SCRIPT_STATE, type AuteurScriptState } from './auteurScript/types.ts';
+import { libraryEntryNamed, saveIntoLibrary, selectLibraryScript } from './series/auteurSave.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -349,6 +350,10 @@ const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'))
 const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
 const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
 import type { SeriesProject } from './series/SeriesBuilder';
+// plan 108 follow-up: intro and end card on the real timeline
+import { packagedClips, packMediaItem, packTimelineClip, planForEpisode } from './series/timelineBridge';
+import type { PackagingPlan } from './series/packaging';
+import { getSeriesStore } from './series/useSeries';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -1205,6 +1210,24 @@ function App() {
         lastHistoryDomainRef.current = 'story';
         setStoryBibleWithHistory(nextStoryBible);
     }, [setStoryBibleWithHistory]);
+    // Plan 108: a project made from a series episode gets the series intro and end card in its export (the saved timeline is not changed).
+    const [seriesPackPlan, setSeriesPackPlan] = useState<PackagingPlan | null>(null);
+    const seriesLinkSeriesId = storyBible.seriesEpisode?.seriesId;
+    const seriesLinkEpisodeId = storyBible.seriesEpisode?.episodeId;
+    const seriesLinkSeconds = storyBible.seriesEpisode?.episodeSeconds;
+    useEffect(() => {
+        if (activeWorkspace !== 'EXPORT' || !seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
+        let off = false;
+        getSeriesStore().get(seriesLinkSeriesId)
+            .then((series) => { if (!off) setSeriesPackPlan(planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds)); })
+            .catch(() => { if (!off) setSeriesPackPlan(null); });
+        return () => { off = true; };
+    }, [activeWorkspace, seriesLinkSeriesId, seriesLinkEpisodeId, seriesLinkSeconds]);
+    const exportPackaged = useMemo(() => {
+        if (!seriesPackPlan) return null;
+        const made = packagedClips(timelineClips, mediaItems, seriesPackPlan);
+        return made.added > 0 ? { clips: made.clips, media: [...mediaItems, ...made.media] } : null;
+    }, [seriesPackPlan, timelineClips, mediaItems]);
     const setReferences = useCallback<React.Dispatch<React.SetStateAction<ReferenceItem[]>>>((nextReferences) => {
         lastHistoryDomainRef.current = 'references';
         setReferencesWithHistory(nextReferences);
@@ -8455,6 +8478,12 @@ It may have been moved or deleted.`);
         getState: () => projectAgentStateRef.current as ProjectAgentState,
     }));
 
+    // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
+    const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
+    autonomousSnapshotRef.current = autonomousRun.snapshot;
+    const autonomousHoldRef = useRef(autonomousRun.holdReason);
+    autonomousHoldRef.current = autonomousRun.holdReason;
+
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
     useEffect(() => {
         const running = new Map<string, ReturnType<typeof startTask>>();
@@ -9883,11 +9912,55 @@ Or add the new clips after the last one?`,
                 const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
                 return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
             } : undefined,
-            open: (folder) => handleLoadProject(folder),
-            runAutonomous: window.electron?.project?.selectFolder ? (paths) => autonomousRun.run(paths) : undefined,
+            open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
+            state: () => { const now = projectAgentStateRef.current; return now ? { storyBible: now.storyBible, references: now.references, shotPrompts: now.shotPrompts, path: now.projectPath } : null; },
+            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
+                await autonomousRun.run(paths);
+                // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
+                const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+                for (let wait = 0; wait < 6 * 60 * 60; wait += 1) {
+                    await sleep(1000);
+                    const mine = (autonomousSnapshotRef.current?.projects ?? []).filter((item) => paths.includes(item.path));
+                    // A problem holds the run until the owner presses Resume on the Projects page: that is the end of this step.
+                    if (autonomousHoldRef.current || (mine.length && autonomousSnapshotRef.current?.status === 'paused')) return { ok: false, message: autonomousHoldRef.current || autonomousSnapshotRef.current?.pauseReason || 'The autonomous run is paused.' };
+                    if (mine.length && mine.every((item) => item.status === 'done' || item.status === 'needs-you')) {
+                        const stuck = mine.find((item) => item.status === 'needs-you');
+                        return stuck ? { ok: false, message: stuck.error || 'The autonomous run needs you.' } : { ok: true };
+                    }
+                    if (!mine.length && wait > 20) return { ok: false, message: 'The autonomous run did not start. Check the Projects page.' };
+                }
+                return { ok: false, message: 'The autonomous run took too long.' };
+            } : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
             usage: { entries: usageLedger.entries, rates: effectiveCostRates },
+            // --- plan 108 follow-up: the Auteur Script Studio library (Blueprint -> "Open in Auteur Script Studio") ---
+            auteur: {
+                exists: (name: string) => Boolean(libraryEntryNamed(auteurScriptState, name)),
+                save: (name: string, text: string, folder?: string) => {
+                    const done = saveIntoLibrary(auteurScriptState, name, text, folder);
+                    if (!done) return null;
+                    setAuteurScriptState(done.state);
+                    requestSaveSoon();
+                    return { id: done.id };
+                },
+                open: (id: string) => {
+                    const next = selectLibraryScript(auteurScriptState, id);
+                    if (next) setAuteurScriptState(next);
+                    setActiveWorkspace('AUTEUR_SCRIPT_STUDIO');
+                },
+            },
+            // --- end of the Auteur block ---
+            // The intro and end card on the open project's timeline (plan 108, stage 10). make() puts the file into the media bin.
+            timeline: {
+                clips: timelineClips,
+                apply: (next) => setTimelineClips(next as TimelineClip[]),
+                make: (item, base) => {
+                    const media = packMediaItem(item);
+                    if (media) setMediaItems((prev) => (prev.some((entry) => entry.id === media.id) ? prev : [...prev, media]));
+                    return packTimelineClip(item, base as TimelineClip);
+                },
+            },
             apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
             show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
             swapClip: (shot) => {
@@ -10487,7 +10560,7 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
-            case 'EXPORT': return <ExportWorkspace mediaItems={mediaItems} timelineClips={timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
+            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
             default: {
                 // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
                 const studioTool = findStudioTool(activeWorkspace);

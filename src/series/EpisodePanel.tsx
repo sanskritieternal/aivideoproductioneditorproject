@@ -34,7 +34,7 @@ export const EpisodePanel: React.FC<StepProps & { isOpen: boolean }> = ({ series
       {problems.slice(0, 2).map((problem) => <div key={problem.id} className="rounded-lg border border-line p-2 text-xs"><p className="font-semibold text-fg">{LEVEL_NAMES[problem.level]}: {problem.place}</p><p className="text-fg-muted">{problem.fix}</p></div>)}
       {problems.length > 2 && <button type="button" className="app-button app-quiet" onClick={() => goTo('review')}>All {problems.length} problems</button>}
       <div className="space-y-2 border-t border-line pt-3">
-        {!last && <p className="text-xs text-fg-muted">Not sent yet. Sending makes a new 9:16 project with a 480p draft size.</p>}
+        {!last && <p className="text-xs text-fg-muted">Not sent yet. Sending makes a new project in the series folder, with the Setup of the series.</p>}
         {last && <p className="break-words text-xs text-fg-muted">Project: {last.projectName}{isOpen ? ' (open now)' : ''}. {last.stage === 'final' ? 'Final.' : '480p draft.'}{episode.sends.length > 1 ? ` ${episode.sends.length - 1} older ${episode.sends.length === 2 ? 'version stays' : 'versions stay'} on the disk.` : ''}</p>}
         {last && changedSinceSend(series, episode) && <p className="text-xs text-warn">The series has changed since this episode was sent.</p>}
         {isOpen && <button type="button" className="app-button app-secondary w-full justify-center" onClick={() => { void actions.updateOpen(); }}>Update the open project</button>}
