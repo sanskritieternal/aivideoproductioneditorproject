@@ -1,6 +1,7 @@
 /** The timeline of the series (plan 108, stage 2): seasons that open and close, nine progress dots for each episode, and no episode limit. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { statProjectSummary } from '../services/projectService';
+import { resolvedParts } from './parts';
 import { needsProgressRead, readProgress, withProgress, type SummaryReader } from './progressRead';
 import type { StepProps } from './SeriesBuilder';
 import { episodeNumbers, factsLabel, fidelityLabel, flattenTimeline, stepStates, windowRows, type TimelineOrder } from './timelineRows';
@@ -55,7 +56,7 @@ export const SeasonTimeline: React.FC<StepProps & { search?: React.ReactNode }> 
             const { episode } = row;
             const steps = stepStates(episode);
             const facts = factsLabel(episode);
-            const parts = (episode.parts ?? []).map((part) => part.title);
+            const parts = resolvedParts(episode).map((part) => part.title);
             return (
               <div key={episode.id} role="button" tabIndex={0} aria-pressed={episodeId === episode.id} className={`absolute inset-x-0 grid cursor-pointer grid-cols-[44px_minmax(0,1fr)_minmax(0,1.4fr)_112px_58px_minmax(0,.9fr)] items-center gap-2 overflow-hidden whitespace-nowrap border-b border-line px-2 text-sm hover:bg-accent/10 ${episodeId === episode.id ? 'bg-accent/15' : ''}`} style={{ top, height: ROW }} onClick={() => pick(episode.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(episode.id); } }}>
                 <span>{row.number}</span>
