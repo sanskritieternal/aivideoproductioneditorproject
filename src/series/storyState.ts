@@ -4,7 +4,7 @@
  * in the script. A fact whose line is not there keeps no line and is marked. Pure: the model call is passed in.
  */
 import { isSceneHeading } from '../utils/directorScenes.ts';
-import { parseParts } from './parts.ts';
+import { resolvedParts } from './parts.ts';
 import { findEpisode, looksInEpisode, newId } from './series.ts';
 import type { Ask } from './scriptChecklist.ts';
 import { asList, asText, findQuote, hasName, matchName, plainName, readJson } from './textMatch.ts';
@@ -174,7 +174,7 @@ export const askFacts = async (series: Series, episodeId: string, ask: Ask, now:
 
 type ScriptLine = { text: string; scene: number; flashback: boolean };
 const scriptLines = (episode: SeriesEpisode): ScriptLine[] => {
-  const flashbacks = parseParts(episode.script).filter((part) => episode.parts?.some((own) => own.flashback && plainName(own.title) === plainName(part.title)));
+  const flashbacks = resolvedParts(episode).filter((part) => episode.parts?.some((own) => own.flashback && plainName(own.title) === plainName(part.title)));
   const inFlashback = (at: number) => flashbacks.some((part) => part.ranges.some((range) => at >= range.bodyFrom && at < range.to));
   const out: ScriptLine[] = [];
   let scene = 0;

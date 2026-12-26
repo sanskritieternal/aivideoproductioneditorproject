@@ -20,6 +20,12 @@ A series is the level above a project. It keeps what stays the same from video t
 5. **Episodes**: write each script and choose its looks and the world entries it uses.
 6. **Review**: check the script, the storyboard and the cut.
 
+## Script formats and parts
+- A series has one script format: a plain script, a plain script with a **Blueprint** view, or **Auteur only** (every episode is an Auteur Script).
+- With the Blueprint view, **Open in Auteur Script Studio** saves the Blueprint in the Auteur library as `<Series> S01E08 - Title`, picks it on that page and opens the page. If a script with that name is already there, the app asks before it replaces it. If the app cannot reach the library, the text is copied instead.
+- A **part** is a chapter or a storyline inside one episode. In a plain script you put a marker line before a scene. In an Auteur Script you put the marker in front of a beat (S1, S2, ...). The marker is kept next to the script, not in it, so the beat numbers and the Auteur check stay the same. If you add or remove beats, the marker follows the beat it stood in front of.
+- In Auteur only mode a part can be renamed and taken out, but it cannot be moved to its own episode. When you change a series from plain to Auteur, the parts come along, placed by their share of the script. Check them, because that place is an estimate.
+
 ## Steps: send an episode
 1. Choose the series folder on Setup once.
 2. Open the episode and press "Send episode to Project work". The project is made in the series folder with a name such as `S01E03 - The Gate`.
