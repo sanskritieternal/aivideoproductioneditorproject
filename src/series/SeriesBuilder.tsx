@@ -40,7 +40,7 @@ export type SeriesProject = SeriesProjectExtras & {
   /** The app's own New project: it saves the open project first and refuses a folder that already holds one. Null = not made. */
   createNew?: (folder: string, name: string) => Promise<ProjectState | null>;
   /** The app's own Open project, which also saves the open one first. */
-  open?: (folder: string) => Promise<unknown>;
+  open?: (folder: string, options?: { stay?: boolean }) => Promise<unknown>;
   apply: (next: ProjectState) => void;
   show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
   /** Opens Swap character with the clip of this shot; the result becomes a take of it. */

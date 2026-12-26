@@ -77,13 +77,13 @@ test('a run goes through every step of every episode and reports', async () => {
   const run = createRun({ episodes: eps(2), cap: 100, pauseRule: 'never', writeMissingScripts: false });
   assert.equal(run.status(), 'ready');
   assert.equal(await run.go(fake(price)), 'finished');
-  assert.deepEqual(log.filter(([id]) => id === 'e1').map(([, step]) => step), ['send', 'setup', 'concept', 'storyboard', 'filming', 'review']); // script is there, so skipped
+  assert.deepEqual(log.filter(([id]) => id === 'e1').map(([, step]) => step), ['send', 'setup', 'shots', 'concept', 'storyboard', 'filming', 'review']); // script is there, so skipped
   const report = run.report();
   assert.deepEqual(report.done, ['e1', 'e2']);
-  assert.equal(report.cost, 16);
+  assert.equal(report.cost, 18);
   assert.deepEqual([report.paused, report.failed, report.parked, report.notStarted], [[], [], [], []]);
   assert.equal(await run.go(fake(price)), 'finished'); // nothing runs twice
-  assert.equal(log.length, 12);
+  assert.equal(log.length, 14);
 });
 
 test('an episode that was sent already skips the send step; a missing script is written when allowed', async () => {
@@ -110,15 +110,15 @@ test('the run stops before a step whose estimate would pass the limit and parks 
   const run = createRun({ episodes: eps(3), cap: 12, pauseRule: 'never', writeMissingScripts: false, estimate: (_id, step) => price(step) });
   assert.equal(await run.go(fake(price)), 'cap');
   const report = run.report();
-  // episode 1 costs 8; episode 2 has 4 spent after concept, storyboard, then filming (5) would pass 12
+  // episode 1 costs 9; episode 2 has 3 spent after shots, concept, storyboard, then filming (5) would pass 12
   assert.deepEqual(report.done, ['e1']);
-  assert.equal(report.cost, 10);
+  assert.equal(report.cost, 12);
   assert.deepEqual(report.parked.map((entry) => [entry.episodeId, entry.step]), [['e2', 'filming']]);
   assert.match(report.parked[0].reason, /spending limit of 12/);
   assert.deepEqual(report.notStarted, ['e3']);
   assert.ok(report.cost <= 12);
   assert.equal(await run.go(fake(price)), 'cap');
-  assert.equal(log.length, 6 + 4); // nothing more ran
+  assert.equal(log.length, 7 + 5); // nothing more ran
 });
 
 test('real cost over the limit also stops the run and parks the open episode', async () => {
@@ -141,11 +141,11 @@ test('each-step waits before every step except the first and goes on after resum
   run.resume();
   assert.equal(await run.go(fake()), 'waiting');
   assert.equal(log.length, 2);
-  assert.equal(run.waiting()?.step, 'concept');
+  assert.equal(run.waiting()?.step, 'shots');
   assert.equal(run.report().paused.join(), 'e1');
   for (let guard = 0; guard < 10 && run.status() !== 'finished'; guard += 1) { run.resume(); await run.go(fake()); }
   assert.equal(run.status(), 'finished');
-  assert.equal(log.length, 6);
+  assert.equal(log.length, 7);
 });
 
 test('before-spending waits only before steps that cost money', async () => {
@@ -153,13 +153,13 @@ test('before-spending waits only before steps that cost money', async () => {
   const run = createRun({ episodes: eps(1), cap: 100, pauseRule: 'before-spending', writeMissingScripts: false });
   assert.equal(await run.go(fake()), 'waiting');
   assert.deepEqual(log.map(([, step]) => step), ['send', 'setup']); // free steps ran
-  assert.equal(run.waiting()?.step, 'concept');
+  assert.equal(run.waiting()?.step, 'shots');
   assert.match(run.waiting()!.text, /can cost money/);
   // with estimates the steps that estimate zero run on
   log.length = 0;
   const priced = createRun({ episodes: eps(1), cap: 100, pauseRule: 'before-spending', writeMissingScripts: false, estimate: (_id, step) => (step === 'filming' ? 3 : 0) });
   assert.equal(await priced.go(fake()), 'waiting');
-  assert.deepEqual(log.map(([, step]) => step), ['send', 'setup', 'concept', 'storyboard']);
+  assert.deepEqual(log.map(([, step]) => step), ['send', 'setup', 'shots', 'concept', 'storyboard']);
   assert.equal(priced.waiting()?.estimate, 3);
   priced.resume();
   assert.equal(await priced.go(fake()), 'finished');
@@ -177,8 +177,8 @@ test('stop and resume', async () => {
   assert.deepEqual(run.report().paused, ['e1']);
   run.resume();
   assert.equal(await run.go(fake()), 'finished');
-  assert.equal(log.length, 12);
-  assert.equal(run.report().cost, 2 + 10);
+  assert.equal(log.length, 14);
+  assert.equal(run.report().cost, 2 + 12);
 });
 
 test('a failing or throwing step marks the episode failed and the run goes on with the next', async () => {

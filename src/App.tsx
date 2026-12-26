@@ -9903,7 +9903,7 @@ Or add the new clips after the last one?`,
                 const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
                 return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
             } : undefined,
-            open: (folder) => handleLoadProject(folder),
+            open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
             runAutonomous: window.electron?.project?.selectFolder ? (paths) => autonomousRun.run(paths) : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
