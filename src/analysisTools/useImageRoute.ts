@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { readImageRoute, type ImageRoute } from './routes';
 
 /**
- * The picture route right now, kept current. Settings (Agents, Picture checks) are changed in a dialog of the same window, which fires
+ * The picture route right now, kept current. Settings (AI providers, Models) are changed in a dialog of the same window, which fires
  * neither a focus nor a storage event here, so the page reads the settings again every two seconds as well as on focus. The state only changes
  * when the route does, so the tables do not draw again for nothing.
  */

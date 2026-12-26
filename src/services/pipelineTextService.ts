@@ -8,6 +8,7 @@ import {
   setLocalLlmConfig,
 } from './localLlmService.ts';
 import { resolveTextTarget } from './customEndpoints.ts';
+import { emitModelChoiceChanged } from './modelChoiceEvents.ts';
 
 const LEGACY_KEY = 'pipeline_text_provider';
 const SETTINGS_KEY = 'pipeline_text_provider_v2';
@@ -117,6 +118,7 @@ export const setPipelineTextSelection = (selection: PipelineTextSelection): Pipe
   } catch { /* in-memory/test environments may not expose storage */ }
   if (next.providerId === 'local-server') setLocalLlmConfig(localConfigPatchFor(next));
   if (next.providerId === 'gemini-api') setLocalLlmConfig({ textProvider: 'gemini' });
+  emitModelChoiceChanged();
   return next;
 };
 

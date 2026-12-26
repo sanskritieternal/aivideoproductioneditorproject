@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ModelMediaKind } from '../services/modelCapabilityRegistry';
 import { getModelRoutes, getModelProvider, listModelProviders, normalizeProviderId } from '../services/modelProviderRegistry';
 import { groupModelItems, listModels, setModelEnabled, type ModelListItem } from '../services/modelPrefs';
@@ -8,7 +8,13 @@ import { ModelEvidenceDetails } from './ModelEvidenceDetails';
 import { buildIdPairs, clearReplaced, markReplaced, readReplacements, rewriteStoredChoices } from '../services/modelReplacements';
 import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { registerCustomEndpoints, resolveTextTarget, subscribeCustomEndpoints } from '../services/customEndpoints';
-import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
+import { getPipelineTextSelection, setPipelineTextSelection } from '../services/pipelineTextService';
+import { getPictureCheckSelection, setPictureCheckSelection } from '../services/pictureCheckProvider';
+import { modelReadsPictures } from '../services/pictureCapableModels';
+import { modelChoiceVersion, subscribeModelChoice } from '../services/modelChoiceEvents';
+import { ModelsInUse } from './ModelsInUse';
+import { AddCustomApi } from './AddCustomApi';
+import { ModelsConnectionsList } from './ModelsConnectionsList';
 
 type MediaTab = 'all' | 'text' | 'image' | 'video' | 'audio' | 'other';
 
@@ -43,7 +49,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
   useEffect(() => { registerCustomEndpoints(); return subscribeCustomEndpoints(() => setRev((value) => value + 1)); }, []);
   // Settings knows the keys saved on its key cards; custom endpoints are read from storage.
   const configuredProviders = useMemo(() => new Set([...configuredFromSettings, ...getProvidersWithSavedKey()]), [configuredFromSettings, rev]);
-  const [textInUse, setTextInUse] = useState(() => getLocalLlmConfig());
+  useSyncExternalStore(subscribeModelChoice, modelChoiceVersion, modelChoiceVersion);
   const [replacing, setReplacing] = useState<string | null>(null);
   const [newerKey, setNewerKey] = useState('');
   const [note, setNote] = useState('');
@@ -52,6 +58,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
   const [query, setQuery] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
   const [showOff, setShowOff] = useState(true);
+  const [addingApi, setAddingApi] = useState(false);
 
   const all = useMemo(
     () => listModels({ configuredProviders, prefs, includeDisabled: true }),
@@ -79,12 +86,9 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
     const alias = item.record.aliases.settings?.[0] || '';
     return alias.startsWith(`${item.providerId}/`) ? alias.slice(item.providerId.length + 1) : alias;
   };
-  const useForText = (item: ModelListItem) => {
-    const target = resolveTextTarget(item.providerId);
-    if (!target) return;
-    setLocalLlmConfig({ provider: 'openai-compatible', baseUrl: target.baseUrl, model: modelIdOf(item), textProvider: 'local', remoteProviderId: item.providerId });
-    setTextInUse(getLocalLlmConfig());
-  };
+  // One stored choice for each job, written here and nowhere else (Agents and Local AI only show it).
+  const useForText = (item: ModelListItem) => { setPipelineTextSelection({ providerId: 'local-server', modelId: modelIdOf(item), remoteProviderId: item.providerId }); };
+  const useForPictures = (item: ModelListItem) => { setPictureCheckSelection({ providerId: 'api', remoteProviderId: item.providerId, modelId: modelIdOf(item) }); };
 
   const applyNewer = (old: ModelListItem) => {
     const newer = all.find((item) => item.record.key === newerKey);
@@ -133,11 +137,23 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
             <input type="checkbox" checked={item.enabled} onChange={(event) => setModelEnabled(record.key, event.target.checked)} aria-label={`Show ${item.label} in pickers`} />
             <span>Show in pickers</span>
           </label>
-          {media === 'text' && item.enabled && resolveTextTarget(item.providerId) && (
-            textInUse.textProvider === 'local' && textInUse.remoteProviderId === item.providerId && textInUse.model === modelIdOf(item)
-              ? <span className="model-capability-status">Used for text and planning</span>
-              : <button type="button" className="btn-secondary" onClick={() => useForText(item)}>Use for text and planning</button>
-          )}
+          {media === 'text' && item.enabled && resolveTextTarget(item.providerId) && (() => {
+            const target = resolveTextTarget(item.providerId)!;
+            const noKey = !target.apiKey && !target.local;
+            const text = getPipelineTextSelection();
+            const picture = getPictureCheckSelection();
+            const id = modelIdOf(item);
+            const usedText = text.providerId === 'local-server' && text.remoteProviderId === item.providerId && text.modelId === id;
+            const usedPicture = picture.providerId === 'api' && picture.remoteProviderId === item.providerId && picture.modelId === id;
+            const reads = modelReadsPictures(item.providerId, id);
+            return (
+              <>
+                {usedText ? <span className="model-capability-status">Used for pipeline text</span> : <button type="button" className="btn-secondary" disabled={noKey} title={noKey ? `Add an API key for ${target.label} first` : undefined} onClick={() => useForText(item)}>Use for pipeline text</button>}
+                {reads && (usedPicture ? <span className="model-capability-status">Used for picture checks</span> : <button type="button" className="btn-secondary" disabled={noKey} title={noKey ? `Add an API key for ${target.label} first` : undefined} onClick={() => useForPictures(item)}>Use for picture checks</button>)}
+                {noKey && <small>Add an API key first</small>}
+              </>
+            );
+          })()}
           {replacements[record.key] && (
             <>
               <span className="model-capability-status">Replaced by {all.find((entry) => entry.record.key === replacements[record.key].by)?.label || replacements[record.key].by}</span>
@@ -174,6 +190,13 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
         <AddModelPanel onChanged={() => setRev((value) => value + 1)} />
       </details>
       {note && <p className="model-capability-panel__intro" role="status" data-testid="models-panel-note">{note}</p>}
+      <ModelsInUse variant="cards" />
+      <div className="pk-actions">
+        <button type="button" className="btn-primary" onClick={() => setAddingApi((open) => !open)} aria-expanded={addingApi}>{addingApi ? 'Close' : 'Add custom API'}</button>
+      </div>
+      {addingApi && <AddCustomApi onCancel={() => setAddingApi(false)} onSaved={(saved) => { setAddingApi(false); setRev((value) => value + 1); setNote(`Saved ${saved}. Its model is in the list below with the Use for buttons.`); }} />}
+      <p className="model-capability-panel__intro">The model chosen for a job is the one used. If it fails, the task says so: the Studio never switches provider or billing by itself. Choose with the buttons on each model below; Agents and On this computer only show the choice.</p>
+      <ModelsConnectionsList geminiKeySaved={configuredProviders.has('gemini') || Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('gemini_api_key'))} />
       <details className="models-panel__providers">
         <summary>Providers <small>{providers.length} registered</small></summary>
         <div className="model-capability-panel__list">

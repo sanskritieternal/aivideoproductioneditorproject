@@ -506,7 +506,7 @@ test('Picture checks set to Gemini: Gemini with a key, a local vision model when
   assert.deepEqual([local.ready, local.kind], [true, 'local']);
   const none = planImageRoute({ provider: 'gemini', state: state(), hasClaudeBridge: true });
   assert.equal(none.ready, false);
-  assert.match(none.reason, /Picture checks, choose Claude Code/);
+  assert.match(none.reason, /Settings, AI providers, Models, choose Claude Code/);
   assert.match(none.reason, /Gemini API key/);
 });
 

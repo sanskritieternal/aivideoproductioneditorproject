@@ -24,7 +24,7 @@ export type AnalysisRouteState = {
   hasReplicateKey: boolean;
   googleViaReplicate: boolean;
   local: { ready: boolean; model: string; textProvider: 'gemini' | 'local'; vision: LocalVision };
-  /** Settings, Agents, Picture checks. When it is Claude Code, pictures go to the user's Claude Code sign-in and no Gemini key is needed. */
+  /** Settings, AI providers, Models. When it is Claude Code, pictures go to the user's Claude Code sign-in and no Gemini key is needed. */
   pictureCheck?: { viaClaude: boolean; hasBridge: boolean; /** Picture checks is a hosted provider chosen in Models: its label, and whether its key is saved. */ viaApi?: { label: string; available: boolean; reason: string } };
   text: { providerId: 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent' | 'claude-code-agent'; modelId?: string; available: boolean; reason: string };
 };
@@ -148,7 +148,7 @@ export const planAnalysisRoute = (pass: AnalysisPass, state: AnalysisRouteState,
     if (state.pictureCheck?.viaClaude) {
       return state.pictureCheck.hasBridge
         ? { pass, ready: true, provider: 'claude-code', label: 'Claude Code', model: 'claude-code', reason: '' }
-        : blocked(pass, 'Picture checks is set to Claude Code, which works in the desktop app only. Choose Gemini under Settings, Agents, Picture checks.');
+        : blocked(pass, 'Picture checks is set to Claude Code, which works in the desktop app only. Choose Gemini under Settings, AI providers, Models.');
     }
     // Image requests skip the text-provider choice and go to the local model when it is
     // the text provider, or when there is no Gemini key (see shouldUseLocalLlm).

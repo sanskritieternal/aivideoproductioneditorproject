@@ -26,7 +26,7 @@ export const LIMITS = {
 } as const;
 
 /** Shown on each tool, always. */
-export const RIGHTS_NOTICE = 'Use this only on pictures and videos you made or have the right to analyse. The pictures are sent to the model you chose for picture checks (Settings, Agents, Picture checks).';
+export const RIGHTS_NOTICE = 'Use this only on pictures and videos you made or have the right to analyse. The pictures are sent to the model you chose for picture checks (Settings, AI providers, Models).';
 
 export const STYLE_NOTICE = 'The result describes a style and the kind of shot, not a person and not a scene to copy. Names of real people are not wanted: if one appears, remove it before you use the text. A prompt that recreates one exact scene of someone else\'s work is not what this is for.';
 

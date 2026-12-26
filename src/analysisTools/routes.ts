@@ -2,7 +2,7 @@
  * Which route a picture request of the analysis tools takes, and what to tell the user about it.
  *
  * The tools call the app's own image analysis (analyzeImage / analyzeImages in geminiService), so they follow the same setting as Check frames
- * and the continuity review: Settings, Agents, Picture checks. "Claude Code" sends the pictures through the user's Claude Code sign-in
+ * and the continuity review: Settings, AI providers, Models. "Claude Code" sends the pictures through the user's Claude Code sign-in
  * with no Gemini key; "Gemini" uses the Gemini key, or the local vision model when that is what the app is set to use for images
  * (the Quick Scan route, planAnalysisRoute). There is no automatic fallback.
  */
@@ -32,13 +32,13 @@ export const planImageRoute = (input: { provider: PictureCheckProvider; state: A
   if (input.provider === 'claude-code') {
     return input.hasClaudeBridge
       ? { ready: true, kind: 'claude-code', label: 'Claude Code', reason: '' }
-      : { ready: false, kind: 'claude-code', label: 'Claude Code', reason: 'Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, Agents, Picture checks.' };
+      : { ready: false, kind: 'claude-code', label: 'Claude Code', reason: 'Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, AI providers, Models.' };
   }
   const route = planAnalysisRoute('quick', input.state, IMAGE_MODEL_FLASH);
   if (!route.ready) {
     return {
       ready: false, kind: 'other', label: 'Not connected',
-      reason: 'No model that reads pictures is connected. In Settings, Agents, Picture checks, choose Claude Code (it needs no key, only your Claude Code sign-in), or add a Gemini API key, or choose a local vision model in Local AI.',
+      reason: 'No model that reads pictures is connected. In Settings, AI providers, Models, choose Claude Code (it needs no key, only your Claude Code sign-in), or add a Gemini API key, or choose a local vision model in Local AI.',
     };
   }
   return {

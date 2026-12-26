@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { modelChoiceVersion, subscribeModelChoice } from '../services/modelChoiceEvents';
 import {
   RECOMMENDED_LOCAL_LLMS,
   LOCAL_LLM_DEFAULT_URLS,
@@ -63,14 +64,16 @@ const PROVIDER_LABELS: Record<LocalLlmProvider, string> = {
 // Text models (local LLMs)
 // ---------------------------------------------------------------------------
 
-const TextModelsPanel: React.FC = () => {
+const TextModelsPanel: React.FC<{ onOpenModels?: () => void }> = ({ onOpenModels }) => {
   const [config, setConfig] = useState<LocalLlmConfig>(() => getLocalLlmConfig());
   const [server, setServer] = useState<LocalServerStatus | null>(null);
   const [models, setModels] = useState<LocalLlmModel[]>([]);
   const [pulls, setPulls] = useState<Record<string, PullProgress & { cancel?: () => void }>>({});
   const [message, setMessage] = useState('');
   const [testing, setTesting] = useState(false);
-  const [pipelineSelection, setPipelineSelection] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
+  // The text choice is made in Models; this page shows it and re-reads it when it changes (plan 107).
+  useSyncExternalStore(subscribeModelChoice, modelChoiceVersion, modelChoiceVersion);
+  const pipelineSelection: PipelineTextSelection = getPipelineTextSelection();
 
   const update = (patch: Partial<LocalLlmConfig>) => setConfig(setLocalLlmConfig(patch));
 
@@ -201,7 +204,8 @@ const TextModelsPanel: React.FC = () => {
 
       <div className="local-ai-card">
         <h3>Production pipeline connection</h3>
-        <p className="local-ai-hint">Current global choice: {describePipelineTextSelection(pipelineSelection)}. Project overrides can still choose another configured connection.</p>
+        <p className="local-ai-hint">Current global choice: {describePipelineTextSelection(pipelineSelection)}. Project overrides can still choose another configured connection. The choice is made in AI providers, Models; this page only tests and installs models.</p>
+        {onOpenModels && <button type="button" className="app-button app-secondary text-xs" onClick={onOpenModels}>Choose in AI providers, Models</button>}
         <div className="local-ai-row">
           <label className="local-ai-field local-ai-field--grow">
             <span>Model</span>
@@ -216,13 +220,6 @@ const TextModelsPanel: React.FC = () => {
           </label>
           <button type="button" className="app-button app-primary text-xs" disabled={!config.model || testing || !server?.online} onClick={testModel}>
             {testing ? 'Testing…' : 'Test'}
-          </button>
-          <button type="button" className="app-button app-secondary text-xs" disabled={!config.model || !server?.online} onClick={() => {
-            const next = setPipelineTextSelection({ providerId: 'local-server', modelId: config.model });
-            setPipelineSelection(next);
-            setConfig(getLocalLlmConfig());
-          }}>
-            {pipelineSelection.providerId === 'local-server' && pipelineSelection.modelId === config.model ? 'Selected globally' : 'Use globally for text'}
           </button>
         </div>
         {message && <p className="local-ai-message">{message}</p>}
@@ -518,7 +515,7 @@ const SECTIONS: Array<{ id: Section; label: string; meta: string; icon: React.FC
 ];
 
 /** The three Local AI sections as tabs, for Settings > On this computer (APP-429). The same panels the Local AI page shows. */
-export const LocalAiSections: React.FC = () => {
+export const LocalAiSections: React.FC<{ onOpenModels?: () => void }> = ({ onOpenModels }) => {
   const [section, setSection] = useState<Section>('text');
   return (
     <div className="local-ai-embedded" data-testid="local-ai-sections">
@@ -530,7 +527,7 @@ export const LocalAiSections: React.FC = () => {
         ))}
       </div>
       <div role="tabpanel" id={`local-panel-${section}`} aria-labelledby={`local-tab-${section}`}>
-        {section === 'text' && <TextModelsPanel />}
+        {section === 'text' && <TextModelsPanel onOpenModels={onOpenModels} />}
         {section === 'images' && <ImageModelsPanel />}
         {section === 'draw-things' && <DrawThingsPanel />}
       </div>

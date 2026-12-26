@@ -14,6 +14,7 @@
 - `src/workspaces/project-hub/CharacterSheetModal.tsx`
 - `src/workspaces/project-hub/ConceptPhase.tsx`
 - `src/workspaces/project-hub/DirectorPhase.tsx`
+- `src/workspaces/project-hub/FilmTextChoice.tsx`
 - `src/workspaces/project-hub/FilmingPhase.tsx`
 - `src/workspaces/project-hub/FrameChainControls.tsx`
 - `src/workspaces/project-hub/FullResModal.tsx`
@@ -45,6 +46,7 @@
 - `src/workspaces/project-hub/cameraPresets.ts`
 - `src/workspaces/project-hub/conceptMatching.ts`
 - `src/workspaces/project-hub/directorPersonas.ts`
+- `src/workspaces/project-hub/filmTextValue.ts`
 - `src/workspaces/project-hub/formatting.ts`
 - `src/workspaces/project-hub/hubPrefs.ts`
 - `src/workspaces/project-hub/hubSource.ts`

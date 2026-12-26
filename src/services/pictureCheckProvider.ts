@@ -8,6 +8,7 @@
 import { assertAgentSignedIn } from './pipelineTextService.ts';
 import { resolveTextTarget } from './customEndpoints.ts';
 import { localHttp } from './localLlmService.ts';
+import { emitModelChoiceChanged } from './modelChoiceEvents.ts';
 
 /** 'api' is a hosted provider or saved endpoint chosen in Settings, AI providers, Models (its own address and key). */
 export type PictureCheckProvider = 'gemini' | 'claude-code' | 'api';
@@ -50,6 +51,7 @@ export const setPictureCheckSelection = (selection: PictureCheckSelection): Pict
     // The earlier key keeps the two non-hosted choices, for anything that still reads it.
     storage()?.setItem(PICTURE_CHECK_PROVIDER_KEY, next.providerId === 'claude-code' ? 'claude-code' : 'gemini');
   } catch { /* the choice just does not persist */ }
+  emitModelChoiceChanged();
   return next;
 };
 
@@ -117,7 +119,7 @@ export const askClaudeAboutPictures = async (
   options: { timeoutMs?: number } = {},
 ): Promise<string> => {
   const bridge = typeof window === 'undefined' ? null : (window as any).electron?.localAgents;
-  if (!bridge || typeof bridge.generateText !== 'function') throw new Error('Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, Agents, Picture checks.');
+  if (!bridge || typeof bridge.generateText !== 'function') throw new Error('Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, AI providers, Models.');
   if (images.length === 0) throw new Error('There is no picture to check.');
   await assertAgentSignedIn('claude-code-agent');
   const shrunk = await Promise.all(images.map(shrinkPictureForClaude));

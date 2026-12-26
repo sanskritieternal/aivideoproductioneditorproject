@@ -294,6 +294,7 @@ contextBridge.exposeInMainWorld('electron', {
     generateText: (payload) => ipcRenderer.invoke('localAgents:generateText', payload),
     cancelText: (payload) => ipcRenderer.invoke('localAgents:cancelText', payload),
     list: () => ipcRenderer.invoke('localAgents:list'),
+    probe: (payload) => ipcRenderer.invoke('localAgents:probe', payload),
     prompt: (payload) => ipcRenderer.invoke('localAgents:prompt', payload),
     cancel: (payload) => ipcRenderer.invoke('localAgents:cancel', payload),
     stop: (payload) => ipcRenderer.invoke('localAgents:stop', payload),

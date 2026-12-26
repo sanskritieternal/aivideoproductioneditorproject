@@ -1123,6 +1123,12 @@ ipcMain.handle('corridorKey:process', async (_event, payload) => {
 // Local coding agents over ACP (see local-agents.js); the editor's tools reach them through studio-mcp-server.js
 localAi.register(ipcMain);
 ipcMain.handle('localAgents:list', async () => localAgents.list());
+// Step 1 of the check of a new CLI (plan 107): is a plain command name on this computer. It only looks; it never runs the tool.
+ipcMain.handle('localAgents:probe', async (_event, payload) => {
+  const command = payload && typeof payload.command === 'string' ? payload.command : '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(command)) return { ok: false, found: false, error: 'That is not a plain command name.' };
+  try { const path = require('./agent-binary').findBinary(command); return { ok: true, found: Boolean(path), path: path || null }; } catch (error) { return { ok: false, found: false, error: String(error && error.message || error).slice(0, 200) }; }
+});
 // Text-only requests go to the CLI named in the payload (Codex unless it says Gemini CLI or Claude Code).
 const textAgent = (payload) => (payload && payload.agent === 'gemini-cli' ? require('./gemini-text') : payload && payload.agent === 'claude-code' ? require('./claude-text') : require('./codex-text'));
 ipcMain.handle('localAgents:generateText', async (_event, payload) => textAgent(payload).generate(payload));
