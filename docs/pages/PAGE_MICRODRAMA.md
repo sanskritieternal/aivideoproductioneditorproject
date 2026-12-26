@@ -2,10 +2,10 @@
 
 # Microdrama
 
-Microdrama helps you make short vertical drama. It has five tabs: "Series builder", "Screenplay (Hook Formula)", "Video Prompt Formula", "Mobile EQ & Audio" and "After filming". In Simple mode the sidebar calls it "9:16 Microdrama".
+Microdrama helps you make short vertical drama. It has five tabs: "Series builder" (a link to the Series page), "Screenplay (Hook Formula)", "Video Prompt Formula", "Mobile EQ & Audio" and "After filming". In Simple mode the sidebar calls it "9:16 Microdrama".
 
 ## What you can do here
-- Keep a series above your projects: one cast, one world, seasons and episodes. Each episode becomes its own project.
+- Open the Series page, where a series above your projects is built: one cast, one world, seasons and episodes. Each episode becomes its own project.
 - Import an idea, script or novel (EPUB, DOCX, PDF, TXT) and find the episode breaks.
 - Give each look fixed words for clothes, hair and things. They go into every picture and video prompt unchanged.
 - Review the script, the storyboard and the finished cut.
@@ -14,7 +14,7 @@ Microdrama helps you make short vertical drama. It has five tabs: "Series builde
 - Change filmed clips: lip sync, character swap and clipping.
 
 ## Steps: a series
-1. Open "Series builder" and press "New series". Or press "Start from the open project" to copy its script and cast.
+1. Open the Series page (from the "Series builder" tab or the sidebar) and press "New series". Choose "The open project" under "Start from" to copy its script and cast. The Series page guide explains every step.
 2. In "1. Story", choose the language, the length and the kind of story. Import the story, or write the idea.
 3. Press "Report" to see if a novel suits a micro drama. Then press "Find breaks", or "Find breaks without AI", which is free. For an idea, press "Plan the season".
 4. In "2. Cast and world", add people, places and things. Write the fixed words of each look. Add more looks, for example "Injured" or "At night".
