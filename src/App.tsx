@@ -144,6 +144,7 @@ import type { SwapSeed } from './workspaces/avatar/SwapTab';
 import { EMPTY_CUE_TIMELINE_STATE, type CueTimelineState } from './cueTimeline/types.ts';
 import { EMPTY_CHOREOGRAPHY_STATE, type ChoreographyState } from './choreography/types.ts';
 import { EMPTY_AUTEUR_SCRIPT_STATE, type AuteurScriptState } from './auteurScript/types.ts';
+import { libraryEntryNamed, saveIntoLibrary, selectLibraryScript } from './series/auteurSave.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -9885,6 +9886,23 @@ Or add the new clips after the last one?`,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
             usage: { entries: usageLedger.entries, rates: effectiveCostRates },
+            // --- plan 108 follow-up: the Auteur Script Studio library (Blueprint -> "Open in Auteur Script Studio") ---
+            auteur: {
+                exists: (name: string) => Boolean(libraryEntryNamed(auteurScriptState, name)),
+                save: (name: string, text: string, folder?: string) => {
+                    const done = saveIntoLibrary(auteurScriptState, name, text, folder);
+                    if (!done) return null;
+                    setAuteurScriptState(done.state);
+                    requestSaveSoon();
+                    return { id: done.id };
+                },
+                open: (id: string) => {
+                    const next = selectLibraryScript(auteurScriptState, id);
+                    if (next) setAuteurScriptState(next);
+                    setActiveWorkspace('AUTEUR_SCRIPT_STUDIO');
+                },
+            },
+            // --- end of the Auteur block ---
             apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
             show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
             swapClip: (shot) => {

@@ -75,6 +75,8 @@ export type EpisodeUses = { regions: string[]; factions: string[]; environments:
 /** A season can hide world entries or add entries that exist only from it on. */
 export type SeasonWorld = { hidden: EpisodeUses; added?: EpisodeUses };
 
+/** Where a part starts in an Auteur Script: before the beat with this number (counted from 0) and this first line. No `beat` means the end of the script. */
+export type AuteurPartAnchor = { title: string; beforeState: number; beat?: string };
 export type SeriesPart = { id: string; title: string; kind: 'chapter' | 'storyline'; color?: string; note?: string; flashback?: boolean; splitInto?: string };
 
 export type StateFactKind = 'status' | 'injury' | 'location' | 'relationship' | 'secret' | 'object' | 'world' | 'cliffhanger';

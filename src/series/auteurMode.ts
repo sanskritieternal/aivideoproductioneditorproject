@@ -2,6 +2,7 @@
 import { BLUEPRINT_SCHEMA, GRAMMAR, makeBlueprint, readBlueprint } from './blueprint.ts';
 import { scriptPrompt } from './seriesAi.ts';
 import type { Ask } from './scriptChecklist.ts';
+import { estimateAuteurParts, syncParts } from './parts.ts';
 import { changeEpisode, findEpisode } from './series.ts';
 import type { ScriptMode, Series } from './types.ts';
 
@@ -26,7 +27,11 @@ export const writeAuteurEpisode = async (series: Series, episodeId: string, ask:
 
 export type EpisodeConversion = { ok: true; series: Series; changed: boolean } | { ok: false; error: string };
 
-/** Moves one episode to or from Auteur text. The plain text is kept as `plainBackup` when it goes to Auteur, and comes back from it. */
+/**
+ * Moves one episode to or from Auteur text. The plain text is kept as `plainBackup` when it goes to Auteur, and comes back from it.
+ * Parts go with it: to Auteur each part marker becomes an anchor in front of the beat at the same share of the script (an estimate), and back to
+ * plain the markers are the ones of the kept plain text.
+ */
 export const convertEpisode = async (series: Series, episodeId: string, to: 'auteur' | 'plain', ask: Ask, now: string): Promise<EpisodeConversion> => {
   const found = findEpisode(series, episodeId);
   if (!found) return { ok: false, error: 'This episode is not in the series any more.' };
@@ -35,9 +40,9 @@ export const convertEpisode = async (series: Series, episodeId: string, to: 'aut
     if (!episode.script.trim()) return { ok: true, series, changed: false };
     const made = await makeBlueprint(series, episodeId, ask);
     if (!made.ok) return { ok: false, error: `Episode ${found.number}: ${made.messages.join(' ')}` };
-    return { ok: true, changed: true, series: changeEpisode(series, episodeId, (entry) => ({ ...entry, plainBackup: { text: entry.script, at: now }, script: made.text, blueprint: undefined })) };
+    return { ok: true, changed: true, series: changeEpisode(series, episodeId, (entry) => syncParts({ ...entry, plainBackup: { text: entry.script, at: now }, script: made.text, blueprint: undefined, auteurParts: estimateAuteurParts(entry.script, made.text) })) };
   }
-  if (episode.plainBackup) return { ok: true, changed: true, series: changeEpisode(series, episodeId, (entry) => ({ ...entry, script: entry.plainBackup!.text, plainBackup: undefined })) };
+  if (episode.plainBackup) return { ok: true, changed: true, series: changeEpisode(series, episodeId, (entry) => syncParts({ ...entry, script: entry.plainBackup!.text, plainBackup: undefined, auteurParts: undefined })) };
   if (!episode.script.trim()) return { ok: true, series, changed: false };
   return { ok: false, error: `Episode ${found.number} has no plain version kept. Write it again as a plain script first, or keep the Auteur mode.` };
 };
