@@ -1,9 +1,10 @@
 /** Step 0: the defaults every new episode project starts with (plan 108, stage 2). Same fields and words as the project Setup page. */
 import React, { useMemo } from 'react';
-import { notify } from '../services/appDialogs';
+import { confirmAction, notify } from '../services/appDialogs';
+import { convertSeriesMode } from './auteurMode';
 import { FILMING_VIDEO_MODELS, REFERENCE_MODEL_LABELS } from '../workspaces/project-hub/modelCatalogs';
 import type { StepProps } from './SeriesBuilder';
-import { Panel } from './seriesUi';
+import { Panel, useTextModel } from './seriesUi';
 import { cleanSetup, SETUP_DEFAULTS, SETUP_FIELDS, SETUP_GROUPS, setSetupValue, setupSource, setupToProject, type SetupField } from './setupMap';
 import { SCRIPT_MODES, type ScriptMode, type SeriesSetup } from './typesExtra';
 import { getSeriesStore } from './useSeries';
@@ -25,6 +26,21 @@ const Control: React.FC<{ field: SetupField; value: unknown; onSet: (value: stri
 
 export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
   const setup = series.setup ?? {};
+  const text = useTextModel();
+  const [progress, setProgress] = React.useState('');
+  const changeMode = async (mode: ScriptMode) => {
+    if (mode === series.scriptMode) return;
+    const toOrFromAuteur = mode === 'auteur' || series.scriptMode === 'auteur';
+    const withScript = series.seasons.reduce((sum, season) => sum + season.episodes.filter((episode) => episode.script.trim() || episode.plainBackup).length, 0);
+    if (toOrFromAuteur && withScript > 0 && !(await confirmAction(mode === 'auteur' ? `${withScript} ${withScript === 1 ? 'episode is' : 'episodes are'} turned into Auteur Scripts with the text model (one question each, the price is shown on the buttons of the writer pages). Every episode keeps its plain text as a version. If one cannot be converted nothing changes.` : `${withScript} ${withScript === 1 ? 'episode goes' : 'episodes go'} back to the plain text kept when the series moved to Auteur. An episode with no kept plain text stops the change.`, { title: 'Change the script mode', confirmLabel: 'Change it' }))) return;
+    if (!toOrFromAuteur || withScript === 0) { await change((entry) => ({ ...entry, scriptMode: mode })); return; }
+    let result: Awaited<ReturnType<typeof convertSeriesMode>> | null = null;
+    await text.run('Convert the episodes', async (ask) => { result = await convertSeriesMode(series, mode, ask, new Date().toISOString(), (done, total) => setProgress(`${done} of ${total} episodes`)); });
+    setProgress('');
+    if (!result) return;
+    const done = result as Awaited<ReturnType<typeof convertSeriesMode>>;
+    if (done.ok) { await change(() => done.series); notify(`Script mode changed. ${done.converted} ${done.converted === 1 ? 'episode' : 'episodes'} converted.`, { tone: 'success' }); } else notify(`Nothing was changed. ${done.errors.join(' ')}`, { tone: 'warning' });
+  };
   const models = useMemo(() => ({ imageModel: Object.keys(REFERENCE_MODEL_LABELS), videoModel: [...FILMING_VIDEO_MODELS] as string[] }), []);
   const set = (key: SetupField['key'], value: string | number | boolean | undefined) => {
     void change((entry) => {
@@ -41,11 +57,12 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
           <div className="space-y-2" role="radiogroup" aria-label="Script mode">
             {SCRIPT_MODES.map((mode) => (
               <label key={mode.id} className="flex cursor-pointer items-start gap-2 text-sm">
-                <input type="radio" name="series-script-mode" checked={series.scriptMode === mode.id} onChange={() => { void change((entry) => ({ ...entry, scriptMode: mode.id as ScriptMode })); }} />
-                <span><span className="font-medium text-fg">{mode.name}</span><span className="block text-xs text-fg-muted">{mode.about}{mode.id === 'auteur' ? ' Needs the Auteur writer, which comes last in plan 108.' : ''}</span></span>
+                <input type="radio" name="series-script-mode" checked={series.scriptMode === mode.id} disabled={Boolean(text.busy)} onChange={() => { void changeMode(mode.id as ScriptMode); }} />
+                <span><span className="font-medium text-fg">{mode.name}</span><span className="block text-xs text-fg-muted">{mode.about}</span></span>
               </label>
             ))}
           </div>
+          {text.busy && <p className="text-xs text-accent" role="status">Converting the episodes{progress ? `: ${progress}` : ''}...</p>}
           <p className="text-xs text-fg-muted">The mode belongs to the whole series: part markers, the continuity check and the footage sync read the script text, and one series uses one format. Changing it later asks first, and every episode keeps its old text as a version.</p>
         </Panel>
         {SETUP_GROUPS.map((group) => (

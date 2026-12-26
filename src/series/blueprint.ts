@@ -62,7 +62,7 @@ export const withContinuityBlock = (blueprint: string, block: string): string =>
 const S = { type: 'STRING' };
 export const BLUEPRINT_SCHEMA = { type: 'OBJECT', properties: { blueprint: S }, required: ['blueprint'] };
 
-const GRAMMAR = `Auteur Script grammar:
+export const GRAMMAR = `Auteur Script grammar:
 - A section starts with a line that is only a word in square brackets: [INTENT], [LOGIC], [AESTHETIC], [OPENING], [EXECUTION], [PROP].
 - [INTENT] says in a few lines what the episode is about and names every character who speaks.
 - [PROP] lists the objects that matter.

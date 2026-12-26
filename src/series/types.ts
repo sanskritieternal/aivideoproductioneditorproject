@@ -95,6 +95,8 @@ export type SeriesEpisode = {
   partOf?: { episodeId: string; partId: string };
   /** Derived from the plain script; stale when `fromHash` is not the hash of the script. */
   blueprint?: EpisodeBlueprint;
+  /** The plain script as it was before the series moved to Auteur-only mode (plan 108, stage 16). */
+  plainBackup?: { text: string; at: string };
   fidelity?: EpisodeFidelity;
   chapters?: EpisodeChapter[];
   progress?: EpisodeProgress;
