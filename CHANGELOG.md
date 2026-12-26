@@ -4,6 +4,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- A **Series** page of its own in the sidebar: a list of series (search, filters, new, open, rename, duplicate, archive, delete, export, import, attach saved projects), Setup defaults every episode starts with, and a timeline of all seasons with no limit on episodes and nine progress dots for each (plan 108).
+- A series has a structured **world book** (universe, places, factions, lore, look) with a **map picture** and pins, a **season filter** and notes. An episode picks the world entries it uses and its project receives exactly those.
+- Episode projects are made in the **series folder** as `S01E03 - Title` and start with the series Setup.
+- Seasons run, story so far, parts, recap, publishing, cost, cast over time, relationships and chronology (see the Series page guide).
+
+### Changed
+
+- The Series builder moved from a Microdrama tab to the Series page; Microdrama keeps a link. Series saved before this open as before; their world text is kept as notes.
+
+
 ## [4.0.13] - 2026-12-24
 
 Tag `v4.0.13`.

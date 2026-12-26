@@ -1160,6 +1160,32 @@
     "docs/reference/07-moodboard.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-26_231353",
+   "time": "2026-12-26T17:43:53.866Z",
+   "version": "4.0.13",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "1cd00ca0",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 2
+   },
+   "files": [
+    "docs/BIBLE_TEMPLATE.md",
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCENE_TEMPLATE.md",
+    "docs/reference/01-project-work.md",
+    "docs/reference/03-microdrama.md",
+    "docs/reference/04-dashboard.md",
+    "docs/reference/28-edit.md",
+    "docs/reference/29-photo.md",
+    "docs/reference/AREAS_INDEX.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

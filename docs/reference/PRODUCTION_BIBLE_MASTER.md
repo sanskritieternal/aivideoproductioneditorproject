@@ -2196,7 +2196,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | `writeProjectFile?` | (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' \| 'base64' }) => Promise<{ ok: boolean }> |  | field |
 | `deleteProjectFile?` | (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }> |  | field |
 | `trashFolder?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }> |  | field |
-| `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; savedAt: string \| null; } \| null> |  | field |
+| `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; hasScript?: boolean; hasWorld?: boolean; savedAt: string \| null; } \| null> |  | field |
 | `renameProject?` | (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }> |  | field |
 | `duplicateProject?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; path: string; name: string }> |  | field |
 | `readRecentProjects?` | () => Promise<RecentProject[]> |  | field |
@@ -2499,7 +2499,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
 | UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sarvam`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram`, `custom`, `unknown` | "unknown" is only for a failed or cancelled attempt on an Auto choice whose engine could not be told: it is never priced. |
 | UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
-| Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
+| Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'SERIES' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \|…` |  |
 | WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |
 | WorldGenerationProvider | `worldlabs` |  |
 | WorldbuildingGlossaryCategory | `title`, `place`, `object`, `power`, `technology`, `faith`, `creature`, `concept`, `slang`, `event` |  |

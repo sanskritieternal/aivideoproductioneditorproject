@@ -410,7 +410,7 @@ None named by these sources.
 
 | Type | Values | What it is |
 |---|---|---|
-| Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI` |  |
+| Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'SERIES' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \|` |  |
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
 
 ## Presets and libraries

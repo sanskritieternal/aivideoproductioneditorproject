@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 125 |
-| Plans in future-improvements/ | 11 of 89 |
-| Completed or closed tracker rows | 942 (listed at the end) |
+| Owner list (O-, L-) | 126 |
+| Plans in future-improvements/ | 11 of 90 |
+| Completed or closed tracker rows | 959 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -200,6 +200,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
+| O-341 | Open | Check plan 108 (Series) in the packaged app with a real series: Send an episode into the series folder, run the footage check, a season run with a small cap, and say whether to release it | Plan: future-improvements/108-series-universe-and-continuity.md. Built and unit-tested; not run live with paid provider… |
 
 ## 3. Plans in future-improvements/
 
@@ -224,6 +225,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [104-interactive-stories.md](future-improvements/104-interactive-stories.md) Plan 104: interactive stories (ADD-15) | Open | Later. The owner decided on 2026-12-23 to work on this in the future. The plan and mockup are ready; nothing is built. Ask for a go-ahead before starting. |
 | [105-word-rules-per-model.md](future-improvements/105-word-rules-per-model.md) Plan 105: word rules per model | Built or merged (check the file for leftovers) | Built 2026-12-23 (APP-1045), all five stages; released in 4.0.8. Seen live with a stand-in provider, not with a real one. |
 | [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
+| [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; not… |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -299,7 +301,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>942 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>959 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -505,8 +507,25 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1094 | Completed | German words in the English app: Photo tabs ("bei"), the Shot Designer PDF, the Nuke view, the Sound dialogue insert, Photo generate ("Mode… |
 | APP-1095 | Completed | With a missing file, the Trim and Edit timeline clips, the Program monitor and node thumbnails stay blank |
 | APP-110 | Completed | Check frames flags the numerals of a clock face as text that should not be there (shot 2: xii, i, ii ... xi) |
+| APP-1105 | Completed | Series: structured world bible (universe, map picture with pins, factions, places, lore, look, season filter) replaces the one-line world t… |
+| APP-1106 | Completed | Series: an episode uses chosen world entries and the project receives them as its World page; prompts carry only what the episode uses |
+| APP-1107 | Completed | Series: Parts (chapters and storylines) as script markers inside an episode, a filter on shots, split a part into its own episode; plain sc… |
+| APP-1108 | Completed | Series: story so far, look carry-over and a continuity check so the next video follows the last |
+| APP-1109 | Completed | Series: offer new places, characters, props and terms made inside an episode for the series; the owner accepts each |
 | APP-111 | Completed | The Gemini key has no quota for the model the continuity review uses (gemini-3.1-flash-preview) |
+| APP-1110 | Completed | Series: export and import of a series package, MCP tools, page guides and changelog for all series parts |
+| APP-1111 | Completed | Series: its own sidebar page with a list (create, open, rename, duplicate, archive, delete, export, attach existing projects) and a timelin… |
+| APP-1112 | Completed | Series: Setup page (step 0) with defaults every episode starts from, read from the same field table as the project Setup page |
+| APP-1113 | Completed | Series: Blueprint view of an episode in Auteur Script Studio (derived text, stale mark, changes return as change cards) |
+| APP-1114 | Completed | Series: places carry a reusable 3D stage and camera scores that are copied into the episode projects that use them |
+| APP-1115 | Completed | Series: footage check feeds the series (fidelity score per scene, "not shown" flags on story-so-far facts, YouTube chapters from Part times) |
+| APP-1116 | Completed | Series: "Previously on" recap, "Next time" teaser, and one intro, end card and music theme for every episode |
+| APP-1117 | Completed | Series: season run (make a whole season with a spending cap and pauses) and nine-step progress dots on every episode |
+| APP-1118 | Completed | Series: publishing (playlist, S01E08 titles, thumbnail style, chapters) and cost per series, season and episode |
+| APP-1119 | Completed | Series: cast time skips (age and look by season) and search across the whole series |
 | APP-112 | Completed | Gemini Continuity Review is not listed under Activity, so a long review shows no progress there |
+| APP-1120 | Completed | Series: chronology (story order next to release order) and a character relationship graph that changes by episode |
+| APP-1121 | Completed | Series: Auteur-only script mode (built last, after Blueprint view has proved useful) |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |

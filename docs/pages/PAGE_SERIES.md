@@ -1,0 +1,30 @@
+<!-- guide: pages | title: Series | page: SERIES | summary: Plan a long story as seasons and episodes with one world, one cast and one setup; every episode becomes its own project. -->
+
+# Series
+
+A series is the level above a project. It keeps what stays the same from video to video: the world, the cast, the setup and the story so far. Every episode becomes a normal project in Project work.
+
+## What you can do here
+- See all your series as cards: seasons, episodes, how many are filmed and when it was saved. Search them, filter them (All, Active, Paused, Finished, Archived) and sort them.
+- Make a new series: name, language, picture format, script mode, and where to start from (empty, the open project, or an imported story).
+- **Open**, **Rename**, **Duplicate**, **Archive** and **Delete** a series. Duplicate copies the world, cast, seasons and scripts, but no project folders. Delete never touches the projects made from the series.
+- **Export** one series, **Save all series** and **Import package** (a series file or an older backup). An import never replaces a series that is here; it comes in as a copy.
+- **Attach existing projects**: choose saved projects and give each a season and an episode number. The projects keep their folders.
+
+## The steps of one series
+0. **Setup**: the defaults every new episode project starts with (language, length, picture format, models, voice, quality, export target, spending limit, autonomous mode). Each field says where its value comes from: from you, from the series, or set on the project. A value you set on a project is never overwritten by the series. Here you also choose the **script mode** and the **series folder**.
+1. **Story**: import a story or write the idea, check if it suits the format and find the episode breaks.
+2. **Cast**: people, places and things with looks and fixed words.
+3. **World**: the world book (universe, places, factions, lore, look), a **map picture** with pins that point to places, a **season filter** (hide a place from a season, or say it only exists from a season on), and notes.
+4. **Season grid**: the beats of each episode, the breaks and the paywall point. Switch to **Timeline** to see every season: seasons open and close, each episode shows nine progress dots (Setup, Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing), a fidelity score and the state of its story so far. There is no limit on seasons or episodes.
+5. **Episodes**: write each script and choose its looks and the world entries it uses.
+6. **Review**: check the script, the storyboard and the cut.
+
+## Steps: send an episode
+1. Choose the series folder on Setup once.
+2. Open the episode and press "Send episode to Project work". The project is made in the series folder with a name such as `S01E03 - The Gate`.
+3. The project starts with the Setup values, the world entries of that episode and the fixed looks.
+
+## Good to know
+- The series is kept in the app, with a copy on disk. Projects are folders. A project still works if the series is deleted.
+- Microdrama has a link to this page.

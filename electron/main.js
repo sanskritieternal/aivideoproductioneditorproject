@@ -707,7 +707,14 @@ ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
   const references = Array.isArray(data.references) ? data.references : [];
   const referencesWithImage = references.filter((reference) => hasValue(reference && reference.imagePath)).length;
   const timelineClipsCount = Array.isArray(data.timelineClips) ? data.timelineClips.length : 0;
+  // Cheap yes/no facts for the Series timeline (plan 108). A fact that cannot be read cheaply is left out, so the page shows 'unknown', never 'not started'.
+  const bible = data.storyBible && typeof data.storyBible === 'object' ? data.storyBible : null;
+  const world = bible && bible.worldbuilding && typeof bible.worldbuilding === 'object' ? bible.worldbuilding : null;
+  const hasScript = bible ? hasValue(bible.script) : undefined;
+  const hasWorld = world ? ['mapRegions', 'factions', 'environments', 'glossary'].some((key) => Array.isArray(world[key]) && world[key].length > 0) : undefined;
   return {
+    hasScript,
+    hasWorld,
     shotsTotal: shots.length,
     shotsFramed,
     shotsFilmed,

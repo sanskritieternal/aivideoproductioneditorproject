@@ -1,7 +1,11 @@
 /** An episode as a project of its own (plan 103, ADD-05): the 480p draft, the final, and remaking one episode alone. Pure; App makes the project. */
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLocks.ts';
+import { usesCount, worldMark, worldSlice } from './worldbook.ts';
+import { resolveSetup, setupIsEmpty, setupToProject, type ProjectFromSetup } from './setupMap.ts';
 import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
+import { partsForLink } from './parts.ts';
+import { storySoFarText } from './storyState.ts';
 import { textMark } from './textMatch.ts';
 import type { CastKind, EpisodeSend, EpisodeStage, Series, SeriesEpisode, SeriesEpisodeLink } from './types.ts';
 
@@ -26,23 +30,47 @@ export const episodeReferences = (series: Series, episode: SeriesEpisode): Refer
 });
 
 /** Everything of the series that goes into this episode. When it changes, the project made from it is out of date. */
-export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([
+export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([...[
   episode.script, episode.goal, episode.hook, episode.turn, episode.payoff, episode.cliffhanger, episode.openSecrets,
   series.world, series.style ?? '', series.language, series.episodeSeconds,
   series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null]),
   episodeLocks(series.cast, episode),
-]));
+], ...(worldMark(series, episode) ? [worldMark(series, episode)] : [])]));
 
 export const episodeLink = (series: Series, episodeId: string, stage: EpisodeStage, now: string): SeriesEpisodeLink => {
   const found = findEpisode(series, episodeId);
   if (!found) throw new Error('This episode is not in the series any more.');
-  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode) };
+  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode),
+    ...(usesCount(found.episode.uses) ? { worldSlice: worldSlice(series, found.episode) } : {}),
+    ...(setupIsEmpty(resolveSetup(series, found.episode)) ? {} : { setup: resolveSetup(series, found.episode) }),
+    ...(storySoFarText(series, episodeId).trim() ? { storySoFar: storySoFarText(series, episodeId) } : {}),
+    ...(partsForLink(series, found.episode).length ? { parts: partsForLink(series, found.episode) } : {}) };
 };
 
 export const episodeProjectName = (series: Series, episodeId: string): string => {
   const found = findEpisode(series, episodeId);
   const again = found?.episode.sends.length ?? 0;
   return `${series.title} - Episode ${found?.number ?? 1}${again ? ` (remake ${again})` : ''}`.replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim();
+};
+
+export const DEFAULT_FOLDER_PATTERN = 'S{season}E{episode} - {title}';
+const clean = (text: string) => text.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+/** The folder name of an episode project: S01E03 - Title by default. */
+export const episodeFolderName = (series: Series, episodeId: string): string => {
+  const found = findEpisode(series, episodeId);
+  const seasonNumber = found ? series.seasons.findIndex((season) => season.id === found.season.id) + 1 : 1;
+  const inSeason = found ? found.season.episodes.findIndex((episode) => episode.id === episodeId) + 1 : 1;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const again = found?.episode.sends.length ?? 0;
+  const name = (series.folderPattern?.trim() || DEFAULT_FOLDER_PATTERN)
+    .replace('{season}', pad(seasonNumber)).replace('{episode}', pad(inSeason)).replace('{title}', found?.episode.title?.trim() || `Episode ${found?.number ?? 1}`);
+  return clean(`${name}${again ? ` (remake ${again})` : ''}`) || `Episode ${found?.number ?? 1}`;
+};
+/** The folder an episode project goes to inside the series folder, or '' when the series has no folder yet. */
+export const episodeFolderPath = (series: Series, episodeId: string): string => {
+  const base = series.folder?.trim().replace(/[\\/]+$/, '');
+  if (!base) return '';
+  return `${base}${base.includes('\\') || /^[A-Za-z]:/.test(base) ? '\\' : '/'}${episodeFolderName(series, episodeId)}`;
 };
 
 const line = (label: string, text: string): string => (text.trim() ? `${label}: ${text.trim()}` : '');
@@ -59,30 +87,44 @@ export const sendProblem = (series: Series, episodeId: string): string => {
   return '';
 };
 
+/**
+ * The world of a new episode project. An episode that uses world entries gets exactly those, in the project's own shape (plan 108, stage 3); the
+ * facts that are true in the whole series go into the rules. An episode that uses none keeps the version 1 behaviour: the world text is added to the history.
+ */
+export const worldForProject = (series: Series, episode: SeriesEpisode, empty: NonNullable<StoryBible['worldbuilding']>, facts: string[]): NonNullable<StoryBible['worldbuilding']> => {
+  const rules = (base: string) => [base, facts.length ? `True in the whole series:\n${facts.join('\n')}` : ''].filter(Boolean).join('\n\n');
+  if (!usesCount(episode.uses)) return { ...empty, universeName: series.worldbook.universeName || series.title, history: [empty.history, series.world].filter(Boolean).join('\n\n'), rules: rules(empty.rules) };
+  const slice = worldSlice(series, episode);
+  return { ...empty, ...slice, rules: rules([empty.rules, slice.rules].filter(Boolean).join('\n\n')) };
+};
+
 /** The new project: `empty` is the bible of an empty project. */
-export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] } => {
+export const buildEpisodeProject = (series: Series, episodeId: string, empty: StoryBible, now: string): { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[]; setup: ProjectFromSetup } => {
   const problem = sendProblem(series, episodeId);
   if (problem) throw new Error(problem);
   const { episode, number } = findEpisode(series, episodeId)!;
   const facts = series.cast.filter((member) => member.facts?.trim()).map((member) => `${member.name}: ${member.facts!.trim()}`);
+  const setupFrom = setupToProject(resolveSetup(series, episode));
   return {
     storyBible: {
       ...empty,
       title: episodeProjectName(series, episodeId),
       logline: episode.goal || series.idea,
       script: episode.script,
-      plotBeats: beats(episode),
+      plotBeats: [beats(episode), storySoFarText(series, episodeId).trim() ? `Story so far:\n${storySoFarText(series, episodeId).trim()}` : ''].filter(Boolean).join('\n\n'),
       productionFormat: 'microdrama',
       projectType: 'micro-drama',
       projectLanguage: series.language,
       videoResolution: DRAFT_SIZE,
       ...(series.style ? { selectedStyle: series.style } : {}),
       productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". Vertical 9:16, about ${series.episodeSeconds} seconds. Film a 480p draft first.`].filter(Boolean).join('\n\n'),
-      ...(empty.worldbuilding ? { worldbuilding: { ...empty.worldbuilding, universeName: series.title, history: [empty.worldbuilding.history, series.world].filter(Boolean).join('\n\n'), rules: [empty.worldbuilding.rules, facts.length ? `True in the whole series:\n${facts.join('\n')}` : ''].filter(Boolean).join('\n\n') } } : {}),
+      ...(empty.worldbuilding ? { worldbuilding: worldForProject(series, episode, empty.worldbuilding, facts) } : {}),
+      ...setupFrom.bible,
       seriesEpisode: episodeLink(series, episodeId, 'draft', now),
     },
     references: episodeReferences(series, episode),
     shotPrompts: [],
+    setup: setupFrom,
   };
 };
 

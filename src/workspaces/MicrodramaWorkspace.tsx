@@ -8,7 +8,7 @@ import { hasText, pageParts, partsToScript, replacesOtherScript, putAsProjectScr
 import { VIDEO_DEFAULT_MODELS } from '../services/modelCapabilityRegistry';
 import { AfterFilming } from '../series/AfterFilmingTab';
 import { ChecklistPanel } from '../series/ChecklistPanel';
-import { SeriesBuilder, type SeriesProject } from '../series/SeriesBuilder';
+import type { SeriesProject } from '../series/SeriesBuilder';
 import { WriteParts } from '../series/WriteParts';
 import { buildScenePrompt, withoutPictureParameters } from '../series/scenePrompt';
 import { checkPassed, type ScriptCheck } from '../series/scriptChecklist';
@@ -355,7 +355,13 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             {/* Main Content Area */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
-                {activeTab === 'series' && <SeriesBuilder storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} setReviewData={setReviewData} project={project} />}
+                {activeTab === 'series' && (
+                    <div className="rounded-xl border border-line bg-panel p-5 text-sm" role="region" aria-label="Series">
+                        <h3 className="text-base font-semibold text-fg">Series now has its own page</h3>
+                        <p className="mt-1 text-fg-muted">Seasons, the world and its map, the cast, the story so far and every episode are on the Series page. Each episode still becomes a project here.</p>
+                        <button type="button" className="app-button app-primary mt-3" onClick={() => project?.show('SERIES')} disabled={!project}>Open the Series page</button>
+                    </div>
+                )}
                 {activeTab === 'after' && <AfterFilming shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} onOpenPage={project ? (page, shot) => (shot && project.swapClip ? project.swapClip(shot) : project.show(page)) : undefined} />}
 
                 {/* TAB 1: SCREENPLAY PLANNER */}

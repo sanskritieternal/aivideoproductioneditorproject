@@ -7,19 +7,32 @@ import { CastStep } from './CastStep';
 import { EpisodePanel } from './EpisodePanel';
 import { EpisodesStep } from './EpisodesStep';
 import { ReviewStep } from './ReviewStep';
+import { AfterEpisodeStep } from './AfterEpisodeStep';
+import { CastTimeStep } from './CastTimeStep';
+import { PublishStep } from './PublishStep';
+import { RecapStep } from './RecapStep';
+import { SeasonRunStep } from './SeasonRunStep';
+import { applyStagesToProject, stagesUsedBy } from './stageGlue';
+import type { SeriesProjectExtras } from './projectExtras';
+import { EMPTY_CHOREOGRAPHY_STATE } from '../choreography/types';
 import { SeasonStep } from './SeasonStep';
+import { SetupStep } from './SetupStep';
+import { WorldStep } from './WorldStep';
 import { genreCard } from './genreCards';
 import { languageName } from './seriesAi';
 import { findEpisode, newId, newSeries, seriesFromProject } from './series';
-import { buildEpisodeProject, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
+import { buildEpisodeProject, episodeFolderPath, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
 import { saveFile } from './seriesUi';
+import { refreshStoryText } from './storyText';
+import { mergeSlice } from './worldbook';
 import { StoryStep } from './StoryStep';
 import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
 import type { Series } from './types';
 import { getSeriesStore, notifySeriesChanged, useSeries } from './useSeries';
+import { writeProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
 
 type ProjectState = { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] };
-export type SeriesProject = {
+export type SeriesProject = SeriesProjectExtras & {
   /** The folder of the open project. */
   path: string | null;
   pickFolder?: () => Promise<string | null | undefined>;
@@ -31,6 +44,8 @@ export type SeriesProject = {
   show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
   /** Opens Swap character with the clip of this shot; the result becomes a take of it. */
   swapClip?: (shot: ShotPrompt) => void;
+  /** The app's autonomous run for saved projects (the Projects page "Run autonomous"). Resolves when it ends. */
+  runAutonomous?: (paths: string[]) => Promise<void>;
 };
 export type SeriesPageProps = ProjectState & {
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
@@ -38,6 +53,9 @@ export type SeriesPageProps = ProjectState & {
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   setReviewData?: React.Dispatch<React.SetStateAction<ReviewData>>;
   project?: SeriesProject;
+  /** The Series page: back to the list, and the step to start on. */
+  onList?: () => void;
+  initialStep?: string;
 };
 /** What every step gets. `change` reads the newest saved series, changes it and saves it. */
 export type StepProps = SeriesPageProps & {
@@ -50,13 +68,13 @@ export type StepProps = SeriesPageProps & {
   sending: boolean;
 };
 
-const STEPS = [{ id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast and world' }, { id: 'season', name: '3. Season grid' }, { id: 'episodes', name: '4. Episodes' }, { id: 'review', name: '5. Review' }] as const;
+const STEPS = [{ id: 'setup', name: '0. Setup' }, { id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast' }, { id: 'world', name: '3. World' }, { id: 'season', name: '4. Season grid' }, { id: 'episodes', name: '5. Episodes' }, { id: 'review', name: '6. Review' }, { id: 'after', name: '7. After the episode' }, { id: 'recap', name: '8. Recap and packaging' }, { id: 'run', name: '9. Season run' }, { id: 'publish', name: '10. Publishing and cost' }, { id: 'cast-time', name: '11. Cast over time' }] as const;
 export type StepId = (typeof STEPS)[number]['id'];
 
 export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
   const { storyBible, setStoryBible, references, setReferences, project } = props;
   const { loaded, error, all, series, open, savedOnDisk } = useSeries();
-  const [step, setStep] = useState<StepId>('story');
+  const [step, setStep] = useState<StepId>(() => (STEPS.some((entry) => entry.id === props.initialStep) ? (props.initialStep as StepId) : 'story'));
   const [picked, setPicked] = useState('');
   const [sending, setSending] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -102,14 +120,23 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       if (!project?.createNew || !project.pickFolder) { notify('Making a project needs the desktop app, which picks the folder and saves it.', { tone: 'warning' }); return; }
       setSending(true);
       try {
-        const folder = await project.pickFolder();
+        const folder = episodeFolderPath(fresh, id) || await project.pickFolder();
         if (!folder) return;
         const name = episodeProjectName(fresh, id);
         const empty = await project.createNew(folder, name);
         if (!empty) return;
         const now = new Date().toISOString();
         const made = buildEpisodeProject(fresh, id, empty.storyBible, now);
+        // The stages and camera scores of the places this episode uses go into the new project (plan 108, stage 8).
+        const episodeNow = findEpisode(fresh, id)!.episode;
+        const glue = stagesUsedBy(fresh, episodeNow).length && project.stage?.apply ? applyStagesToProject(fresh, episodeNow, { setDesign: null, choreography: EMPTY_CHOREOGRAPHY_STATE }) : null;
+        if (glue && made.storyBible.seriesEpisode) made.storyBible.seriesEpisode = { ...made.storyBible.seriesEpisode, stages: glue.stageIds };
         project.apply(made);
+        if (glue) {
+          project.stage!.apply!({ setDesign: glue.project.setDesign, choreography: glue.project.choreography, appliedMark: glue.project.appliedMark, sceneApplied: Boolean(glue.project.setDesign), scoresAdded: glue.scoresAdded, note: glue.notes.join(' ') });
+          if (glue.notes.length) notify(glue.notes.join(' '), { tone: 'success' });
+        }
+        writeProjectHubUiPrefs(folder.trim().toLowerCase(), { ...made.setup.hub, ...(Object.keys(made.setup.setup).length ? { setup: made.setup.setup } : {}) } as Parameters<typeof writeProjectHubUiPrefs>[1]);
         await change((entry) => recordSend(entry, id, { path: folder, name }, now));
         notify(`"${name}" is a new project now: 9:16, 480p draft. The project that was open was saved first.`, { tone: 'success' });
         project.show('PROJECT', 'script');
@@ -126,7 +153,15 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       const fresh = await change((entry) => entry);
       if (!fresh) return;
       // Each part starts from its newest state, so a picture or clip that finished meanwhile stays.
-      setStoryBible((now) => refreshLocks(now, [], fresh).storyBible);
+      // The world entries of the episode are merged in: what the owner edited in the project stays, and the link keeps the new slice and story so far.
+      setStoryBible((now) => {
+        const next = refreshLocks(now, [], fresh).storyBible;
+        const before = now.seriesEpisode;
+        const after = next.seriesEpisode;
+        if (!before || !after) return next;
+        const merged = after.worldSlice && next.worldbuilding ? mergeSlice(next.worldbuilding, before.worldSlice, after.worldSlice) : next.worldbuilding;
+        return { ...next, ...(merged ? { worldbuilding: merged } : {}), plotBeats: refreshStoryText(next.plotBeats, before.storySoFar, after.storySoFar) };
+      });
       setReferences((now) => refreshLocks(storyBible, now, fresh).references);
       notify('The fixed words and looks of the series are in the open project now. Its script, shots, pictures and clips were not changed.', { tone: 'success' });
     },
@@ -159,15 +194,16 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
   const again = Boolean(found?.episode.sends.length);
   const stepProps: StepProps = { ...props, series, change, episodeId, pick: setPicked, goTo: setStep, actions, sending };
   const card = genreCard(series.genreId);
-  const side = step === 'season' || step === 'episodes' || step === 'review';
+  const side = step === 'season' || step === 'episodes' || step === 'review' || step === 'after' || step === 'recap';
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-lg font-semibold text-fg">{series.title}</h2>
-          <p className="text-xs text-fg-muted">{[card?.name, languageName(series.language), '9:16', `${episodes.length} ${episodes.length === 1 ? 'episode' : 'episodes'} of ${series.episodeSeconds} s`].filter(Boolean).join(', ')}</p>
+          <p className="text-xs text-fg-muted">{[card?.name, languageName(series.language), series.setup?.format ?? '9:16', `${episodes.length} ${episodes.length === 1 ? 'episode' : 'episodes'} of ${series.episodeSeconds >= 120 ? `${Math.round(series.episodeSeconds / 60)} min` : `${series.episodeSeconds} s`}`].filter(Boolean).join(', ')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {props.onList && <button type="button" className="app-button app-quiet" onClick={props.onList}>All series</button>}
           <button type="button" className="app-button app-quiet" aria-expanded={menu} onClick={() => setMenu(!menu)}>Series and backup</button>
           <button type="button" className="app-button app-secondary" onClick={() => setStep('story')}>Import story or script</button>
           {found && <button type="button" className={`app-button ${again ? 'app-secondary' : 'app-primary'}`} disabled={sending} onClick={() => { void actions.send(episodeId); }}>{sending ? 'Making the project...' : again ? `Remake episode ${found.number}` : `Send episode ${found.number} to Project work`}</button>}
@@ -191,11 +227,18 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       </div>
       <div key={series.id} className={side ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px]' : ''}>
         <div className="min-w-0">
+          {step === 'setup' && <SetupStep {...stepProps} />}
           {step === 'story' && <StoryStep {...stepProps} />}
           {step === 'cast' && <CastStep {...stepProps} />}
+          {step === 'world' && <WorldStep {...stepProps} />}
           {step === 'season' && <SeasonStep {...stepProps} />}
           {step === 'episodes' && <EpisodesStep {...stepProps} />}
           {step === 'review' && <ReviewStep {...stepProps} />}
+          {step === 'after' && <AfterEpisodeStep {...stepProps} />}
+          {step === 'recap' && <RecapStep {...stepProps} />}
+          {step === 'run' && <SeasonRunStep {...stepProps} />}
+          {step === 'publish' && <PublishStep {...stepProps} />}
+          {step === 'cast-time' && <CastTimeStep {...stepProps} />}
         </div>
         {side && found && <EpisodePanel {...stepProps} isOpen={isOpenEpisode(storyBible, series, episodeId)} />}
       </div>
