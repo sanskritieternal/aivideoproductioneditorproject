@@ -66,6 +66,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'DISTRIBUTION', name: 'Distribution', description: 'Every platform a project posts to, with its time and state', icon: ListIcon },
       { id: 'PROJECT', name: 'Project work', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
+      { id: 'SERIES', name: 'Series', description: 'Seasons, world, cast and episodes of a long story', icon: LayersIcon },
       { id: 'ASSET_LIBRARY', name: 'Library', description: 'Reusable media and packs', icon: BoxIcon },
       { id: 'MOODBOARD', name: 'Moodboard', description: 'Visual direction and references', icon: PaletteIcon },
       { id: 'BRAND_KIT', name: 'Brand Kit', description: 'Channel logos stamped on the finished video', icon: TagIcon },

@@ -1,17 +1,23 @@
 /** Step 4: the script and the looks of one episode, the check, and the way to Project work. */
 import React, { useState } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
+import { BlueprintPanel } from './BlueprintPanel';
 import { ChecklistPanel } from './ChecklistPanel';
+import { EpisodeWorldBox } from './EpisodeWorldBox';
+import { PartsStrip } from './PartsStrip';
+import { writeAuteurEpisode } from './auteurMode';
+import { syncParts } from './parts';
 import type { ScriptCheck } from './scriptChecklist';
 import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
 import { changeEpisode, episodeState, findEpisode, setEpisodeLook } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { AiButton, Field, Panel, useTextModel } from './seriesUi';
+import { StorySoFarPanel } from './StorySoFarPanel';
 
 /** Results stay while the app is open, so going to another step does not ask (and pay) again. */
 const checks = new Map<string, ScriptCheck>();
 
-export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, pick }) => {
+export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, pick, setReviewData, shotPrompts, storyBible, project }) => {
   const { busy, run } = useTextModel();
   const [, redraw] = useState(0);
   const [member, setMember] = useState('');
@@ -22,8 +28,13 @@ export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, p
   const write = async () => {
     if (episode.script.trim() && !(await confirmAction('Write this script again? The script that is here now is replaced. This cannot be undone.', { confirmLabel: 'Write again', danger: true }))) return;
     await run('Write the script', async (ask) => {
-      const script = readScript(await ask(scriptPrompt(series, episodeId), SCRIPT_SCHEMA));
-      await change((entry) => changeEpisode(entry, episodeId, { script }));
+      let script: string;
+      if (series.scriptMode === 'auteur') {
+        const made = await writeAuteurEpisode(series, episodeId, ask);
+        if (made.ok === false) { notify(`The model did not give a valid Auteur Script. ${made.messages.join(' ')}`, { tone: 'warning' }); return; }
+        script = made.script;
+      } else script = readScript(await ask(scriptPrompt(series, episodeId), SCRIPT_SCHEMA));
+      await change((entry) => changeEpisode(entry, episodeId, (now) => syncParts({ ...now, script })));
       notify(`The script of episode ${number} is written. Read it before you send it.`, { tone: 'success' });
     });
   };
@@ -32,9 +43,14 @@ export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, p
     <div className="space-y-4">
       <label className="text-xs text-fg-muted">Episode <select className="app-select mt-1 text-sm" value={episodeId} onChange={(event) => pick(event.target.value)}>{series.seasons.flatMap((season) => season.episodes).map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}. {entry.title || 'No title'} ({episodeState(entry)})</option>)}</select></label>
       <Panel key={episodeId} title={`Script of episode ${number}`} end={<AiButton name="Write the script" busy={busy} onClick={() => { void write(); }} />}>
-        <Field label="Script" rows={16} value={episode.script} onSave={(script) => { void change((entry) => changeEpisode(entry, episodeId, { script })); }} />
+        <PartsStrip series={series} change={change} episodeId={episodeId} pick={pick} />
+        <Field label="Script" rows={16} value={episode.script} onSave={(script) => { void change((entry) => changeEpisode(entry, episodeId, (now) => syncParts({ ...now, script }))); }} />
         {episode.source && episode.source !== episode.script && <details><summary className="cursor-pointer text-xs text-fg-muted">The piece of the story it comes from</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-xs text-fg" dir="auto">{episode.source}</pre></details>}
       </Panel>
+      <EpisodeWorldBox series={series} change={change} episodeId={episodeId} />
+      <StorySoFarPanel series={series} change={change} episodeId={episodeId} setReviewData={setReviewData} shotPrompts={shotPrompts} storyBible={storyBible} />
+      {series.scriptMode === 'plain-blueprint' && <BlueprintPanel series={series} change={change} episodeId={episodeId} project={project} />}
+      {series.scriptMode === 'auteur' && <p className="rounded-xl border border-line bg-panel p-3 text-xs text-fg-muted">Auteur-only mode: this episode is an Auteur Script, one text. The writer makes an Auteur Script. Part markers are not read from an Auteur Script yet, so the parts strip stays empty in this mode.</p>}
       <Panel title="Looks in this episode">
         {!series.cast.length && <p className="text-xs text-fg-muted">Add the cast in step 2 first.</p>}
         <div className="grid gap-3 md:grid-cols-2">

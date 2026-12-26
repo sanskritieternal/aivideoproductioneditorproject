@@ -2,6 +2,7 @@
 import type { ReferenceItem, StoryBible } from '../types';
 import { hasText, pageParts, partsToScript } from '../workspaces/microdramaScript.ts';
 import { plainName } from './textMatch.ts';
+import { emptyWorldbook } from './worldbook.ts';
 import type { CastMember, EpisodeLook, Series, SeriesEpisode, SeriesLook, SeriesSeason } from './types.ts';
 
 export const newId = (prefix: string): string => {
@@ -16,9 +17,15 @@ export const newSeason = (number: number, episodes: SeriesEpisode[] = []): Serie
 export const newLook = (name: string): SeriesLook => ({ id: newId('look'), name });
 export const newMember = (kind: CastMember['kind'], name: string): CastMember => ({ id: newId('cast'), kind, name, description: '', looks: [newLook(kind === 'character' ? 'Everyday' : kind === 'place' ? 'By day' : 'Normal')] });
 
-export const newSeries = (title: string, over: Partial<Series> = {}, now: string = new Date().toISOString()): Series => ({
-  id: newId('series'), version: 1, title: title.trim() || 'New series', genreId: '', language: 'hi', episodeSeconds: 90, idea: '', world: '', cast: [], seasons: [newSeason(1)], createdAt: now, updatedAt: now, ...over,
-});
+export const newSeries = (title: string, over: Partial<Series> = {}, now: string = new Date().toISOString()): Series => {
+  const made: Series = {
+    id: newId('series'), version: 2, title: title.trim() || 'New series', genreId: '', language: 'hi', episodeSeconds: 90, idea: '', world: '', worldbook: emptyWorldbook(), scriptMode: 'plain-blueprint',
+    cast: [], seasons: [newSeason(1)], createdAt: now, updatedAt: now, ...over,
+  };
+  // The old text field and the notes of the world book are one text.
+  const notes = made.worldbook.notes || made.world || '';
+  return { ...made, world: notes, worldbook: { ...made.worldbook, notes } };
+};
 
 export const findSeason = (series: Series, seasonId: string): SeriesSeason | undefined => series.seasons.find((season) => season.id === seasonId);
 export const findEpisode = (series: Series, episodeId: string): { season: SeriesSeason; episode: SeriesEpisode; number: number } | null => {

@@ -5,6 +5,8 @@ import { addEpisode, moveBreak, removeEpisode, splitParagraphs } from './episode
 import { changeEpisode, changeSeason, episodeState, findEpisode, newSeason } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Field, Panel } from './seriesUi';
+import { SeasonTimeline } from './SeasonTimeline';
+import { SeriesSearchBox } from './SeriesSearchBox';
 import type { SeriesEpisode } from './types';
 
 const STATE_CLASS: Record<string, string> = { Finished: 'text-success', Final: 'text-success', '480p draft': 'text-accent', Script: 'text-fg', Planned: 'text-fg-muted' };
@@ -35,7 +37,7 @@ const BreakMover: React.FC<StepProps & { seasonId: string; index: number; close:
   );
 };
 
-export const SeasonStep: React.FC<StepProps> = (props) => {
+const SeasonGrid: React.FC<StepProps> = (props) => {
   const { series, change, episodeId, pick, goTo } = props;
   const [breakAt, setBreakAt] = useState<{ seasonId: string; index: number } | null>(null);
   const found = findEpisode(series, episodeId);
@@ -88,6 +90,21 @@ export const SeasonStep: React.FC<StepProps> = (props) => {
         </Panel>
       )}
       <button type="button" className="app-button app-secondary" onClick={() => { void change((entry) => ({ ...entry, seasons: [...entry.seasons, newSeason(entry.seasons.length + 1)] })); }}>Add a season</button>
+    </div>
+  );
+};
+
+/** Step 4: the season grid, or the timeline of all seasons (plan 108). */
+export const SeasonStep: React.FC<StepProps & { timelineSearch?: React.ReactNode }> = (props) => {
+  const search = props.timelineSearch ?? <SeriesSearchBox series={props.series} pick={props.pick} />;
+  const [view, setView] = useState<'grid' | 'timeline'>('grid');
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2" role="tablist" aria-label="View of the seasons">
+        <button type="button" role="tab" aria-selected={view === 'grid'} className={`ck-setup__chip${view === 'grid' ? ' ck-setup__chip--on' : ''}`} onClick={() => setView('grid')}>Season grid</button>
+        <button type="button" role="tab" aria-selected={view === 'timeline'} className={`ck-setup__chip${view === 'timeline' ? ' ck-setup__chip--on' : ''}`} onClick={() => setView('timeline')}>Timeline</button>
+      </div>
+      {view === 'grid' ? <SeasonGrid {...props} /> : <SeasonTimeline {...props} search={search} />}
     </div>
   );
 };

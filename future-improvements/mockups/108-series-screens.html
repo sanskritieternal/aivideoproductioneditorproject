@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan 108 - Series (mockup, every control explained)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a20;--card:#1d2128;--inset:#11141a;--line:#2f3742;--text:#f3f4f6;--muted:#b3bbc7;--accent:#8b95ff;--action:#4f46e5;--warm:#d8b46a;--ok:#57b894;--bad:#f08a8a;--sel:rgb(124 140 255/.16)}
+.light{--bg:#f6f7f9;--panel:#fff;--card:#f1f3f6;--inset:#eceff3;--line:#dfe3e9;--text:#1a1f29;--muted:#586373;--accent:#4f46e5;--action:#4f46e5;--warm:#8a5a00;--ok:#047857;--bad:#b42318;--sel:rgb(79 70 229/.1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header b{margin-right:8px}
+button,select,input,textarea{font:inherit;color:var(--text)}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--action);border-color:var(--action);color:#fff}
+button.sm{padding:2px 9px;font-size:12.5px}
+button.dng{color:var(--bad)}
+button[disabled]{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+textarea{width:100%;resize:vertical}
+header button[aria-selected=true],.tabs button[aria-selected=true],.seg button[aria-selected=true]{background:var(--sel);border-color:var(--accent)}
+#theme{margin-left:auto}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:calc(100vh - 50px)}
+.rail{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;font-size:13px}
+.rail h4{margin:10px 6px 4px;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.rail a{display:block;padding:5px 8px;border-radius:8px;cursor:pointer;color:var(--text);margin-bottom:1px}
+.rail a:hover{background:var(--card)}.rail a.on{background:var(--sel);border:1px solid var(--accent)}
+.rail .new{font-size:10.5px;background:var(--action);color:#fff;border-radius:99px;padding:0 6px;margin-left:4px}
+main{padding:18px;min-width:0;max-width:1500px}
+section.scr{display:none}section.scr.on{display:block}
+h1{font-size:21px;margin:0}h2{font-size:14px;margin:0 0 10px}h3{font-size:12px;margin:12px 0 6px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+p{margin:3px 0}.m{color:var(--muted)}.s{font-size:12.5px}
+.head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:8px}
+.item.on{border-color:var(--accent);background:var(--sel)}
+.cols{display:grid;gap:14px;align-items:start}
+.c2{grid-template-columns:minmax(0,1fr) 340px}.c3{grid-template-columns:230px minmax(0,1fr) 320px}.c21{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.c11{grid-template-columns:1fr 1fr}
+.g{display:grid;gap:10px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.steps span{padding:5px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);cursor:pointer}
+.steps .on{background:var(--sel);border-color:var(--accent);color:var(--text)}
+.tabs,.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ok{color:var(--ok)}.warn{color:var(--warm)}.bad{color:var(--bad)}
+.chip{display:inline-block;padding:1px 9px;border-radius:99px;border:1px solid var(--line);font-size:12px;background:var(--inset);margin:1px 2px 1px 0;cursor:pointer}
+.chip.a{border-color:var(--accent);background:var(--sel)}.chip.w{border-color:var(--warm);color:var(--warm)}.chip.o{border-color:var(--ok);color:var(--ok)}.chip.b{border-color:var(--bad);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-weight:500}
+tr[data-row]{cursor:pointer}tr.on td,tr[data-row]:hover td{background:var(--sel)}.scroll{overflow:auto}
+.box{background:var(--inset);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.fld{display:block;margin:0 0 10px;padding:6px 8px;border:1px solid transparent;border-radius:9px;cursor:pointer}
+.fld:hover{border-color:var(--line);background:var(--card)}
+.fld>span{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+.fld .src{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 7px;color:var(--muted)}
+.fld .src.s1{border-color:var(--accent);color:var(--accent)}.fld .src.s2{border-color:var(--ok);color:var(--ok)}.fld .src.s3{border-color:var(--warm);color:var(--warm)}
+.fld input,.fld select{width:100%}
+.sw{display:inline-flex;align-items:center;gap:8px}.sw input{appearance:none;width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;border:0;padding:0}
+.sw input::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.sw input:checked{background:var(--action)}.sw input:checked::after{left:19px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.cover{height:92px;display:grid;place-items:end start;padding:8px 10px;font-weight:700;font-size:16px;color:#fff;text-shadow:0 1px 4px #0008;cursor:pointer}
+.card .body{padding:10px 12px;display:grid;gap:6px}
+.legend{font-size:12px;color:var(--muted)}
+.dots{display:inline-flex;gap:2px}.dot{width:11px;height:11px;border-radius:3px;border:1px solid var(--line);background:var(--inset);display:inline-block;cursor:pointer;padding:0}
+.dot.done{background:var(--ok);border-color:var(--ok)}.dot.part{background:var(--warm);border-color:var(--warm)}.dot.unknown{background:repeating-linear-gradient(45deg,var(--line),var(--line) 2px,transparent 2px,transparent 4px)}
+.vlist{height:430px;overflow:auto;position:relative;border:1px solid var(--line);border-radius:9px;background:var(--inset)}
+.vrow{position:absolute;left:0;right:0;height:34px;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.5fr) 112px 58px minmax(0,.9fr);gap:6px;align-items:center;padding:0 8px;border-bottom:1px solid var(--line);font-size:13px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.vrow:hover,.vrow.on{background:var(--sel)}.vrow.sh{background:var(--card);font-weight:600}
+.vrow>span{overflow:hidden;text-overflow:ellipsis;min-width:0}.vhead{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.5fr) 112px 58px minmax(0,.9fr);gap:6px;padding:4px 8px;font-size:12px;color:var(--muted)}
+.map{position:relative;aspect-ratio:16/10;border-radius:10px;border:1px solid var(--line);overflow:hidden;background:linear-gradient(135deg,#27402f,#3b4f63 45%,#5b4a36);cursor:crosshair}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);font-size:11.5px;background:var(--panel);border:1px solid var(--accent);border-radius:99px;padding:1px 8px;white-space:nowrap;cursor:pointer;color:var(--text)}
+.pin.sel{background:var(--action);color:#fff}
+.script{font:13px/1.55 ui-monospace,Consolas,monospace;background:var(--inset);border:1px solid var(--line);border-radius:9px;padding:10px 12px;white-space:pre-wrap;min-height:160px}
+.mk{display:block;margin:8px 0 2px;padding:2px 8px;border-radius:6px;font-weight:600;cursor:pointer}
+.pa{background:rgb(139 149 255/.2);color:var(--accent)}.pb{background:rgb(216 180 106/.2);color:var(--warm)}.pc{background:rgb(87 184 148/.2);color:var(--ok)}
+.note{border-left:3px solid var(--warm);padding:6px 10px;background:var(--inset);border-radius:0 8px 8px 0;margin:8px 0;font-size:12.5px}
+.note.g2c{border-color:var(--ok)}.note.r{border-color:var(--bad)}
+label.cb{display:flex;gap:7px;align-items:center;padding:2px 0;font-size:13px;cursor:pointer}
+.bar{height:10px;background:var(--inset);border-radius:99px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--accent)}
+.bar.ok i{background:var(--ok)}.bar.warn i{background:var(--warm)}.bar.bad i{background:var(--bad)}
+.tl{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);font-size:12px}.tl i{display:grid;place-items:center;font-style:normal;border-right:1px solid var(--bg);cursor:pointer;padding:0 4px;overflow:hidden;white-space:nowrap}
+svg.graph text{fill:var(--text);font:11.5px system-ui}
+.pic{background:var(--inset);border:1px solid var(--line);border-radius:8px;aspect-ratio:16/9;display:grid;place-items:center;color:var(--muted);font-size:12px;cursor:pointer;position:relative}
+.pic.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--sel)}
+#drawer{position:fixed;top:50px;right:0;bottom:0;width:360px;max-width:92vw;background:var(--panel);border-left:1px solid var(--line);padding:14px 16px;overflow:auto;transform:translateX(105%);transition:.18s;z-index:30;box-shadow:-8px 0 24px #0005}
+#drawer.open{transform:none}
+#drawer h2{font-size:16px;margin:0 0 4px}#drawer .tag{font-size:11.5px;color:var(--accent)}
+#drawer dl{margin:10px 0 0}#drawer dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:10px}#drawer dd{margin:2px 0 0}
+#drawer .x{position:absolute;top:10px;right:12px}
+#modalbg{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:40}
+#modalbg.open{display:grid}
+#modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:520px;max-width:94vw;max-height:88vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--action);color:#fff;padding:8px 16px;border-radius:99px;display:none;z-index:50;max-width:90vw;box-shadow:0 6px 24px #0007}
+@media(max-width:1100px){.c3{grid-template-columns:200px minmax(0,1fr)}.c3>:last-child{grid-column:1/-1}.c2,.c21,.c11{grid-template-columns:minmax(0,1fr)}.app{grid-template-columns:150px minmax(0,1fr)}}
+@media(max-width:800px){.rail{display:none}.app{grid-template-columns:minmax(0,1fr)}.c3,.g3,.g2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header role="tablist" aria-label="Screens"><b>Plan 108 mockup</b>
+<button role="tab" data-t="list" data-nodrawer>1 List</button>
+<button role="tab" data-t="setup" data-nodrawer>2 Setup</button>
+<button role="tab" data-t="timeline" data-nodrawer>3 Timeline</button>
+<button role="tab" data-t="world" data-nodrawer>4 World and map</button>
+<button role="tab" data-t="episode" data-nodrawer>5 Episode</button>
+<button role="tab" data-t="blueprint" data-nodrawer>6 Blueprint</button>
+<button role="tab" data-t="after" data-nodrawer>7 After the episode</button>
+<button role="tab" data-t="recap" data-nodrawer>8 Recap and packaging</button>
+<button role="tab" data-t="run" data-nodrawer>9 Season run</button>
+<button role="tab" data-t="publish" data-nodrawer>10 Publishing and cost</button>
+<button role="tab" data-t="cast" data-nodrawer>11 Cast over time</button>
+<button role="tab" data-t="saved" data-nodrawer>12 Where saved</button>
+<button id="theme" data-nodrawer>Light theme</button></header>
+
+<div class="app">
+<nav class="rail" aria-label="Sidebar (mock)">
+<h4>Project</h4>
+<a data-d="rail-dashboard">Dashboard</a><a data-d="rail-projects">Projects</a><a data-d="rail-series" class="on" id="railSeries">Series <span class="new">new</span></a><a data-d="rail-work">Project work</a><a data-d="rail-micro">Microdrama</a><a data-d="rail-library">Library</a><a data-d="rail-brand">Brand Kit</a>
+<h4>Scene tools</h4>
+<a data-d="rail-auteur">Auteur Script Studio</a><a data-d="rail-choreo">Choreography</a><a data-d="rail-cue">Script Cue Timeline</a><a data-d="rail-shots">Shot and Take Manager</a>
+<p class="s m" style="margin:14px 6px">Click any control, chip, row or field in the pages: a note on the right says what it does, what it saves and what it costs.</p>
+</nav>
+<main>
+
+<!-- 1 LIST -->
+<section class="scr" id="list">
+<div class="head"><div><h1>Series</h1><p class="m" id="listCount"></p></div>
+<div class="row"><button data-act="newSeries" data-d="New series">New series</button><button data-act="attach" data-d="Attach existing projects">Attach existing projects</button><button data-act="importPkg" data-d="Import package">Import package</button></div></div>
+<div class="row" style="margin-bottom:12px">
+<label class="fld" style="margin:0;flex:1;min-width:220px" data-d="Search series"><input id="q" placeholder="Search by name, language or story" aria-label="Search series"></label>
+<div class="seg" id="flt" style="margin:0"><button data-f="all" aria-selected="true" data-d="Filter All">All</button><button data-f="active" data-d="Filter Active">Active</button><button data-f="paused" data-d="Filter Paused">Paused</button><button data-f="finished" data-d="Filter Finished">Finished</button><button data-f="archived" data-d="Filter Archived">Archived</button></div>
+<label class="fld" style="margin:0" data-d="Sort series"><select id="sort" aria-label="Sort"><option>Last saved</option><option>Name</option><option>Most episodes</option></select></label></div>
+<div class="g g3" id="cards"></div>
+</section>
+
+<!-- 2 SETUP -->
+<section class="scr" id="setup">
+<div class="head"><div><h1>Series Setup <span class="chip a" data-d="Step 0">step 0</span></h1><p class="m">The Iron Crown. Every new episode project starts with these values. Same fields as the project Setup page.</p></div>
+<div class="row"><button class="pri" data-act="toast:Setup saved (mock)" data-d="Save setup">Save</button><button data-act="toast:Saved as your defaults (mock)" data-d="Save as my defaults">Save as my defaults</button><button data-act="toast:Your defaults loaded (mock)" data-d="Use my defaults">Use my defaults</button><button data-act="toast:Pick a series to copy from (mock)" data-d="Copy from another series">Copy from another series</button></div></div>
+<div class="steps"><span data-d="Step Story">1 Story</span><span data-d="Step Cast">2 Cast</span><span data-d="Step World">3 World</span><span data-d="Step Seasons">4 Seasons and episodes</span><span data-d="Step Review">5 Review</span></div>
+<div class="cols c2">
+<div class="panel" id="setupForm"></div>
+<div class="panel"><h2>A new episode project will start with</h2><div id="preview" class="s"></div>
+<div class="note">Where a value comes from: <span class="chip">from you</span> (your defaults) <span class="chip a">from series</span> <span class="chip w">set here</span> (on the project's Setup page). A value set on the project is never overwritten by a series update.</div>
+<button data-act="toast:Series setup brought into the open project; fields you set there were kept (mock)" data-d="Update setup in the open project">Update setup in the open project</button></div>
+</div></section>
+
+<!-- 3 TIMELINE -->
+<section class="scr" id="timeline">
+<div class="head"><div><h1>The Iron Crown <span class="chip a" data-d="Series kind">long drama · 16:9</span></h1><p class="m" id="tlInfo"></p></div>
+<div class="row"><button data-act="export" data-d="Export package">Export package</button><button data-act="go:run" data-d="Run a season">Run a season</button><button class="pri" data-act="toast:New episode added at the end of the season (mock)" data-d="New episode">New episode</button></div></div>
+<div class="steps"><span data-d="Step Story">1 Story</span><span data-d="Step Cast">2 Cast</span><span data-d="Step World" data-act="go:world">3 World</span><span class="on" data-d="Step Seasons">4 Seasons and episodes</span><span data-d="Step Review">5 Review</span></div>
+<div class="cols c21">
+<div class="panel">
+<div class="row between" style="margin-bottom:8px">
+<label class="fld" style="margin:0;min-width:230px;flex:1" data-d="Series search"><input id="sq" placeholder="Search scripts, parts, facts, world, cast (try: Maren)" aria-label="Search the series"></label>
+<div class="seg" style="margin:0"><button data-o="release" aria-selected="true" data-d="Release order">Release order</button><button data-o="story" data-d="Story order">Story order</button></div>
+<label class="fld" style="margin:0" data-d="Demo size"><select id="demoN" aria-label="Demo size"><option value="73">73 episodes</option><option value="300">300 episodes</option><option value="1000">1,000 episodes</option></select></label></div>
+<div id="sres" class="box s" style="display:none;margin-bottom:8px"></div>
+<div class="vhead"><span>Ep.</span><span>Title</span><span>Parts</span><span>9 steps</span><span>Fidelity</span><span>Story so far</span></div>
+<div class="vlist" id="vlist" tabindex="0" aria-label="Episodes"><div id="vinner"></div></div>
+<p class="s m" style="margin-top:6px" id="vinfo"></p>
+<div class="row legend" style="margin-top:4px"><span class="dot done" data-d="dot legend"></span> done <span class="dot part" data-d="dot legend"></span> part done <span class="dot" data-d="dot legend"></span> not started <span class="dot unknown" data-d="dot legend"></span> unknown (folder not found)</div>
+</div>
+<div class="panel" id="epPanel"></div>
+</div></section>
+
+<!-- 4 WORLD -->
+<section class="scr" id="world">
+<div class="head"><div><h1>World: The Iron Crown</h1><p class="m">One world for every season and every video. Written once, used by the episodes you choose.</p></div><div class="row"><button data-act="toast:Template list opened (mock)" data-d="Start from a template">Start from a template</button><button class="pri" data-act="toast:World saved (mock)" data-d="Save world">Save</button></div></div>
+<div class="steps"><span data-d="Step Story">1 Story</span><span data-d="Step Cast">2 Cast</span><span class="on" data-d="Step World">3 World</span><span data-d="Step Seasons" data-act="go:timeline">4 Seasons and episodes</span><span data-d="Step Review">5 Review</span></div>
+<div class="tabs" id="wtabs"><button data-w="uni" data-d="Tab Universe">Universe</button><button data-w="pla" aria-selected="true" data-d="Tab Places and map">Places and map</button><button data-w="fac" data-d="Tab Factions">Factions</button><button data-w="lor" data-d="Tab Lore">Lore</button><button data-w="loo" data-d="Tab Look">Look</button></div>
+<div id="wpanes">
+<div data-wp="uni" hidden class="panel"><div class="g g2">
+<label class="fld" data-d="Universe name"><span>Universe name</span><input value="The Iron Crown"></label>
+<label class="fld" data-d="Genre"><span>Genre</span><select><option>Political fantasy</option><option>Mythology</option><option>Sci-fi</option></select></label>
+<label class="fld" data-d="Tone"><span>Tone</span><select><option>Grim, slow-burn</option><option>Hopeful</option><option>Comic</option></select></label>
+<label class="fld" data-d="Era"><span>Era</span><select><option>Medieval-like</option><option>Ancient</option><option>Future</option></select></label>
+<label class="fld" data-d="Core conflict"><span>Core conflict</span><input value="Who holds the crown when winter ends"></label>
+<label class="fld" data-d="Technology level"><span>Technology level</span><select><option>Iron age</option><option>Renaissance</option></select></label>
+<label class="fld" data-d="Rules and magic"><span>Rules and magic</span><textarea rows="3">Old magic is fading. Nobody can lie on the Ice Throne's steps.</textarea></label>
+<label class="fld" data-d="History"><span>History</span><textarea rows="3">Three hundred years since the Long Night.</textarea></label>
+<label class="fld" data-d="Universe notes" style="grid-column:1/-1"><span>Universe notes <em class="s m">(the old "world" text of a version 1 series, word for word)</em></span><textarea rows="3">Notes carried over from before the structured world book.</textarea></label></div></div>
+<div data-wp="pla" class="cols c2">
+<div class="panel"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Map</h2><div class="row"><button class="sm" data-act="toast:Pick a picture (mock): scaled to 2,048 px on the long side" data-d="Replace map picture">Replace picture</button><button class="sm" data-act="pinmode" data-d="Add pin">Add pin</button><span class="legend">Click the picture to place a pin</span></div></div>
+<div class="map" id="map"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><path d="M0 70 C20 60 30 80 50 72 S90 55 110 68 S150 60 160 66 V100 H0Z" fill="rgb(40 70 110/.55)"/><path d="M62 8 L96 20 L90 52 L58 44Z" fill="rgb(235 240 245/.28)"/><path d="M18 24 L52 18 L58 44 L26 52Z" fill="rgb(30 60 40/.45)"/></svg></div>
+<p class="s m" style="margin-top:6px">Drag a pin to move it (saved as percent of the picture). Moving a pin never changes the entry's text.</p>
+<h3>Places (entries)</h3><div id="plist"></div><button class="sm" data-act="toast:New place entry added (mock)" data-d="Add place entry">Add place entry</button></div>
+<div class="panel" id="placePanel"></div></div>
+<div data-wp="fac" hidden class="panel"><div class="row between"><h2>Factions</h2><button class="sm" data-act="toast:New faction added from archetypes (mock)" data-d="Add faction">Add faction</button></div>
+<div class="item" data-d="Faction Night Watch"><b>Night Watch</b> <span class="chip">order</span><p class="s m">Guards the Wall. Leader: Commander Hale. Base: The Wall. Rivals: Free Folk.</p></div>
+<div class="item" data-d="Faction Free Folk"><b>Free Folk</b> <span class="chip">nomads</span><p class="s m">Live north of the Wall. Beliefs: no kings. Rivals: Night Watch.</p></div>
+<div class="item" data-d="Faction House Davros"><b>House Davros</b> <span class="chip">noble house</span><p class="s m">Rules Winterhold. Agenda: keep the north gate shut.</p></div></div>
+<div data-wp="lor" hidden class="panel"><div class="row between"><h2>Lore (glossary)</h2><button class="sm" data-act="toast:New lore term added (mock)" data-d="Add lore term">Add term</button></div>
+<div class="item" data-d="Lore Black feather"><b>Black feather</b> <span class="chip">object</span><p class="s m">Seen before a death. Looks like: glossy, blue edge. Used in: "She lifts a black feather from the snow."</p></div>
+<div class="item" data-d="Lore Ashglass"><b>Ashglass</b> <span class="chip">technology</span><p class="s m">Glass made from burned ships.</p></div>
+<div class="item" data-d="Lore Long Night"><b>The Long Night</b> <span class="chip">event</span><p class="s m">Three hundred years ago; the reason for the Wall.</p></div></div>
+<div data-wp="loo" hidden class="panel"><h2>Look of the world</h2>
+<div class="row" id="looks"><span class="chip a" data-d="Look chip">Cold realism</span><span class="chip a" data-d="Look chip">Desaturated blue</span><span class="chip" data-d="Look chip">Warm torchlight</span><span class="chip" data-d="Look chip">Painterly</span><span class="chip" data-d="Look chip">Noir</span></div>
+<label class="fld" data-d="Look prompt"><span>Look prompt (words that go into every picture)</span><textarea rows="3">Cold desaturated palette, soft overcast light, film grain, heavy snow, iron and wool textures.</textarea></label>
+<button class="sm" data-act="toast:Custom look added (mock)" data-d="Add custom look">Add custom look</button></div>
+</div></section>
+
+<!-- 5 EPISODE -->
+<section class="scr" id="episode">
+<div class="head"><div><h1>Episode 8 · Ash on the Water</h1><p class="m">Season 1 · about 52 min · Draft sent to Project work on 24 Dec</p></div><div class="row"><button data-act="toast:Writing with the Pipeline text provider. About 6 cents, shown before the run (mock)" data-d="Write with the text model">Write with the text model</button><button data-act="toast:Project made in F:\Series\The Iron Crown\S01E08 - Ash on the Water (mock)" class="pri" data-d="Send to Project work">Send to Project work</button></div></div>
+<div class="row" style="margin-bottom:10px"><span class="s m">Script mode of this series:</span>
+<div class="seg" id="modeseg" style="margin:0"><button data-m="pb" aria-selected="true" data-d="Mode Plain plus Blueprint">Plain + Blueprint</button><button data-m="p" data-d="Mode Plain only">Plain only</button><button data-m="a" data-d="Mode Auteur only">Auteur only</button></div><span class="s m" id="modenote"></span></div>
+<div class="cols c3">
+<div class="panel"><h2>Parts</h2>
+<div id="plist5"></div>
+<button class="sm" data-act="mark" data-d="Part marker">+ Part marker</button> <button class="sm" data-act="filterpart" data-d="Show only this part">Show only this part</button>
+<h3>Short episode (Ramayana style)</h3><p class="s"><span class="chip a" data-d="Chapter Intro">Intro</span><span class="chip w" data-d="Chapter Main story">Main story</span><span class="chip o" data-d="Chapter Ending">Ending</span></p>
+<p class="s m">Chapters in a row; same marker, same tools.</p>
+<h3>Too long?</h3><button class="sm" data-act="split" data-d="Move a part to its own episode">Move a part to its own episode</button> <button class="sm" data-act="join" data-d="Join back">Join back</button>
+<p class="s m" id="splitnote">The text moves, nothing is lost. "Join back" works until both episodes are sent.</p></div>
+<div class="panel"><div class="row between"><h2>Script</h2><span class="s m" id="partfilter"></span></div>
+<div class="script" id="script"></div>
+<div class="note r"><b>Continuity:</b> Lord Davros died in episode 6, so the last line is flagged. <button class="sm" data-act="toast:Added to the Requests page of the open project (mock)" data-d="Add to Requests">Add to Requests</button> <button class="sm" data-act="toast:Opened the story so far at the fact that Davros died (mock)" data-d="Show the fact">Show the fact</button></div>
+<div class="row"><button class="sm" data-act="go:blueprint" data-d="Open in Blueprint" id="bpbtn">Open in Blueprint</button><button class="sm" data-act="toast:The script was checked against the story so far: 1 problem (mock)" data-d="Check against story so far">Check against story so far</button></div></div>
+<div class="panel"><h2>Story so far</h2>
+<div class="item" data-d="Fact Maren injured"><b>Maren</b> <span class="chip b">injured</span><p class="s m">Left arm hurt at the end of ep. 7.</p></div>
+<div class="item" data-d="Fact Davros dead"><b>Lord Davros</b> <span class="chip b">dead since ep. 6</span></div>
+<div class="item" data-d="Fact North gate"><b>North gate</b> <span class="chip w">secret open</span><span class="chip" data-d="Not shown flag">not seen on screen</span></div>
+<h3>Looks that carry on</h3>
+<label class="fld" data-d="Start look Maren"><span>Maren starts in <span class="src s2">from ep. 7</span></span><select><option>Injured, bandaged</option><option>Everyday</option><option>Travel cloak</option></select></label>
+<h3>World for this episode</h3><p class="s m">Season 1 allows <b>14</b> of 31 entries. Used here: <b id="usedN">5</b>.</p>
+<div id="uses"></div><button class="sm" data-act="suggest" data-d="Suggest from the script">Suggest from the script</button>
+<h3>Stage of the place</h3><p class="s">Great Hall has a stage and 2 scores <button class="sm" data-act="toast:Stage and scores copied into the project on Send (mock)" data-d="Copy stage on send">Copy on send</button></p></div>
+</div></section>
+
+<!-- 6 BLUEPRINT -->
+<section class="scr" id="blueprint">
+<div class="head"><div><h1>Blueprint · S01E08 Ash on the Water</h1><p class="m">Opened in Auteur Script Studio. Derived from the plain script; changes come back as cards.</p></div><div class="row"><button data-act="go:episode" data-d="Back to the episode">Back to the episode</button><button data-act="regen" data-d="Regenerate blueprint">Regenerate blueprint (about 5 cents)</button></div></div>
+<div id="stale" class="note r" style="display:none"><b>Stale.</b> The plain script changed after this blueprint was made. <button class="sm" data-act="regen" data-d="Regenerate blueprint">Regenerate</button></div>
+<div class="row" style="margin-bottom:10px"><div class="seg" style="margin:0"><button aria-selected="true" data-d="View Live">Live</button><button data-d="View Graph">Graph</button><button data-d="View Timeline">Timeline</button><button data-d="View Source">Source</button><button data-d="View Export">Export</button></div><button class="sm" data-act="editplain" data-d="Edit the plain script (demo)">Edit the plain script (demo stale)</button></div>
+<div class="cols c3">
+<div class="panel"><h2>Sections</h2><div class="item on" data-d="Section INTENT">[INTENT]</div><div class="item" data-d="Section LOGIC">[LOGIC]</div><div class="item" data-d="Section AESTHETIC">[AESTHETIC]</div><div class="item" data-d="Section EXECUTION">[EXECUTION]</div><div class="item" data-d="Section CONTINUITY PROTOCOL">[CONTINUITY PROTOCOL] <span class="chip o">auto</span></div></div>
+<div class="panel"><h2>Beats</h2><div class="script" style="min-height:0">S1  [[part: Winterhold]] [CAM 01] Maren holds her arm. <span class="chip" data-d="Tag speech">MAREN says (flat) {Someone opened the north gate.}</span>
+  -> (music) low strings
+S2  [[part: Beyond the Wall]] [CAM 02] Three riders stop. <span class="chip" data-d="Tag sound">&lt;wind&gt;</span>
+S3  [[part: Across the Sea]] [CAM 01] A ship burns at anchor.
+S4  [[part: Winterhold]] <span class="bad">DAVROS says {I saw the gate myself.}</span></div>
+<h3>[CONTINUITY PROTOCOL] (filled by the series, read-only)</h3>
+<div class="box s">Maren: injured, left arm bandaged (from ep. 7). Davros: dead since ep. 6. Locks: Maren "Injured" maroon cotton saree, torn left sleeve. North gate: secret still open.</div></div>
+<div class="panel"><h2>Lint and audit</h2>
+<div class="item" data-d="Lint ok"><span class="ok">Lint: no mistakes</span></div>
+<div class="item" data-d="Audit dead speaks"><b class="warn">Audit:</b> S4 Davros speaks but died in ep. 6. <button class="sm" data-act="toast:Jumped to S4 (mock)" data-d="Go to the line">Go to line</button></div>
+<h2 style="margin-top:12px">Change cards</h2><div id="cards6"></div>
+<p class="s m">A card changes the plain script only when you accept it.</p></div>
+</div></section>
+
+<!-- 7 AFTER -->
+<section class="scr" id="after">
+<div class="head"><div><h1>After episode 8</h1><p class="m">Nothing is added to the series until you accept it.</p></div><div class="row"><button data-act="toast:Looked at the project again (mock)" data-d="Look again">Look again</button><button class="pri" data-act="confirm" data-d="Confirm and go to the next episode">Confirm and go to episode 9</button></div></div>
+<div class="tabs" id="atabs"><button data-a="chg" aria-selected="true" data-d="Tab What changed">What changed</button><button data-a="new" data-d="Tab New things">New things</button><button data-a="fid" data-d="Tab Footage check">Footage check</button><button data-a="cha" data-d="Tab Chapters">Chapters</button></div>
+<div data-ap="chg" class="cols c2"><div class="panel"><h2>What changed in this episode</h2><p class="s m">Found by the model from the script. Each fact shows the line it came from.</p><div id="facts"></div>
+<div class="note">About 4 cents with the Pipeline text provider. <button class="sm" data-act="toast:Found again with the rules only (free) (mock)" data-d="Find with rules only">Rules only (free)</button> <button class="sm" data-act="toast:Found again with the model (mock)" data-d="Find with the model">Run again with the model</button></div></div>
+<div class="panel"><h2>Looks at the end</h2><div class="item" data-d="End look Maren"><b>Maren</b> Recovering <button class="sm" data-act="toast:Next episode will start with this look (mock)" data-d="Use as next start look">Use at the start of ep. 9</button></div><div class="item" data-d="End look Kael"><b>Kael</b> Travel cloak</div><h3>Cliffhanger carried</h3><div class="box s" data-d="Cliffhanger">The feather matches the crown's seal.</div></div></div>
+<div data-ap="new" hidden class="panel"><h2>New in this episode: <span id="newn">2 places, 1 character, 3 terms</span></h2><div id="promos"></div><div class="item" data-d="Already in the series"><b>Winterhold</b> <span class="chip o">already in the series</span><p class="s m">Only empty fields can be filled. Nothing is overwritten.</p><button class="sm" data-act="toast:Empty fields of Winterhold filled (mock)" data-d="Fill empty fields">Fill empty fields</button></div></div>
+<div data-ap="fid" hidden class="cols c2"><div class="panel"><div class="row between"><h2>Footage check: script against the cut</h2><button data-act="runcheck" data-d="Run the footage check" id="runbtn">Run the check (about 40 cents)</button></div>
+<p class="s m">A video model watches the cut and says for each part of the script whether it is shown, partly shown or missing. A part it did not answer is "not checked", never "missing".</p>
+<table id="fidt"></table></div>
+<div class="panel"><h2>Fidelity</h2><div style="font-size:30px;font-weight:700" id="fidtotal">-</div><p class="s m">(shown + half of partly shown) divided by checked</p><div id="fidbars"></div><h3>Season 1 trend</h3><div id="trend"></div><button class="sm" data-act="toast:Manual cues are free: opened Script Cue Timeline (mock)" data-d="Use manual cues instead">Use manual cues (free)</button></div></div>
+<div data-ap="cha" hidden class="cols c2"><div class="panel"><h2>Chapters from the Part times</h2><p class="s m">A part starts at the time of its first scene's cue.</p><table id="chat"></table>
+<div class="row" style="margin-top:8px"><button data-act="copychap" data-d="Copy chapters">Copy as YouTube text</button></div></div><div class="panel"><h2>YouTube rules checked</h2><div id="chrules"></div></div></div>
+</section>
+
+<!-- 8 RECAP -->
+<section class="scr" id="recap">
+<div class="head"><div><h1>Recap, teaser and packaging</h1><p class="m">Episode 9 · The Last Lantern</p></div><div class="row"><button class="pri" data-act="toast:Draft timeline made: recap, intro, episode slot, end card (mock)" data-d="Make the draft timeline">Make the draft timeline</button></div></div>
+<div class="tl" style="margin-bottom:14px"><i style="flex:1;background:rgb(216 180 106/.25)" data-d="Strip Recap">Recap 18 s</i><i style="flex:.6;background:rgb(139 149 255/.25)" data-d="Strip Intro">Intro 8 s</i><i style="flex:8;background:var(--card)" data-d="Strip Episode">Episode 9 (52 min)</i><i style="flex:.7;background:rgb(87 184 148/.25)" data-d="Strip End card">End card 10 s</i></div>
+<div class="cols c11"><div class="panel"><h2>"Previously on The Iron Crown"</h2>
+<label class="fld" data-d="Recap text"><span>Narration <span class="src" id="rwords">0 words, 0 s</span></span><textarea id="rtext" rows="5">Maren was hurt at the north gate. Lord Davros is dead and nobody knows who opened the gate. In the harbor a ship burned, and a black feather points to the crown.</textarea></label>
+<h3>Clips from episode 8 (pick up to 6)</h3><div class="g g3" id="rclips"></div>
+<div class="row" style="margin-top:8px"><button class="sm" data-act="toast:Narration written again from the story so far (about 2 cents) (mock)" data-d="Write the recap again">Write again</button><button class="sm" data-act="toast:Voice made with the series narrator (mock)" data-d="Make the recap voice">Make the voice</button><button class="sm" data-act="toast:New clips are off by default; turn on in Setup, price shown first (mock)" data-d="Generate new clips">Generate new clips</button></div>
+<h2 style="margin-top:16px">"Next time" teaser</h2>
+<label class="fld" data-d="Teaser text"><span>Teaser</span><textarea rows="2">The feather matches the crown's seal. Someone at the table already knows.</textarea></label></div>
+<div class="panel"><h2>Packaging for every episode</h2>
+<div class="item" data-d="Intro clip"><b>Intro</b> · iron-crown-intro.mp4 · 8 s <button class="sm" data-act="toast:Pick from the Library or Media Bin (mock)" data-d="Choose intro">Choose</button> <button class="sm" data-act="toast:Intro previewed (mock)" data-d="Preview intro">Preview</button></div>
+<div class="item" data-d="End card"><b>End card</b> · end-card.png · 10 s <button class="sm" data-act="toast:Pick from the Library (mock)" data-d="Choose end card">Choose</button> <button class="sm" data-act="toast:Opened Design to make one (mock)" data-d="Make an end card">Make one</button></div>
+<div class="item" data-d="Music theme"><b>Theme music</b> · crown-theme.wav · ducks under speech <button class="sm" data-act="toast:Pick or generate (price shown first) (mock)" data-d="Choose theme">Choose</button></div>
+<label class="fld" data-d="Brand Kit logo"><span>Logo from Brand Kit</span><select><option>Iron Crown mark</option><option>None</option></select></label>
+<label class="fld" data-d="Where packaging is added"><span>Added when</span><select><option>"Make the final cut" runs (recommended)</option><option>I add them by hand</option></select></label>
+<div class="note">Added once per final cut. A re-cut never doubles the intro.</div></div></div>
+</section>
+
+<!-- 9 RUN -->
+<section class="scr" id="run">
+<div class="head"><div><h1>Season run · Season 1</h1><p class="m">Makes episodes one after another with the app's autonomous runner.</p></div></div>
+<div class="cols c2"><div class="panel"><h2>Episodes</h2><div id="runlist"></div></div>
+<div class="panel"><h2>Before it starts</h2>
+<label class="sw fld" data-d="Write missing scripts"><span class="sw" style="color:var(--text)"><input type="checkbox" id="wms"> Write missing scripts (about 6 cents each)</span></label>
+<label class="fld" data-d="Pause rule"><span>Pause for my OK</span><select id="pause"><option>Before spending</option><option>Before each step</option><option>Never</option></select></label>
+<label class="fld" data-d="Spending cap"><span>Spending cap (required) <span class="src s3">must be set</span></span><input id="cap" type="number" min="0" placeholder="e.g. 40"></label>
+<div class="box s" id="est"></div>
+<div class="row" style="margin-top:10px"><button class="pri" id="startrun" disabled data-act="startrun" data-d="Start the run">Start the run</button><button id="stoprun" disabled data-act="stoprun" data-d="Stop the run">Stop</button><button id="resumerun" disabled data-act="resumerun" data-d="Resume the run">Resume</button></div>
+<div class="note">It never starts until a cap is set. At the cap it stops and the project is parked as "Needs you".</div>
+<h3>Progress</h3><div id="runprog" class="s m">Not started.</div><div class="bar" style="margin-top:6px"><i id="runbar" style="width:0"></i></div><p class="s" id="runspent"></p></div></div>
+</section>
+
+<!-- 10 PUBLISH -->
+<section class="scr" id="publish">
+<div class="head"><div><h1>Publishing and cost</h1><p class="m">Private upload. A confirmation before every post.</p></div></div>
+<div class="cols c11"><div class="panel"><h2>YouTube</h2>
+<label class="fld" data-d="Playlist"><span>Playlist</span><input id="pl" value="The Iron Crown"></label>
+<label class="fld" data-d="Title pattern"><span>Title pattern</span><input id="tp" value="S{season}E{episode} · {title}"></label>
+<label class="fld" data-d="Description template"><span>Description template</span><textarea rows="4" id="dt">{summary}&#10;&#10;{chapters}&#10;&#10;Next: {next}</textarea></label>
+<label class="fld" data-d="Thumbnail style"><span>Thumbnail</span><select><option>Frame from the cut + title in bold white</option><option>Character close-up + number</option><option>I make each one</option></select></label>
+<label class="sw fld" data-d="Chapters switch"><span class="sw" style="color:var(--text)"><input type="checkbox" checked> Write chapters from the Part times</span></label>
+<h3>Preview</h3><div class="box s" id="pubprev"></div>
+<div class="row" style="margin-top:8px"><button class="sm" data-act="toast:Draft prepared. Nothing is posted until you confirm (mock)" data-d="Prepare the draft">Prepare the YouTube draft</button><button class="sm" data-act="toast:Playlist order checked: episode order (mock)" data-d="Check playlist order">Check playlist order</button></div></div>
+<div class="panel"><h2>Cost</h2>
+<label class="fld" data-d="Budget"><span>Series budget (optional)</span><input id="bud" type="number" value="600"></label>
+<div class="bar" id="budbar"><i style="width:0"></i></div><p class="s" id="budtxt"></p>
+<table><thead><tr><th>Season</th><th>Actual</th><th>Estimate</th></tr></thead><tbody id="costrows"></tbody></table>
+<p class="s m">Actual comes from the cost ledger of each project; the estimate is shown beside it.</p>
+<div class="row"><button class="sm" data-act="toast:Opened the cost lines of episode 8 (mock)" data-d="Cost per episode">Cost per episode</button><button class="sm" data-act="toast:Cost table copied (mock)" data-d="Copy cost table">Copy table</button></div></div></div>
+</section>
+
+<!-- 11 CAST -->
+<section class="scr" id="cast">
+<div class="head"><div><h1>Cast over time</h1><p class="m">Time skips, relationships and story order.</p></div></div>
+<div class="tabs" id="ctabs"><button data-c="skip" aria-selected="true" data-d="Tab Time skips">Time skips</button><button data-c="rel" data-d="Tab Relationships">Relationships</button><button data-c="chr" data-d="Tab Chronology">Chronology</button></div>
+<div data-cp="skip" class="cols c2"><div class="panel"><div class="row between"><h2>Maren</h2><button class="sm" data-act="addstage" data-d="Add a stage">Add a stage</button></div>
+<table><thead><tr><th>From</th><th>Age</th><th>Looks</th><th>Face picture</th></tr></thead><tbody id="stages"></tbody></table>
+<p class="s m">The stage in force is used by the locks and the carried look. A new stage can have its own face picture.</p></div>
+<div class="panel"><h2>Stage details</h2><div id="stagedet" class="s m">Click a row.</div></div></div>
+<div data-cp="rel" hidden class="cols c2"><div class="panel"><div class="row between"><h2>Relationships at episode <b id="relep">8</b></h2><label class="s">Episode <input type="range" id="relr" min="1" max="30" value="8"></label></div><svg class="graph" id="relsvg" viewBox="0 0 520 320" width="100%"></svg></div>
+<div class="panel"><h2>Edge</h2><div id="reldet" class="s m">Click a line or a name.</div><button class="sm" data-act="toast:Suggestions found from relationship facts (mock)" data-d="Suggest relations">Suggest from facts</button> <button class="sm" data-act="toast:Relation added (mock)" data-d="Add a relation">Add a relation</button></div></div>
+<div data-cp="chr" hidden class="panel"><div class="row between"><h2>Release order and story order</h2><div class="seg" style="margin:0"><button data-co="rel" aria-selected="true" data-d="Order release">Release order</button><button data-co="story" data-d="Order story">Story order</button></div></div>
+<table><thead><tr><th>Release</th><th>Episode</th><th>Story time</th><th>Flashback</th></tr></thead><tbody id="chrono"></tbody></table><div class="note">Story so far stays in release order (what viewers have seen). The two orders disagree for episode 6 (flashback), shown here and warned only when two facts about one subject contradict.</div></div>
+</section>
+
+<!-- 12 SAVED -->
+<section class="scr" id="saved">
+<div class="head"><div><h1>Where everything is saved</h1><p class="m">The series stays in the app. Each video is a normal project in its own folder.</p></div></div>
+<div class="cols c2"><div class="panel"><h2>On your computer</h2>
+<div class="item" data-d="Series record"><b>In the app (database, with the disk copy)</b><p class="s m">World book, map, cast, seasons, episodes, parts, story so far, stages, setup, packaging, publish settings.</p></div>
+<label class="fld" data-d="Series folder"><span>Series folder <button class="sm" data-act="toast:Folder picked (mock)" data-d="Change series folder">Change</button></span><input id="folder" value="F:\Series\The Iron Crown"></label>
+<label class="fld" data-d="Folder pattern"><span>Folder name pattern</span><input id="pat" value="S{season}E{episode} - {title}"></label>
+<div class="box s" id="patprev"></div></div>
+<div class="panel"><h2>Move or back up</h2>
+<div class="item" data-d="Export package"><b>Export series package</b><p class="s m">One file with the world, map, cast pictures, stages, scores, seasons and story so far. Project folders are not inside (clips are large).</p><button class="sm" data-act="export" data-d="Export package">Export</button> <button class="sm" data-act="importPkg" data-d="Import package">Import</button></div>
+<div class="item" data-d="Without the series"><b>A project without its series</b><p class="s m">The project keeps its fixed looks, the world slice and the setup it uses.</p></div>
+<h3>How the next video follows the last</h3><p class="s">Finish episode 8 → confirm what changed → accept new things → check the footage → episode 9 opens with story so far, carried looks, the recap and its world entries.</p></div></div>
+</section>
+
+</main></div>
+
+<aside id="drawer" aria-live="polite"><button class="x sm" data-nodrawer id="dclose">Close</button><div id="dbody"></div></aside>
+<div id="modalbg"><div id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const norm=t=>(t||'').toLowerCase().replace(/\s+/g,' ').trim();
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)};
+
+/* ---------- details: key -> [title, what, saves, cost, stage] ---------- */
+const DET={};
+const D=(k,t,w,s,c,st)=>{DET[norm(k)]=[t,w,s,c,st]};
+const none='Nothing; free.';
+D('new series','New series','Opens a form: name, language, format, script mode and how to start (empty, from the open project, or from an imported story).','Creates one series record in the app with one empty season. No project folder yet.',none,'Stage 2');
+D('attach existing projects','Attach existing projects','Pick saved projects and give each a season and episode number. Each project gets a link to the series; its cast is offered to the series through the same rule as "take the cast" (a face other episodes use is never replaced).','Adds the link to each project and a new episode row in the series. Project folders are not moved.',none,'Stage 2');
+D('import package','Import package','Reads a .series.json. If the series id already exists it is imported as a copy "(imported)"; nothing is overwritten.','A new series record, its world, map, cast pictures, stages and scores.',none,'Stage 15');
+D('export package','Export package','Writes one .series.json with the world, map, cast pictures, stages, scores, seasons, story so far and settings. Project folders are not inside.','One file where you choose.',none,'Stage 15');
+D('search series','Search series','Filters the cards by name, language or story text as you type.','Nothing.',none,'Stage 2');
+for(const f of ['All','Active','Paused','Finished','Archived'])D('Filter '+f,'Filter: '+f,'Shows only '+(f==='All'?'every series, archived ones included':f.toLowerCase()+' series')+'. Status is set by you (Active, Paused, Finished) or by Archive.','Nothing.',none,'Stage 2');
+D('sort series','Sort','Sorts the cards by last saved, name or number of episodes.','Nothing.',none,'Stage 2');
+D('series card cover','Open the series','Opens this series on its timeline.','Remembers the open series.',none,'Stage 2');
+D('open','Open','Opens this series on its timeline.','Remembers the open series.',none,'Stage 2');
+D('rename','Rename','Asks for a new name. The folder names of already sent episodes do not change.','The new name on the series record.',none,'Stage 2');
+D('duplicate','Duplicate','Copies the series record (world, cast, seasons, scripts) as "<name> copy". Project folders are not copied and the copy has no sent episodes.','A new series record.',none,'Stage 2');
+D('archive','Archive','Hides the series from Active and keeps everything. Archive again to bring it back.','archivedAt on the record.',none,'Stage 2');
+D('unarchive','Unarchive','Brings the series back to the Active list.','Clears archivedAt.',none,'Stage 2');
+D('delete','Delete','Asks first. Deletes the series record from this computer; projects made from it stay on disk and keep working.','Removes the record (the disk copy is updated).',none,'Stage 2');
+D('step 0','Step 0','Setup comes before Story: the defaults every episode starts from.','Nothing.',none,'Stage 2');
+D('save setup','Save setup','Saves the values on this page into the series.','Series.setup.',none,'Stage 2');
+D('save as my defaults','Save as my defaults','Stores these values as your own defaults for new series and new projects.','Your defaults (plan 100).',none,'Stage 2');
+D('use my defaults','Use my defaults','Fills this page from your own defaults; fields you changed here are asked about first.','Series.setup.',none,'Stage 2');
+D('copy from another series','Copy from another series','Pick a series and copy its Setup values here.','Series.setup.',none,'Stage 2');
+D('update setup in the open project','Update setup in the open project','Brings changed series values into the project that is open. A field you set on the project\'s own Setup page is never overwritten.','The project\'s Setup values and the link.',none,'Stage 2');
+for(const s of ['Story','Cast','World','Seasons','Review'])D('Step '+s,'Step: '+s,'Moves between the steps of the Series builder. The step list is now Story, Cast, World, Seasons and episodes, Review (the old "Cast and world" became two steps).','Nothing.',none,'Stage 2 and 1');
+D('series kind','Format of the series','Shows the format chosen on Setup: genre label and picture format. Changing it is done on Setup.','Nothing.',none,'Stage 2');
+D('run a season','Run a season','Opens the Season run page for the episodes you pick.','Nothing until you press Start.','Shown before it starts.','Stage 11');
+D('new episode','New episode','Adds an empty episode at the end of the season; the numbering goes on.','A new episode row.',none,'Stage 2');
+D('series search','Search the series','Searches scripts, parts, story-so-far facts, world entries and cast. Local and free. A result opens the episode at that line.','Nothing.',none,'Stage 13');
+D('release order','Release order','Rows are in the order viewers see them.','Nothing.',none,'Stage 14');
+D('story order','Story order','Rows are sorted by story time. Flashbacks move to where they happen in the story.','Nothing.',none,'Stage 14');
+D('demo size','Demo size','Only for this mockup: shows the list with 73, 300 or 1,000 episodes. The real list has no limit and draws only the rows on screen.','Nothing.',none,'Stage 2');
+D('start from a template','Start from a template','Fills Universe, Places, Factions and Lore from one of the app\'s world templates. Empty tabs are filled; filled ones are asked about first.','World book.',none,'Stage 1');
+D('save world','Save world','Saves the world book into the series.','Series.worldbook.',none,'Stage 1');
+for(const t of ['Universe','Places and map','Factions','Lore','Look'])D('Tab '+t,'Tab: '+t,'Shows this part of the world book.','Nothing.',none,'Stage 1');
+D('universe name','Universe name','The name of the whole world. Goes into every project made from the series.','worldbook.universeName.',none,'Stage 1');
+D('genre','Genre','Chosen from the app\'s genre list.','worldbook.genre.',none,'Stage 1');D('tone','Tone','Chosen from the app\'s tone list.','worldbook.tone.',none,'Stage 1');D('era','Era','Chosen from the app\'s era list.','worldbook.era.',none,'Stage 1');
+D('core conflict','Core conflict','One sentence about what the whole story is about.','worldbook.coreConflict.',none,'Stage 1');D('technology level','Technology level','Chosen from the app\'s list.','worldbook.technologyLevel.',none,'Stage 1');
+D('rules and magic','Rules and magic','What is possible and what is not. Goes into project rules for the episodes that use the world.','worldbook.rules.',none,'Stage 1');D('history','History','Background story of the world.','worldbook.history.',none,'Stage 1');
+D('universe notes','Universe notes','The old one-line "world" text of a version 1 series, kept word for word.','worldbook.notes.',none,'Stage 1');
+D('replace map picture','Replace map picture','Choose a picture file. It is scaled to 2,048 px on the long side (JPEG) before it is stored. Pins keep their percent positions.','worldbook.mapImageUrl.',none,'Stage 1');
+D('add pin','Add pin','Turns on pin mode: the next click on the map drops a pin. A pin points to a place entry.','worldbook.mapPins.',none,'Stage 1');
+D('add place entry','Add place entry','Adds an empty place (name, kind, climate, terrain, words for pictures). It can get a pin and a stage.','worldbook.mapRegions or environments.',none,'Stage 1');
+D('add faction','Add faction','Adds a faction from the archetype list (leader, agenda, beliefs, allies, rivals).','worldbook.factions.',none,'Stage 1');
+D('add lore term','Add lore term','Adds a glossary term with meaning, how it looks and an example line.','worldbook.glossary.',none,'Stage 1');
+for(const n of ['Night Watch','Free Folk','House Davros'])D('Faction '+n,'Faction: '+n,'Opens the faction to edit leader, base place, agenda, beliefs, allies and rivals. Episodes tick it in "World for this episode".','worldbook.factions.',none,'Stage 1');
+for(const n of ['Black feather','Ashglass','Long Night'])D('Lore '+n,'Lore: '+n,'Opens the term to edit meaning, details, how it looks (goes into picture prompts) and an example line.','worldbook.glossary.',none,'Stage 1');
+D('look chip','Look chip','Turns a visual style on or off for the whole world. Selected looks go into every project made from the series.','worldbook.lookStyleIds.',none,'Stage 1');
+D('look prompt','Look prompt','Words added to every picture prompt of the world.','worldbook.lookPrompt.',none,'Stage 1');
+D('add custom look','Add custom look','Make your own look with words to use and words to avoid.','worldbook.customLooks.',none,'Stage 1');
+D('write with the text model','Write with the text model','The Pipeline text provider writes the episode script from the beats, the world entries it uses and the story so far. The price is shown first.','episode.script (a version of the old script is kept).','About 6 cents (shown first).','Stage 3');
+D('send to project work','Send to Project work','Makes the project in the series folder: script, cast and locks, the world slice, setup, stages and scores, the story so far. The open project is saved first.','A new project folder and the episode link.',none,'Stage 3');
+D('mode plain plus blueprint','Mode: Plain + Blueprint','Write a plain screenplay; the Blueprint view is optional and derived. Default.','Series.scriptMode.',none,'Stage 7');
+D('mode plain only','Mode: Plain only','Plain screenplay; no Blueprint button.','Series.scriptMode.',none,'Stage 4');
+D('mode auteur only','Mode: Auteur only','Every episode is an Auteur Script; one text only. Built last. Changing mode converts the episodes after a question; each keeps its old text as a version.','Series.scriptMode.','Writer and conversion prompts use the model.','Stage 16');
+D('part marker','Part marker','Inserts a line "=== PART: name ===" at the cursor. The same name later = the same storyline.','The script text and episode.parts.',none,'Stage 4');
+D('show only this part','Show only this part','Greys out the other parts so you see one storyline.','Nothing.',none,'Stage 4');
+for(const c of ['Intro','Main story','Ending'])D('Chapter '+c,'Chapter: '+c,'A chapter is a part in a row (Ramayana style). Same marker, same tools as a storyline.','episode.parts.',none,'Stage 4');
+D('move a part to its own episode','Move a part to its own episode','Cuts the part text out of this script, makes a new episode right after it (looks, uses and cast carried over) and leaves a marker "=== PART: Ending → Episode 9 ===".','Two episode texts; the old episode is marked "changed since send".',none,'Stage 4');
+D('join back','Join back','Puts the part back into the first episode. Allowed until both episodes are sent.','The two texts become one again, identical to before.',none,'Stage 4');
+D('add to requests','Add to Requests','Puts this problem on the Requests page of the open project, with its place and the fix.','A request row in the project.',none,'Stage 5');
+D('show the fact','Show the fact','Jumps to the story-so-far fact that makes this line a problem.','Nothing.',none,'Stage 5');
+D('open in blueprint','Open in Blueprint','Makes (or opens) the derived Blueprint of this episode in Auteur Script Studio.','episode.blueprint (text, hash, time).','About 5 cents the first time (shown first).','Stage 7');
+D('check against story so far','Check against story so far','Reads the script for a dead person who speaks, someone in two places, a secret used too early. Rules first (free); a model pass is optional.','Problems in the episode review.',none,'Stage 5');
+for(const n of ['Maren injured','Davros dead','North gate'])D('Fact '+n,'Story-so-far fact','A fact that is true when this episode starts. It comes from earlier episodes you confirmed. Click to edit or end it.','after.facts of earlier episodes.',none,'Stage 5');
+D('not shown flag','Not seen on screen','The script said this, but the footage check found it missing. Re-film the scene or drop the fact.','StateFact.verified.',none,'Stage 9');
+D('start look maren','Start look','The look a character starts the episode in. Default: the look they ended the last episode in. Change it if time passed.','episode.looks.',none,'Stage 5');
+D('suggest from the script','Suggest from the script','Ticks the world entries whose names appear in the script. Free.','episode.uses.',none,'Stage 3');
+D('copy stage on send','Copy stage on send','Copies the places\' 3D stages and saved camera scores into the project when you press Send. An edited project stage is kept; the series one is offered next to it.','Project Set Design scene and score library.',none,'Stage 8');
+D('add place entry','Add place entry','Adds an empty place entry.','Worldbook.',none,'Stage 1');
+D('back to the episode','Back to the episode','Returns to the plain script. Nothing is lost.','Nothing.',none,'Stage 7');
+D('regenerate blueprint','Regenerate blueprint','Makes the Blueprint again from the current plain script and clears the stale mark.','episode.blueprint.','About 5 cents (shown first).','Stage 7');
+for(const v of ['Live','Graph','Timeline','Source','Export'])D('View '+v,'View: '+v,'The same views as Auteur Script Studio. Live edits in place; Graph and Timeline are for reading; Source has find, lint, audit and the co-writer; Export makes text for other tools.','Nothing until you edit.',none,'Stage 7');
+D('edit the plain script (demo)','Edit the plain script (demo)','Mockup only: changes the plain script so you can see the stale mark appear.','Nothing.',none,'Stage 7');
+D('go to the line','Go to the line','Jumps to the line the audit note is about.','Nothing.',none,'Stage 7');
+for(const s of ['INTENT','LOGIC','AESTHETIC','EXECUTION','CONTINUITY PROTOCOL'])D('Section '+s,'Section ['+s+']','A section of the Auteur Script. '+(s==='CONTINUITY PROTOCOL'?'Filled by the series from the locks and the story so far; read-only here, made again each time you open the Blueprint.':'Click to edit it in place.'),'The Blueprint text.',none,'Stage 7');
+D('tag speech','Speech tag','"Name says (tone) {words}" is the Auteur way to write a line of speech.','Blueprint text.',none,'Stage 7');D('tag sound','Sound tag','<sound> marks a sound effect.','Blueprint text.',none,'Stage 7');
+D('lint ok','Lint','Mistakes in the Auteur format. None found.','Nothing.',none,'Stage 7');D('audit dead speaks','Audit note','A softer note added by this plan: a character who is dead in the story so far speaks.','Nothing.',none,'Stage 7');
+D('look again','Look again','Compares the project with the series again and refills "New things" (dismissed items come back).','Promotions list.',none,'Stage 6');
+D('confirm and go to the next episode','Confirm and go to the next episode','Marks "what changed" as confirmed, saves the end looks and opens the next episode with the story so far.','episode.after (checked: true).',none,'Stage 5');
+for(const t of ['What changed','New things','Footage check','Chapters'])D('Tab '+t,'Tab: '+t,'Shows this part of the after-episode work.','Nothing.',none,'Stage 5 to 9');
+D('find with rules only','Find with rules only','Finds changes from the cliffhanger, open secrets and end looks. No model.','Facts (by: rules).',none,'Stage 5');
+D('find with the model','Find with the model','A text model proposes facts; each needs a quote from the script, otherwise no proof is shown.','Facts (by: model).','About 4 cents (shown first).','Stage 5');
+D('end look maren','End look','The look a character ended the episode in.','episode.after.endLooks.',none,'Stage 5');D('end look kael','End look','The look a character ended the episode in.','episode.after.endLooks.',none,'Stage 5');
+D('use as next start look','Use at the start of the next episode','Sets this look as the starting look of the next episode (you can still change it there).','Next episode looks.',none,'Stage 5');
+D('cliffhanger','Cliffhanger','From the episode beats. Carried into the recap and the story so far.','episode.cliffhanger.',none,'Stage 5');
+D('already in the series','Already in the series','Found by name in the series. Nothing is overwritten.','Nothing.',none,'Stage 6');
+D('fill empty fields','Fill empty fields','Fills only the fields that are empty in the series entry.','The series entry.',none,'Stage 6');
+D('run the footage check','Run the footage check','A video model watches the cut and says for each script part: shown, partly shown, missing, with a suggested time.','episode.fidelity and the report.','About 40 cents for a 52 minute cut (shown first).','Stage 9');
+D('use manual cues instead','Use manual cues (free)','Opens Script Cue Timeline so you mark the times yourself. The score is worked out the same way.','Cues.',none,'Stage 9');
+D('copy chapters','Copy chapters','Copies the chapter lines for the YouTube description. Publishing writes them itself.','Clipboard.',none,'Stage 9');
+D('make the draft timeline','Make the draft timeline','Builds a timeline in the project: recap, intro, an empty slot for the episode, end card. Existing clips are used; nothing is generated.','The project timeline.',none,'Stage 10');
+for(const s of ['Recap','Intro','Episode','End card'])D('Strip '+s,'Timeline strip: '+s,'One block of the final cut. Intro and end card come from the packaging below and are added once when "Make the final cut" runs.','Nothing.',none,'Stage 10');
+D('recap text','Recap text','Narration of at most 20 seconds, written from the story so far. You can edit it.','episode.recap.text.',none,'Stage 10');
+D('write the recap again','Write the recap again','The text model writes it again from the story so far.','episode.recap.','About 2 cents.','Stage 10');
+D('make the recap voice','Make the recap voice','Speaks the narration with the series narrator voice.','A voice clip in the project.','Depends on the voice provider (shown first).','Stage 10');
+D('generate new clips','Generate new clips','Off by default. When on, new clips are made for the recap with a price line first.','Clips in the project.','Shown first.','Stage 10');
+D('teaser text','Teaser text','A "Next time" line from the cliffhanger and open secrets.','episode.teaser.',none,'Stage 10');
+D('intro clip','Intro','A short title sequence used by every episode.','Series.packaging.',none,'Stage 10');D('choose intro','Choose intro','Pick from the Library or Media Bin.','Series.packaging.',none,'Stage 10');D('preview intro','Preview intro','Plays it.','Nothing.',none,'Stage 10');
+D('end card','End card','A card shown at the end of every episode.','Series.packaging.',none,'Stage 10');D('choose end card','Choose end card','Pick a picture from the Library.','Series.packaging.',none,'Stage 10');D('make an end card','Make an end card','Opens the Design page with the series look.','A picture in the Library.',none,'Stage 10');
+D('music theme','Theme music','Music for the intro and end card. It ducks under speech.','Series.packaging.',none,'Stage 10');D('choose theme','Choose theme','Pick a file or generate one (price shown first).','Series.packaging.','If generated, shown first.','Stage 10');
+D('brand kit logo','Brand Kit logo','The logo stamped on the finished video, chosen from Brand Kit.','Series.packaging.logo.',none,'Stage 10');D('where packaging is added','When packaging is added','"Make the final cut" adds intro and end card once. Or add them yourself.','Series.packaging.mode.',none,'Stage 10');
+D('write missing scripts','Write missing scripts','Episodes without a script get one written by the text model before they run.','Scripts.','About 6 cents each (shown first).','Stage 11');
+D('pause rule','Pause rule','Never pauses; pauses before each step; or only before spending.','The run settings.',none,'Stage 11');
+D('spending cap','Spending cap','The run stops when this amount is reached. Required: the Start button stays off until it is set.','The run settings.','This is the limit.','Stage 11');
+D('start the run','Start the run','Runs the chosen episodes one after another with the app\'s autonomous runner.','The projects and their episodes.','Up to the cap.','Stage 11');D('stop the run','Stop the run','Stops at the next step; the project is parked as "Needs you".','Run state.',none,'Stage 11');D('resume the run','Resume the run','Continues from the parked step if the cap allows.','Run state.','Up to the cap.','Stage 11');
+D('playlist','Playlist','The YouTube playlist for the series. Videos are added in episode order.','Series.publish.',none,'Stage 12');D('title pattern','Title pattern','{season}, {episode}, {title}. Preview below.','Series.publish.',none,'Stage 12');D('description template','Description template','{summary}, {chapters}, {next}.','Series.publish.',none,'Stage 12');D('thumbnail style','Thumbnail style','How thumbnails are made: a frame from the cut with the title, or a close-up with the number.','Series.publish.',none,'Stage 12');
+D('chapters switch','Chapters','Writes chapters from the Part times when the YouTube rules can be met (first at 00:00, at least three, at least 10 s apart).','Series.publish.chapters.',none,'Stage 12');
+D('prepare the draft','Prepare the YouTube draft','Prepares a private upload with this title, description and chapters. Nothing is posted until you confirm each post.','A draft.',none,'Stage 12');D('check playlist order','Check playlist order','Checks that uploaded videos are in episode order.','Nothing.',none,'Stage 12');
+D('budget','Series budget','Optional. Warns at 80 and 100 percent of the total cost.','Series.budget.',none,'Stage 12');D('cost per episode','Cost per episode','Shows the cost lines of one episode from the cost ledger.','Nothing.',none,'Stage 12');D('copy cost table','Copy table','Copies the table as text.','Clipboard.',none,'Stage 12');
+D('tab time skips','Tab: Time skips','Age and look of a character by season or episode.','Nothing.',none,'Stage 13');D('tab relationships','Tab: Relationships','A graph of who stands to whom, by episode.','Nothing.',none,'Stage 14');D('tab chronology','Tab: Chronology','Release order next to story order.','Nothing.',none,'Stage 14');
+D('add a stage','Add a stage','Adds a time-skip stage for this character from a season or an episode: age, extra words for the description, looks and an optional face picture.','CastMember.stages.',none,'Stage 13');
+D('suggest relations','Suggest from facts','Suggests relations from "relationship" facts; you accept each.','Relations.',none,'Stage 14');D('add a relation','Add a relation','Two characters, a kind (family, ally, rival, enemy, love) and an episode range.','Series.relations.',none,'Stage 14');
+D('order release','Release order','Order viewers see.','Nothing.',none,'Stage 14');D('order story','Story order','Order things happen in the story.','Nothing.',none,'Stage 14');
+D('series record','Series record','The series lives in the app\'s database with a disk copy that survives a full drive.','The record.',none,'Stage 1');
+D('series folder','Series folder','Episode projects are made inside it. Choose it once.','Series.folder.',none,'Stage 15');D('change series folder','Change series folder','Pick another folder for future episodes. Sent episodes stay where they are.','Series.folder.',none,'Stage 15');D('folder pattern','Folder pattern','Name of each episode folder. Preview below.','Series.folderPattern.',none,'Stage 15');
+D('without the series','A project without its series','The project keeps its locks, world slice and setup, so it works if the series is gone.','Nothing.',none,'Stage 15');
+const rails={dashboard:['Dashboard','Unchanged. A "Continue series" card is not part of this plan.'],projects:['Projects','Unchanged. A project that belongs to a series shows a small "S01E08" tag.'],series:['Series (new page)','The new page of this plan: list, Setup, timeline, world, production loop.'],work:['Project work','Unchanged: the nine-step pipeline of one video. An episode project opens here after Send.'],micro:['Microdrama','Keeps its tabs for one 90 s episode and a link "Series now has its own page".'],library:['Library','Unchanged. Intro, end card and music pickers read from it.'],brand:['Brand Kit','Unchanged. The series packaging picks a logo from here.'],auteur:['Auteur Script Studio','Opens the Blueprint of an episode (Stage 7).'],choreo:['Choreography Sketchbook','Source of the camera scores a place can keep (Stage 8).'],cue:['Script Cue Timeline','Source of the cue times and the match report (Stage 9).'],shots:['Shot and Take Manager','Unchanged.']};
+for(const k in rails)D('rail-'+k,rails[k][0],rails[k][1],'Nothing.',none,'Stage 2');
+for(const t of ['from you','from series','set here'])D(t,'Where a value comes from: '+t,'Every field shows its source. "from you" = your own defaults; "from series" = the Series Setup page; "set here" = set on the project\'s own Setup page. Order of inheritance: app defaults, your defaults, series, episode override, project. A value set on the project is never overwritten by a series update.','Nothing.',none,'Stage 2');
+for(const t of ['order','nomads','noble house'])D(t,'Faction kind: '+t,'The kind of group, taken from the app\'s faction archetype list. It decides which fields the faction offers (leader, agenda, beliefs, allies, rivals).','Faction entry.',none,'Stage 1');
+for(const t of ['object','technology','event'])D(t,'Lore category: '+t,'The category of a lore term. It drives the writing guide on the entry and where the term is offered (an object is offered as a prop, an event as a story fact).','Lore entry.',none,'Stage 1');
+for(const t of ['city','landmark','sea'])D(t,'Place kind: '+t,'Kind of place, chosen from the app\'s region kinds (continent, kingdom, city, wildlands, landmark, sea, route).','Place entry.',none,'Stage 1');
+D('stage','Has a stage','This place carries a saved 3D stage and camera scores that are copied into episode projects that use it.','PlaceStage.',none,'Stage 8');
+for(const t of ['winterhold','beyond the wall','across the sea'])D(t,'Part (storyline)','A tag on a run of scenes in an episode. Click to show only this part; click again to show all.','episode.parts.',none,'Stage 4');
+for(const t of ['injured','dead since ep. 6','secret open'])D(t,'Story-so-far state','A fact that is true when the episode starts, from the episodes you confirmed. Click the card to edit, end or confirm it. A dead character who speaks is flagged.','after.facts.',none,'Stage 5');
+D('auto','Filled by the series','The block is made from the locks and the story so far each time the Blueprint is opened. It is read-only here.','Nothing.',none,'Stage 7');
+for(const t of ['injured → recovering','harbor burned','secret revealed'])D(t,'Proposed change','What the episode changed. Accept to add it to the story so far, Edit to fix the words, Remove to throw it away. Without a quote from the script no proof is shown.','Facts.',none,'Stage 5');
+for(const t of ['place','character','lore term'])D(t,'Kind of new thing','What the thing is. A character goes to the cast (a face other episodes use is never replaced), a place or term to the world book.','Promotions.',none,'Stage 6');
+for(const t of ['480p draft','script','planned'])D(t,'Episode state','Where the episode stands: planned, script written, 480p draft sent, final, or finished.','Nothing.',none,'Stage 2');
+D('flashback','Flashback','Marks a part or episode that happens earlier in story time. The release-order list and the story-order list differ because of it.','episode.parts.flashback.',none,'Stage 14');
+D('dot legend','Progress dot legend','Done, part done, not started, or unknown. Unknown means the project folder was not found; it is never shown as "not started".','Nothing.',none,'Stage 11');
+D('Place chip','Place kind','Kind of place.','Place entry.',none,'Stage 1');
+D('cancel','Cancel','Closes the window and changes nothing.','Nothing.',none,'Stage 2');
+D('delete now','Delete the series','Deletes the series record from this computer. Projects made from it stay on disk and keep working. The default button is Cancel.','Removes the record and updates the disk copy.',none,'Stage 2');
+D('create series','Create series','Makes the series with one empty season. If you chose "the open project", its script becomes episode 1 and its cast the series cast; if "an imported story", the break finder runs next (free rules first).','A new series record.',none,'Stage 2');
+D('series name field','Name','The title of the series. It is used in project names (S01E03) and on the playlist.','Series.title.',none,'Stage 2');
+D('series language field','Language','Language of scripts, voices and subtitles. Can be changed later on Setup.','Series.language.',none,'Stage 2');
+D('series format field','Format','Picture format of every episode (16:9, 9:16, others). Can be changed later on Setup.','Series.setup.',none,'Stage 2');
+D('start empty','Start empty','An empty series with one empty season.','Series record.',none,'Stage 2');
+D('start from open project','Start from the open project','Copies the open project\'s script as episode 1 and its cast as the series cast. The project keeps its own text.','Series record.',none,'Stage 2');
+D('start from story','Start from an imported story','Reads an EPUB, DOCX, PDF or TXT, reports whether it suits the format, and finds episode breaks.','Series record and source text.','Break finding is free with rules; the model report shows its price first.','Stage 2');
+D('attach project row','A project to attach','Tick it, then give the season and episode number it is. The project keeps its folder.','The project link and a new episode row.',none,'Stage 2');
+D('offer cast','Offer their cast to the series','After attaching, the projects\' characters, places and props are listed under "New things". A face other episodes use is never replaced.','Promotions list.',none,'Stage 6');
+D('attach projects','Attach','Attaches the ticked projects with the numbers you gave.','Links on the projects and episode rows.',none,'Stage 2');
+D('package file','Package file','A .series.json made by "Export package". Shows what is inside.','Nothing yet.',none,'Stage 15');
+D('import as a copy','Import as a copy','The series id already exists, so a new series "(imported)" is made. Nothing is overwritten.','A new series record.',none,'Stage 15');
+D('rename field','New name','The new title. Project folders that were already made keep their names.','Series.title.',none,'Stage 2');
+
+/* ---------- drawer ---------- */
+function openDrawer(t,w,s,c,st,tag){const b=$('#dbody');b.innerHTML='<div class="tag">'+(tag||'What this does')+'</div><h2></h2><dl></dl>';$('h2',b).textContent=t;const dl=$('dl',b);const add=(k,v)=>{if(!v)return;const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd)};add('What happens',w);add('What it saves',s);add('Cost',c);add('Plan 108',st);$('#drawer').classList.add('open')}
+$('#dclose').onclick=()=>$('#drawer').classList.remove('open');
+function keyOf(el){return el.dataset.d||norm(el.textContent)}
+const missing=new Set();
+function showDetails(el){const k=norm(keyOf(el));const d=DET[k];if(d){openDrawer(d[0],d[1],d[2],d[3],d[4]);return}
+ if(el.dataset.dyn){return}
+ missing.add(k);openDrawer(el.textContent.trim().slice(0,60)||k,'Mock control: no note written for "'+k+'" yet.','','','')}
+window.auditMock=()=>{const out=[];$$('button,.chip,[data-d],.rail a,.dot,.pin,tr[data-row],.vrow,.mk').forEach(el=>{if(el.dataset.nodrawer!==undefined||el.closest('[data-nodrawer]'))return;if(el.dataset.dyn!==undefined)return;if(el.id==='dclose')return;const k=norm(keyOf(el));if(!DET[k])out.push(k)});return[...new Set(out)]};
+
+/* ---------- screens ---------- */
+const scr={};
+function go(id){$$('section.scr').forEach(s=>s.classList.toggle('on',s.id===id));$$('header [role=tab]').forEach(t=>t.setAttribute('aria-selected',t.dataset.t===id));$('#drawer').classList.remove('open');if(scr[id])scr[id]();history.replaceState(null,'','#'+id)}
+$$('header [role=tab]').forEach(t=>t.addEventListener('click',()=>go(t.dataset.t)));
+$('#theme').onclick=e=>{document.body.classList.toggle('light');e.target.textContent=document.body.classList.contains('light')?'Dark theme':'Light theme'};
+
+/* modal */
+function modal(html,wire){$('#modal').innerHTML=html;$('#modalbg').classList.add('open');wire&&wire($('#modal'))}
+function closeModal(){$('#modalbg').classList.remove('open')}
+$('#modalbg').addEventListener('click',e=>{if(e.target.id==='modalbg')closeModal()});
+
+/* ===== 1 list ===== */
+let SERIES=[
+ {id:1,name:'The Iron Crown',kind:'Long drama · 16:9',lang:'English',seasons:8,eps:73,filmed:7,status:'active',g:'#4f46e5,#1d2a5c',saved:'today'},
+ {id:2,name:'Ramayana Stories',kind:'Mythology · 16:9',lang:'Hindi',seasons:7,eps:42,filmed:12,status:'active',g:'#b45309,#5b2a0a',saved:'yesterday'},
+ {id:3,name:'The Second Daughter',kind:'Microdrama · 9:16',lang:'Hindi',seasons:1,eps:5,filmed:2,status:'active',g:'#be185d,#4a0d2b',saved:'3 days ago'},
+ {id:4,name:'Clockwork Bay',kind:'Cartoon · 16:9',lang:'English',seasons:2,eps:20,filmed:20,status:'paused',g:'#0e7490,#0a2f3a',saved:'3 weeks ago'},
+ {id:5,name:'Little Tigers',kind:'Kids · 16:9',lang:'English',seasons:3,eps:36,filmed:36,status:'finished',g:'#15803d,#0c3d1f',saved:'2 months ago'},
+ {id:6,name:'Night Market',kind:'Documentary · 16:9',lang:'English',seasons:1,eps:6,filmed:3,status:'archived',g:'#6b21a8,#2b0b46',saved:'5 months ago'}];
+let FLT='all';
+function drawCards(){const q=norm($('#q').value);let a=SERIES.filter(s=>(FLT==='all'||s.status===FLT)&&(!q||norm(s.name+' '+s.lang+' '+s.kind).includes(q)));const so=$('#sort').value;a=[...a].sort((x,y)=>so==='Name'?x.name.localeCompare(y.name):so==='Most episodes'?y.eps-x.eps:0);
+ $('#listCount').textContent=a.length+' of '+SERIES.length+' series shown';
+ $('#cards').innerHTML=a.map(s=>`<div class="card"><div class="cover" data-d="series card cover" data-id="${s.id}" data-act="open" style="background:linear-gradient(135deg,${s.g})">${s.name}</div><div class="body"><div class="row between"><span class="s m">${s.kind} · ${s.lang}</span><span class="chip ${s.status==='active'?'o':s.status==='paused'?'w':s.status==='finished'?'a':''}" data-d="Filter ${s.status[0].toUpperCase()+s.status.slice(1)}">${s.status}</span></div><div class="s">${s.seasons} seasons · ${s.eps} episodes · ${s.filmed} filmed</div><div class="bar"><i style="width:${Math.round(s.filmed/s.eps*100)}%"></i></div><div class="s m">Saved ${s.saved}</div><div class="row"><button class="sm" data-act="open" data-id="${s.id}" data-d="Open">Open</button><button class="sm" data-act="rename" data-id="${s.id}" data-d="Rename">Rename</button><button class="sm" data-act="dup" data-id="${s.id}" data-d="Duplicate">Duplicate</button><button class="sm" data-act="arch" data-id="${s.id}" data-d="${s.status==='archived'?'Unarchive':'Archive'}">${s.status==='archived'?'Unarchive':'Archive'}</button><button class="sm" data-act="export" data-d="Export package">Export</button><button class="sm dng" data-act="del" data-id="${s.id}" data-d="Delete">Delete</button></div></div></div>`).join('')||'<div class="panel m">No series match. Try another search or filter.</div>'}
+scr.list=drawCards;$('#q').oninput=drawCards;$('#sort').onchange=drawCards;
+$$('#flt button').forEach(b=>b.addEventListener('click',()=>{FLT=b.dataset.f;$$('#flt button').forEach(x=>x.setAttribute('aria-selected',x===b));drawCards()}));
+
+/* ===== 2 setup ===== */
+const SETUP=[
+['Story and script',[['mode','Script mode','sel',['Plain + Blueprint','Plain only','Auteur only'],'Plain + Blueprint','s1','Series.scriptMode. Per series; changing it later converts episodes after a question.'],['lang','Language','sel',['English','Hindi','Tamil','Spanish'],'English','s1','Language of scripts, voices and subtitles.'],['len','Episode length (minutes)','num',null,'52','s1','Target length; the script writer and the cut check use it.'],['fmt','Format','sel',['16:9 (YouTube)','9:16 (vertical)','1:1','4:3'],'16:9 (YouTube)','s1','From the app\'s format list.']]],
+['Pictures',[['look','Film look and style','sel',['Cold realism','Painterly','Noir','Bright cartoon'],'Cold realism','s1','Film look for every episode; checked for drift between episodes.'],['imgm','Picture model','sel',['Pick from list (search)','Gemini image','VEO Studio image'],'VEO Studio image','s2','The model list has a search box and recent or favourite models first. Unsupported options are greyed out with a reason.'],['imgr','Picture resolution','sel',['SD','HD','1K','2K','4K'],'2K','s2','Greyed out when the model cannot make it.']]],
+['Clips',[['vidm','Video model','sel',['Veo 3.1 Lite','Veo 3.1','Kling'],'Veo 3.1 Lite','s2','From the same list as the project Setup page.'],['vidr','Video resolution','sel',['480p (drafts)','720p','1080p','4K'],'480p (drafts)','s1','Drafts at 480p; "Make the final" sets 1080p.'],['sec','Seconds per clip','sel',['Auto','4','6','8','Custom'],'8','s2','The model\'s own lengths.'],['chain','Frame chaining','chk',null,true,'s1','Each clip starts from the last frame of the one before.']]],
+['Voice and music',[['voice','Voice mode','sel',['Automatic','Video model speaks','Recorded voiceover','No voice'],'Automatic','s2','From the voice settings of plan 100.'],['narr','Narrator','sel',['Off','Off-screen narrator'],'Off','s1','Series narrator; also speaks the recap.'],['oneV','One voice per character','chk',null,true,'s1','Keeps each character\'s voice the same in every episode.'],['music','Music','sel',['None','Auto-pick','Own file','Generate'],'Own file','s1','Music card of the project Setup page.']]],
+['Quality and export',[['qual','Quality preset','sel',['Draft','Standard','Final','Custom'],'Standard','s2','Draft, Standard, Final or Custom.'],['exp','Export target','sel',['YouTube','Reels','TikTok','Master file'],'YouTube','s1','From the export presets.'],['mem','Context memory','chk',null,true,'s2','Keeps story context across shots.'],['cont','Auto-fix continuity','chk',null,true,'s2','Storyboard and Filming continuity fixes.']]],
+['Spending and autonomy',[['lim','Limit spending','chk',null,true,'s1','Off = unlimited. On = an amount.'],['limv','Amount per episode','num',null,'25','s1','Stops an episode project at this amount.'],['auto','Autonomous mode','sel',['Manual','Autonomous'],'Manual','s1','Covers every next step.'],['pz','Pause for my OK','sel',['Never','Before each step','Before spending'],'Before spending','s1','Only when autonomous.']]],
+['Folder and names',[['fold','Series folder','txt',null,'F:\\Series\\The Iron Crown','s1','Episode projects are made inside it.'],['pat','Folder pattern','txt',null,'S{season}E{episode} - {title}','s1','Preview on the "Where saved" page.']]]];
+const SV={};
+scr.setup=()=>{const f=$('#setupForm');if(f.dataset.built)return upPreview();f.dataset.built=1;f.innerHTML=SETUP.map(([h,fs])=>`<h3>${h}</h3>`+fs.map(([k,l,t,o,v,src,tip])=>{SV[k]=v;const s=src==='s1'?['from series','s1']:src==='s2'?['from you','s2']:['set here','s3'];const ctl=t==='sel'?`<select data-k="${k}">${o.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`:t==='num'?`<input type="number" data-k="${k}" value="${v}">`:t==='txt'?`<input data-k="${k}" value="${v}">`:`<label class="sw"><input type="checkbox" data-k="${k}"${v?' checked':''}> ${v?'On':'Off'}</label>`;return`<label class="fld" data-d="setup-${k}"><span>${l}<span class="src ${s[1]}">${s[0]}</span></span>${ctl}</label>`}).join('')).join('');
+ SETUP.forEach(([h,fs])=>fs.forEach(([k,l,t,o,v,src,tip])=>D('setup-'+k,l,tip+' The small tag says where the value comes from: from series, from you, or set here on the project.','Series.setup.'+k+'.',none,'Stage 2')));
+ f.addEventListener('change',e=>{const el=e.target;const k=el.dataset.k;if(!k)return;SV[k]=el.type==='checkbox'?el.checked:el.value;if(el.type==='checkbox'){el.parentElement.lastChild.textContent=' '+(el.checked?'On':'Off')}const tag=el.closest('.fld').querySelector('.src');tag.textContent='set here';tag.className='src s3';upPreview();toast('Changed in the mock; saved by "Save"')});upPreview()};
+function upPreview(){const names={mode:'Script mode',lang:'Language',len:'Episode minutes',fmt:'Format',look:'Film look',imgm:'Picture model',imgr:'Picture size',vidm:'Video model',vidr:'Video size',sec:'Seconds per clip',voice:'Voice',music:'Music',qual:'Quality',exp:'Export',lim:'Spending limit',limv:'Amount',fold:'Folder'};$('#preview').innerHTML='<table>'+Object.keys(names).map(k=>`<tr><td class="m">${names[k]}</td><td>${k==='lim'?(SV[k]?'On, '+SV.limv+' per episode':'Off'):SV[k]}</td></tr>`).join('')+'</table>'}
+
+/* ===== 3 timeline (virtual list) ===== */
+let N=73,OPEN={1:true},ORDER='release',SEL=8;
+const TITLES=['The Gate in the Snow','A Name Under Frost','The Cold Council','Salt and Iron','The Quiet Wall','A Death in Winterhold','The Last Raven','Ash on the Water','The Last Lantern','The Crown Falls Quiet','Hollow Tide','The Ninth Bell'];
+const title=i=>i===8?'Ash on the Water':TITLES[(i-1)%TITLES.length]+(i>TITLES.length?' '+Math.ceil(i/TITLES.length):'');
+const STEPS=['Setup','Script','World','Concept','Storyboard','Filming','Review','Marketing','Publishing'];
+function prog(i){if(i<=5)return STEPS.map(()=> 'done');if(i===4)return STEPS.map(()=>'unknown');if(i<=7)return STEPS.map((s,x)=>x<7?'done':x===7?'part':'none');if(i===8)return STEPS.map((s,x)=>x<5?'done':x===5?'part':'none');if(i===9)return STEPS.map((s,x)=>x<2?'done':'none');return STEPS.map(()=> 'none')}
+function prog2(i){const p=prog(i);if(i===4)return STEPS.map(()=> 'unknown');return p}
+const fid=i=>i<=7?78+((i*7)%20):null;
+const story=i=>i<=7?['confirmed','ok']:i===8?['2 facts not confirmed','warn']:['-','m'];
+const parts=i=>{if(i>8)return'';const l=(i%3===0?['Winterhold','Beyond the Wall']:['Winterhold','Beyond the Wall','Across the Sea']);return l.slice(0,2).map((p,x)=>`<span class="chip ${['a','w','o'][x]}" data-d="Part chip" >${p.length>9?p.slice(0,9)+'…':p}</span>`).join('')+(l.length>2?`<span class="chip" data-d="Part chip">+${l.length-2}</span>`:'')};
+D('part chip','Part (storyline or chapter)','A tag on a run of scenes in this episode. Click to see only this part on the Storyboard, Filming and the script.','episode.parts.',none,'Stage 4');
+const storyTime=i=>i===6?-20:i;
+function flat(){const rows=[];const S=Math.ceil(N/10);const order=[];for(let i=1;i<=N;i++)order.push(i);if(ORDER==='story')order.sort((a,b)=>storyTime(a)-storyTime(b));for(let s=1;s<=S;s++){rows.push({h:1,s,from:(s-1)*10+1,to:Math.min(N,s*10)});if(OPEN[s]){const arr=ORDER==='story'?order.filter(i=>i>(s-1)*10&&i<=s*10):[...Array(Math.min(N,s*10)-(s-1)*10).keys()].map(x=>(s-1)*10+1+x);arr.forEach(i=>rows.push({e:i,s}))}}return rows}
+let ROWS=[];
+function vdraw(){const box=$('#vlist'),inner=$('#vinner');ROWS=flat();inner.style.height=ROWS.length*34+'px';inner.style.position='relative';const top=box.scrollTop,h=box.clientHeight||430;const a=Math.max(0,Math.floor(top/34)-3),b=Math.min(ROWS.length,Math.ceil((top+h)/34)+3);let html='';for(let r=a;r<b;r++){const w=ROWS[r];const y=r*34;if(w.h){html+=`<div class="vrow sh" style="top:${y}px;grid-template-columns:44px 1fr auto" data-d="season-${w.s}" data-dyn data-season="${w.s}"><span>${OPEN[w.s]?'▾':'▸'}</span><span>Season ${w.s} · episodes ${w.from} to ${w.to}</span><span class="s m">${OPEN[w.s]?'click to collapse':'click to open'}</span></div>`}else{const i=w.e,p=prog2(i),f=fid(i),st=story(i);html+=`<div class="vrow${i===SEL?' on':''}" style="top:${y}px" data-dyn data-ep="${i}"><span>${i}</span><span>${title(i)}</span><span>${parts(i)}</span><span class="dots">${p.map((x,k)=>`<button class="dot ${x}" data-dyn data-ep="${i}" data-step="${k}" aria-label="${STEPS[k]}"></button>`).join('')}</span><span>${f==null?'-':f+'%'}</span><span class="${st[1]}">${st[0]}</span></div>`}}inner.innerHTML=html;$('#vinfo').textContent='Drawing '+(b-a)+' of '+ROWS.length+' rows ('+N.toLocaleString()+' episodes in '+Math.ceil(N/10)+' seasons). The list draws only what is on screen, so there is no episode limit.'}
+function epPanel(){const i=SEL,p=prog2(i),st=story(i),f=fid(i);$('#epPanel').innerHTML=`<h2>Episode ${i}: ${title(i)}</h2><h3>Nine steps of its project</h3>${STEPS.map((s,k)=>`<div class="row between s"><span>${s}</span><span class="${p[k]==='done'?'ok':p[k]==='part'?'warn':'m'}">${{done:'done',part:'part done',none:'not started',unknown:'unknown'}[p[k]]}</span></div>`).join('')}<h3>Story so far</h3><p class="s ${st[1]}">${st[0]}</p><h3>Fidelity</h3><p class="s">${f==null?'Not checked':f+'% of the script is on screen'}</p><div class="row" style="margin-top:10px"><button data-act="go:episode" data-d="Open episode">Open episode</button><button data-act="toast:Project made for episode ${i} (mock)" data-d="Send episode row">Send to Project work</button><button data-act="go:after" data-d="Footage check row">Footage check</button></div>`;
+ D('open episode','Open episode','Opens this episode: parts, script, world entries and story so far.','Nothing.',none,'Stage 3');D('send episode row','Send to Project work','Makes the project for this episode in the series folder.','A project folder and the link.',none,'Stage 3');D('footage check row','Footage check','Opens the footage check of this episode.','Nothing.',none,'Stage 9')}
+scr.timeline=()=>{$('#tlInfo').textContent='English · '+Math.ceil(N/10)+' seasons · '+N.toLocaleString()+' episodes · about 52 minutes each. No episode limit.';vdraw();epPanel()};
+$('#vlist').addEventListener('scroll',vdraw);
+$('#demoN').onchange=e=>{N=+e.target.value;SEL=Math.min(SEL,N);scr.timeline()};
+$$('[data-o]').forEach(b=>b.addEventListener('click',()=>{ORDER=b.dataset.o;$$('[data-o]').forEach(x=>x.setAttribute('aria-selected',x===b));vdraw()}));
+const INDEX=[['script','Maren holds her bandaged arm against her chest','Ep. 8, scene 1'],['fact','Maren: injured, left arm, end of ep. 7','Story so far, ep. 7'],['script','MAREN: Someone opened the north gate','Ep. 8, scene 1'],['part','Winterhold (storyline)','Ep. 1 to 8'],['world','Winterhold, place · Night Watch, faction','World book'],['cast','Maren, character · looks: Everyday, Injured, Recovering','Cast'],['script','Maren steps onto the quay','Ep. 3, scene 6']];
+$('#sq').oninput=e=>{const q=norm(e.target.value),b=$('#sres');if(q.length<2){b.style.display='none';return}const r=INDEX.filter(x=>norm(x[1]).includes(q));b.style.display='block';b.innerHTML=r.length?r.map(x=>`<div class="row between" style="padding:3px 0;cursor:pointer" data-act="toast:Opens ${x[2]} at that line (mock)" data-d="Search result" data-dyn><span><span class="chip">${x[0]}</span> ${x[1]}</span><span class="m">${x[2]}</span></div>`).join(''):'No match.'};
+D('search result','Search result','Opens the episode (or the world entry, or the cast member) at the line that matched.','Nothing.',none,'Stage 13');
+
+/* ===== 4 world ===== */
+const PLACES=[{n:'Winterhold',x:30,y:42,k:'city',s:'The seat of House Davros, built on a cliff of black stone.',stage:{objs:14,cams:3,sc:2,kb:412},hid:[3]},{n:'The Wall',x:42,y:22,k:'landmark',s:'A black ice cliff, 200 m high, that closes the north. One gate, one tunnel.',stage:{objs:9,cams:2,sc:1,kb:230},hid:[3]},{n:'Port Ember',x:74,y:34,k:'city',s:'A harbor city of tall docks and low sails.',stage:null,hid:[]},{n:'The Burning Sea',x:62,y:74,k:'sea',s:'Waters where whole fleets burned.',stage:null,hid:[]},{n:'Old Harbor',x:18,y:70,k:'city',s:'Abandoned, half underwater.',stage:null,hid:[]}];
+let PSEL=1,PINMODE=false;
+function drawMap(){$$('#map .pin').forEach(p=>p.remove());PLACES.forEach((p,i)=>{const e=document.createElement('span');e.className='pin'+(i===PSEL?' sel':'');e.textContent=p.n;e.style.left=p.x+'%';e.style.top=p.y+'%';e.dataset.i=i;e.dataset.d='pin-'+i;e.dataset.dyn=1;$('#map').append(e)});$('#plist').innerHTML=PLACES.map((p,i)=>`<div class="item${i===PSEL?' on':''}" data-pl="${i}" data-dyn><b>${p.n}</b> <span class="chip">${p.k}</span>${p.stage?' <span class="chip o">stage</span>':''}</div>`).join('');drawPlace()}
+function drawPlace(){const p=PLACES[PSEL];$('#placePanel').innerHTML=`<h2>${p.n} <span class="chip a" data-d="Place kind">${p.k}</span></h2><label class="fld" data-d="Place summary"><span>Summary</span><textarea rows="3">${p.s}</textarea></label><label class="fld" data-d="Words for pictures"><span>Words for pictures (fixed)</span><textarea rows="2">Black stone, iron gates, torches, falling snow.</textarea></label>
+<h3>Seasons that can use it (season filter)</h3>${[1,2,3].map(s=>`<label class="cb" data-d="Season filter"><input type="checkbox" data-sf="${s}"${p.hid.includes(s)?'':' checked'}> Season ${s}${p.hid.includes(s)?' (hidden)':''}</label>`).join('')}<div class="note">Hiding an entry that an earlier episode of that season already uses asks first and keeps that episode's choice.</div>
+<h3>Reusable stage and camera scores</h3>${p.stage?`<div class="item" data-d="Stage summary"><b>Stage</b> · ${p.stage.objs} objects · ${p.stage.cams} cameras · ${p.stage.sc} scores · ${p.stage.kb} KB</div><div class="row"><button class="sm" data-act="toast:Opened in Set Design (mock)" data-d="Open stage in Set Design">Open in Set Design</button><button class="sm" data-act="toast:Stage saved from the open project into this place (mock)" data-d="Save this stage to the series place">Save this stage to the series place</button><button class="sm" data-act="addscore" data-d="Add a score">Add score</button><button class="sm dng" data-act="rmstage" data-d="Remove stage">Remove stage</button></div><div class="item" data-d="Score template"><b>Council scene blocking</b> <span class="s m">Choreography score, 14 lines</span></div>`:`<p class="s m">No stage yet.</p><button class="sm" data-act="attachstage" data-d="Attach a stage">Attach a stage from the open project</button>`}
+<h3>Factions here</h3><span class="chip" data-d="Faction chip">Night Watch</span><span class="chip" data-d="Faction chip">House Davros</span>`;
+ $$('[data-sf]',$('#placePanel')).forEach(c=>c.addEventListener('change',()=>{const s=+c.dataset.sf;p.hid=c.checked?p.hid.filter(x=>x!==s):[...p.hid,s];toast(c.checked?'Season '+s+' can use '+p.n:'Season '+s+' no longer shows '+p.n+' (asks first if used)');drawPlace()}))}
+D('place kind','Place kind','City, landmark, sea, wildlands and so on. Chosen from the app\'s region kinds.','worldbook.mapRegions.kind.',none,'Stage 1');D('place summary','Place summary','A short description. Goes into prompts of episodes that use the place.','worldbook.mapRegions.summary.',none,'Stage 1');D('words for pictures','Words for pictures','Fixed words added to every picture prompt of a shot in this place.','Place entry.',none,'Stage 1');
+D('season filter','Season filter','Untick to hide this entry from that season. Hiding an entry an earlier episode of the season uses asks first and keeps that episode\'s choice.','SeriesSeason.world.hidden.',none,'Stage 1');
+D('stage summary','Stage','A Set Design scene (objects, lights, cameras) saved as JSON on the place. Imported 3D model files are saved by path, not inside. Limit 5 MB.','PlaceStage.scene.',none,'Stage 8');
+D('open stage in set design','Open in Set Design','Opens a copy of the stage in Set Design to edit; "Save this stage to the series place" brings it back.','Nothing until you save.',none,'Stage 8');
+D('save this stage to the series place','Save this stage to the series place','Takes the stage from the open project and stores it on this place. The project one stays untouched.','PlaceStage.',none,'Stage 8');
+D('add a score','Add a score','Saves a Choreography score from the open project under a name, as a template for this place.','PlaceStage.scores.',none,'Stage 8');D('remove stage','Remove stage','Removes the stage and scores from the place. Projects that already received them keep theirs.','PlaceStage.',none,'Stage 8');
+D('attach a stage','Attach a stage','Takes the Set Design scene of the open project and keeps it on this place so other episodes can use it.','PlaceStage.',none,'Stage 8');D('score template','Score template','A saved camera score ("council scene blocking"). It is copied into the project score library on Send.','PlaceStage.scores.',none,'Stage 8');
+D('faction chip','Faction here','A faction based in or linked to this place.','Faction entry.',none,'Stage 1');
+for(let i=0;i<5;i++)D('pin-'+i,'Pin','Select this place. Drag to move it; the position is saved as percent of the picture. The pin points to the place entry on the right.','worldbook.mapPins.',none,'Stage 1');
+$('#map').addEventListener('click',e=>{if(e.target.closest('.pin')){const i=+e.target.closest('.pin').dataset.i;PSEL=i;drawMap();return}if(!PINMODE)return;const r=$('#map').getBoundingClientRect();PLACES.push({n:'New place '+(PLACES.length+1),x:Math.round((e.clientX-r.left)/r.width*100),y:Math.round((e.clientY-r.top)/r.height*100),k:'landmark',s:'New place.',stage:null,hid:[]});PSEL=PLACES.length-1;PINMODE=false;drawMap();toast('Pin placed and a place entry made')});
+$('#plist').addEventListener('click',e=>{const el=e.target.closest('[data-pl]');if(el){PSEL=+el.dataset.pl;drawMap();showDetailsCustom('Place entry: '+PLACES[PSEL].n,'Select this place to edit its text, season filter and stage.','Place entry.')}});
+function showDetailsCustom(t,w,s,c){openDrawer(t,w,s,c||none,'')}
+$$('#wtabs button').forEach(b=>b.addEventListener('click',()=>{$$('#wtabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-wp]').forEach(p=>p.hidden=p.dataset.wp!==b.dataset.w)}));
+scr.world=drawMap;
+
+/* ===== 5 episode ===== */
+const PTS=[['Winterhold','pa','a',[1,4,8]],['Beyond the Wall','pb','w',[2,5,9]],['Across the Sea','pc','o',[3,6,7]]];
+let PFILT=null,SPLIT=false,MODE='pb';
+const SCRIPT=[['Winterhold','INT. KEEP, GREAT HALL - NIGHT\nMaren holds her bandaged arm against her chest while the council argues.\nMAREN: Someone opened the north gate. I will find out who.'],['Beyond the Wall','EXT. SNOW PLAIN - DAWN\nThree riders stop where the tracks end. One lifts a black feather from the snow.'],['Across the Sea','EXT. PORT EMBER - DOCKS - DAY\nA ship burns slowly at anchor. Nobody on the quay looks at it.'],['Winterhold','INT. KEEP, STAIRS - NIGHT\n@@DAVROS: I saw the gate myself.@@']];
+function drawScript(){const el=$('#script');el.innerHTML=SCRIPT.map(([p,t],i)=>{const k=PTS.findIndex(x=>x[0]===p),c=PTS[k][1];const dim=PFILT&&PFILT!==p?' style="opacity:.25"':'';return`<div${dim}><span class="mk ${c}" data-d="Marker ${p}" data-dyn data-pn="${p}">=== PART: ${p} ===</span>${t.replace(/@@(.*?)@@/,'<span class="bad">$1</span>')}</div>`}).join('')+(SPLIT?'<div class="note g2c">=== PART: Across the Sea → Episode 9 ===  (moved to its own episode)</div>':'');
+ $('#plist5').innerHTML=PTS.map((p,i)=>`<div class="item${PFILT===p[0]?' on':''}" data-pp="${p[0]}" data-dyn><span class="chip ${p[2]}">${p[0]}</span><p class="s m">storyline · scenes ${p[3].join(', ')}</p></div>`).join('');$('#partfilter').textContent=PFILT?'Showing only '+PFILT:''}
+D('marker part','Part marker line','Click a part marker to select the part. The same name later in the script is the same storyline. In the Blueprint it is written as [[part: name]].','The script text.',none,'Stage 4');
+document.addEventListener('click',e=>{const m=e.target.closest('[data-pn]');if(m){PFILT=PFILT===m.dataset.pn?null:m.dataset.pn;drawScript();showDetailsCustom('Part: '+m.dataset.pn,'A storyline of this episode. Click again to show everything. The same name later in the script is the same storyline.','episode.parts.');return}const q=e.target.closest('[data-pp]');if(q){PFILT=PFILT===q.dataset.pp?null:q.dataset.pp;drawScript();showDetailsCustom('Part: '+q.dataset.pp,'Click to show only this part, click again to show all. A part is a tag on a run of scenes (scenes '+PTS.find(x=>x[0]===q.dataset.pp)[3].join(', ')+').','episode.parts.')}});
+const USES=['Winterhold (place)','The Wall (place)','Port Ember (place)','Night Watch (faction)','Black feather (lore)','Old Harbor (place)','Ashglass (lore)'];let UON=[1,1,1,1,1,0,0];
+function drawUses(){$('#uses').innerHTML=USES.map((u,i)=>`<label class="cb" data-d="Use entry"><input type="checkbox" data-u="${i}"${UON[i]?' checked':''}> ${u}</label>`).join('');$('#usedN').textContent=UON.filter(Boolean).length;$$('[data-u]').forEach(c=>c.addEventListener('change',()=>{UON[c.dataset.u]=c.checked?1:0;$('#usedN').textContent=UON.filter(Boolean).length}))}
+D('use entry','Use this world entry','Tick the entries this episode uses. Prompts and the project\'s World page carry only the ticked entries.','episode.uses.',none,'Stage 3');
+const MODES={pb:'Blueprint is optional and derived.',p:'No Blueprint button.',a:'One text: every episode is an Auteur Script.'};
+function setMode(m){MODE=m;$$('#modeseg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));$('#modenote').textContent=MODES[m];$('#bpbtn').style.display=m==='p'?'none':'';$('#bpbtn').textContent=m==='a'?'Open in Auteur editor':'Open in Blueprint';if(m==='a')toast('Auteur-only mode: the episode text is an Auteur Script (built last, Stage 16)')}
+$$('#modeseg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+scr.episode=()=>{drawScript();drawUses();setMode(MODE)};
+
+/* ===== 6 blueprint ===== */
+const CARDS=[['S4','Cut the line "I saw the gate myself" (Davros is dead).','DAVROS: I saw the gate myself.','(removed)'],['S1','Add a tone to Maren\'s line.','MAREN: Someone opened the north gate.','MAREN (flat): Someone opened the north gate.'],['S3','Add a sound under the burning ship.','A ship burns slowly at anchor.','A ship burns slowly at anchor. <low crackle>']];
+let CST=[0,0,0];
+function drawCards6(){$('#cards6').innerHTML=CARDS.map((c,i)=>`<div class="item"><b>${c[0]}</b> ${c[1]}<p class="s"><span class="bad">${c[2]}</span><br><span class="ok">${c[3]}</span></p>${CST[i]===0?`<button class="sm" data-act="card:${i}:1" data-d="Accept card">Accept</button> <button class="sm" data-act="card:${i}:2" data-d="Refuse card">Refuse</button>`:`<span class="chip ${CST[i]===1?'o':'b'}">${CST[i]===1?'accepted: applied to the plain script':'refused'}</span>`}</div>`).join('')}
+D('accept card','Accept card','Applies this change to the plain script (an AI step turns the Blueprint change into a plain-script change, shown before and after). The Blueprint is marked in step again.','episode.script.','About 1 cent (shown first).','Stage 7');
+D('refuse card','Refuse card','Throws the card away. The script stays as it is.','Nothing.',none,'Stage 7');
+scr.blueprint=()=>{drawCards6()};
+/* ===== 7 after ===== */
+const FACTS=[['Maren','injured → recovering','"She unwraps the bandage; the wound has closed." (scene 8)',1],['Port Ember','harbor burned','"A ship burns slowly at anchor." (scene 6)',1],['North gate','secret revealed',null,0]];let FST=[0,0,0];
+function drawFacts(){$('#facts').innerHTML=FACTS.map((f,i)=>`<div class="item"><div class="row between"><div><b>${f[0]}</b> <span class="chip ${f[3]?'w':'b'}">${f[1]}</span><p class="s ${f[2]?'m':'bad'}">${f[2]||'No matching line found in the script, so no proof is shown.'}</p></div><div>${FST[i]===0?`<button class="sm" data-act="fact:${i}:1" data-d="Accept fact">Accept</button> <button class="sm" data-act="fact:${i}:3" data-d="Edit fact">Edit</button> <button class="sm" data-act="fact:${i}:2" data-d="Remove fact">Remove</button>`:`<span class="chip ${FST[i]===1?'o':'b'}">${FST[i]===1?'accepted':'removed'}</span>`}</div></div></div>`).join('')}
+D('accept fact','Accept fact','Adds the fact to the story so far for the next episodes.','episode.after.facts.',none,'Stage 5');D('edit fact','Edit fact','Change the words, subject or kind of the fact, or mark it as ended (a death, a secret told).','episode.after.facts.',none,'Stage 5');D('remove fact','Remove fact','Throws the fact away.','Nothing.',none,'Stage 5');
+const PROMO=[['The Drowned Quay','place','Waterfront ruin.'],['Ferryman Ilo','character','Face picture is kept; other episodes can reuse it.'],['Ashglass','lore term','Glass made from burned ships.']];let PST=[0,0,0];
+function drawPromos(){$('#promos').innerHTML=PROMO.map((p,i)=>`<div class="item"><b>${p[0]}</b> <span class="chip">${p[1]}</span><p class="s m">${p[2]}</p>${PST[i]===0?`<div class="row"><button class="sm" data-act="promo:${i}:1" data-d="Accept new thing">Accept</button><button class="sm" data-act="promo:${i}:1" data-d="Edit then accept">Edit, then accept</button><button class="sm" data-act="promo:${i}:2" data-d="Not for the series">Not for the series</button></div>`:`<span class="chip ${PST[i]===1?'o':'b'}">${PST[i]===1?'added to the series':'not for the series (remembered)'}</span>`}</div>`).join('');$('#newn').textContent=PST.filter(x=>x===0).length+' still to decide'}
+D('accept new thing','Accept','Adds it to the series (cast, or a world entry). It never replaces an existing picture or text. It then appears in "World for this episode" of later episodes.','Series cast or worldbook.',none,'Stage 6');
+D('edit then accept','Edit, then accept','Opens the entry so you can fix the name and words first, then adds it.','Series cast or worldbook.',none,'Stage 6');
+D('not for the series','Not for the series','Keeps it in this episode only. It is remembered and not offered again unless you press Look again.','episode.promotions.',none,'Stage 6');
+const FIDP=[['Scene 1','Maren holds her bandaged arm','shown','00:42'],['Scene 1','"Someone opened the north gate"','shown','01:10'],['Scene 2','Three riders stop; a black feather','partly','12:03'],['Scene 3','A ship burns at anchor','shown','21:44'],['Scene 4','Davros line (removed)',null,null],['Scene 6','Harbor smoke on the quay','missing','33:10'],['Scene 8','Maren unwraps the bandage','shown','47:20']];let FRAN=false;
+function drawFid(){const r=FRAN?FIDP:FIDP.map(x=>[x[0],x[1],null,null]);const lab={shown:'Shown',partly:'Partly shown',missing:'Missing',null:'Not checked'};$('#fidt').innerHTML='<thead><tr><th>Scene</th><th>Script part</th><th>Result</th><th>Time</th></tr></thead><tbody>'+r.map(x=>`<tr data-row data-dyn data-fp="${x[1]}"><td>${x[0]}</td><td>${x[1]}</td><td class="${x[2]==='shown'?'ok':x[2]==='partly'?'warn':x[2]==='missing'?'bad':'m'}">${lab[x[2]]}</td><td>${x[3]||'-'}</td></tr>`).join('')+'</tbody>';const ck=r.filter(x=>x[2]);const sc=ck.reduce((a,x)=>a+(x[2]==='shown'?1:x[2]==='partly'?.5:0),0);const tot=ck.length?Math.round(sc/ck.length*100):null;$('#fidtotal').textContent=tot==null?'-':tot+'%';$('#fidbars').innerHTML=FRAN?[['Scene 1',100],['Scene 2',50],['Scene 3',100],['Scene 6',0],['Scene 8',100]].map(s=>`<div class="s">${s[0]} ${s[1]}%<div class="bar ${s[1]>=80?'ok':s[1]>=50?'warn':'bad'}"><i style="width:${s[1]}%"></i></div></div>`).join(''):'<p class="s m">Not checked yet.</p>';$('#trend').innerHTML=[['Ep.5',92],['Ep.6',88],['Ep.7',81],['Ep.8',tot==null?0:tot]].map(s=>`<div class="s">${s[0]} ${s[1]?s[1]+'%':'-'}<div class="bar"><i style="width:${s[1]}%"></i></div></div>`).join('')}
+D('script part row','Script part','A part of the script and what the footage shows. Click for the time and the quote.','Nothing.',none,'Stage 9');
+function drawChap(){const t=[['Winterhold','00:00',1],['Beyond the Wall','12:03',1],['Across the Sea','21:44',1]];$('#chat').innerHTML='<thead><tr><th>Time</th><th>Chapter</th></tr></thead><tbody>'+t.map(x=>`<tr data-row data-dyn data-ch="${x[0]}"><td>${x[1]}</td><td>${x[0]}</td></tr>`).join('')+'</tbody>';$('#chrules').innerHTML=[['First chapter at 00:00',1],['At least three chapters',1],['Each at least 10 seconds',1],['Every part has a cue time',FRAN]].map(r=>`<div class="item" data-d="Chapter rule"><span class="${r[1]?'ok':'warn'}">${r[1]?'OK':'Not yet'}</span> ${r[0]}</div>`).join('')}
+D('chapter rule','YouTube chapter rule','Chapters are written only when YouTube\'s rules can be met. If not, none are written and this page says why.','Nothing.',none,'Stage 9');
+scr.after=()=>{drawFacts();drawPromos();drawFid();drawChap()};
+$$('#atabs button').forEach(b=>b.addEventListener('click',()=>{$$('#atabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-ap]').forEach(p=>p.hidden=p.dataset.ap!==b.dataset.a)}));
+
+/* ===== 8 recap ===== */
+const CLIPS=['Gate at night','Maren\'s bandage','Black feather','Burning ship','Council argues','Davros at the table'];let CSEL=[0,1,3];
+function drawRecap(){$('#rclips').innerHTML=CLIPS.map((c,i)=>`<div class="pic${CSEL.includes(i)?' on':''}" data-ci="${i}" data-dyn>${c}${CSEL.includes(i)?' ✓':''}</div>`).join('');const w=norm($('#rtext').value).split(' ').filter(Boolean).length;$('#rwords').textContent=w+' words, about '+Math.round(w/2.6)+' s'+(w/2.6>20?' (over 20 s)':'')}
+$('#rtext').oninput=drawRecap;
+$('#rclips').addEventListener('click',e=>{const p=e.target.closest('[data-ci]');if(!p)return;const i=+p.dataset.ci;if(CSEL.includes(i))CSEL=CSEL.filter(x=>x!==i);else if(CSEL.length<6)CSEL.push(i);drawRecap();showDetailsCustom('Clip: '+CLIPS[i],'A clip from the previous episode used in the recap. Click to pick or drop (up to 6). Only clips of the previous episode are offered.','episode.recap.clipIds.')});
+scr.recap=drawRecap;
+
+/* ===== 9 run ===== */
+const RE=[8,9,10,11,12];let RSEL=[1,1,1,0,0];
+function drawRun(){$('#runlist').innerHTML=RE.map((e,i)=>`<label class="cb" data-d="Run episode"><input type="checkbox" data-r="${i}"${RSEL[i]?' checked':''}> Episode ${e} · ${title(e)} <span class="chip ${e===8?'w':''}">${e===8?'480p draft':e===9?'script':'planned'}</span></label>`).join('');$$('[data-r]').forEach(c=>c.addEventListener('change',()=>{RSEL[c.dataset.r]=c.checked?1:0;estim()}));estim()}
+D('run episode','Episode in the run','Tick the episodes to make. They run one after another.','The run list.',none,'Stage 11');
+const PER=14.5;
+function estim(){const n=RSEL.filter(Boolean).length,w=$('#wms').checked,cap=+$('#cap').value;const est=n*PER+(w?n*.06:0);$('#est').innerHTML=`${n} episodes · about <b>$${est.toFixed(2)}</b> in total (draft size). Cap: ${cap?'$'+cap:'<span class="warn">not set</span>'}`+(cap&&cap<est?' <span class="warn">The run will stop before the last episode.</span>':'');$('#startrun').disabled=!(cap>0&&n>0)}
+$('#cap').oninput=estim;$('#wms').onchange=estim;
+let RT=null,RP=0,RS=0;const RSTEPS=['Send','Setup','Script','Concept','Storyboard','Filming','Review'];
+function runTick(){const sel=RE.filter((e,i)=>RSEL[i]),cap=+$('#cap').value,per=PER/RSTEPS.length,total=sel.length*RSTEPS.length;if(RP>=total){clearInterval(RT);$('#runprog').innerHTML='<b class="ok">Finished.</b> '+sel.length+' episodes made. Report: 0 failed, 0 paused.';$('#stoprun').disabled=true;return}if(RS+per>cap){clearInterval(RT);$('#runprog').innerHTML='<b class="warn">Stopped at the cap.</b> Episode '+sel[Math.floor(RP/RSTEPS.length)]+' is parked as "Needs you". Resume after raising the cap.';$('#stoprun').disabled=true;$('#resumerun').disabled=false;return}RS+=per;RP++;const ei=Math.floor((RP-1)/RSTEPS.length);$('#runprog').textContent='Episode '+sel[ei]+' · '+RSTEPS[(RP-1)%RSTEPS.length]+' ('+RP+' of '+total+')'+($('#pause').value==='Before each step'?' · would pause for your OK here':'');$('#runbar').style.width=Math.round(RP/total*100)+'%';$('#runspent').textContent='Spent so far: $'+RS.toFixed(2)+' of cap $'+cap}
+scr.run=drawRun;
+/* ===== 10 publish ===== */
+function drawPub(){const tp=$('#tp').value,pl=$('#pl').value;const f=(s,e,t)=>tp.replace('{season}',String(s).padStart(2,'0')).replace('{episode}',String(e).padStart(2,'0')).replace('{title}',t);$('#pubprev').innerHTML=`Playlist: <b>${pl}</b><br>${f(1,8,'Ash on the Water')}<br>${f(1,9,'The Last Lantern')}<br>${f(2,1,'Hollow Tide')}<br><span class="m">Description:</span> ${norm($('#dt').value).replace('{chapters}','00:00 Winterhold, 12:03 Beyond the Wall, 21:44 Across the Sea').replace('{next}','S01E09').replace('{summary}','Maren looks for who opened the gate.')}`;const rows=[['Season 1',212.4,240],['Season 2',0,260],['Season 3',0,260]];const tot=rows.reduce((a,r)=>a+r[1],0),b=+$('#bud').value||0;const pc=b?Math.round(tot/b*100):0;$('#costrows').innerHTML=rows.map(r=>`<tr data-row data-dyn data-cs="${r[0]}"><td>${r[0]}</td><td>$${r[1].toFixed(2)}</td><td class="m">$${r[2]}</td></tr>`).join('');const bb=$('#budbar');bb.className='bar '+(pc>=100?'bad':pc>=80?'warn':'ok');$('i',bb).style.width=Math.min(100,pc)+'%';$('#budtxt').innerHTML='Total $'+tot.toFixed(2)+' of $'+b+' ('+pc+'%)'+(pc>=100?' <b class="bad">over budget</b>':pc>=80?' <b class="warn">over 80 percent</b>':'')}
+['tp','pl','dt','bud'].forEach(id=>$('#'+id).addEventListener('input',drawPub));scr.publish=drawPub;
+/* ===== 11 cast ===== */
+const STG=[['Season 1','16','Everyday, Injured, Recovering','face-16.png'],['Season 4 (4 years later)','20','Everyday, Armor','face-20.png'],['Season 7','28','Everyday, Crown robe','face-28.png']];
+function drawStg(){$('#stages').innerHTML=STG.map((s,i)=>`<tr data-row data-dyn data-st="${i}"><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`).join('')}
+const REL=[['Maren','Kael','love',3,30],['Maren','Davros','family',1,6],['Kael','Davros','rival',2,6],['Maren','Ilo','ally',9,30],['Kael','Ilo','enemy',12,30]];
+const POS={Maren:[260,60],Kael:[100,200],Davros:[420,200],Ilo:[260,280]};
+function drawRel(){const e=+$('#relr').value;$('#relep').textContent=e;$('#relsvg').innerHTML=REL.map((r,i)=>{const on=e>=r[3]&&e<=r[4];const a=POS[r[0]],b=POS[r[1]],c={love:'#f08a8a',family:'#57b894',rival:'#d8b46a',ally:'#8b95ff',enemy:'#f43f5e'}[r[2]];return on?`<g data-d="Relation edge" data-dyn data-ri="${i}" style="cursor:pointer"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="3"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-4}" text-anchor="middle">${r[2]}</text></g>`:''}).join('')+Object.keys(POS).map(n=>`<g data-d="Relation node" data-dyn data-rn="${n}" style="cursor:pointer"><circle cx="${POS[n][0]}" cy="${POS[n][1]}" r="22" fill="var(--card)" stroke="var(--accent)"/><text x="${POS[n][0]}" y="${POS[n][1]+4}" text-anchor="middle">${n}</text></g>`).join('')}
+$('#relr').oninput=drawRel;
+const CHR=[[1,'Ep. 1',1,''],[2,'Ep. 2',2,''],[3,'Ep. 3',3,''],[4,'Ep. 4',4,''],[5,'Ep. 5',5,''],[6,'Ep. 6 · The Old King\'s Last Winter',-20,'flashback'],[7,'Ep. 7',6,''],[8,'Ep. 8',7,'']];let CHO='rel';
+function drawChr(){const a=[...CHR];if(CHO==='story')a.sort((x,y)=>x[2]-y[2]);$('#chrono').innerHTML=a.map(x=>`<tr data-row data-dyn data-chr="${x[0]}"><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]<0?'20 years before (story time '+x[2]+')':'Year '+x[2]}</td><td>${x[3]?'<span class="chip w">flashback</span>':''}</td></tr>`).join('')}
+scr.cast=()=>{drawStg();drawRel();drawChr()};
+$$('#ctabs button').forEach(b=>b.addEventListener('click',()=>{$$('#ctabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-cp]').forEach(p=>p.hidden=p.dataset.cp!==b.dataset.c)}));
+$$('[data-co]').forEach(b=>b.addEventListener('click',()=>{CHO=b.dataset.co;$$('[data-co]').forEach(x=>x.setAttribute('aria-selected',x===b));drawChr()}));
+/* ===== 12 saved ===== */
+function drawSaved(){const f=$('#folder').value,p=$('#pat').value;$('#patprev').innerHTML=[[1,8,'Ash on the Water'],[1,9,'The Last Lantern'],[2,1,'Hollow Tide']].map(x=>f+'\\'+p.replace('{season}',String(x[0]).padStart(2,'0')).replace('{episode}',String(x[1]).padStart(2,'0')).replace('{title}',x[2])).join('<br>')}
+$('#folder').oninput=drawSaved;$('#pat').oninput=drawSaved;scr.saved=drawSaved;
+
+/* ===== click delegate ===== */
+const ACT={
+ newSeries(){modal(`<h2>New series</h2><label class="fld" data-d="Series name field"><span>Name</span><input id="nn" placeholder="e.g. The Silver Road"></label><div class="g g2"><label class="fld" data-d="Series language field"><span>Language</span><select><option>English</option><option>Hindi</option></select></label><label class="fld" data-d="Series format field"><span>Format</span><select><option>16:9</option><option>9:16</option></select></label></div><h3>Script mode</h3><label class="cb" data-d="Mode Plain plus Blueprint"><input type="radio" name="sm" checked> Plain + Blueprint (default)</label><label class="cb" data-d="Mode Plain only"><input type="radio" name="sm"> Plain only</label><label class="cb" data-d="Mode Auteur only"><input type="radio" name="sm"> Auteur only</label><h3>Start from</h3><label class="cb" data-d="Start empty"><input type="radio" name="st" checked> Empty</label><label class="cb" data-d="Start from open project"><input type="radio" name="st"> The open project (copies its script and cast)</label><label class="cb" data-d="Start from story"><input type="radio" name="st"> An imported story (EPUB, DOCX, PDF, TXT)</label><div class="row" style="margin-top:12px;justify-content:flex-end"><button data-act="closeModal" data-d="Cancel">Cancel</button><button class="pri" data-act="makeSeries" data-d="Create series">Create series</button></div>`)},
+ makeSeries(){const n=$('#nn').value.trim()||'New series';SERIES.unshift({id:Date.now(),name:n,kind:'New · 16:9',lang:'English',seasons:1,eps:0,filmed:0,status:'active',g:'#4f46e5,#10182e',saved:'just now'});closeModal();drawCards();toast('Series "'+n+'" created with one empty season');},
+ closeModal,
+ attach(){modal(`<h2>Attach existing projects</h2><p class="s m">Pick saved projects. Each gets a season and episode number and a link to the series. Project folders are not moved.</p>${['Maren intro test','Harbor fire (draft)','Council scene rough'].map((p,i)=>`<div class="row between item"><label class="cb" data-d="Attach project row"><input type="checkbox" ${i<2?'checked':''}> ${p}</label><span class="s">Season <input type="number" value="1" style="width:56px"> Episode <input type="number" value="${i+9}" style="width:56px"></span></div>`).join('')}<label class="cb" data-d="Offer cast"><input type="checkbox" checked> Offer their cast to the series (a face other episodes use is never replaced)</label><div class="row" style="margin-top:12px;justify-content:flex-end"><button data-act="closeModal" data-d="Cancel">Cancel</button><button class="pri" data-act="doAttach" data-d="Attach projects">Attach</button></div>`)},
+ doAttach(){closeModal();toast('2 projects attached as S01E09 and S01E10; cast offered in "New things"')},
+ importPkg(){modal(`<h2>Import package</h2><div class="item" data-d="Package file"><b>The Iron Crown.series.json</b><p class="s m">8 seasons · 73 episodes · world, map, 41 cast pictures, 3 stages</p></div><p class="s">A series with this id exists, so it will be imported as a copy "(imported)". Nothing is overwritten.</p><div class="row" style="justify-content:flex-end"><button data-act="closeModal" data-d="Cancel">Cancel</button><button class="pri" data-act="doImport" data-d="Import as a copy">Import as a copy</button></div>`)},
+ doImport(){SERIES.unshift({id:Date.now(),name:'The Iron Crown (imported)',kind:'Long drama · 16:9',lang:'English',seasons:8,eps:73,filmed:0,status:'active',g:'#4f46e5,#1d2a5c',saved:'just now'});closeModal();drawCards();toast('Imported as a copy')},
+ export(){toast('Package written: The Iron Crown.series.json (world, map, 41 pictures, 3 stages, scores, state). No project folders inside.')},
+ open(el){const s=SERIES.find(x=>x.id==el.dataset.id);toast('Opened "'+(s?s.name:'series')+'"');go('timeline')},
+ rename(el){const s=SERIES.find(x=>x.id==el.dataset.id);modal(`<h2>Rename</h2><label class="fld" data-d="Rename field"><span>New name</span><input id="rn" value="${s.name}"></label><div class="row" style="justify-content:flex-end"><button data-act="closeModal" data-d="Cancel">Cancel</button><button class="pri" data-act="doRename" data-id="${s.id}" data-d="Rename">Rename</button></div>`)},
+ doRename(el){const s=SERIES.find(x=>x.id==el.dataset.id);s.name=$('#rn').value||s.name;closeModal();drawCards();toast('Renamed. Folder names of sent episodes did not change.')},
+ dup(el){const s=SERIES.find(x=>x.id==el.dataset.id);SERIES.unshift({...s,id:Date.now(),name:s.name+' copy',filmed:0,saved:'just now',status:'active'});drawCards();toast('Copied the record. Project folders were not copied.')},
+ arch(el){const s=SERIES.find(x=>x.id==el.dataset.id);s.status=s.status==='archived'?'active':'archived';drawCards();toast(s.status==='archived'?'Archived: hidden from Active, nothing deleted':'Brought back to Active')},
+ del(el){const s=SERIES.find(x=>x.id==el.dataset.id);modal(`<h2>Delete "${s.name}"?</h2><p>Its world, cast, seasons and scripts are deleted from this computer. Projects made from it stay on disk and keep working.</p><div class="row" style="justify-content:flex-end"><button data-act="closeModal" data-d="Cancel">Cancel (default)</button><button class="pri dng" data-act="doDel" data-id="${s.id}" data-d="Delete now">Delete the series</button></div>`)},
+ doDel(el){SERIES=SERIES.filter(x=>x.id!=el.dataset.id);closeModal();drawCards();toast('Deleted')},
+ pinmode(){PINMODE=true;toast('Click the map to drop the pin')},
+ addscore(){const p=PLACES[PSEL];p.stage.sc++;drawPlace();toast('Score saved on '+p.n)},
+ rmstage(){PLACES[PSEL].stage=null;drawMap();toast('Stage removed from the place')},
+ attachstage(){PLACES[PSEL].stage={objs:11,cams:2,sc:0,kb:310};drawMap();toast('Stage attached from the open project (310 KB, limit 5 MB)')},
+ mark(){const n='New part';if(!PTS.some(p=>p[0]===n)){PTS.push([n,'pa','a',[10]]);SCRIPT.push([n,'INT. NEW SCENE\nWrite here.'])}drawScript();toast('Marker inserted at the cursor: === PART: New part ===')},
+ filterpart(){PFILT=PFILT?null:'Winterhold';drawScript()},
+ split(){SPLIT=true;const i=SCRIPT.findIndex(s=>s[0]==='Across the Sea');if(i>=0)SCRIPT.splice(i,1);drawScript();$('#splitnote').textContent='Moved to Episode 9 (new). Old episode marked "changed since send". Join back is possible until both are sent.';toast('Part moved to its own episode; no text lost')},
+ join(){if(!SPLIT){toast('Nothing to join: no part was split');return}SPLIT=false;SCRIPT.splice(2,0,['Across the Sea','EXT. PORT EMBER - DOCKS - DAY\nA ship burns slowly at anchor. Nobody on the quay looks at it.']);drawScript();$('#splitnote').textContent='Joined back. The text is identical to before.';toast('Joined back')},
+ suggest(){UON=UON.map((x,i)=>i<5?1:i===6?1:0);drawUses();toast('Ticked the entries whose names appear in the script')},
+ regen(){$('#stale').style.display='none';toast('Blueprint made again from the current script (about 5 cents)')},
+ editplain(){$('#stale').style.display='block';toast('The plain script changed: the Blueprint is now stale')},
+ confirm(){toast('Facts confirmed. Episode 9 will open with the story so far and the carried looks.')},
+ runcheck(){FRAN=true;drawFid();drawChap();toast('Checked 6 parts: 3 shown, 1 partly, 1 missing, 1 not checked');$('#runbtn').textContent='Run again (about 40 cents)'},
+ copychap(){toast('Copied:\n00:00 Winterhold\n12:03 Beyond the Wall\n21:44 Across the Sea')},
+ startrun(){RP=0;RS=0;$('#startrun').disabled=true;$('#stoprun').disabled=false;$('#resumerun').disabled=true;RT=setInterval(runTick,500);runTick()},
+ stoprun(){clearInterval(RT);$('#stoprun').disabled=true;$('#resumerun').disabled=false;$('#runprog').innerHTML+=' <b class="warn">Stopped. The project is parked as "Needs you".</b>'},
+ resumerun(){$('#resumerun').disabled=true;$('#stoprun').disabled=false;RT=setInterval(runTick,500)},
+ addstage(){STG.push(['Season '+(STG.length*3+2),'35','Everyday','(new face optional)']);drawStg();toast('Stage added')}
+};
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button,.chip,[data-d],[data-act],.rail a,.dot,.pin,tr[data-row],.vrow,[data-ep],[data-pl],.steps span');
+ if(!el)return;
+ if(el.closest('#drawer')||el.closest('header')||el.id==='dclose')return;
+ if(el.closest('#modal')&&!el.closest('button')&&!el.closest('[data-d]'))return;
+ if(el.matches('input,select,textarea'))return;
+ if(el.dataset.ep&&el.dataset.step!==undefined){const i=+el.dataset.ep,k=+el.dataset.step,p=prog2(i);SEL=i;openDrawer('Episode '+i+' · '+STEPS[k],'State: '+{done:'done',part:'part done',none:'not started',unknown:'unknown (the project folder was not found; it is never shown as "not started")'}[p[k]]+'. Read from the project\'s saved state when this page opens and after Send or a finished shot, and cached with the time.','episode.progress.',none,'Stage 11');vdraw();epPanel();return}
+ if(el.dataset.season){OPEN[el.dataset.season]=!OPEN[el.dataset.season];vdraw();return}
+ if(el.dataset.ep){SEL=+el.dataset.ep;vdraw();epPanel();openDrawer('Episode '+SEL+': '+title(SEL),'Selects the episode and shows its nine steps, story-so-far state and fidelity on the right. Double work is not done here: the episode runs through its own project.','Nothing.',none,'Stage 2');return}
+ if(el.dataset.fp){openDrawer('Script part',el.dataset.fp+' \u2014 the footage check says whether this is on screen, with a suggested time. A part the model did not answer is "not checked", never "missing".','Nothing.',none,'Stage 9');return}
+ if(el.dataset.ch){openDrawer('Chapter: '+el.dataset.ch,'The chapter starts at the cue time of the first scene of this Part. Written into the YouTube description when the rules are met.','episode.chapters.',none,'Stage 9');return}
+ if(el.dataset.cs){openDrawer(el.dataset.cs+' cost','Actual cost comes from the cost ledger of each episode project; the estimate is the plan before the run. Click Cost per episode for lines.','Nothing.',none,'Stage 12');return}
+ if(el.dataset.st!==undefined){const s=STG[+el.dataset.st];$('#stagedet').innerHTML='<b>'+s[0]+'</b><p class="s">Age '+s[1]+'. Looks: '+s[2]+'. Face picture: '+s[3]+'.</p><p class="s m">From this season on the locks and the carried look use this stage. The face picture is used for the character sheet of the episodes after it.</p>';openDrawer('Stage: '+s[0],'A time-skip stage for Maren: age, extra description words, looks and an optional face picture, from a season or an episode on.','CastMember.stages.',none,'Stage 13');return}
+ if(el.dataset.ri!==undefined){const r=REL[+el.dataset.ri];$('#reldet').innerHTML='<b>'+r[0]+' \u2194 '+r[1]+'</b> ('+r[2]+')<p class="s m">From episode '+r[3]+' to '+r[4]+'.</p>';openDrawer('Relation: '+r[0]+' and '+r[1],'A '+r[2]+' relation from episode '+r[3]+' to '+r[4]+'. The graph shows only the relations in force at the chosen episode.','Series.relations.',none,'Stage 14');return}
+ if(el.dataset.rn){$('#reldet').innerHTML='<b>'+el.dataset.rn+'</b><p class="s m">All relations at this episode are drawn as lines.</p>';openDrawer('Character: '+el.dataset.rn,'A cast member of the series. Lines show who stands to whom at the chosen episode.','Series.relations.',none,'Stage 14');return}
+ if(el.dataset.chr){openDrawer('Episode '+el.dataset.chr,'Release order is when viewers see it; story order is when it happens. Story so far stays in release order.','episode.storyTime.',none,'Stage 14');return}
+ if(el.dataset.pl!==undefined||el.dataset.pn||el.dataset.pp||el.dataset.ci!==undefined)return;
+ const act=el.dataset.act;if(act){const [n,...a]=act.split(':');
+  if(n==='toast'){toast(a.join(':'))}
+  else if(n==='go'){go(a[0])}
+  else if(n==='card'){CST[+a[0]]=+a[1];drawCards6();toast(a[1]==='1'?'Accepted: the plain script changed (about 1 cent)':'Refused')}
+  else if(n==='fact'){if(a[1]==='3'){toast('Edit the words, subject or kind (mock)');}else{FST[+a[0]]=+a[1];drawFacts()}}
+  else if(n==='promo'){PST[+a[0]]=+a[1];drawPromos();toast(a[1]==='1'?'Added to the series; it will show in "World for this episode" of episode 9':'Kept in this episode only')}
+  else if(ACT[n])ACT[n](el,e)}
+ if(el.dataset.nodrawer!==undefined)return;
+ if(el.closest('#modal')&&act&&!el.dataset.d)return;
+ if(el.matches('.steps span')&&!el.dataset.d)return;
+ showDetails(el)});
+/* tabs inside sections must not open drawer unless they have a note; they do. */
+/* rail */
+$$('.rail a').forEach(a=>a.addEventListener('click',()=>{if(a.id==='railSeries')go('list')}));
+/* form control change notes */
+document.addEventListener('change',e=>{const el=e.target;if(el.closest('#setupForm')||el.closest('[data-sf]')||el.closest('[data-u]')||el.closest('[data-r]')||el.id==='cap')return;if(el.matches('input,select,textarea')&&el.closest('.scr'))toast('Changed in the mock (saved in the real app)')});
+go(location.hash.slice(1)&&$('#'+location.hash.slice(1))?location.hash.slice(1):'list');
+</script>
+</body>
+</html>
