@@ -16,6 +16,7 @@ import { applyStagesToProject, stagesUsedBy } from './stageGlue';
 import type { SeriesProjectExtras } from './projectExtras';
 import { EMPTY_CHOREOGRAPHY_STATE } from '../choreography/types';
 import { SeasonStep } from './SeasonStep';
+import { resolveSetup } from './setupMap';
 import { SetupStep } from './SetupStep';
 import { WorldStep } from './WorldStep';
 import { genreCard } from './genreCards';
@@ -39,13 +40,15 @@ export type SeriesProject = SeriesProjectExtras & {
   /** The app's own New project: it saves the open project first and refuses a folder that already holds one. Null = not made. */
   createNew?: (folder: string, name: string) => Promise<ProjectState | null>;
   /** The app's own Open project, which also saves the open one first. */
-  open?: (folder: string) => Promise<unknown>;
+  open?: (folder: string, options?: { stay?: boolean }) => Promise<unknown>;
   apply: (next: ProjectState) => void;
   show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
   /** Opens Swap character with the clip of this shot; the result becomes a take of it. */
   swapClip?: (shot: ShotPrompt) => void;
   /** The app's autonomous run for saved projects (the Projects page "Run autonomous"). Resolves when it ends. */
-  runAutonomous?: (paths: string[]) => Promise<void>;
+  runAutonomous?: (paths: string[]) => Promise<{ ok: boolean; message?: string } | void>;
+  /** The newest state of the open project, read from the app (not from the props of a page that may be left). */
+  state?: () => { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[]; path: string | null } | null;
 };
 export type SeriesPageProps = ProjectState & {
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
@@ -64,7 +67,7 @@ export type StepProps = SeriesPageProps & {
   episodeId: string;
   pick: (episodeId: string) => void;
   goTo: (step: StepId) => void;
-  actions: { send: (episodeId: string) => Promise<void>; makeFinal: () => Promise<void>; updateOpen: () => Promise<void>; openLast: (episodeId: string) => Promise<void> };
+  actions: { send: (episodeId: string, options?: { stay?: boolean }) => Promise<void>; makeFinal: () => Promise<void>; updateOpen: () => Promise<void>; openLast: (episodeId: string) => Promise<void> };
   sending: boolean;
 };
 
@@ -111,7 +114,7 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
   };
 
   const actions: StepProps['actions'] = {
-    send: async (id) => {
+    send: async (id, options) => {
       if (!series || sending) return;
       const fresh = await change((entry) => entry);
       if (!fresh) return;
@@ -138,8 +141,10 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
         }
         writeProjectHubUiPrefs(folder.trim().toLowerCase(), { ...made.setup.hub, ...(Object.keys(made.setup.setup).length ? { setup: made.setup.setup } : {}) } as Parameters<typeof writeProjectHubUiPrefs>[1]);
         await change((entry) => recordSend(entry, id, { path: folder, name }, now));
-        notify(`"${name}" is a new project now: 9:16, 480p draft. The project that was open was saved first.`, { tone: 'success' });
-        project.show('PROJECT', 'script');
+        const shape = resolveSetup(fresh, findEpisode(fresh, id)?.episode);
+        notify(`"${name}" is a new project now: ${shape.format ?? '9:16'}, ${shape.videoResolution ?? '480p'} draft. The project that was open was saved first.`, { tone: 'success' });
+        // A season run stays on the Series page; one episode sent by hand goes to its script.
+        if (!options?.stay) project.show('PROJECT', 'script');
       } catch (problemHere) { say(problemHere); } finally { setSending(false); }
     },
     makeFinal: async () => {

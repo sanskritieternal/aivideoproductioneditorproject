@@ -2,7 +2,7 @@
  * Run a whole season without asking at every step (plan 108, stage 11). A small, deterministic state machine: it never calls a model or the
  * app itself; every step is done by an injected `runStep`. It refuses to start without a spending limit.
  */
-export const RUN_STEPS = ['send', 'setup', 'script', 'concept', 'storyboard', 'filming', 'review'] as const;
+export const RUN_STEPS = ['send', 'setup', 'script', 'shots', 'concept', 'storyboard', 'filming', 'review'] as const;
 export type RunStepName = (typeof RUN_STEPS)[number];
 export type PauseRule = 'never' | 'each-step' | 'before-spending';
 
@@ -21,7 +21,7 @@ export type RunOptions = {
   estimate?: (episodeId: string, step: RunStepName) => number;
 };
 
-export const PAID_STEPS: readonly RunStepName[] = ['script', 'concept', 'storyboard', 'filming', 'review'];
+export const PAID_STEPS: readonly RunStepName[] = ['script', 'shots', 'concept', 'storyboard', 'filming', 'review'];
 
 export type RunStatus = 'ready' | 'running' | 'waiting' | 'stopped' | 'cap' | 'finished';
 export type Waiting = { episodeId: string; step: RunStepName; reason: 'each-step' | 'before-spending'; estimate: number; text: string };

@@ -6,12 +6,11 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | New | 0 |
 | Removed | 0 |
-| Changed | 2 |
+| Changed | 1 |
 
 
 ## Changed
 
-- `enum:Workspace`
 - `type:ElectronProjectApi.statSummary`
 
 ## Counts

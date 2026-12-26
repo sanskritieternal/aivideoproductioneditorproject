@@ -53,7 +53,7 @@ export const RecapStep: React.FC<StepProps> = (props) => {
       return;
     }
     if (!(await confirmAction('Put the intro and end card on the timeline of the open project? Clips made earlier by this button are replaced, not doubled. The recap only keeps room: its clips come from the previous episode.', { confirmLabel: 'Make the draft timeline' }))) return;
-    timeline.apply(applyPackaging<PackClip>(timeline.clips, plan, (_item, base) => base));
+    timeline.apply(applyPackaging<PackClip>(timeline.clips, plan, timeline.make ?? ((_item, base) => base)));
     notify('The draft timeline has the intro and end card. Press Make again after a new cut; it does not double them.', { tone: 'success' });
   };
 

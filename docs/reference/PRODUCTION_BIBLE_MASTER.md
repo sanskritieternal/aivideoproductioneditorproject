@@ -2196,7 +2196,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | `writeProjectFile?` | (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' \| 'base64' }) => Promise<{ ok: boolean }> |  | field |
 | `deleteProjectFile?` | (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }> |  | field |
 | `trashFolder?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }> |  | field |
-| `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; hasScript?: boolean; hasWorld?: boolean; savedAt: string \| null; } \| null> |  | field |
+| `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; hasScript?: boolean; hasWorld?: boolean; usageGroups?: Array<{ provider: string; model?: string; kind: string; unitLabel: string; outcome?: string; units: number; count: number }>; costRates?: CostRate[] \| null; savedAt: string \| null; } \| null> | The usage ledger in groups and the project's own price list, for the Series page to price (plan 108). | field |
 | `renameProject?` | (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }> |  | field |
 | `duplicateProject?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; path: string; name: string }> |  | field |
 | `readRecentProjects?` | () => Promise<RecentProject[]> |  | field |
