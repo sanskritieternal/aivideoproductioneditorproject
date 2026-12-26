@@ -9910,6 +9910,7 @@ Or add the new clips after the last one?`,
                 return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
             } : undefined,
             open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
+            state: () => { const now = projectAgentStateRef.current; return now ? { storyBible: now.storyBible, references: now.references, shotPrompts: now.shotPrompts, path: now.projectPath } : null; },
             runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
                 await autonomousRun.run(paths);
                 // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.

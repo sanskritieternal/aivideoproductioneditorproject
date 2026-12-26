@@ -47,6 +47,8 @@ export type SeriesProject = SeriesProjectExtras & {
   swapClip?: (shot: ShotPrompt) => void;
   /** The app's autonomous run for saved projects (the Projects page "Run autonomous"). Resolves when it ends. */
   runAutonomous?: (paths: string[]) => Promise<{ ok: boolean; message?: string } | void>;
+  /** The newest state of the open project, read from the app (not from the props of a page that may be left). */
+  state?: () => { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[]; path: string | null } | null;
 };
 export type SeriesPageProps = ProjectState & {
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
