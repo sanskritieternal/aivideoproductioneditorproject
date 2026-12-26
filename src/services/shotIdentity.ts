@@ -16,7 +16,8 @@
 import type { ShotPrompt } from '../types';
 import { hashText } from '../utils/hashText.ts';
 
-export type MediaBaseline = { hash: string; media: string };
+/** `image` (clips only): the key of the starting picture when the clip was made. It is kept apart from the hash so a save, which renames the picture, does not look like a new picture. */
+export type MediaBaseline = { hash: string; media: string; image?: string };
 export type ShotTracking = { image?: MediaBaseline; video?: MediaBaseline };
 
 /** What a picture is made from. Notes (description) are not an input; the prompt is. */
@@ -40,7 +41,12 @@ const pick = (shot: ShotPrompt, keys: readonly string[]): string => keys.map((ke
 export const imageInputsHash = (shot: ShotPrompt): string => hashText(pick(shot, IMAGE_INPUTS));
 
 /** Includes the picture the clip starts from, so a new picture makes an older clip out of date. */
-export const videoInputsHash = (shot: ShotPrompt): string => hashText(`${pick(shot, IMAGE_INPUTS)}#${pick(shot, MOTION_INPUTS)}#${mediaKey(shot.imageUrl)}`);
+export const videoInputsHash = (shot: ShotPrompt): string => hashText(`${pick(shot, IMAGE_INPUTS)}#${pick(shot, MOTION_INPUTS)}`);
+
+/** The hash older builds wrote: it had the picture's address inside, so it changed when a save renamed the picture. Still accepted for clips made before. */
+const legacyVideoInputsHash = (shot: ShotPrompt): string => hashText(`${pick(shot, IMAGE_INPUTS)}#${pick(shot, MOTION_INPUTS)}#${mediaKey(shot.imageUrl)}`);
+
+const videoBaselineFor = (shot: ShotPrompt, media: string): MediaBaseline => ({ hash: videoInputsHash(shot), media, image: mediaKey(shot.imageUrl) });
 
 /** A data: address up to this long is still hashed whole; a longer one is sampled (see mediaKeyOf). */
 const DATA_ADDRESS_FULL_HASH_LIMIT = 4096;
@@ -85,7 +91,7 @@ export const baselineForSavedPaths = (baseline: ShotTracking | undefined, paths:
   if (!baseline) return baseline;
   const next: ShotTracking = {};
   if (baseline.image && paths.imagePath) next.image = { hash: baseline.image.hash, media: mediaKeyOf(paths.imagePath) };
-  if (baseline.video && paths.videoPath) next.video = { hash: baseline.video.hash, media: mediaKeyOf(paths.videoPath) };
+  if (baseline.video && paths.videoPath) next.video = { ...baseline.video, media: mediaKeyOf(paths.videoPath), ...(baseline.video.image && paths.imagePath ? { image: mediaKeyOf(paths.imagePath) } : {}) };
   return next.image || next.video ? next : undefined;
 };
 
@@ -107,7 +113,7 @@ export const reconcileShotTracking = (shots: ShotPrompt[], makeId: () => string 
     const videoKey = mediaKey(shot.videoUrl);
     const nextTrack: ShotTracking = {};
     if (imageKey) nextTrack.image = track.image && track.image.media === imageKey ? track.image : { hash: imageInputsHash(shot), media: imageKey };
-    if (videoKey) nextTrack.video = track.video && track.video.media === videoKey ? track.video : { hash: videoInputsHash(shot), media: videoKey };
+    if (videoKey) nextTrack.video = track.video && track.video.media === videoKey ? track.video : videoBaselineFor(shot, videoKey);
     const sameTrack = JSON.stringify(nextTrack) === JSON.stringify(track);
     const needsId = !typed.shotId;
     if (sameTrack && !needsId) return shot;
@@ -121,11 +127,17 @@ export const reconcileShotTracking = (shots: ShotPrompt[], makeId: () => string 
 
 export type ShotStaleness = { image: boolean; video: boolean };
 
+/** A clip is out of date when the motion or the picture inputs changed, or when its starting picture was replaced. */
+const videoOutOfDate = (shot: ShotPrompt, baseline: MediaBaseline): boolean => {
+  if (baseline.image === undefined) return baseline.hash !== videoInputsHash(shot) && baseline.hash !== legacyVideoInputsHash(shot);
+  return baseline.hash !== videoInputsHash(shot) || baseline.image !== mediaKey(shot.imageUrl);
+};
+
 export const shotStaleness = (shot: ShotPrompt): ShotStaleness => {
   const track = trackingOf(shot);
   return {
     image: Boolean(shot.imageUrl && track.image && track.image.media === mediaKey(shot.imageUrl) && track.image.hash !== imageInputsHash(shot)),
-    video: Boolean(shot.videoUrl && track.video && track.video.media === mediaKey(shot.videoUrl) && track.video.hash !== videoInputsHash(shot)),
+    video: Boolean(shot.videoUrl && track.video && track.video.media === mediaKey(shot.videoUrl) && videoOutOfDate(shot, track.video)),
   };
 };
 
@@ -146,7 +158,7 @@ export const acceptCurrentMedia = (shot: ShotPrompt): ShotPrompt => {
   const typed = shot as WithTracking;
   const next: ShotTracking = {};
   if (shot.imageUrl) next.image = { hash: imageInputsHash(shot), media: mediaKey(shot.imageUrl) };
-  if (shot.videoUrl) next.video = { hash: videoInputsHash(shot), media: mediaKey(shot.videoUrl) };
+  if (shot.videoUrl) next.video = videoBaselineFor(shot, mediaKey(shot.videoUrl));
   const updated: WithTracking = { ...typed };
   if (next.image || next.video) updated.mediaBaseline = next; else delete updated.mediaBaseline;
   return updated;

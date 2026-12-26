@@ -2,6 +2,7 @@ import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type Functi
 import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
 import { interactionMedia, nanoBanana3Request, omniVideoRequest, speechRequest, speechWavBytes } from './geminiInteractions.ts';
 import { withModelFallback } from './geminiModelFallback.ts';
+import { parseScriptMinutes, scriptMinutesInstruction, scriptWordTarget } from './scriptMinutes.ts';
 import { geminiClientOptions } from './geminiBaseUrl.ts';
 import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService.ts';
 import { type MediaItem, type ScriptAnalysisResult, type StoryBible, type ChatMessage, type ShotPrompt, type ReviewFeedback, type ScriptLength, type CinematographyCritique, type AudioScoreRequest, type TimelineClip, type ReferenceItem, type AudioCue, type ScriptQualityReport, type ScriptDoctorImprovement, type NeurocinematicsAnalysisResult, type AudioPsychoacousticsResult, type DirectorShot, type DirectorTreatment, type SubtitleWordTiming, type ShotContinuityReview, type ShotVideoReview } from '../types.ts';
@@ -2095,9 +2096,13 @@ export const generateScript = async (prompt: string, length: ScriptLength): Prom
 export const generateScriptWithMode = async (
     prompt: string,
     length: ScriptLength,
-    mode: 'fast' | 'slow' = 'slow'
+    mode: 'fast' | 'slow' = 'slow',
+    options: { minutes?: number } = {}
 ): Promise<string> => {
-    const lengthInstruction = getScriptLengthInstruction(length);
+    // A number of minutes typed on the Script page replaces the rule of the project type.
+    const minutes = parseScriptMinutes(options.minutes);
+    const lengthInstruction = minutes ? scriptMinutesInstruction(minutes) : getScriptLengthInstruction(length);
+    const wordTokens = minutes ? Math.min(32000, Math.round(scriptWordTarget(minutes) * 2)) : 0;
 
     const content = `You are an expert screenwriter embodying the storytelling principles of Robert McKee (Story) and Joseph Campbell (The Hero's Journey).
 
@@ -2112,14 +2117,14 @@ export const generateScriptWithMode = async (
     if (shouldUseReplicateForGoogleModels()) {
         try {
             return await generateTextWithGemini3ProReplicate(content, {
-                maxTokens: isFast ? 2400 : 4800,
+                maxTokens: Math.max(isFast ? 2400 : 4800, wordTokens),
                 temperature: isFast ? 0.7 : 0.8,
             });
         } catch (error) {
             if (!isFast && isHighDemandModelError(error)) {
                 console.warn('Quality script model unavailable on Replicate. Falling back to fast script mode.');
                 return generateTextWithGemini3ProReplicate(content, {
-                    maxTokens: 2400,
+                    maxTokens: Math.max(2400, wordTokens),
                     temperature: 0.7,
                 });
             }

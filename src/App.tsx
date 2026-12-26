@@ -337,6 +337,9 @@ const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
 const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
 const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
 import { addChangeRequest } from './services/reviewLogic';
+import { extractSetupFromPackage } from './services/projectSetup';
+import { readProjectHubUiPrefs, writeProjectHubUiPrefs } from './workspaces/project-hub/hubPrefs';
+import { setupPrefsPatchFromPackage } from './workspaces/project-hub/setupPatch';
 const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
 const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
 const AuteurScriptStudioWorkspace = lazy(() => import('./workspaces/AuteurScriptStudioWorkspace'));
@@ -10377,6 +10380,13 @@ Or add the new clips after the last one?`,
                         name: projectName || storyBible.title?.trim() || 'Untitled Project',
                         folder: projectPath,
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
+                        // The package's seconds per clip, picture size and aspect ratio go into the project's Setup when it has none saved (APP-1100).
+                        applySetup: (pkg) => {
+                            const scope = (projectPathRef.current || '').trim().toLowerCase();
+                            if (!scope) return;
+                            const patch = setupPrefsPatchFromPackage(readProjectHubUiPrefs(scope), extractSetupFromPackage(pkg));
+                            if (Object.keys(patch).length) writeProjectHubUiPrefs(scope, patch);
+                        },
                         apply: (next) => {
                             // A project still called "Untitled Project" takes the film's title with its script (APP-1060).
                             const filmTitle = next.storyBible.title?.trim();

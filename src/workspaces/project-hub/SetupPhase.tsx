@@ -35,6 +35,7 @@ import { isFilmingVideoModel, isMarketingImageModel, isReferenceImageModel, list
 import { ASPECT_RATIO_VALUES, formatCinemascopeLabel, type AspectRatioOption } from './aspectRatio';
 import { filmingModelOptions, referenceModelOptions } from './modelCatalogs';
 import type { ProductionPhase } from './phases';
+import { applySetupValues } from './setupApply';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -179,16 +180,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     });
     const flags = (): SetupFlags => ({ contextMemory: useGeminiContextMemory, storyboardAutoRefine: useStoryboardContinuityAutoRefine, filmingAutoRefine: useFilmingContinuityAutoRefine });
 
-    const applyValues = (values: SetupValues) => {
-        if (values.referenceImageModel && isReferenceImageModel(values.referenceImageModel)) setReferenceImageModel(values.referenceImageModel);
-        if (values.marketingImageModel && isMarketingImageModel(values.marketingImageModel)) setMarketingImageModel(values.marketingImageModel);
-        if (values.videoModel && isFilmingVideoModel(values.videoModel)) setVideoModel(values.videoModel);
-        if (values.imageSize && isImageSize(values.imageSize)) setImageSize(values.imageSize);
-        if (values.videoResolution !== undefined) updateBible({ videoResolution: values.videoResolution as StoryBible['videoResolution'] });
-        if (typeof values.videoSeconds === 'number') setVideoDurationSeconds(values.videoSeconds);
-        if (values.aspectRatio && (ASPECT_RATIO_VALUES as string[]).includes(values.aspectRatio)) setReferenceAspectRatio(values.aspectRatio as AspectRatioOption);
-        if (values.visualStyle) setVisualStyle(values.visualStyle);
-    };
+    const applyValues = (values: SetupValues) => applySetupValues(values, { setReferenceImageModel, setMarketingImageModel, setVideoModel, setImageSize, updateBible, setVideoDurationSeconds, setReferenceAspectRatio, setVisualStyle });
     const applyFlags = (next: SetupFlags) => {
         if (typeof next.contextMemory === 'boolean') setUseGeminiContextMemory(next.contextMemory);
         if (typeof next.storyboardAutoRefine === 'boolean') setUseStoryboardContinuityAutoRefine(next.storyboardAutoRefine);

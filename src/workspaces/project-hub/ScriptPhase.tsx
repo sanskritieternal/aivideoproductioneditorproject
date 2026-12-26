@@ -2,6 +2,7 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
+import { MAX_SCRIPT_MINUTES, SCRIPT_MINUTE_CHOICES, parseScriptMinutes, scriptWordTarget } from '../../services/scriptMinutes';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
@@ -418,6 +419,8 @@ import type { StyleLock } from '../../services/styleLock';
 import type { WorldLook } from '../../services/styleLock';
 
 export type ScriptPhaseProps = {
+  /** Fills the empty Setup fields from an imported package (seconds, picture size, aspect ratio, video size, style); returns what it did. */
+  applyPackageToSetup?: (pkg: import('../../services/projectPackage').ParsedProjectPackage) => import('../../services/projectSetup').ImportRow[];
   addPreset: (preset: string) => void;
   apiKeyReady: boolean;
   autoLinkMoodboardToConcept: (items?: Array<{ id: string; url: string; label?: string; }>) => Promise<void>;
@@ -438,7 +441,7 @@ export type ScriptPhaseProps = {
   handleApproveMoodboardLink: (itemId: string) => void;
   handleDeletePersonaPreset: (id: string) => void;
   handleEditScriptSelection: () => Promise<void>;
-  handleGenerateScript: () => Promise<void>;
+  handleGenerateScript: (minutes?: number) => Promise<void>;
   handleLoadPersonaPreset: (preset: { directorPersonaId: string; cameraPresetId: string; lensPresetId: string; lightingPresetId: string; label: string; }) => void;
   handleMoodboardClear: () => void;
   handleMoodboardRemove: (id: string) => void;
@@ -524,6 +527,7 @@ export type ScriptPhaseProps = {
 };
 
 const ScriptPhase: React.FC<ScriptPhaseProps> = ({
+  applyPackageToSetup,
   addPreset,
   apiKeyReady,
   autoLinkMoodboardToConcept,
@@ -629,6 +633,8 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
   worldLook,
 }) => {
     const [inspTab, setInspTab] = useState<'story' | 'art' | 'film' | 'moodboard'>('story');
+    // Script length in minutes typed for the AI Writer; empty means the length type decides.
+    const [scriptMinutesText, setScriptMinutesText] = useState('');
     const selectInspTab = (tab: 'story' | 'art' | 'film' | 'moodboard') => {
         setInspTab(tab);
         if (tab === 'art' || tab === 'film') setStyleTab(tab);
@@ -702,7 +708,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                             <div className="app-menu script-page__menu-panel" role="menu">
                                                 <div className="app-menu__section app-menu__section--list">
                                                     <button type="button" className="app-menu-item" onClick={(event) => { scriptFileInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>Script file (PDF, DOCX, TXT…)</button>
-                                                    <PackageImportButton storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} sceneWallState={sceneWallState} onChangeSceneWallState={onChangeSceneWallState} onDone={() => { document.querySelector('.script-page__menu')?.removeAttribute('open'); }} />
+                                                    <PackageImportButton storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} sceneWallState={sceneWallState} onChangeSceneWallState={onChangeSceneWallState} onSetupFromPackage={applyPackageToSetup} onDone={() => { document.querySelector('.script-page__menu')?.removeAttribute('open'); }} />
                                                     {canUseSceneWall && (
                                                         <button type="button" className="app-menu-item" onClick={(event) => { scriptSceneWallPdfInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>PDF → Scene Wall (1 click)</button>
                                                     )}
@@ -1232,14 +1238,15 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                         {scriptInputMode === 'generate' && canGenerateScript && (
                                             <div className="p-4 bg-panel border-b border-line">
                                                 <div className="flex flex-col gap-2">
-                                                    <div className="flex gap-2">
-                                                        <input
-                                                            type="text"
-                                                            value={scriptGenerationPrompt}
-                                                            onChange={e => setScriptGenerationPrompt(e.target.value)}
-                                                            placeholder="Describe your story idea..."
-                                                            className="flex-grow bg-card border border-line-strong rounded-lg p-2 text-sm focus:ring-1 focus:ring-accent"
-                                                        />
+                                                    <textarea
+                                                        value={scriptGenerationPrompt}
+                                                        onChange={e => setScriptGenerationPrompt(e.target.value)}
+                                                        placeholder="Describe your story idea: who it is about, what happens, the tone, anything the script must include..."
+                                                        rows={6}
+                                                        aria-label="Story idea"
+                                                        className="w-full bg-card border border-line-strong rounded-lg p-3 text-sm leading-relaxed resize-y min-h-[120px] focus:ring-1 focus:ring-accent"
+                                                    />
+                                                    <div className="flex flex-wrap items-center gap-2">
                                                         <select
                                                             value={scriptLength}
                                                             onChange={(e) => {
@@ -1262,6 +1269,19 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                                             <option value="feature">Feature Treatment</option>
                                                             <option value="series-pilot">Series Pilot</option>
                                                         </select>
+                                                        <label className="flex items-center gap-1 text-sm text-fg-muted">
+                                                            <span>Minutes</span>
+                                                            <input
+                                                                type="number" inputMode="numeric" min={1} max={MAX_SCRIPT_MINUTES} step={1}
+                                                                value={scriptMinutesText}
+                                                                onChange={(e) => setScriptMinutesText(e.target.value)}
+                                                                placeholder="Auto"
+                                                                list="script-minute-choices"
+                                                                aria-label="Script length in minutes (empty: use the length type)"
+                                                                className="w-20 bg-card border border-line-strong rounded-lg p-2 text-sm"
+                                                            />
+                                                            <datalist id="script-minute-choices">{SCRIPT_MINUTE_CHOICES.map((value) => <option key={value} value={value} />)}</datalist>
+                                                        </label>
                                                         <select
                                                             value={scriptWritingMode}
                                                             onChange={(e) => setScriptWritingMode(e.target.value as 'fast' | 'slow')}
@@ -1271,9 +1291,11 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                                             <option value="slow">Slow Quality</option>
                                                         </select>
                                                     </div>
-                                                    <button onClick={handleGenerateScript} className="bg-action hover:brightness-110 text-white font-bold py-2 rounded-lg text-sm w-full">
+                                                    <button onClick={() => { void handleGenerateScript(parseScriptMinutes(scriptMinutesText) ?? undefined); }} className="bg-action hover:brightness-110 text-white font-bold py-2 rounded-lg text-sm w-full">
                                                         {scriptWritingMode === 'fast' ? 'Generate (Fast)' : 'Generate (Quality)'}
                                                     </button>
+                                                    {scriptMinutesText.trim() && parseScriptMinutes(scriptMinutesText) === null && <p className="text-[11px] text-fg-muted" role="status">Minutes must be a number from 1 to {MAX_SCRIPT_MINUTES}. Until then the length type above is used.</p>}
+                                                    {parseScriptMinutes(scriptMinutesText) !== null && <p className="text-[11px] text-fg-muted" role="status">The writer is asked for about {parseScriptMinutes(scriptMinutesText)} minutes (about {scriptWordTarget(parseScriptMinutes(scriptMinutesText)!)} words). The length type above then only sets the kind of script. A very long script may come out shorter than asked; use Script Doctor or write it in parts.</p>}
                                                     <p className="text-[11px] text-fg-muted">
                                                         Tip: use <span className="text-accent">Image -&gt; Script</span> above to generate from visual references.
                                                     </p>

@@ -56,7 +56,7 @@ test('a clip goes out of date when the motion changes or its starting picture is
   assert.deepEqual(shotStaleness(motion), { image: false, video: true }, 'the picture is fine, the clip is not');
   const newPicture = reconcileShotTracking([{ ...shots[0], imageUrl: 'file:///b.png' }], id)[0];
   assert.deepEqual(shotStaleness(newPicture), { image: false, video: true }, 'a new starting picture leaves the old clip behind');
-  assert.equal(videoInputsHash(shots[0]) === videoInputsHash(newPicture), false);
+  assert.equal(videoInputsHash(shots[0]) === videoInputsHash(newPicture), true, 'the picture is tracked beside the hash, so a save that renames it does not change the hash');
 });
 
 test('a legacy project\'s first look counts as up to date; removed media drops its baseline', () => {
@@ -121,4 +121,18 @@ test('a short data: address and a path are keyed as before', async () => {
   assert.notEqual(mediaKeyOf(small), mediaKeyOf(small.replace('iVBOR', 'iVBOS')));
   assert.equal(mediaKeyOf(small), mediaKeyOf(small));
   assert.equal(mediaKeyOf('file:///home/me/Film/media/images/storyboards/shot_01_image_v1.png'), mediaKeyOf('media/images/storyboards/shot_01_image_v1.png'));
+});
+
+// A clip made while its starting picture was still a data: address must not turn "out of date" once the project is saved and reopened, when the picture has its project path.
+test('a clip stays up to date after save and reload, although its starting picture changed address when it was saved', async () => {
+  const { baselineForSavedPaths } = await import('./shotIdentity.ts');
+  const live = reconcileShotTracking([shot(1, { imageUrl: 'data:image/png;base64,AAAA', videoUrl: 'blob:clip-1' })], id)[0];
+  assert.equal(isShotStale(live), false);
+  const saved = baselineForSavedPaths(live.mediaBaseline as never, { imagePath: 'media/images/storyboards/shot_01_image_v1.png', videoPath: 'media/videos/storyboards/shot_01_video.mp4' });
+  const reloaded = { ...live, imageUrl: 'file:///F:/Film/media/images/storyboards/shot_01_image_v1.png', videoUrl: 'file:///F:/Film/media/videos/storyboards/shot_01_video.mp4', mediaBaseline: saved } as ShotPrompt;
+  assert.equal(shotStaleness(reloaded).video, false, 'the clip is the same, only the picture address changed');
+  assert.equal(shotStaleness(reloaded).image, false);
+  // A truly new picture still leaves the clip behind.
+  const replaced = { ...reloaded, imageUrl: 'file:///F:/Film/media/images/storyboards/shot_01_image_v2.png' } as ShotPrompt;
+  assert.equal(shotStaleness(replaced).video, true);
 });

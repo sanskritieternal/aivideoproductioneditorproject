@@ -1,7 +1,7 @@
-import type React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ShotPrompt } from '../../types';
 import { shotStaleness } from '../../services/shotIdentity';
-import { useBatchFailure } from '../../services/batchFailures';
+import { clearBatchFailure, useBatchFailure } from '../../services/batchFailures';
 import { FilmIcon } from '../../components/icons';
 import { videoReviewFor } from '../../utils/videoReview';
 import { TAKE_VERDICT_CHIP } from './ShotTakeReviewPanel';
@@ -24,16 +24,25 @@ export const ShotTile: React.FC<{
         ? Boolean(shot.isFilming)
         : Boolean(shot.isGenerating || shot.isEditing || shot.isSketching || shot.isAngleGenerating);
     const hasVideo = Boolean(shot.videoUrl);
+    const [pointed, setPointed] = useState(false);
     const takeReview = videoReviewFor(shot, shot.videoUrl);
     // Set when this shot failed in the last batch on this page.
     const failure = useBatchFailure(mode, shot.shot);
+    // A picture or clip that arrives after the batch marked the shot failed (a late provider answer, a retry, a hand-made one) clears the old "Failed" mark.
+    const asset = mode === 'filming' ? shot.videoUrl : shot.imageUrl;
+    const lastAsset = useRef(asset);
+    useEffect(() => {
+        if (asset && asset !== lastAsset.current) clearBatchFailure(mode, String(shot.shot));
+        lastAsset.current = asset;
+    }, [asset, mode, shot.shot]);
     const stale = shotStaleness(shot);
     const critique = shot.cinematographyCritique;
     const score = critique ? Math.round(((critique.lightingScore + critique.compositionScore) / 2) * 10) : null;
     return (
-        <button type="button" className={`shot-tile ${active ? 'shot-tile--active' : ''}`} onClick={onSelect} aria-pressed={active} title={shot.description || shot.prompt}>
+        <button type="button" className={`shot-tile ${active ? 'shot-tile--active' : ''}`} onClick={onSelect} onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)} onFocus={() => setPointed(true)} onBlur={() => setPointed(false)} aria-pressed={active} title={shot.description || shot.prompt}>
             <span className="shot-tile__thumb" style={{ aspectRatio: aspect }}>
-                {mode === 'filming' && hasVideo ? (
+                {/* A film of 150 shots must not hold 150 video decoders: the browser caps them and the tiles past the cap turn blank. A tile shows its picture and loads its clip only while it is selected or pointed at, or when it has no picture (APP-1098). */}
+                {mode === 'filming' && hasVideo && (active || pointed || !image) ? (
                     <video src={shot.videoUrl} muted playsInline preload="metadata" />
                 ) : image ? (
                     <img src={image} alt="" draggable={false} />
