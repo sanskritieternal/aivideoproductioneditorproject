@@ -60,6 +60,7 @@ These screens are not in the area list yet. Add them to AREAS in the script if t
 - `OutfitWorkspace.tsx`
 - `PrevisWorkspace.tsx`
 - `ScriptCueTimelineWorkspace.tsx`
+- `SeriesWorkspace.tsx`
 - `ShotTakeManagerWorkspace.tsx`
 - `StudioToolHost.tsx`
 - `TeamWorkspace.tsx`
