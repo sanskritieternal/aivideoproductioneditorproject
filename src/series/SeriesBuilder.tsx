@@ -12,6 +12,9 @@ import { CastTimeStep } from './CastTimeStep';
 import { PublishStep } from './PublishStep';
 import { RecapStep } from './RecapStep';
 import { SeasonRunStep } from './SeasonRunStep';
+import { applyStagesToProject, stagesUsedBy } from './stageGlue';
+import type { SeriesProjectExtras } from './projectExtras';
+import { EMPTY_CHOREOGRAPHY_STATE } from '../choreography/types';
 import { SeasonStep } from './SeasonStep';
 import { SetupStep } from './SetupStep';
 import { WorldStep } from './WorldStep';
@@ -29,7 +32,7 @@ import { getSeriesStore, notifySeriesChanged, useSeries } from './useSeries';
 import { writeProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
 
 type ProjectState = { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] };
-export type SeriesProject = {
+export type SeriesProject = SeriesProjectExtras & {
   /** The folder of the open project. */
   path: string | null;
   pickFolder?: () => Promise<string | null | undefined>;
@@ -124,7 +127,15 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
         if (!empty) return;
         const now = new Date().toISOString();
         const made = buildEpisodeProject(fresh, id, empty.storyBible, now);
+        // The stages and camera scores of the places this episode uses go into the new project (plan 108, stage 8).
+        const episodeNow = findEpisode(fresh, id)!.episode;
+        const glue = stagesUsedBy(fresh, episodeNow).length && project.stage?.apply ? applyStagesToProject(fresh, episodeNow, { setDesign: null, choreography: EMPTY_CHOREOGRAPHY_STATE }) : null;
+        if (glue && made.storyBible.seriesEpisode) made.storyBible.seriesEpisode = { ...made.storyBible.seriesEpisode, stages: glue.stageIds };
         project.apply(made);
+        if (glue) {
+          project.stage!.apply!({ setDesign: glue.project.setDesign, choreography: glue.project.choreography, appliedMark: glue.project.appliedMark, sceneApplied: Boolean(glue.project.setDesign), scoresAdded: glue.scoresAdded, note: glue.notes.join(' ') });
+          if (glue.notes.length) notify(glue.notes.join(' '), { tone: 'success' });
+        }
         writeProjectHubUiPrefs(folder.trim().toLowerCase(), { ...made.setup.hub, ...(Object.keys(made.setup.setup).length ? { setup: made.setup.setup } : {}) } as Parameters<typeof writeProjectHubUiPrefs>[1]);
         await change((entry) => recordSend(entry, id, { path: folder, name }, now));
         notify(`"${name}" is a new project now: 9:16, 480p draft. The project that was open was saved first.`, { tone: 'success' });

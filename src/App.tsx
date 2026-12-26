@@ -9882,6 +9882,9 @@ Or add the new clips after the last one?`,
             } : undefined,
             open: (folder) => handleLoadProject(folder),
             runAutonomous: window.electron?.project?.selectFolder ? (paths) => autonomousRun.run(paths) : undefined,
+            // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
+            stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
+            usage: { entries: usageLedger.entries, rates: effectiveCostRates },
             apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
             show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
             swapClip: (shot) => {
