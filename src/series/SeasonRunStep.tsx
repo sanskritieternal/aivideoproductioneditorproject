@@ -104,7 +104,8 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
       costNote.current = counted.note;
       setLog(counted.note);
-      if (result && result.ok === false) return { cost: counted.cost, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume. ${counted.note}` };
+      // A run that stopped before making anything is not charged the planning number: only a cost that was read counts.
+      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume. ${counted.note}` };
       return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };
