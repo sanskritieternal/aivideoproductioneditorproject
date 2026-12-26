@@ -20,6 +20,8 @@ import { languageName } from './seriesAi';
 import { findEpisode, newId, newSeries, seriesFromProject } from './series';
 import { buildEpisodeProject, episodeFolderPath, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
 import { saveFile } from './seriesUi';
+import { refreshStoryText } from './storyText';
+import { mergeSlice } from './worldbook';
 import { StoryStep } from './StoryStep';
 import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
 import type { Series } from './types';
@@ -140,7 +142,15 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       const fresh = await change((entry) => entry);
       if (!fresh) return;
       // Each part starts from its newest state, so a picture or clip that finished meanwhile stays.
-      setStoryBible((now) => refreshLocks(now, [], fresh).storyBible);
+      // The world entries of the episode are merged in: what the owner edited in the project stays, and the link keeps the new slice and story so far.
+      setStoryBible((now) => {
+        const next = refreshLocks(now, [], fresh).storyBible;
+        const before = now.seriesEpisode;
+        const after = next.seriesEpisode;
+        if (!before || !after) return next;
+        const merged = after.worldSlice && next.worldbuilding ? mergeSlice(next.worldbuilding, before.worldSlice, after.worldSlice) : next.worldbuilding;
+        return { ...next, ...(merged ? { worldbuilding: merged } : {}), plotBeats: refreshStoryText(next.plotBeats, before.storySoFar, after.storySoFar) };
+      });
       setReferences((now) => refreshLocks(storyBible, now, fresh).references);
       notify('The fixed words and looks of the series are in the open project now. Its script, shots, pictures and clips were not changed.', { tone: 'success' });
     },
