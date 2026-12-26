@@ -7,7 +7,7 @@ import { archiveSeries, attachProjects, countByFilter, duplicateSeries, FILTERS,
 import { newId, newSeries, seriesFromProject } from './series';
 import { setSetupValue } from './setupMap';
 import { Panel, saveFile } from './seriesUi';
-import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
+import { exportPackage, importPackage, packageName } from './packageFile';
 import type { Series } from './types';
 import { SCRIPT_MODES, type ScriptMode, type SeriesStatus } from './typesExtra';
 import { getSeriesStore, notifySeriesChanged } from './useSeries';
@@ -118,9 +118,13 @@ export const SeriesListPage: React.FC<Props> = ({ all, error, savedOnDisk, open,
   const doRestore = async (file: File | undefined) => {
     if (!file) return;
     await run(async () => {
-      const result = await restoreBackup(getSeriesStore(), parseBackup(await file.text()), () => newId('series'));
+      const store = getSeriesStore();
+      const here = new Set((await store.list()).map((entry) => entry.id));
+      const read = importPackage(await file.text(), here, () => newId('series'));
+      for (const entry of read) await store.put(entry);
       notifySeriesChanged();
-      notify(`Backup read: ${result.added} added, ${result.copies} added as a copy because the one here is different, ${result.same} already here.`, { tone: 'success' });
+      const copies = read.filter((entry) => entry.title.endsWith('(imported)')).length;
+      notify(`Read ${read.length} series: ${read.length - copies} added, ${copies} added as a copy because the same series is here. Nothing was replaced.`, { tone: 'success' });
     });
   };
   const made = (series: Series, step?: string) => run(async () => { await save(series); setForm(false); open(series.id, step); });
@@ -134,7 +138,7 @@ export const SeriesListPage: React.FC<Props> = ({ all, error, savedOnDisk, open,
           <button type="button" className="app-button app-secondary" onClick={() => { setAttach(true); setForm(false); }}>Attach existing projects</button>
           <button type="button" className="app-button app-secondary" onClick={() => restore.current?.click()}>Import package</button>
           <input ref={restore} type="file" accept=".json,application/json" className="hidden" aria-label="Series package or backup file" onChange={(event) => { void doRestore(event.target.files?.[0]); event.target.value = ''; }} />
-          {all.length > 0 && <button type="button" className="app-button app-quiet" onClick={() => saveFile(backupName(all), makeBackup(all))}>Save all series</button>}
+          {all.length > 0 && <button type="button" className="app-button app-quiet" onClick={() => saveFile(packageName(all), exportPackage(all))}>Save all series</button>}
         </div>
       </div>
       {error && <p className="text-xs text-danger" role="alert">{error}</p>}
@@ -167,7 +171,7 @@ export const SeriesListPage: React.FC<Props> = ({ all, error, savedOnDisk, open,
                   <button type="button" className="app-button app-quiet" onClick={() => { void rename(series); }}>Rename</button>
                   <button type="button" className="app-button app-quiet" onClick={() => { void run(async () => { await save(duplicateSeries(series, new Date().toISOString())); notify(`Copied as "${series.title} copy". Project folders were not copied.`, { tone: 'success' }); }); }}>Duplicate</button>
                   <button type="button" className="app-button app-quiet" onClick={() => { void update(series.id, (entry) => (entry.archivedAt ? unarchiveSeries(entry) : archiveSeries(entry, new Date().toISOString()))); }}>{series.archivedAt ? 'Unarchive' : 'Archive'}</button>
-                  <button type="button" className="app-button app-quiet" onClick={() => saveFile(backupName([series]), makeBackup([series]))}>Export</button>
+                  <button type="button" className="app-button app-quiet" onClick={() => saveFile(packageName([series]), exportPackage(series))}>Export</button>
                   <button type="button" className="app-button app-quiet text-danger" onClick={() => { void remove(series); }}>Delete</button>
                 </div>
               </div>

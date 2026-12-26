@@ -9881,6 +9881,7 @@ Or add the new clips after the last one?`,
                 return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
             } : undefined,
             open: (folder) => handleLoadProject(folder),
+            runAutonomous: window.electron?.project?.selectFolder ? (paths) => autonomousRun.run(paths) : undefined,
             apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
             show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
             swapClip: (shot) => {

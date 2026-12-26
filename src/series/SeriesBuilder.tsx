@@ -39,6 +39,8 @@ export type SeriesProject = {
   show: (page: Workspace, area?: 'script' | 'storyboard' | 'filming') => void;
   /** Opens Swap character with the clip of this shot; the result becomes a take of it. */
   swapClip?: (shot: ShotPrompt) => void;
+  /** The app's autonomous run for saved projects (the Projects page "Run autonomous"). Resolves when it ends. */
+  runAutonomous?: (paths: string[]) => Promise<void>;
 };
 export type SeriesPageProps = ProjectState & {
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
