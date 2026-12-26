@@ -17,6 +17,8 @@ A series is the level above a project. It keeps what stays the same from video t
 2. **Cast**: people, places and things with looks and fixed words.
 3. **World**: the world book (universe, places, factions, lore, look), a **map picture** with pins that point to places, a **season filter** (hide a place from a season, or say it only exists from a season on), and notes.
 4. **Season grid**: the beats of each episode, the breaks and the paywall point. Switch to **Timeline** to see every season: seasons open and close, each episode shows nine progress dots (Setup, Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing), a fidelity score and the state of its story so far. There is no limit on seasons or episodes.
+
+**Intro, end card and cost.** When an episode project is open, **Make the draft timeline** (in the Recap step) puts the series intro and end card on its timeline; pressing it again never doubles them. The Export page adds them to the render of a project made from an episode, without changing the saved timeline. The Cost panel reads the priced usage ledger of every sent episode project from its folder (desktop app, **Read the costs of the sent projects**); a project with a price that is not known shows "at least". A season run counts what each project really spent (the change in its ledger over the run) and uses the planning number only when the ledger cannot be read or did not change.
 5. **Episodes**: write each script and choose its looks and the world entries it uses.
 6. **Review**: check the script, the storyboard and the cut.
 
