@@ -8475,6 +8475,10 @@ It may have been moved or deleted.`);
         getState: () => projectAgentStateRef.current as ProjectAgentState,
     }));
 
+    // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
+    const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
+    autonomousSnapshotRef.current = autonomousRun.snapshot;
+
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
     useEffect(() => {
         const running = new Map<string, ReturnType<typeof startTask>>();
@@ -9904,7 +9908,21 @@ Or add the new clips after the last one?`,
                 return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
             } : undefined,
             open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
-            runAutonomous: window.electron?.project?.selectFolder ? (paths) => autonomousRun.run(paths) : undefined,
+            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
+                await autonomousRun.run(paths);
+                // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
+                const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+                for (let wait = 0; wait < 6 * 60 * 60; wait += 1) {
+                    await sleep(1000);
+                    const mine = (autonomousSnapshotRef.current?.projects ?? []).filter((item) => paths.includes(item.path));
+                    if (mine.length && mine.every((item) => item.status === 'done' || item.status === 'needs-you')) {
+                        const stuck = mine.find((item) => item.status === 'needs-you');
+                        return stuck ? { ok: false, message: stuck.error || 'The autonomous run needs you.' } : { ok: true };
+                    }
+                    if (!mine.length && wait > 20) return { ok: false, message: 'The autonomous run did not start. Check the Projects page.' };
+                }
+                return { ok: false, message: 'The autonomous run took too long.' };
+            } : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
             usage: { entries: usageLedger.entries, rates: effectiveCostRates },

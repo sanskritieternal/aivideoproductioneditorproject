@@ -97,13 +97,14 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       // The real cost is the change in the project's priced usage ledger over the run (read from its folder). The planning number is the fallback.
       const readCost = async (): Promise<EpisodeCostReading | null> => { try { return costReading(await statProjectSummary(path), new Date().toISOString()); } catch { return null; } };
       const before = await readCost();
-      await project.runAutonomous([path]);
+      const result = await project.runAutonomous([path]);
       const after = await readCost();
       const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
       const counted = runStepCost(before, after, planning);
       if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
       costNote.current = counted.note;
       setLog(counted.note);
+      if (result && result.ok === false) return { cost: counted.cost, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume. ${counted.note}` };
       return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };
