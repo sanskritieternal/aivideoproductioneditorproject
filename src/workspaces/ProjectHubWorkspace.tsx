@@ -505,7 +505,9 @@ import { normalizeRefName, matchesRefName, alignShotToConcept, buildContextRefer
 import FilmingPhase from './project-hub/FilmingPhase';
 import ScriptPhase from './project-hub/ScriptPhase';
 import { SetupPhase } from './project-hub/SetupPhase';
-import { readMyDefaults, type ProjectSetupPrefs } from '../services/projectSetup';
+import { extractSetupFromPackage, planImport, readMyDefaults, type ImportRow, type ProjectSetupPrefs, type SetupValues } from '../services/projectSetup';
+import { applySetupValues } from './project-hub/setupApply';
+import { initialSceneView } from './project-hub/sceneView';
 import { isAutonomousLocked, subscribeAutonomousLock } from '../services/autonomousLock';
 import { getConceptRun, runConcepts, stopConceptRun, subscribeConceptRun, type ConceptRunState } from '../services/conceptRun';
 import { generationSlotsFor } from '../services/generationSlots';
@@ -817,7 +819,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [directorPersona, setDirectorPersona] = useState(storyBible.directorPersona || 'none');
     const [directorPersonaPromptOverride, setDirectorPersonaPromptOverride] = useState(storyBible.directorPersonaPrompt || '');
     const [shotPersonaFilter, setShotPersonaFilter] = useState<string>('all');
-    const [storyboardSceneView, setStoryboardSceneView] = useState<'selected' | 'all'>('selected');
+    const [storyboardSceneView, setStoryboardSceneView] = useState<'selected' | 'all'>(() => initialSceneView(storedUiPrefs.selectedSceneNumber));
     const [directorSceneTargetMode, setDirectorSceneTargetMode] = useState<DirectorSceneTargetMode>(() => storedUiPrefs.directorSceneTargetMode || 'all');
     const [directorSceneRangeStart, setDirectorSceneRangeStart] = useState(() => storedUiPrefs.directorSceneRangeStart || '1');
     const [directorSceneRangeEnd, setDirectorSceneRangeEnd] = useState(() => storedUiPrefs.directorSceneRangeEnd || '1');
@@ -2628,10 +2630,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         prompt,
         length,
         mode,
+        minutes,
     }: {
         prompt: string;
         length?: ScriptLength;
         mode?: 'fast' | 'slow';
+        minutes?: number;
     }) => {
         const trimmedPrompt = prompt.trim();
         if (!trimmedPrompt) {
@@ -2648,7 +2652,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             // "While writing" (Project Setup): the writer is given the word rules of this film's two models (plan 105).
             const written = writesRules(storyBible.wordRulesMode) ? withWritingRules(trimmedPrompt, [referenceImageModel, videoModel]) : trimmedPrompt;
-            const generatedScript = await generateScriptWithMode(written, resolvedLength, resolvedMode);
+            const generatedScript = await generateScriptWithMode(written, resolvedLength, resolvedMode, { minutes });
             updateBible({ script: generatedScript, title: trimmedPrompt.slice(0, 30) });
             setScriptInputMode('paste');
             fetchStyleSuggestions(generatedScript);
@@ -2664,12 +2668,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     }, [fetchStyleSuggestions, scriptLength, scriptWritingMode, updateBible, storyBible.wordRulesMode, referenceImageModel, videoModel]);
 
-    const handleGenerateScript = async () => {
+    const handleGenerateScript = async (minutes?: number) => {
         try {
             await runWriteProjectScript({
                 prompt: scriptGenerationPrompt,
                 length: scriptLength,
                 mode: scriptWritingMode,
+                minutes,
             });
         } catch {
             // Error is already surfaced via handleError.
@@ -5365,6 +5370,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         );
     };
 
+    // The built-in start values of Setup: what a field holds until the person chooses one.
+    function setupBuiltInValues(): SetupValues {
+        return { referenceImageModel: (() => { const preferred = getPreferredImageModel(); return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel(); })(), marketingImageModel: getDefaultHubImageModel(), videoModel: getDefaultHubVideoModel(), imageSize: '1K', aspectRatio: '16:9', visualStyle: '', videoSeconds: defaultShotSeconds(getVideoDurationConfig(videoModel), storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null, videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null, getModelDefaultSeconds(videoModel)) };
+    }
+    // A script package imported on the Script page also fills the Setup page's empty fields (seconds per clip, picture size, aspect ratio, video size, style),
+    // the same way the Setup page's own package drop does with "Fill empty only"; what the person already chose is kept (APP-1100).
+    const applyPackageToSetup = (pkg: Parameters<typeof extractSetupFromPackage>[0]): ImportRow[] => {
+        const facts = extractSetupFromPackage(pkg);
+        if (Object.keys(facts).length === 0) return [];
+        const now: SetupValues = {
+            referenceImageModel, marketingImageModel, videoModel, imageSize, videoResolution: storyBible.videoResolution, videoSeconds: videoDurationSeconds,
+            aspectRatio: referenceAspectRatio, visualStyle: visualStyle || undefined,
+        };
+        const stored = readMyDefaults();
+        const { apply, rows } = planImport(now, facts, 'fill-empty', { ...setupBuiltInValues(), ...(stored?.values || {}) });
+        applySetupValues(apply, { setReferenceImageModel, setMarketingImageModel, setVideoModel, setImageSize, updateBible, setVideoDurationSeconds, setReferenceAspectRatio, setVisualStyle });
+        updateSetupPrefs({ lastImport: { at: new Date().toISOString(), source: 'Script package import', mode: 'fill-empty', rows } });
+        return rows;
+    };
+
 
     return (
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
@@ -5628,7 +5653,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         {/* Script Phase */}
                         {(activePhase === 'script' || activePhase === 'worldbuilding') && <h1 className="sr-only">{activePhase === 'script' ? 'Script' : 'World'}</h1>}
                         {activePhase === 'script' && (
-                            <ScriptPhase {...{ addPreset, apiKeyReady, autoLinkMoodboardToConcept, cameraPresetId, canAnalyzeScript, canGenerateScript, canUseSceneWall, directorPersona, directorPersonaMeta, directorPersonaPromptOverride, directorPersonas, editInstruction, handleAnalyzeScript, handleAnalyzeScriptQuality, handleAppendBeat, handleApplyPersonaPreset, handleApplyScriptDoctor, handleApproveMoodboardLink, handleDeletePersonaPreset, handleEditScriptSelection, handleGenerateScript, handleLoadPersonaPreset, handleMoodboardClear, handleMoodboardRemove, handleMoodboardUpload, handleOneClickSceneWallPdfImport, handlePdfMoodboardExtract, handleRejectMoodboardLink, handleSavePersonaPreset, handleScriptImageUpload, handleScriptSelect, handleScriptUpload, handleSuggestNextBeats, isApplyingScriptDoctor, LENS_PRESETS, lensPresetId, moodboardFileInputRef, moodboardItems, moodboardLinkProgress, moodboardLinkReport, moodboardLinkSummary, onChangeSceneWallState, pdfMoodboardInputRef, personaImportError, personaImportOpen, personaImportText, personaPresetCameraId, personaPresetLensId, personaPresetLightingId, personaPresetName, personaPresetPersonaId, personaPresets, plotSuggestions, references, sceneWallState, scriptDoctorPreview, scriptDoctorStatus, scriptFileInputRef, scriptGenerationPrompt, scriptImageInputRef, scriptInputMode, scriptLength, scriptReport, scriptSceneWallPdfInputRef, scriptTextAreaRef, scriptWritingMode, selectedScriptText, setDirectorPersona, setDirectorPersonaPromptOverride, setEditInstruction, setPersonaImportError, setPersonaImportOpen, setPersonaImportText, setPersonaPresetCameraId, setPersonaPresetLensId, setPersonaPresetLightingId, setPersonaPresetName, setPersonaPresetPersonaId, setPlotSuggestions, setReferences, setScriptGenerationPrompt, setScriptInputMode, setScriptLength, setScriptReport, setScriptWritingMode, setShotPrompts, setShowEditPopup, setShowMoodboard, setShowPresets, setStoryBible, setStyleTab, setVisualStyle, shotPrompts, showEditPopup, showMoodboard, showPresets, storyBible, styleLock, styleSuggestions, styleTab, updateBible, visualStyle, worldLook }} />
+                            <ScriptPhase {...{ addPreset, applyPackageToSetup, apiKeyReady, autoLinkMoodboardToConcept, cameraPresetId, canAnalyzeScript, canGenerateScript, canUseSceneWall, directorPersona, directorPersonaMeta, directorPersonaPromptOverride, directorPersonas, editInstruction, handleAnalyzeScript, handleAnalyzeScriptQuality, handleAppendBeat, handleApplyPersonaPreset, handleApplyScriptDoctor, handleApproveMoodboardLink, handleDeletePersonaPreset, handleEditScriptSelection, handleGenerateScript, handleLoadPersonaPreset, handleMoodboardClear, handleMoodboardRemove, handleMoodboardUpload, handleOneClickSceneWallPdfImport, handlePdfMoodboardExtract, handleRejectMoodboardLink, handleSavePersonaPreset, handleScriptImageUpload, handleScriptSelect, handleScriptUpload, handleSuggestNextBeats, isApplyingScriptDoctor, LENS_PRESETS, lensPresetId, moodboardFileInputRef, moodboardItems, moodboardLinkProgress, moodboardLinkReport, moodboardLinkSummary, onChangeSceneWallState, pdfMoodboardInputRef, personaImportError, personaImportOpen, personaImportText, personaPresetCameraId, personaPresetLensId, personaPresetLightingId, personaPresetName, personaPresetPersonaId, personaPresets, plotSuggestions, references, sceneWallState, scriptDoctorPreview, scriptDoctorStatus, scriptFileInputRef, scriptGenerationPrompt, scriptImageInputRef, scriptInputMode, scriptLength, scriptReport, scriptSceneWallPdfInputRef, scriptTextAreaRef, scriptWritingMode, selectedScriptText, setDirectorPersona, setDirectorPersonaPromptOverride, setEditInstruction, setPersonaImportError, setPersonaImportOpen, setPersonaImportText, setPersonaPresetCameraId, setPersonaPresetLensId, setPersonaPresetLightingId, setPersonaPresetName, setPersonaPresetPersonaId, setPlotSuggestions, setReferences, setScriptGenerationPrompt, setScriptInputMode, setScriptLength, setScriptReport, setScriptWritingMode, setShotPrompts, setShowEditPopup, setShowMoodboard, setShowPresets, setStoryBible, setStyleTab, setVisualStyle, shotPrompts, showEditPopup, showMoodboard, showPresets, storyBible, styleLock, styleSuggestions, styleTab, updateBible, visualStyle, worldLook }} />
                         )}
 
                         {activePhase === 'team' && (
@@ -5659,7 +5684,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 useFilmingContinuityAutoRefine={useFilmingContinuityAutoRefine} setUseFilmingContinuityAutoRefine={setUseFilmingContinuityAutoRefine}
                                 visionReviewSelection={visionReviewSelection} setVisionReviewSelection={setVisionReviewSelection} visionReviewDefault={visionReviewDefault} setVisionReviewDefault={setVisionReviewDefault}
                                 rankingSelection={rankingSelection} setRankingSelection={setRankingSelection} rankingDefault={rankingDefault} setRankingDefault={setRankingDefault}
-                                builtInValues={{ referenceImageModel: (() => { const preferred = getPreferredImageModel(); return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel(); })(), marketingImageModel: getDefaultHubImageModel(), videoModel: getDefaultHubVideoModel(), imageSize: '1K', aspectRatio: '16:9', visualStyle: '', videoSeconds: defaultShotSeconds(getVideoDurationConfig(videoModel), storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null, videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null, getModelDefaultSeconds(videoModel)) }}
+                                builtInValues={setupBuiltInValues()}
                                 setupPrefs={setupPrefs}
                                 updateSetupPrefs={updateSetupPrefs}
                                 onRunAutonomous={onRunAutonomous}

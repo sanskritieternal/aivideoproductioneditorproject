@@ -704,7 +704,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
                                         value={routes.quick.provider === 'local' ? routes.quick.model : routes.quick.provider === 'claude-code' ? 'Claude Code' : quickModelId}
                                         onChange={(e) => setQuickModelId(e.target.value)}
                                         disabled={routes.quick.provider === 'local' || routes.quick.provider === 'claude-code'}
-                                        title={routes.quick.provider === 'local' ? 'Quick Scan uses the model chosen in Local AI.' : routes.quick.provider === 'claude-code' ? 'Quick Scan uses Claude Code, as chosen under Settings, Agents, Picture checks.' : undefined}
+                                        title={routes.quick.provider === 'local' ? 'Quick Scan uses the model chosen in Local AI.' : routes.quick.provider === 'claude-code' ? 'Quick Scan uses Claude Code, as chosen under Settings, AI providers, Models.' : undefined}
                                         className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg disabled:opacity-60"
                                         placeholder="gemini-3.8-flash"
                                     />

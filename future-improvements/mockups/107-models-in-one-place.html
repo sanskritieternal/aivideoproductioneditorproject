@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan 107 - one place to choose models (mockup)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a20;--card:#1d2128;--inset:#11141a;--line:#2f3742;--text:#f3f4f6;--muted:#b3bbc7;--accent:#8b95ff;--action:#4f46e5;--warm:#d8b46a;--ok:#57b894;--bad:#f08a8a;--sel:rgb(124 140 255/.16)}
+.light{--bg:#f6f7f9;--panel:#fff;--card:#f1f3f6;--inset:#eceff3;--line:#dfe3e9;--text:#1a1f29;--muted:#586373;--accent:#4f46e5;--action:#4f46e5;--warm:#8a5a00;--ok:#047857;--bad:#b42318;--sel:rgb(79 70 229/.1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header b{margin-right:10px}
+button,select,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 12px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--action);border-color:var(--action);color:#fff}
+header button[aria-selected=true]{background:var(--sel);border-color:var(--accent)}
+#theme{margin-left:auto}
+main{padding:20px;max-width:1280px;margin:auto}
+section{display:none}section.on{display:block}
+h1{font-size:21px;margin:0}h2{font-size:15px;margin:0 0 8px}h3{font-size:13.5px;margin:0}
+p{margin:4px 0}.m{color:var(--muted)}.s{font-size:12.5px}
+.note{background:var(--inset);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:9px 12px;margin:0 0 14px}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.nav{padding:14px;border-right:1px solid var(--line);background:var(--panel)}
+.nav div{padding:8px 10px;border-radius:9px;margin-bottom:4px;color:var(--muted)}
+.nav div small{display:block;font-size:12px}
+.nav .on{background:var(--sel);color:var(--text);border:1px solid var(--accent)}
+.body{padding:18px;min-width:0}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:10px 0 14px}
+.tabs span{padding:6px 0;color:var(--muted)}.tabs .on{color:var(--text);border-bottom:2px solid var(--accent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.job .now{margin-top:6px;font-weight:600}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--muted);background:var(--inset)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.warn{color:var(--warm);border-color:var(--warm)}.chip.bad{color:var(--bad);border-color:var(--bad)}.chip.acc{color:var(--accent);border-color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600}
+tr.cur{background:var(--sel)}
+.dim{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.ro{background:var(--inset);border:1px dashed var(--line);border-radius:9px;padding:10px 12px;margin:8px 0}
+a{color:var(--accent)}
+label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+input,select{width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<header role="tablist" aria-label="Screens">
+<b>Plan 107 mockup</b>
+<button role="tab" aria-selected="true" data-s="models">1 Models tab (the one place)</button>
+<button role="tab" aria-selected="false" data-s="agents">2 Agents (status only)</button>
+<button role="tab" aria-selected="false" data-s="local">3 On this computer (status only)</button>
+<button role="tab" aria-selected="false" data-s="custom">4 Add custom API</button>
+<button role="tab" aria-selected="false" data-s="project">5 One film, own model</button>
+<button role="tab" aria-selected="false" data-s="registry">6 Agents: more CLIs</button>
+<button id="theme" aria-pressed="false">Light</button>
+</header>
+<main>
+
+<!-- 1 MODELS -->
+<section id="models" class="on" aria-label="Models tab">
+<p class="note"><b>Mockup, not built.</b> Names, states and numbers are examples. This is the only page where a model is chosen for a job. Everything else shows the choice and links here.</p>
+<div class="shell">
+ <div class="nav" aria-hidden="true">
+  <b>Settings</b><p class="m s" style="margin-bottom:10px">Keys stay on this machine.</p>
+  <div class="on">AI providers<small>5 of 31 connected</small></div>
+  <div>On this computer<small>Ollama, LM Studio, ComfyUI</small></div>
+  <div>3D libraries<small>Poly Haven, Sketchfab</small></div>
+  <div>Agents<small>Claude Code, Codex, Gemini CLI</small></div>
+ </div>
+ <div class="body">
+  <h2 style="font-size:19px">AI providers</h2>
+  <div class="tabs" aria-hidden="true"><span>Overview</span><span>Connect 5 of 31</span><span>Custom endpoints 3</span><span>Defaults</span><span class="on">Models 180</span></div>
+
+  <h3>Jobs and the model each one uses</h3>
+  <p class="m s">Pick a job's model in the list below with <b>Use for</b>. The Defaults tab still holds default image, video and voice models.</p>
+  <div class="jobs" style="margin-top:10px">
+   <div class="job"><div class="row between"><b>Pipeline text</b><span class="chip ok">Ready</span></div><p class="m s">Script, analysis, shot planning, concept writing, reviews</p><div class="now">DeepSeek Chat <span class="chip warn">not verified</span></div><p class="m s">DeepSeek · API key · billed to your DeepSeek account</p></div>
+   <div class="job"><div class="row between"><b>Picture checks</b><span class="chip ok">Ready</span></div><p class="m s">Check frames, continuity review, photoreal check, burst analysis</p><div class="now">Gemini 3.5 Flash Lite</div><p class="m s">Gemini · API key · picture-capable</p></div>
+  </div>
+  <div class="note" style="border-left-color:var(--warm)">If the chosen model fails, the task says so. The app never switches provider or billing by itself.</div>
+
+  <div class="row between" style="margin-bottom:8px">
+   <div class="row"><input aria-label="Search models" placeholder="Search 180 models" style="width:260px">
+    <select aria-label="Show" style="width:auto"><option>Text models</option><option>Picture-capable</option><option>Images</option><option>Video</option><option>All</option></select>
+    <select aria-label="Connection" style="width:auto"><option>All connections</option><option>Connected only</option></select></div>
+   <div class="row"><button>Fetch models</button><button class="pri">Add custom API</button></div>
+  </div>
+
+  <table aria-label="Text models">
+   <thead><tr><th>Model</th><th>Connection</th><th>State</th><th>Can do</th><th>Use for</th></tr></thead>
+   <tbody>
+    <tr><td><b>Gemini 3.5 Flash Lite</b></td><td>Gemini · API key</td><td><span class="chip ok">Key saved</span></td><td><span class="chip">text</span> <span class="chip">pictures</span></td><td><span class="chip acc">Picture checks</span> <button>Pipeline text</button></td></tr>
+    <tr class="cur"><td><b>DeepSeek Chat</b></td><td>DeepSeek · API key</td><td><span class="chip ok">Key saved</span> <span class="chip warn">not verified</span></td><td><span class="chip">text</span></td><td><span class="chip acc">Pipeline text</span> <button disabled class="dim" title="This model does not read pictures">Picture checks</button></td></tr>
+    <tr><td><b>Kimi K3</b></td><td>Moonshot · API key</td><td><span class="chip bad">No key</span></td><td><span class="chip">text</span> <span class="chip">pictures</span></td><td><button disabled class="dim" title="Add a Moonshot key on Connect first">Add key first</button></td></tr>
+    <tr><td><b>Qwen3 Max</b></td><td>DashScope · API key</td><td><span class="chip bad">No key</span></td><td><span class="chip">text</span></td><td><button disabled class="dim">Add key first</button></td></tr>
+    <tr><td><b>Claude Sonnet 5.5</b></td><td>Claude Code · sign-in</td><td><span class="chip ok">Signed in</span></td><td><span class="chip">text</span> <span class="chip">pictures</span></td><td><button>Pipeline text</button> <button>Picture checks</button></td></tr>
+    <tr><td><b>Codex</b></td><td>Codex CLI · sign-in</td><td><span class="chip ok">Signed in</span></td><td><span class="chip">text</span></td><td><button>Pipeline text</button> <button disabled class="dim" title="Codex is not offered for pictures">Picture checks</button></td></tr>
+    <tr><td><b>Llama 3.3 70B</b></td><td>OpenRouter · API key</td><td><span class="chip bad">No key</span></td><td><span class="chip">text</span></td><td><button disabled class="dim">Add key first</button></td></tr>
+    <tr><td><b>qwen3.5:4b</b></td><td>Ollama · on this computer</td><td><span class="chip warn">Ollama not running</span></td><td><span class="chip">text</span> <span class="chip">pictures</span></td><td><button disabled class="dim">Start Ollama first</button></td></tr>
+    <tr><td><b>Studio custom: Kimi hosted</b></td><td>Custom endpoint</td><td><span class="chip ok">Key saved</span> <span class="chip">Tested today</span></td><td><span class="chip">text</span></td><td><button>Pipeline text</button> <button disabled class="dim">Picture checks</button></td></tr>
+   </tbody>
+  </table>
+  <div class="legend s m"><span><span class="chip acc">blue</span> current choice for that job</span><span>Greyed button: the model cannot do that job, or is not connected. The hover says why.</span><span>Sign-in models appear here only when the tool is installed and signed in (status shown, sign-in itself stays on Agents).</span></div>
+  <div class="row"><button>Test the current choices</button><span class="m s">One short text request and one picture request, with your own keys. Nothing else is called.</span></div>
+ </div>
+</div>
+</section>
+
+<!-- 2 AGENTS -->
+<section id="agents" aria-label="Agents">
+<p class="note"><b>Changed page.</b> The "Pipeline text provider" and "Picture checks" dropdowns are gone. The page keeps what only it can do: show whether each tool is installed and signed in, and sign in again.</p>
+<div class="shell"><div class="nav" aria-hidden="true"><b>Settings</b><p class="m s" style="margin-bottom:10px">Keys stay on this machine.</p><div>AI providers<small>5 of 31 connected</small></div><div>On this computer<small>Ollama, LM Studio, ComfyUI</small></div><div>3D libraries<small>Poly Haven, Sketchfab</small></div><div class="on">Agents<small>Claude Code, Codex, Gemini CLI</small></div></div>
+<div class="body"><h2 style="font-size:19px">Agents</h2>
+<div class="tabs" aria-hidden="true"><span class="on">Run inside the editor</span><span>Control from outside</span></div>
+<p class="m">Claude Code, Codex and Gemini CLI use their own sign-in: no API key, no token copied.</p>
+<div class="ro"><b>Models in use</b>
+ <p>Pipeline text: <b>DeepSeek Chat</b> · DeepSeek API key &nbsp;<a href="#">Change in AI providers, Models</a></p>
+ <p>Picture checks: <b>Gemini 3.5 Flash Lite</b> · Gemini API key &nbsp;<a href="#">Change in AI providers, Models</a></p></div>
+<div class="card"><div class="row between"><div class="row"><b>Claude Code</b><span class="chip">2.1.355</span><span class="chip ok">login found</span></div><button>Sign in again</button></div><p class="m s">C:\Users\Eternal\.local\bin\claude.exe</p><p class="m s">Offered in Models for: Pipeline text, Picture checks</p></div>
+<div class="card"><div class="row between"><div class="row"><b>Codex</b><span class="chip">0.167.0</span><span class="chip ok">signed in</span><span class="chip ok">running</span></div><div class="row"><button>Sign in again</button><button>Stop</button></div></div><p class="m s">Offered in Models for: Pipeline text</p></div>
+<div class="card"><div class="row between"><div class="row"><b>Gemini CLI</b><span class="chip">0.70.0</span><span class="chip warn">sign-in unknown</span></div><button>Sign in</button></div><p class="m s">Offered in Models for: Pipeline text</p></div>
+</div></div>
+</section>
+
+<!-- 3 LOCAL -->
+<section id="local" aria-label="On this computer">
+<p class="note"><b>Changed page.</b> "Production pipeline connection" and "Use globally for text" are gone. This page installs and checks local models; Models decides whether one is used.</p>
+<div class="shell"><div class="nav" aria-hidden="true"><b>Settings</b><p class="m s" style="margin-bottom:10px">Keys stay on this machine.</p><div>AI providers<small>5 of 31 connected</small></div><div class="on">On this computer<small>Ollama, LM Studio, ComfyUI</small></div><div>3D libraries<small>Poly Haven, Sketchfab</small></div><div>Agents<small>Claude Code, Codex, Gemini CLI</small></div></div>
+<div class="body"><h2 style="font-size:19px">On this computer</h2>
+<div class="tabs" aria-hidden="true"><span class="on">Text models</span><span>Image &amp; video models</span><span>Draw Things</span></div>
+<div class="card"><div class="grid2"><div><label>Server</label><select><option>Ollama</option></select></div><div><label>Address</label><input value="http://127.0.0.1:11434"></div></div><p class="m s" style="margin-top:8px"><span class="chip warn">Ollama not running</span> Install it from ollama.com/download and open it, then press Check. <button style="margin-left:8px">Check</button></p></div>
+<div class="ro"><b>Text jobs using this computer</b><p>None right now. Pipeline text uses DeepSeek Chat. <a href="#">Choose a local model in AI providers, Models</a> once Ollama is running.</p></div>
+<div class="card"><b>Download a model</b><p class="m s">One click pulls the model into Ollama. Models marked "vision" can also read reference pictures.</p>
+ <div class="row between" style="margin-top:8px"><div><b>Qwen 3.5 4B</b><p class="m s">qwen3.5:4b · about 3 GB · 8 GB RAM · vision</p></div><button disabled class="dim">Download</button></div></div>
+</div></div>
+</section>
+
+<!-- 4 CUSTOM -->
+<section id="custom" aria-label="Add custom API">
+<p class="note"><b>New.</b> Opened from <b>Add custom API</b> on the Models tab. It saves an ordinary custom endpoint, so it also shows on the Custom endpoints tab. There is no second list.</p>
+<div style="max-width:620px" class="card">
+ <h2 style="font-size:17px">Add a custom API</h2>
+ <p class="m s">For any service that speaks the OpenAI chat format (DeepSeek, Kimi, Qwen, GLM, Grok, Mistral, Llama hosts, your own server).</p>
+ <div class="grid2"><div><label>Start from</label><select><option>Custom</option><option>DeepSeek</option><option>Kimi (Moonshot)</option><option>Qwen (DashScope)</option><option>GLM (Z.ai)</option><option>Grok (xAI)</option><option>Mistral</option><option>OpenRouter (Llama and others)</option></select></div><div><label>Name</label><input value="My Kimi"></div></div>
+ <label>Base URL</label><input value="https://api.moonshot.ai/v1">
+ <div class="grid2"><div><label>API key</label><input type="password" value="••••••••••••••"></div><div><label>Model id</label><input value="kimi-k2-0905-preview"></div></div>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto"> This model can read pictures (offers it for Picture checks)</label>
+ <p class="m s">The key stays on this computer and is sent only to the address above.</p>
+ <div class="row" style="margin-top:10px"><button class="pri">Save</button><button>Save and test</button><button>Cancel</button></div>
+ <p class="s" style="margin-top:8px"><span class="chip warn">not verified</span> until the first test succeeds. A failed test says why (wrong key, wrong address, model not found).</p>
+</div>
+</section>
+
+<!-- 5 PROJECT -->
+<section id="project" aria-label="One film">
+<p class="note"><b>Unchanged idea.</b> A film can use its own model; the global choice in Models applies to every other film. Shown on the Setup page of the project.</p>
+<div style="max-width:760px" class="card">
+ <h2 style="font-size:17px">Setup · Models for this film</h2>
+ <table>
+  <thead><tr><th>Job</th><th>This film uses</th><th></th></tr></thead>
+  <tbody>
+   <tr><td><b>Pipeline text</b></td><td>Follows the global choice: <b>DeepSeek Chat</b></td><td><select aria-label="Pipeline text for this film"><option>Follow the global choice</option><option>Gemini 3.5 Flash Lite</option><option>Claude Sonnet 5.5 (Claude Code)</option><option>Kimi K3</option></select></td></tr>
+   <tr><td><b>Picture checks (Filming review)</b></td><td>Follows the global choice: <b>Gemini 3.5 Flash Lite</b></td><td><select aria-label="Picture checks for this film"><option>Follow the global choice</option><option>Claude Sonnet 5.5</option><option>Only the embedding check</option></select></td></tr>
+  </tbody>
+ </table>
+ <p class="m s" style="margin-top:8px">The lists show only connected models that can do the job. <a href="#">Connect more in AI providers</a></p>
+</div>
+</section>
+
+<!-- 6 REGISTRY -->
+<section id="registry" aria-label="Agents with more CLIs">
+<p class="note"><b>Changed Agents page, with the registry.</b> One list of agents instead of three fixed cards. Only the three that exist today are real; the rest are <b>candidates</b> that are added one at a time after a check, and only the ones you use. Names are not confirmed to exist in a usable form.</p>
+<div class="shell"><div class="nav" aria-hidden="true"><b>Settings</b><p class="m s" style="margin-bottom:10px">Keys stay on this machine.</p><div>AI providers<small>5 of 31 connected</small></div><div>On this computer<small>Ollama, LM Studio, ComfyUI</small></div><div>3D libraries<small>Poly Haven, Sketchfab</small></div><div class="on">Agents<small>Claude Code, Codex, Gemini CLI +</small></div></div>
+<div class="body"><h2 style="font-size:19px">Agents</h2>
+<div class="tabs" aria-hidden="true"><span class="on">Run inside the editor</span><span>Control from outside</span></div>
+<div class="ro"><b>Models in use</b><p>Pipeline text: <b>DeepSeek Chat</b> &nbsp;<a href="#">Change in AI providers, Models</a></p><p>Picture checks: <b>Gemini 3.5 Flash Lite</b> &nbsp;<a href="#">Change in AI providers, Models</a></p></div>
+<div class="row between" style="margin:10px 0 6px"><h3>Installed agents</h3><div class="row"><button>Refresh</button><button>Check a new CLI…</button></div></div>
+<table aria-label="Agents">
+<thead><tr><th>Agent</th><th>Status</th><th>Text and picture answers</th><th>Run inside the editor</th><th></th></tr></thead>
+<tbody>
+<tr><td><b>Claude Code</b><br><span class="m s">claude · 2.1.355</span></td><td><span class="chip ok">signed in</span></td><td><span class="chip ok">text</span> <span class="chip ok">pictures</span></td><td><span class="chip ok">yes</span></td><td><button>Sign in again</button></td></tr>
+<tr><td><b>Codex</b><br><span class="m s">codex · 0.167.0</span></td><td><span class="chip ok">signed in</span> <span class="chip ok">running</span></td><td><span class="chip ok">text</span></td><td><span class="chip ok">yes</span></td><td><button>Sign in again</button> <button>Stop</button></td></tr>
+<tr><td><b>Gemini CLI</b><br><span class="m s">gemini · 0.70.0</span></td><td><span class="chip warn">sign-in unknown</span></td><td><span class="chip ok">text</span></td><td><span class="chip ok">yes</span></td><td><button>Sign in</button></td></tr>
+<tr class="dim"><td><b>Qwen Code</b> <span class="chip">candidate</span><br><span class="m s">not installed</span></td><td><span class="chip">not checked</span></td><td>?</td><td>?</td><td><button>Check it</button></td></tr>
+<tr class="dim"><td><b>Kimi CLI</b> <span class="chip">candidate</span><br><span class="m s">not installed</span></td><td><span class="chip">not checked</span></td><td>?</td><td>?</td><td><button>Check it</button></td></tr>
+<tr class="dim"><td><b>Mistral coding CLI</b> <span class="chip">candidate</span><br><span class="m s">not installed</span></td><td><span class="chip">not checked</span></td><td>?</td><td>?</td><td><button>Check it</button></td></tr>
+</tbody></table>
+<p class="m s" style="margin-top:8px">A candidate is added only after the check passes: official command-line login, one text answer with no tools, and (for "Run inside the editor") the agent protocol. A failed check says which step failed and the agent stays out of the lists. Kimi, Qwen, DeepSeek, GLM, Grok and Mistral stay API-key only in Models if no CLI passes.</p>
+<div class="card" style="margin-top:12px"><b>Check a new CLI</b>
+ <div class="grid2"><div><label>Name</label><input value="Qwen Code"></div><div><label>Command name</label><input value="qwen"></div></div>
+ <ol class="s m" style="margin:8px 0 0 18px;padding:0"><li>Found on this computer <span class="chip ok">pass</span></li><li>Signed in with its own login <span class="chip ok">pass</span></li><li>One text answer, no tools <span class="chip warn">running…</span></li><li>Starts under the agent protocol <span class="chip">not run</span></li></ol>
+ <div class="row" style="margin-top:10px"><button class="pri">Run the check</button><button>Cancel</button></div></div>
+</div></div>
+</section>
+
+</main>
+<script>
+const tabs=document.querySelectorAll('header [data-s]');
+tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',String(x===t)));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t.dataset.s));}));
+const theme=document.getElementById('theme');
+theme.addEventListener('click',()=>{const on=document.documentElement.classList.toggle('light');theme.setAttribute('aria-pressed',String(on));theme.textContent=on?'Dark':'Light';});
+document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+</script>
+</body>
+</html>

@@ -48,6 +48,7 @@ export type LocalAgentEvent =
 
 type LocalAgentsBridge = {
   list: () => Promise<LocalAgentInfo[]>;
+  probe?: (payload: { command: string }) => Promise<{ ok: boolean; found: boolean; path?: string | null; error?: string }>;
   prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string; model?: string }) => Promise<{ ok: true; stopReason?: string }>;
   cancel: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
   stop: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
@@ -74,6 +75,13 @@ const agentsApi = (): LocalAgentsBridge | undefined => (typeof window !== 'undef
 const toolsApi = (): StudioToolsBridge | undefined => (typeof window !== 'undefined' ? (window as any).electron?.studioTools : undefined);
 
 export const isLocalAgentsAvailable = () => Boolean(agentsApi());
+
+/** Step 1 of the check of a new CLI: whether this command name is on this computer. Only looks; never runs it. */
+export const probeLocalAgentCommand = async (command: string): Promise<{ found: boolean | null; path?: string | null; error?: string }> => {
+  const probe = agentsApi()?.probe;
+  if (!probe) return { found: null, error: 'Checking a tool needs the desktop app.' };
+  try { const result = await probe({ command }); return result.ok ? { found: result.found, path: result.path } : { found: null, error: result.error }; } catch (error) { return { found: null, error: error instanceof Error ? error.message : String(error) }; }
+};
 
 export const listLocalAgents = async (): Promise<LocalAgentInfo[]> => {
   const api = agentsApi();

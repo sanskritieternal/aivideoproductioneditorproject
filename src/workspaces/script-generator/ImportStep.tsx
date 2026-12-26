@@ -71,6 +71,7 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
       }
       const result = applyImport(run, into, aliases, extras, channel);
       project.apply(result.state);
+      try { project.applySetup?.(result.pkg); } catch { /* the import is done; Setup keeps what it had */ }
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
       commit((current) => approveImport(current, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);

@@ -2,6 +2,7 @@ import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type Functi
 import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
 import { interactionMedia, nanoBanana3Request, omniVideoRequest, speechRequest, speechWavBytes } from './geminiInteractions.ts';
 import { withModelFallback } from './geminiModelFallback.ts';
+import { parseScriptMinutes, scriptMinutesInstruction, scriptWordTarget } from './scriptMinutes.ts';
 import { geminiClientOptions } from './geminiBaseUrl.ts';
 import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService.ts';
 import { type MediaItem, type ScriptAnalysisResult, type StoryBible, type ChatMessage, type ShotPrompt, type ReviewFeedback, type ScriptLength, type CinematographyCritique, type AudioScoreRequest, type TimelineClip, type ReferenceItem, type AudioCue, type ScriptQualityReport, type ScriptDoctorImprovement, type NeurocinematicsAnalysisResult, type AudioPsychoacousticsResult, type DirectorShot, type DirectorTreatment, type SubtitleWordTiming, type ShotContinuityReview, type ShotVideoReview } from '../types.ts';
@@ -23,7 +24,7 @@ import { getGoogleModelProvider } from './googleModelProvider.ts';
 import { composeMessageWithDocuments } from './assistantAttachments.ts';
 import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService.ts';
 import { runWithRetry } from './geminiRetry.ts';
-import { askClaudeAboutPictures, isPictureCheckViaClaude } from './pictureCheckProvider.ts';
+import { askPictureCheck, describePictureCheck, getPictureCheckProvider, isPictureCheckExternal } from './pictureCheckProvider.ts';
 import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting.ts';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService.ts';
 
@@ -867,7 +868,7 @@ export const analyzeFramesWithNeurocinematics = async (
     // Stop before any request when no connected model can read images.
     await resolveLocalVision();
     const route = assertAnalysisRoute('quick', modelId);
-    const ai = route.provider === 'claude-code' ? null : getAiClient();
+    const ai = route.provider === 'claude-code' || route.provider === 'picture-api' ? null : getAiClient();
 
     const prompt = `
     You are a Neurocinematics Expert and Cognitive Film Analyst.
@@ -916,10 +917,10 @@ export const analyzeFramesWithNeurocinematics = async (
     }
     `;
 
-    if (route.provider === 'claude-code') {
-        // Picture checks is set to Claude Code: the frames go to the user's Claude Code sign-in, in order, and the reply is read as JSON.
+    if (route.provider === 'claude-code' || route.provider === 'picture-api') {
+        // Picture checks is set to Claude Code or a hosted model: the frames go to that connection, in order, and the reply is read as JSON. Never to Gemini.
         const frameList = frames.map((frame, index) => `Frame ${index + 1} @ ${frame.timestamp}`).join('\n');
-        const reply = await askClaudeAboutPictures(
+        const reply = await askPictureCheck(
             `${prompt}\n\nThe attached pictures are these frames, in this order:\n${frameList}\n\nReply with the JSON object only, with no text around it.`,
             frames.map((frame) => ({ base64: frame.base64, mimeType: frame.mimeType })),
             { timeoutMs: VIDEO_ANALYSIS_TIMEOUT_MS },
@@ -1262,7 +1263,7 @@ export const relightImageWithGemini3Pro = async (
 
 /** Like analyzeImage, with several images in order (e.g. start frame first, then references). */
 export const analyzeImages = async (prompt: string, images: Array<{ base64: string, mimeType: string }>): Promise<string> => {
-    if (isPictureCheckViaClaude()) return askClaudeAboutPictures(prompt, images);
+    if (isPictureCheckExternal()) return askPictureCheck(prompt, images);
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
         model: GEMINI_TEXT_MODEL_FLASH,
@@ -1277,7 +1278,7 @@ export const analyzeImages = async (prompt: string, images: Array<{ base64: stri
 };
 
 export const analyzeImage = async (prompt: string, image: { base64: string, mimeType: string }): Promise<string> => {
-    if (isPictureCheckViaClaude()) return askClaudeAboutPictures(prompt, [image]);
+    if (isPictureCheckExternal()) return askPictureCheck(prompt, [image]);
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
         model: GEMINI_TEXT_MODEL_FLASH,
@@ -2095,9 +2096,13 @@ export const generateScript = async (prompt: string, length: ScriptLength): Prom
 export const generateScriptWithMode = async (
     prompt: string,
     length: ScriptLength,
-    mode: 'fast' | 'slow' = 'slow'
+    mode: 'fast' | 'slow' = 'slow',
+    options: { minutes?: number } = {}
 ): Promise<string> => {
-    const lengthInstruction = getScriptLengthInstruction(length);
+    // A number of minutes typed on the Script page replaces the rule of the project type.
+    const minutes = parseScriptMinutes(options.minutes);
+    const lengthInstruction = minutes ? scriptMinutesInstruction(minutes) : getScriptLengthInstruction(length);
+    const wordTokens = minutes ? Math.min(32000, Math.round(scriptWordTarget(minutes) * 2)) : 0;
 
     const content = `You are an expert screenwriter embodying the storytelling principles of Robert McKee (Story) and Joseph Campbell (The Hero's Journey).
 
@@ -2112,14 +2117,14 @@ export const generateScriptWithMode = async (
     if (shouldUseReplicateForGoogleModels()) {
         try {
             return await generateTextWithGemini3ProReplicate(content, {
-                maxTokens: isFast ? 2400 : 4800,
+                maxTokens: Math.max(isFast ? 2400 : 4800, wordTokens),
                 temperature: isFast ? 0.7 : 0.8,
             });
         } catch (error) {
             if (!isFast && isHighDemandModelError(error)) {
                 console.warn('Quality script model unavailable on Replicate. Falling back to fast script mode.');
                 return generateTextWithGemini3ProReplicate(content, {
-                    maxTokens: 2400,
+                    maxTokens: Math.max(2400, wordTokens),
                     temperature: 0.7,
                 });
             }
@@ -3071,16 +3076,16 @@ export const reviewShotVisualContinuity = async (
     images: Array<{ base64: string; mimeType: string; label: string }>,
     usage?: UsageTag,
 ): Promise<{ verdict: VisualContinuityVerdict; model: string }> => {
-    if (isPictureCheckViaClaude()) {
+    if (isPictureCheckExternal()) {
         const question = `${prompt}\n\nReturn ONLY one JSON object, no other text, with the fields: score (0-100), status, summary, issues[{category, severity, message}], promptFix, needsReverseAngle, reverseYaw, reverseReason.`;
         // An empty or malformed answer is retried once and then reported, as for Gemini; a failed request is not retried and not sent to Gemini.
         for (let attempt = 0; attempt < 2; attempt += 1) {
-            const answer = await askClaudeAboutPictures(question, images.map((image) => ({ base64: image.base64, mimeType: image.mimeType || 'image/png', label: image.label })));
+            const answer = await askPictureCheck(question, images.map((image) => ({ base64: image.base64, mimeType: image.mimeType || 'image/png', label: image.label })));
             let raw: unknown = null;
             try { raw = parseJsonFromText(answer, 'VisualContinuityReview'); } catch { raw = null; }
-            if (extractVerdictObject(raw)) return { verdict: parseVisualContinuityVerdict(raw), model: 'claude-code' };
+            if (extractVerdictObject(raw)) return { verdict: parseVisualContinuityVerdict(raw), model: getPictureCheckProvider() === 'api' ? describePictureCheck() : 'claude-code' };
         }
-        throw new Error('Claude Code returned no continuity verdict.');
+        throw new Error(`${describePictureCheck()} returned no continuity verdict.`);
     }
     if (shouldUseReplicateForGoogleModels()) throw new Error('Visual continuity review needs the Gemini API.');
     const ai = getAiClient();

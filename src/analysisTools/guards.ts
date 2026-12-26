@@ -26,7 +26,7 @@ export const LIMITS = {
 } as const;
 
 /** Shown on each tool, always. */
-export const RIGHTS_NOTICE = 'Use this only on pictures and videos you made or have the right to analyse. The pictures are sent to the model you chose for picture checks (Settings, Agents, Picture checks).';
+export const RIGHTS_NOTICE = 'Use this only on pictures and videos you made or have the right to analyse. The pictures are sent to the model you chose for picture checks (Settings, AI providers, Models).';
 
 export const STYLE_NOTICE = 'The result describes a style and the kind of shot, not a person and not a scene to copy. Names of real people are not wanted: if one appears, remove it before you use the text. A prompt that recreates one exact scene of someone else\'s work is not what this is for.';
 
@@ -45,7 +45,7 @@ export type CostInput = {
   pictures: number;
   /** What carries the requests: "Gemini · gemini-3.8-flash", "Claude Code", "Local model · qwen3.5". */
   routeLabel: string;
-  routeKind: 'gemini' | 'claude-code' | 'local' | 'other';
+  routeKind: 'gemini' | 'claude-code' | 'local' | 'other' | 'picture-api';
   /** Optional extra line, for example the cap that applied. */
   extra?: string;
 };
@@ -62,7 +62,8 @@ export const describeCost = (input: CostInput): string => {
   const who = input.routeKind === 'claude-code' ? 'They count against your Claude Code sign-in and its limits; no Gemini key is used.'
     : input.routeKind === 'gemini' ? 'Google bills them to your Gemini key, or they come off its daily free limit.'
       : input.routeKind === 'local' ? 'They run on your own computer; nothing is billed.'
-        : 'They are billed by the provider you set up.';
+        : input.routeKind === 'picture-api' ? 'They are billed to your own account at that provider; no Gemini key is used.'
+          : 'They are billed by the provider you set up.';
   const parts = [`This run sends ${pictures} in ${requests} to ${input.routeLabel}. ${who}`];
   if (input.extra) parts.push(input.extra);
   if (needsConfirmation(input.requests)) parts.push(`That is more than ${LIMITS.confirmAboveRequests} requests, so you will be asked to confirm before it starts.`);

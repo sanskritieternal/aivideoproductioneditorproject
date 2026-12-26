@@ -64,7 +64,7 @@ The options a saved endpoint keeps (Settings, AI providers, shown for this addre
 Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own
 server and the key is never sent anywhere else. On the desktop an internet address must be https, and you are asked once
 to allow its host. Endpoint models appear in the Settings default pickers, Make Image, Make Video, the Bulk queue, the
-Voice page (Custom server → Saved voice endpoint) and, for text, under Models → "Use for text and planning". Project
+Voice page (Custom server → Saved voice endpoint) and, for text, under Models → "Use for pipeline text". Project
 Hub (Concept, Storyboard, Marketing, Filming and shot voiceovers) and the Model and Video nodes of Node Space offer them
 too; Auto never picks one. With a reference picture an OpenAI-compatible image request goes to `POST images/edits` as a
 form with one `image` file, and a video request sends its start picture as `input_reference`, redrawn at the clip size;
@@ -195,3 +195,16 @@ Google renames models (preview suffixes, new generations) and not every key sees
 Every call passes through `adaptPromptForModel` (`src/services/promptStyle.ts`) — see the
 header comment there for the per-family rules. Hailuo/MiniMax models get bracketed camera
 commands, Kling short action + separate camera sentences, and so on; Soul is prose.
+
+## Choosing the model for a job (plan 107)
+
+Two jobs use a model you choose: **Pipeline text** (script, analysis, shot planning, concept writing, reviews) and **Picture checks** (Check frames, the continuity review, the photoreal check, burst analysis, the picture questions in QA and the Assistant). Both are chosen in one place: **Settings, AI providers, Models**.
+
+- The two cards at the top show what each job uses now and whether it is ready.
+- Each model row has **Use for pipeline text**. A model that can read pictures also has **Use for picture checks**. A row with no saved key is greyed out and says so.
+- Above the registry list are the connections that are not registry rows: **Gemini** (your key), the **sign-in agents** (Claude Code, Codex, Gemini CLI) and the models installed on **this computer** (Ollama or LM Studio).
+- **Add custom API** saves a service that speaks the OpenAI chat format (DeepSeek, Kimi, Qwen, GLM, Grok, Mistral, Llama hosts such as Together, Groq or OpenRouter, or your own server) as an ordinary custom endpoint. Tick "can read pictures" to offer its model for Picture checks.
+- **Agents** and **On this computer** only show the choice and link to Models; they no longer have their own pickers. Agents also lists other command-line tools you may add (candidates, none confirmed); "Check it" only looks for the command on this computer and never runs it.
+- A film can use its own pipeline text model: **Setup, Pipeline text for this film**.
+- If the chosen model fails, the task says so. The Studio never switches provider or billing by itself, and a picture check set to another model is never sent to Gemini.
+- New hosted models show as not verified until a real request with your key succeeds.

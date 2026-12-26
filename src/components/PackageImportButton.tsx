@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReferenceItem, SceneWallState, ShotPrompt, StoryBible } from '../types';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type ParsedProjectPackage, type ProjectPackageSummary } from '../services/projectPackage';
+import type { ImportRow } from '../services/projectSetup';
 import { notify } from '../services/appDialogs';
 import { requestProjectSnapshot, requestSaveSoon } from '../services/saveSoon';
 
@@ -14,6 +15,8 @@ type Props = {
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   sceneWallState?: SceneWallState | null;
   onChangeSceneWallState?: (next: SceneWallState) => void;
+  /** Called with the package after it is applied: fills the Setup page's empty fields and says what it did. */
+  onSetupFromPackage?: (pkg: ParsedProjectPackage) => ImportRow[];
   /** Called after the menu item is used, so a surrounding menu can close. */
   onDone?: () => void;
 };
@@ -54,7 +57,7 @@ const readFolder = async (folder: string): Promise<{ files: Array<{ name: string
 };
 
 /** Imports a script package folder (brief, research, bible, script, shots, Extras) into the open project, with a preview first. */
-export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible, references, setReferences, shotPrompts, setShotPrompts, sceneWallState, onChangeSceneWallState, onDone }) => {
+export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible, references, setReferences, shotPrompts, setShotPrompts, sceneWallState, onChangeSceneWallState, onSetupFromPackage, onDone }) => {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -87,8 +90,11 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
     setReferences(() => result.state.references);
     setShotPrompts(() => result.state.shotPrompts);
     if (result.state.sceneWall && onChangeSceneWallState) onChangeSceneWallState(result.state.sceneWall);
+    const setupRows = onSetupFromPackage ? onSetupFromPackage(preview.pkg) : [];
+    const setupFilled = setupRows.filter((row) => row.result === 'filled').length;
+    const setupKept = setupRows.filter((row) => row.result === 'kept').length;
     const r = result.report as unknown as Record<string, unknown>;
-    notify(`Imported ${preview.summary.shots} shots, ${preview.summary.newReferences + preview.summary.updatedReferences} references${preview.summary.chapters ? `, ${preview.summary.chapters} chapters` : ''}${r && Array.isArray(r.skipped) && r.skipped.length ? `. ${r.skipped.length} item(s) were skipped.` : '.'}`, { tone: 'success' });
+    notify(`Imported ${preview.summary.shots} shots, ${preview.summary.newReferences + preview.summary.updatedReferences} references${preview.summary.chapters ? `, ${preview.summary.chapters} chapters` : ''}${r && Array.isArray(r.skipped) && r.skipped.length ? `. ${r.skipped.length} item(s) were skipped.` : '.'}${setupFilled || setupKept ? ` Setup: ${setupFilled} setting${setupFilled === 1 ? '' : 's'} filled from the package${setupKept ? `, ${setupKept} you already chose kept` : ''} (see the Setup page).` : ''}`, { tone: 'success' });
     setPreview(null);
     // The import is a bulk action: write the project now instead of waiting for the next autosave.
     requestSaveSoon();

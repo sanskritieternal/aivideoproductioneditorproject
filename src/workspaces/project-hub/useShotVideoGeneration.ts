@@ -14,6 +14,7 @@ import { applyCameraMovementsToPrompt, movementHintForWriter } from '../../servi
 import { pickChainFrame } from '../../services/chainFrameRead';
 import { describePlan, planLongShot, wantedSeconds, type LongShotPlan } from '../../services/longShotChain';
 import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
+import { castReferencesForShot } from '../../services/castReferences';
 import { type MovementPreset } from '../../services/customMovements';
 import { getCustomVideoDurationConfig, getCustomVideoAdapterConfig, generateWithCustomVideoAdapter } from '../../services/customVideoAdapter';
 import { isOnScreenSpeaker, dialogueCapability } from '../../services/dialogueRoute';
@@ -791,9 +792,14 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
 
             const burstContextReferences: NonNullable<ShotPrompt["contextReferences"]> = burstReferences.map((ref) => ({ id: ref.id, name: ref.kind ? `${ref.name} (${ref.kind})` : ref.name, purpose: 'Burst Frame reference', imageUrl: ref.imageUrl }));
+            // Models that take a start frame and reference pictures together always get the pictures of the people, the place and the props the shot names, so a clip does not draw a stranger (APP-1099). Others (Veo) take one or the other; their prompt already carries each cast member's looks.
+            const takesCastPictures = isKlingFalVideoModel || videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal' || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal';
+            const castContextReferences: NonNullable<ShotPrompt['contextReferences']> = takesCastPictures && !burstPrompt
+                ? castReferencesForShot(references, shot).map((ref) => ({ id: ref.id, name: ref.name, purpose: 'Cast of the shot', imageUrl: ref.imageUrl! }))
+                : [];
             const runtimeContextReferences = Array.from(
                 new Map(
-                    [...burstContextReferences, ...(shot.contextReferences || []), ...filmingContextImageSuggestions]
+                    [...castContextReferences, ...burstContextReferences, ...(shot.contextReferences || []), ...filmingContextImageSuggestions]
                         .filter((ref) => Boolean(ref.imageUrl))
                         .map((ref) => [`${ref.imageUrl}|${ref.name}`, ref])
                 ).values()

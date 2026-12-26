@@ -47,8 +47,12 @@ test('Settings has nine sections: Local AI is On this computer and the two agent
   const nav = [...modal.matchAll(/\{ id: '([a-z]+)', label: '([^']+)', hint:/g)].map((m) => `${m[1]}:${m[2]}`);
   assert.deepEqual(nav, ['providers:AI providers', 'local:On this computer', 'agents:Agents', 'cloud:Cloud', 'publishing:Publishing accounts', 'trends:Trend sources', 'shortcuts:Shortcuts', 'startup:Startup', 'autosave:Autosave']);
   assert.doesNotMatch(modal, /section === 'connect'/, 'the Claude & Codex page is a tab of Agents now');
-  assert.match(modal, /id="agents-panel-inside"[^>]*hidden=\{agentsTab !== 'inside'\}/, 'the inside tab stays loaded so the pipeline and picture-check choices are saved with the page');
-  assert.match(modal, /<LocalAiSections \/>/);
+  assert.match(modal, /id="agents-panel-inside"[^>]*hidden=\{agentsTab !== 'inside'\}/, 'the inside tab stays loaded so its agent list does not reload on every switch');
+  // Plan 107: the model for each job is chosen on Models only; Agents and On this computer show it and link there.
+  assert.match(modal, /<LocalAiSections onOpenModels=\{openModelsTab\} \/>/);
+  assert.match(modal, /<ModelsInUse onOpenModels=\{openModelsTab\} \/>/);
+  assert.doesNotMatch(modal, /aria-label="Pipeline text provider"/, 'no second place to choose pipeline text');
+  assert.doesNotMatch(modal, /aria-label="Picture checks provider"/, 'no second place to choose picture checks');
 });
 
 test('the sidebar Local AI entry and the Activity drawer open Settings on On this computer', () => {

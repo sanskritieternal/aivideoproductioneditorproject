@@ -7,7 +7,7 @@ Local AI connects the editor to models on your computer. It lives in **Settings 
 ## What you can do here
 - Connect to a text model server such as Ollama or LM Studio.
 - Download models into Ollama.
-- Test a model and choose it for text work across the app.
+- Test a model and install models. You choose which model does a job in Settings, AI providers, Models.
 - Download image and video models for ComfyUI.
 - Check a Draw Things connection.
 
@@ -16,7 +16,7 @@ Local AI connects the editor to models on your computer. It lives in **Settings 
 2. In "Text models", choose Ollama under "Server" and press "Check".
 3. Under "Download a model", press "Download" on a model that fits your computer's memory.
 4. Pick it in the "Model" list and press "Test".
-5. Press "Use globally for text".
+5. Open Settings, AI providers, Models, find the model under "On this computer" and press "Use for pipeline text". This page then shows that choice but does not change it.
 
 ## Good to know
 - Local models are not billed. They need disk space, memory and, for pictures and video, a capable graphics card.

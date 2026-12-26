@@ -1,6 +1,6 @@
 
 import { recordShortcut, shortcutText } from '../utils/platformKeys';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { recordKeyCheckEvidence } from '../services/keyCheckEvidence';
@@ -39,7 +39,9 @@ import {
     setPipelineTextSelection,
     type PipelineTextSelection,
 } from '../services/pipelineTextService';
-import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider';
+import { modelChoiceVersion, subscribeModelChoice } from '../services/modelChoiceEvents';
+import { ModelsInUse } from './ModelsInUse';
+import { AgentCandidates } from './AgentCandidates';
 import StudioConnectPanel from './StudioConnectPanel';
 import { LocalAiSections } from './LocalAiSections';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
@@ -143,8 +145,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [aiModels, setAiModels] = useState<AiModelDefaults>(() => getAiModelDefaults());
     const [preferredProvider, setPreferredProvider] = useState<AppWideProviderPreference>(() => getAppWideProviderPreference());
     const [transcriptionProvider, setTranscriptionProviderState] = useState<TranscriptionProvider>(() => getTranscriptionProvider());
-    const [pipelineTextSelection, setPipelineTextSelectionState] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
-    const [pictureCheckProvider, setPictureCheckProviderState] = useState<PictureCheckProvider>(() => getPictureCheckProvider());
+    // The model choices are made on the Models tab; this page re-reads them when they change (plan 107).
+    useSyncExternalStore(subscribeModelChoice, modelChoiceVersion, modelChoiceVersion);
+    const pipelineTextSelection: PipelineTextSelection = getPipelineTextSelection();
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
     const [, setEndpointRevision] = useState(0);
@@ -323,6 +326,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     }, [page]);
     const [agentsTab, setAgentsTab] = useState<'inside' | 'outside'>('inside');
     const [aiTab, setAiTab] = useState<AiProvidersTab>('overview');
+    // The one place a model is chosen for a job (plan 107); Agents and Local AI link here.
+    const openModelsTab = () => { setSection('providers'); setAiTab('models'); };
     const [showAllProviders, setShowAllProviders] = useState(false);
     const [mjStatus, setMjStatus] = useState<MidjourneyStatus>({ available: isMidjourneyAgentAvailable(), connected: false });
     const [mjConcurrency, setMjConcurrency] = useState<number>(() => getMidjourneyConcurrency());
@@ -734,7 +739,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     <h3>On this computer</h3>
                                     <p className="pk-hint">Models that run on your own computer: free, private and offline. Choose one for text in Defaults or under Agents.</p>
                                 </div>
-                                <LocalAiSections />
+                                <LocalAiSections onOpenModels={openModelsTab} />
                             </div>
                         )}
 
@@ -754,52 +759,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={refreshLocalAgents}>Refresh</button>
                                 </div>
                                 {!isLocalAgentsAvailable() && <div className="pk-alert pk-alert--info">Local agents are available in the desktop app only.</div>}
-                                <label className="pk-stack">Pipeline text provider
-                                    <select
-                                        aria-label="Pipeline text provider"
-                                        className="app-select"
-                                        value={pipelineTextSelection.providerId}
-                                        onChange={event => {
-                                            const next = setPipelineTextSelection({ providerId: event.target.value as PipelineTextSelection['providerId'] });
-                                            setPipelineTextSelectionState(next);
-                                        }}
-                                    >
-                                        {PIPELINE_TEXT_PROVIDERS.map(provider => (
-                                            <option key={provider.id} value={provider.id} disabled={(provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)) || (provider.id === 'gemini-cli-agent' && !localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed)) || (provider.id === 'claude-code-agent' && !localAgents.some(agent => agent.id === 'claude-code' && agent.installed))}>
-                                                {provider.label} · {provider.connectionType}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <span className="model-capability-status">{describePipelineTextSelection(pipelineTextSelection)}</span>
-                                    <span className="pk-hint">{PIPELINE_TEXT_PROVIDERS.find(provider => provider.id === pipelineTextSelection.providerId)?.billingNote}</span>
-                                    {!getPipelineTextAvailability(pipelineTextSelection).available && <span className="pk-alert pk-alert--info">{getPipelineTextAvailability(pipelineTextSelection).reason}</span>}
-                                    {pipelineTextSelection.providerId === 'codex-agent' && localAgents.some(agent => agent.id === 'codex' && agent.installed && agent.login !== 'signed-in') && (
-                                        <span className="pk-alert pk-alert--warn" role="alert">Codex is not signed in on this computer, so text steps that use it (shot lists, prompts, continuity checks) will fail. Press Sign in on the Codex row below, or choose another text provider.</span>
-                                    )}
-                                    {pipelineTextSelection.providerId === 'gemini-cli-agent' && localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed && agent.login !== 'signed-in' && agent.login !== 'likely') && (
-                                        <span className="pk-alert pk-alert--warn" role="alert">No Gemini API key or Vertex setting was found for Gemini CLI. Text steps that use it fail until you sign in in a terminal (run gemini once) or set GEMINI_API_KEY. Google One and free personal accounts moved to Antigravity CLI on 2026-06-18, so use an API key if you have no organisation login.</span>
-                                    )}
-                                    <span className="pk-hint">Applies immediately to eligible text-only pipeline actions. Images, audio, video, embeddings and tool-running Assistant sessions retain their own providers. The Studio never silently changes connection or billing mode.</span>
-                                </label>
-                                <label className="pk-stack">Picture checks
-                                    <select
-                                        aria-label="Picture checks provider"
-                                        className="app-select"
-                                        value={pictureCheckProvider}
-                                        onChange={event => setPictureCheckProviderState(setPictureCheckProvider(event.target.value as PictureCheckProvider))}
-                                    >
-                                        {PICTURE_CHECK_PROVIDERS.map(provider => (
-                                            <option key={provider.id} value={provider.id} disabled={provider.id === 'claude-code' && !localAgents.some(agent => agent.id === 'claude-code' && agent.installed)}>
-                                                {provider.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <span className="pk-hint">{PICTURE_CHECK_PROVIDERS.find(provider => provider.id === pictureCheckProvider)?.note}</span>
-                                    {pictureCheckProvider === 'claude-code' && localAgents.some(agent => agent.id === 'claude-code' && agent.installed && agent.login !== 'signed-in' && agent.login !== 'likely') && (
-                                        <span className="pk-alert pk-alert--warn" role="alert">Claude Code is not signed in on this computer, so picture checks that use it will fail. Run claude in a terminal once and sign in, or choose Gemini.</span>
-                                    )}
-                                    <span className="pk-hint">Applies to Check frames, the continuity review, the photoreal check, burst analysis and the picture questions in QA and the Assistant. There is no automatic fallback: if the chosen one fails, the check says so. Gemini stays the default.</span>
-                                </label>
+                                <ModelsInUse onOpenModels={openModelsTab} />
                                 <div className="settings__providers">
                                     {localAgents.map((agent) => (
                                         <div key={agent.id} className={`settings-provider ${agent.installed ? 'settings-provider--on' : ''}`}>
@@ -822,6 +782,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         </div>
                                     ))}
                                 </div>
+                                <AgentCandidates />
                                 {isLocalAgentsAvailable() && <AgentSafetyPanel agents={localAgents} onChanged={refreshLocalAgents} />}
                                 <p className="pk-hint">Pick the agent at the top of the Assistant panel. The editor's tools are offered to it as an MCP server; anything else the agent wants to do (edit files, run commands) asks you first.</p>
                                 </div>
