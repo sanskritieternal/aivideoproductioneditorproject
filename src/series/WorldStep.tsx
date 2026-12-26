@@ -4,6 +4,7 @@ import { ProjectWorldbuildingPanel } from '../components/ProjectWorldbuildingPan
 import type { WorldbuildingState } from '../types';
 import type { StepProps } from './SeriesBuilder';
 import { SeasonFilterPanel } from './SeasonFilterPanel';
+import { PlaceStagePanel } from './PlaceStagePanel';
 import { WorldMapPicture } from './WorldMapPicture';
 import { Field, Panel } from './seriesUi';
 import { worldCounts } from './worldbook';
@@ -46,6 +47,7 @@ export const WorldStep: React.FC<StepProps & { extra?: React.ReactNode }> = (pro
           <Field label="Look prompt: words that go into every picture of this world" rows={3} value={series.worldbook.lookPrompt ?? ''} onSave={(lookPrompt) => { void change((entry) => ({ ...entry, worldbook: { ...entry.worldbook, lookPrompt } })); }} />
         </Panel>
       )}
+      {tab === 'book' && <PlaceStagePanel series={series} change={change} project={props.project} />}
       {extra}
     </div>
   );
