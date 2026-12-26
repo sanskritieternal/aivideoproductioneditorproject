@@ -54,7 +54,7 @@ export const FactsPanel: React.FC<StepProps> = ({ series, change, episodeId, pic
   const shown = looks ?? after?.endLooks ?? mine;
   const name = (castId: string) => series.cast.find((member) => member.id === castId);
   const next = nextEpisodeId(series, episodeId);
-  const confirm = async () => {
+  const confirmFacts = async () => {
     const done = await keep((current) => confirmAfter(current, now()));
     if (!done) return;
     notify(next ? `Facts of episode ${number} are confirmed.` : `Facts of episode ${number} are confirmed. This is the last episode.`, { tone: 'success' });
@@ -102,7 +102,7 @@ export const FactsPanel: React.FC<StepProps> = ({ series, change, episodeId, pic
         <p className="text-[11px] text-fg-muted">Edit it on the Episodes step. Its fact is added by "Find with rules only".</p>
       </Panel>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="app-button app-primary" onClick={() => { void confirm(); }}>{next ? 'Confirm and go to the next episode' : 'Confirm the facts'}</button>
+        <button type="button" className="app-button app-primary" onClick={() => { void confirmFacts(); }}>{next ? 'Confirm and go to the next episode' : 'Confirm the facts'}</button>
         <span className="text-[11px] text-fg-muted">{after?.checked ? 'Confirmed. A later change takes the confirm back.' : 'Until you confirm, the next episode marks these facts as "not confirmed".'}</span>
       </div>
     </div>
