@@ -1,6 +1,6 @@
 # Plan 108: Series (universe, parts, story so far, setup, production loop)
 
-Status: Plan written 2026-12-26 and extended the same day with the owner's answers and additions (decisions 1 to 17). Not started. Waiting for the owner's go.
+Status: Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; nothing was run with paid providers or in the packaged app. See Results and tracker APP-1105 to APP-1121.
 
 Mockups: [108-series-screens.html](mockups/108-series-screens.html). Twelve screens; every button, chip, row and field opens a note saying what it does, what it saves and what it costs.
 
@@ -248,4 +248,11 @@ Nothing blocks a start. Two small choices can wait until their stage: the wordin
 
 ## Results
 
-(Filled in as stages finish: record-size measurement, time limits, what was checked live and what was only unit-tested.)
+- **Record size (stage 1):** a series of 10 seasons and 300 episodes of 2,000 words each is about 3 MB of JSON; a save and a list take well under 100 ms in the memory store (test `seriesWorld.test.ts`). The 20 MB and 300 ms limits were not reached, so pictures stay in the one record and `series-media` was not needed. Cast pictures and a 2,048 px map were not in the fixture and are the next thing to watch.
+- **Auteur and parts (stage 4):** the real linter accepts `[[part: x]]` in [EXECUTION] without an error, but the parser reads it as a beat of its own, so beat numbers shift and a camera warning appears. The blueprint therefore strips part markers and puts them back by beat position (the fallback in the plan).
+- **Set Design (stage 8):** a project holds one scene, not a list. The first used place gives the project its scene when it has none; a scene the owner built is kept and the series scene is returned as an alternative.
+- **Final cut (stage 10):** there is no final-cut object, only `timelineClips`. The packaging logic is generic over a small clip type; the app timeline call is not wired.
+- **Cost (stage 12):** only the open project's usage ledger can be read; other episodes show their saved cost or "not read yet".
+- **Progress dots (stage 11):** `project:statSummary` now also says whether a project has a script and a world; the other steps show "unknown", never "not started".
+- **Auteur-only mode (stage 16):** conversion is all or nothing and keeps the plain text. Parts are not read from an Auteur Script yet.
+- **Checked live:** the Series page in the browser pane (list, new series, Setup, World book with a template, timeline with 300 episodes and 17 rows drawn). **Not checked:** every panel of stages 3 to 12, Send with a real folder, the footage check, the season run, YouTube drafts, the packaged app.
