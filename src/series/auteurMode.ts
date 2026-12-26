@@ -60,7 +60,7 @@ export const convertSeriesMode = async (series: Series, to: ScriptMode, ask: Ask
   for (const [at, id] of ids.entries()) {
     progress(at, ids.length);
     const result = await convertEpisode(next, id, toAuteur ? 'auteur' : 'plain', ask, now);
-    if (!result.ok) { errors.push(result.error); continue; }
+    if (result.ok === false) { errors.push(result.error); continue; }
     if (result.changed) converted += 1;
     next = result.series;
   }

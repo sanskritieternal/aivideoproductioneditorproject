@@ -39,7 +39,7 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
     setProgress('');
     if (!result) return;
     const done = result as Awaited<ReturnType<typeof convertSeriesMode>>;
-    if (done.ok) { await change(() => done.series); notify(`Script mode changed. ${done.converted} ${done.converted === 1 ? 'episode' : 'episodes'} converted.`, { tone: 'success' }); } else notify(`Nothing was changed. ${done.errors.join(' ')}`, { tone: 'warning' });
+    if (done.ok === true) { await change(() => done.series); notify(`Script mode changed. ${done.converted} ${done.converted === 1 ? 'episode' : 'episodes'} converted.`, { tone: 'success' }); } else notify(`Nothing was changed. ${done.errors.join(' ')}`, { tone: 'warning' });
   };
   const models = useMemo(() => ({ imageModel: Object.keys(REFERENCE_MODEL_LABELS), videoModel: [...FILMING_VIDEO_MODELS] as string[] }), []);
   const set = (key: SetupField['key'], value: string | number | boolean | undefined) => {

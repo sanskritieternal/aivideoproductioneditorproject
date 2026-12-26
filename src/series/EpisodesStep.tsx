@@ -31,7 +31,7 @@ export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, p
       let script: string;
       if (series.scriptMode === 'auteur') {
         const made = await writeAuteurEpisode(series, episodeId, ask);
-        if (!made.ok) { notify(`The model did not give a valid Auteur Script. ${made.messages.join(' ')}`, { tone: 'warning' }); return; }
+        if (made.ok === false) { notify(`The model did not give a valid Auteur Script. ${made.messages.join(' ')}`, { tone: 'warning' }); return; }
         script = made.script;
       } else script = readScript(await ask(scriptPrompt(series, episodeId), SCRIPT_SCHEMA));
       await change((entry) => changeEpisode(entry, episodeId, (now) => syncParts({ ...now, script })));

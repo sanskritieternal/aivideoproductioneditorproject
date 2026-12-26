@@ -193,6 +193,8 @@ export type SeriesEpisodeLink = {
   worldSlice?: WorldbuildingState;
   /** The series setup the project started with, to tell what the owner changed (stage 2). */
   setup?: SeriesSetup;
+  /** Entry ids of the place stages that were copied into the project (stage 8). */
+  stages?: string[];
   /** Part ranges by scene number (stage 4). */
   parts?: Array<{ id: string; title: string; kind: 'chapter' | 'storyline'; scenes: number[] }>;
 };
