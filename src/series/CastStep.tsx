@@ -1,4 +1,4 @@
-/** Step 2: one cast and one world for the whole series, with looks and the fixed words of each look. */
+/** Step 2: one cast for the whole series, with looks and the fixed words of each look. The world has its own step (plan 108). */
 import React, { useRef, useState } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
@@ -82,8 +82,7 @@ export const CastStep: React.FC<StepProps> = ({ series, change, references, stor
   };
   return (
     <div className="space-y-4">
-      <Panel title="World" end={<button type="button" className="app-button app-secondary" disabled={taking || !references.length} onClick={() => { void take(); }}>{taking ? 'Copying...' : 'Take cast from the open project'}</button>}>
-        <Field label="Where and when the series plays, and what is true there" rows={3} value={series.world} onSave={(world) => { void change((entry) => ({ ...entry, world })); }} />
+      <Panel title="Cast" end={<button type="button" className="app-button app-secondary" disabled={taking || !references.length} onClick={() => { void take(); }}>{taking ? 'Copying...' : 'Take cast from the open project'}</button>}>
         <p className="text-xs text-fg-muted">Fixed words go into every picture and video prompt exactly as you write them. Write them in English for the best result with most models.{series.style ? ` Art style: ${series.style}.` : ''}</p>
       </Panel>
       {KINDS.map((kind) => (

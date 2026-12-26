@@ -11,6 +11,7 @@ export type Workspace =
   | 'DISTRIBUTION'
   | 'PROJECT'
   | 'MICRODRAMA'
+  | 'SERIES'
   | 'OUTFIT'
   | 'ASSET_LIBRARY'
   | 'IMPORT'

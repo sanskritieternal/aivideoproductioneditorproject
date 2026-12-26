@@ -49,6 +49,26 @@ export const episodeProjectName = (series: Series, episodeId: string): string =>
   return `${series.title} - Episode ${found?.number ?? 1}${again ? ` (remake ${again})` : ''}`.replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim();
 };
 
+export const DEFAULT_FOLDER_PATTERN = 'S{season}E{episode} - {title}';
+const clean = (text: string) => text.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+/** The folder name of an episode project: S01E03 - Title by default. */
+export const episodeFolderName = (series: Series, episodeId: string): string => {
+  const found = findEpisode(series, episodeId);
+  const seasonNumber = found ? series.seasons.findIndex((season) => season.id === found.season.id) + 1 : 1;
+  const inSeason = found ? found.season.episodes.findIndex((episode) => episode.id === episodeId) + 1 : 1;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const again = found?.episode.sends.length ?? 0;
+  const name = (series.folderPattern?.trim() || DEFAULT_FOLDER_PATTERN)
+    .replace('{season}', pad(seasonNumber)).replace('{episode}', pad(inSeason)).replace('{title}', found?.episode.title?.trim() || `Episode ${found?.number ?? 1}`);
+  return clean(`${name}${again ? ` (remake ${again})` : ''}`) || `Episode ${found?.number ?? 1}`;
+};
+/** The folder an episode project goes to inside the series folder, or '' when the series has no folder yet. */
+export const episodeFolderPath = (series: Series, episodeId: string): string => {
+  const base = series.folder?.trim().replace(/[\\/]+$/, '');
+  if (!base) return '';
+  return `${base}${base.includes('\\') || /^[A-Za-z]:/.test(base) ? '\\' : '/'}${episodeFolderName(series, episodeId)}`;
+};
+
 const line = (label: string, text: string): string => (text.trim() ? `${label}: ${text.trim()}` : '');
 const beats = (episode: SeriesEpisode): string => [
   line('Goal', episode.goal), line('Hook', episode.hook), line('Turn', episode.turn), line('Payoff', episode.payoff), line('Cliffhanger', episode.cliffhanger),

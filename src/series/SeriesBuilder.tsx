@@ -8,15 +8,18 @@ import { EpisodePanel } from './EpisodePanel';
 import { EpisodesStep } from './EpisodesStep';
 import { ReviewStep } from './ReviewStep';
 import { SeasonStep } from './SeasonStep';
+import { SetupStep } from './SetupStep';
+import { WorldStep } from './WorldStep';
 import { genreCard } from './genreCards';
 import { languageName } from './seriesAi';
 import { findEpisode, newId, newSeries, seriesFromProject } from './series';
-import { buildEpisodeProject, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
+import { buildEpisodeProject, episodeFolderPath, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
 import { saveFile } from './seriesUi';
 import { StoryStep } from './StoryStep';
 import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
 import type { Series } from './types';
 import { getSeriesStore, notifySeriesChanged, useSeries } from './useSeries';
+import { writeProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
 
 type ProjectState = { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] };
 export type SeriesProject = {
@@ -38,6 +41,9 @@ export type SeriesPageProps = ProjectState & {
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   setReviewData?: React.Dispatch<React.SetStateAction<ReviewData>>;
   project?: SeriesProject;
+  /** The Series page: back to the list, and the step to start on. */
+  onList?: () => void;
+  initialStep?: string;
 };
 /** What every step gets. `change` reads the newest saved series, changes it and saves it. */
 export type StepProps = SeriesPageProps & {
@@ -50,13 +56,13 @@ export type StepProps = SeriesPageProps & {
   sending: boolean;
 };
 
-const STEPS = [{ id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast and world' }, { id: 'season', name: '3. Season grid' }, { id: 'episodes', name: '4. Episodes' }, { id: 'review', name: '5. Review' }] as const;
+const STEPS = [{ id: 'setup', name: '0. Setup' }, { id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast' }, { id: 'world', name: '3. World' }, { id: 'season', name: '4. Season grid' }, { id: 'episodes', name: '5. Episodes' }, { id: 'review', name: '6. Review' }] as const;
 export type StepId = (typeof STEPS)[number]['id'];
 
 export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
   const { storyBible, setStoryBible, references, setReferences, project } = props;
   const { loaded, error, all, series, open, savedOnDisk } = useSeries();
-  const [step, setStep] = useState<StepId>('story');
+  const [step, setStep] = useState<StepId>(() => (STEPS.some((entry) => entry.id === props.initialStep) ? (props.initialStep as StepId) : 'story'));
   const [picked, setPicked] = useState('');
   const [sending, setSending] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -102,7 +108,7 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       if (!project?.createNew || !project.pickFolder) { notify('Making a project needs the desktop app, which picks the folder and saves it.', { tone: 'warning' }); return; }
       setSending(true);
       try {
-        const folder = await project.pickFolder();
+        const folder = episodeFolderPath(fresh, id) || await project.pickFolder();
         if (!folder) return;
         const name = episodeProjectName(fresh, id);
         const empty = await project.createNew(folder, name);
@@ -110,6 +116,7 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
         const now = new Date().toISOString();
         const made = buildEpisodeProject(fresh, id, empty.storyBible, now);
         project.apply(made);
+        writeProjectHubUiPrefs(folder.trim().toLowerCase(), { ...made.setup.hub, ...(Object.keys(made.setup.setup).length ? { setup: made.setup.setup } : {}) } as Parameters<typeof writeProjectHubUiPrefs>[1]);
         await change((entry) => recordSend(entry, id, { path: folder, name }, now));
         notify(`"${name}" is a new project now: 9:16, 480p draft. The project that was open was saved first.`, { tone: 'success' });
         project.show('PROJECT', 'script');
@@ -165,9 +172,10 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-lg font-semibold text-fg">{series.title}</h2>
-          <p className="text-xs text-fg-muted">{[card?.name, languageName(series.language), '9:16', `${episodes.length} ${episodes.length === 1 ? 'episode' : 'episodes'} of ${series.episodeSeconds} s`].filter(Boolean).join(', ')}</p>
+          <p className="text-xs text-fg-muted">{[card?.name, languageName(series.language), series.setup?.format ?? '9:16', `${episodes.length} ${episodes.length === 1 ? 'episode' : 'episodes'} of ${series.episodeSeconds >= 120 ? `${Math.round(series.episodeSeconds / 60)} min` : `${series.episodeSeconds} s`}`].filter(Boolean).join(', ')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {props.onList && <button type="button" className="app-button app-quiet" onClick={props.onList}>All series</button>}
           <button type="button" className="app-button app-quiet" aria-expanded={menu} onClick={() => setMenu(!menu)}>Series and backup</button>
           <button type="button" className="app-button app-secondary" onClick={() => setStep('story')}>Import story or script</button>
           {found && <button type="button" className={`app-button ${again ? 'app-secondary' : 'app-primary'}`} disabled={sending} onClick={() => { void actions.send(episodeId); }}>{sending ? 'Making the project...' : again ? `Remake episode ${found.number}` : `Send episode ${found.number} to Project work`}</button>}
@@ -191,8 +199,10 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       </div>
       <div key={series.id} className={side ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px]' : ''}>
         <div className="min-w-0">
+          {step === 'setup' && <SetupStep {...stepProps} />}
           {step === 'story' && <StoryStep {...stepProps} />}
           {step === 'cast' && <CastStep {...stepProps} />}
+          {step === 'world' && <WorldStep {...stepProps} />}
           {step === 'season' && <SeasonStep {...stepProps} />}
           {step === 'episodes' && <EpisodesStep {...stepProps} />}
           {step === 'review' && <ReviewStep {...stepProps} />}

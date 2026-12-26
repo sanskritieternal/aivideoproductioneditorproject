@@ -344,6 +344,8 @@ const ShotTakeManagerWorkspace = lazy(() => import('./workspaces/ShotTakeManager
 const VoiceStudioWorkspace = lazy(() => import('./workspaces/VoiceStudioWorkspace'));
 const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'));
 const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
+const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
+import type { SeriesProject } from './series/SeriesBuilder';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -9869,6 +9871,32 @@ Or add the new clips after the last one?`,
                     />
         );
 
+        // The app's own way to make, open and fill projects, for the Series page and the Microdrama page.
+        const seriesProjectBridge = (): SeriesProject => ({
+            path: projectPath,
+            pickFolder: window.electron?.project?.selectFolder ? () => selectProjectFolder() : undefined,
+            // The same path as New project on the Projects page: it saves the open project first and refuses a folder that already holds one.
+            createNew: window.electron?.project?.selectFolder ? async (folder, name) => {
+                const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
+                return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
+            } : undefined,
+            open: (folder) => handleLoadProject(folder),
+            apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
+            show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
+            swapClip: (shot) => {
+                const from = projectPathRef.current;
+                setActiveWorkspace('AVATAR');
+                setSwapSeed({
+                    url: shot.videoUrl || '', name: `Shot ${shot.shot}`,
+                    // Another project may be open when the swap is ready: then the result is only in the Media Bin.
+                    onTake: (item) => {
+                        if (projectPathRef.current !== from) return false;
+                        setShotPrompts((shots) => shots.map((entry) => ((shot.shotId ? entry.shotId === shot.shotId : entry.shot === shot.shot) ? withLipSyncTake(entry, item) : entry)));
+                        return true;
+                    },
+                });
+            },
+        });
         switch (activeWorkspace) {
             case 'DASHBOARD': return (
                 <DashboardWorkspace
@@ -10008,31 +10036,20 @@ Or add the new clips after the last one?`,
                     setReferences={setReferences}
                     apiKeyReady={apiKeyReady}
                     setReviewData={setReviewData}
-                    project={{
-                        path: projectPath,
-                        pickFolder: window.electron?.project?.selectFolder ? () => selectProjectFolder() : undefined,
-                        // The same path as New project on the Projects page: it saves the open project first and refuses a folder that already holds one.
-                        createNew: window.electron?.project?.selectFolder ? async (folder, name) => {
-                            const made = await handleCreateNewProject(folder, name, 'PROJECT', { stayOnPage: true });
-                            return made ? { storyBible: { ...INITIAL_BIBLE, title: name }, references: [], shotPrompts: [] } : null;
-                        } : undefined,
-                        open: (folder) => handleLoadProject(folder),
-                        apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
-                        show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
-                        swapClip: (shot) => {
-                            const from = projectPathRef.current;
-                            setActiveWorkspace('AVATAR');
-                            setSwapSeed({
-                                url: shot.videoUrl || '', name: `Shot ${shot.shot}`,
-                                // Another project may be open when the swap is ready: then the result is only in the Media Bin.
-                                onTake: (item) => {
-                                    if (projectPathRef.current !== from) return false;
-                                    setShotPrompts((shots) => shots.map((entry) => ((shot.shotId ? entry.shotId === shot.shotId : entry.shot === shot.shot) ? withLipSyncTake(entry, item) : entry)));
-                                    return true;
-                                },
-                            });
-                        },
-                    }}
+                    project={seriesProjectBridge()}
+                />
+            );
+            case 'SERIES': return (
+                <SeriesWorkspace
+                    storyBible={storyBible}
+                    setStoryBible={setStoryBible}
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    references={references}
+                    setReferences={setReferences}
+                    setReviewData={setReviewData}
+                    recentProjects={recentProjects}
+                    project={seriesProjectBridge()}
                 />
             );
             case 'DESIGN': return (

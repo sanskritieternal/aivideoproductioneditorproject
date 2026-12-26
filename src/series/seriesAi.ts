@@ -5,6 +5,7 @@ import { findEpisode, looksInEpisode } from './series.ts';
 import type { Ask } from './scriptChecklist.ts';
 import { asList, asText, findQuote, readJson } from './textMatch.ts';
 import type { Series, SeriesEpisode, StoryReport, StorySource } from './types.ts';
+import { worldPromptText } from './worldbook.ts';
 
 const S = { type: 'STRING' };
 const N = { type: 'INTEGER' };
@@ -125,7 +126,7 @@ export const scriptPrompt = (series: Series, episodeId: string): string => {
 Dialogue in ${LANGUAGES[series.language] ?? series.language}. Scene headings and actions in the same language or in English, as is usual for that language. Use the form: INT. or EXT. PLACE - TIME, action lines, NAME, dialogue.
 Keep every name, fact and look below unchanged. Do not reveal an open secret.
 ${genreNotes(series.genreId)}
-World: ${series.world || 'as in the story'}
+World: ${[series.world, worldPromptText(series, episode).text].filter(Boolean).join('\n') || 'as in the story'}
 People, places and things:
 ${castNotes(series, episode) || '- as in the story'}
 ${before?.cliffhanger ? `The episode before ended with: ${before.cliffhanger}\n` : ''}Goal: ${episode.goal}

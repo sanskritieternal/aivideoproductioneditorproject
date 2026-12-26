@@ -59,3 +59,17 @@ test('a new episode project gets the setup, and the world it uses; the link keep
   const link2 = episodeLink(plain, 'e1', 'draft', NOW);
   assert.equal(link2.worldSlice, undefined); assert.equal(link2.setup, undefined);
 });
+
+test('the folder of an episode: S01E03 - Title inside the series folder, a remake gets its own', async () => {
+  const { episodeFolderName, episodeFolderPath } = await import('./sendEpisode.ts');
+  const series = newSeries('Iron', { folder: 'F:\\Series\\Iron Crown\\', seasons: [newSeason(1, [newEpisode({ id: 'a', title: 'The Gate' }), newEpisode({ id: 'b', title: 'Ash: on/the "Water"?' })]), newSeason(2, [newEpisode({ id: 'c', title: '' })])] }, NOW);
+  assert.equal(episodeFolderName(series, 'a'), 'S01E01 - The Gate');
+  assert.equal(episodeFolderName(series, 'b'), 'S01E02 - Ash on the Water');
+  assert.equal(episodeFolderName(series, 'c'), 'S02E01 - Episode 3');
+  assert.equal(episodeFolderPath(series, 'a'), 'F:\\Series\\Iron Crown\\S01E01 - The Gate');
+  assert.equal(episodeFolderPath({ ...series, folder: '/home/me/series' }, 'a'), '/home/me/series/S01E01 - The Gate');
+  assert.equal(episodeFolderPath({ ...series, folder: undefined }, 'a'), '');
+  assert.equal(episodeFolderName({ ...series, folderPattern: 'Ep {episode} {title}' }, 'a'), 'Ep 01 The Gate');
+  const sent = { ...series, seasons: [{ ...series.seasons[0], episodes: [{ ...series.seasons[0].episodes[0], sends: [{ at: NOW, stage: 'draft' as const, projectPath: 'x', projectName: 'x', fingerprint: '' }] }, series.seasons[0].episodes[1]] }, series.seasons[1]] };
+  assert.equal(episodeFolderName(sent, 'a'), 'S01E01 - The Gate (remake 1)');
+});
