@@ -7,7 +7,10 @@ import { acceptSuggestion, addRelation, graphLayout, RELATION_KINDS, relationsAt
 import { findEpisode } from './series';
 import type { RelationKind } from './typesExtra';
 
-const COLOR: Record<RelationKind, string> = { family: '#3b82f6', ally: '#22c55e', rival: '#f59e0b', enemy: '#ef4444', love: '#ec4899', other: '#94a3b8' };
+const COLOR: Record<RelationKind, { line: string; swatch: string; dash?: string }> = {
+  family: { line: 'stroke-accent', swatch: 'bg-accent' }, ally: { line: 'stroke-success', swatch: 'bg-success' }, rival: { line: 'stroke-warn', swatch: 'bg-warn' },
+  enemy: { line: 'stroke-danger', swatch: 'bg-danger' }, love: { line: 'stroke-accent', swatch: 'bg-accent', dash: '6 4' }, other: { line: 'stroke-fg-muted', swatch: 'bg-fg-muted' },
+};
 const W = 560;
 const H = 340;
 
@@ -45,10 +48,10 @@ export const RelationGraph: React.FC<StepProps> = ({ series, change, episodeId }
           <input type="range" min={1} max={Math.max(1, total)} value={number} className="mt-1 w-full" aria-label="Episode" onChange={(event) => setAt(Number(event.target.value))} />
         </label>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-2xl rounded-lg border border-line bg-surface" role="img" aria-label={`Relations in episode ${number}: ${edges.map((edge) => `${nameOf(edge.a)} and ${nameOf(edge.b)} are ${edge.kind}`).join(', ') || 'none'}`}>
-          {edges.map((edge) => { const a = pos(edge.a); const b = pos(edge.b); return a && b ? <g key={edge.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLOR[edge.kind]} strokeWidth={3} /><text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 4} textAnchor="middle" fontSize={11} fill="currentColor" className="text-fg">{edge.kind}</text></g> : null; })}
+          {edges.map((edge) => { const a = pos(edge.a); const b = pos(edge.b); return a && b ? <g key={edge.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={COLOR[edge.kind].line} strokeWidth={3} strokeDasharray={COLOR[edge.kind].dash} /><text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 4} textAnchor="middle" fontSize={11} fill="currentColor" className="text-fg">{edge.kind}</text></g> : null; })}
           {nodes.map((node) => <g key={node.name}><circle cx={node.x} cy={node.y} r={9} fill="currentColor" className="text-accent" /><text x={node.x} y={node.y + 24} textAnchor="middle" fontSize={12} fill="currentColor" className="text-fg">{nameOf(node.name)}</text></g>)}
         </svg>
-        <div className="flex flex-wrap gap-3 text-[11px] text-fg-muted">{RELATION_KINDS.map((kind) => <span key={kind.id} className="inline-flex items-center gap-1"><span className="inline-block h-1 w-4" style={{ background: COLOR[kind.id] }} />{kind.name}</span>)}</div>
+        <div className="flex flex-wrap gap-3 text-[11px] text-fg-muted">{RELATION_KINDS.map((kind) => <span key={kind.id} className="inline-flex items-center gap-1"><span className={`inline-block h-1 w-4 ${COLOR[kind.id].swatch}`} />{kind.name}</span>)}</div>
       </Panel>
 
       <Panel title="Relations">
