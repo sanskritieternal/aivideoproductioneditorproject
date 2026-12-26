@@ -107,7 +107,8 @@ export type SeriesEpisode = {
   storyTime?: EpisodeStoryTime;
   /** Setup values that differ from the series for this episode only. */
   setupOverride?: SeriesSetup;
-  cost?: { at: string; total: number };
+  /** What the episode project cost when it was read. `partial` and `unpriced`: some prices are not known, so `total` is at least this much. */
+  cost?: { at: string; total: number; partial?: boolean; unpriced?: number };
 };
 
 export type SeriesSeason = {

@@ -4,12 +4,14 @@ import { notify } from '../services/appDialogs';
 import { createRun, RUN_STEPS, type RunReport, type RunStatus, type RunStepFn, type RunStepName, type SeasonRun, type Waiting } from './seasonRun';
 import { projectPathOf } from './progressRead';
 import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
-import { findEpisode } from './series';
+import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Panel, useTextModel } from './seriesUi';
 import { getSeriesStore } from './useSeries';
+import { costReading, runStepCost, type EpisodeCostReading } from './usageReading';
+import { statProjectSummary } from '../services/projectService';
 
-/** How a planned amount per episode is split over the steps. These are planning numbers, not prices: the real prices are shown by each page before it spends. */
+/** How a planned amount per episode is split over the steps. These are planning numbers, used to ask before spending and as a fallback; what a finished run cost is read from the project's usage ledger. */
 const WEIGHTS: Record<RunStepName, number> = { send: 0, setup: 0, script: 0.01, concept: 0.1, storyboard: 0.2, filming: 0.6, review: 0.09 };
 const DEFAULT_PER_EPISODE = 25;
 export const estimateStep = (perEpisode: number, step: RunStepName): number => Math.round(perEpisode * WEIGHTS[step] * 100) / 100;
@@ -29,6 +31,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
   const [report, setReport] = useState<RunReport | null>(null);
   const [spent, setSpent] = useState(0);
   const run = useRef<SeasonRun | null>(null);
+  const costNote = useRef('');
   const text = useTextModel();
   const perEpisode = series.setup?.limitSpending && series.setup.amountPerEpisode ? series.setup.amountPerEpisode : DEFAULT_PER_EPISODE;
   const chosen = all.filter((entry) => picked.has(entry.id));
@@ -60,8 +63,17 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
     if (step === AUTONOMOUS_FIRST) {
       const path = projectPathOf(found.episode);
       if (!path || !project?.runAutonomous) return { cost: 0, ok: false, message: 'The autonomous run needs the desktop app and a made project.' };
+      // The real cost is the change in the project's priced usage ledger over the run (read from its folder). The planning number is the fallback.
+      const readCost = async (): Promise<EpisodeCostReading | null> => { try { return costReading(await statProjectSummary(path), new Date().toISOString()); } catch { return null; } };
+      const before = await readCost();
       await project.runAutonomous([path]);
-      return { cost: (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0), ok: true, message: 'Made by the autonomous run.' };
+      const after = await readCost();
+      const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
+      const counted = runStepCost(before, after, planning);
+      if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
+      costNote.current = counted.note;
+      setLog(counted.note);
+      return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };
   };
@@ -72,7 +84,8 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
     setStatus('running');
     const last = await instance.go(stepFn);
     setStatus(last); setWaiting(instance.waiting()); setSpent(instance.cost()); setReport(instance.report());
-    setLog(last === 'finished' ? `Finished. ${instance.report().done.length} of ${chosen.length} episodes made.` : last === 'cap' ? 'Stopped at the limit. Raise the limit and press Resume.' : last === 'waiting' ? 'Waiting for your OK.' : 'Stopped.');
+    const outcome = last === 'finished' ? `Finished. ${instance.report().done.length} of ${chosen.length} episodes made.` : last === 'cap' ? 'Stopped at the limit. Raise the limit and press Resume.' : last === 'waiting' ? 'Waiting for your OK.' : 'Stopped.';
+    setLog(costNote.current ? `${outcome} ${costNote.current}` : outcome);
   };
   const start = () => {
     try {
@@ -104,7 +117,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={writeMissing} disabled={working} onChange={(event) => setWriteMissing(event.target.checked)} />Write missing scripts (about 6 cents each)</label>
         <label className="block text-xs text-fg-muted">Pause for my OK<select className="app-select mt-1 w-full text-sm text-fg" value={pause} disabled={working} onChange={(event) => setPause(event.target.value as typeof pause)}><option value="before-spending">Before spending</option><option value="each-step">Before each step</option><option value="never">Never</option></select></label>
         <label className="block text-xs text-fg-muted">Spending limit for this run (required)<input className="app-input mt-1 w-full text-sm text-fg" type="number" min={0} value={cap} disabled={working} placeholder="For example 40" onChange={(event) => setCap(event.target.value)} /></label>
-        <p className="rounded-md bg-surface p-2 text-xs text-fg-muted">{chosen.length} {chosen.length === 1 ? 'episode' : 'episodes'}, about {estimate.toFixed(2)} in all as a planning number (your amount per episode, {perEpisode}, split over the steps). Each page shows the real price before it spends. {capNumber > 0 && capNumber < estimate ? <span className="text-warn">The run will stop at the limit before the last episode.</span> : null}</p>
+        <p className="rounded-md bg-surface p-2 text-xs text-fg-muted">{chosen.length} {chosen.length === 1 ? 'episode' : 'episodes'}, about {estimate.toFixed(2)} in all as a planning number (your amount per episode, {perEpisode}, split over the steps). Each page shows the real price before it spends, and after an episode's run the cost counted is read from that project's usage ledger (the planning number is only used when it cannot be read). {capNumber > 0 && capNumber < estimate ? <span className="text-warn">The run will stop at the limit before the last episode.</span> : null}</p>
         {!desktop && <p className="text-xs text-warn">Making projects and the autonomous run need the desktop app.</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="app-button app-primary" disabled={working || !(capNumber > 0) || chosen.length === 0 || !desktop} onClick={start}>Start the run</button>

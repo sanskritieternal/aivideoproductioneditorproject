@@ -347,6 +347,10 @@ const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'))
 const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
 const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
 import type { SeriesProject } from './series/SeriesBuilder';
+// plan 108 follow-up: intro and end card on the real timeline
+import { packagedClips, packMediaItem, packTimelineClip, planForEpisode } from './series/timelineBridge';
+import type { PackagingPlan } from './series/packaging';
+import { getSeriesStore } from './series/useSeries';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -1203,6 +1207,24 @@ function App() {
         lastHistoryDomainRef.current = 'story';
         setStoryBibleWithHistory(nextStoryBible);
     }, [setStoryBibleWithHistory]);
+    // Plan 108: a project made from a series episode gets the series intro and end card in its export (the saved timeline is not changed).
+    const [seriesPackPlan, setSeriesPackPlan] = useState<PackagingPlan | null>(null);
+    const seriesLinkSeriesId = storyBible.seriesEpisode?.seriesId;
+    const seriesLinkEpisodeId = storyBible.seriesEpisode?.episodeId;
+    const seriesLinkSeconds = storyBible.seriesEpisode?.episodeSeconds;
+    useEffect(() => {
+        if (activeWorkspace !== 'EXPORT' || !seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
+        let off = false;
+        getSeriesStore().get(seriesLinkSeriesId)
+            .then((series) => { if (!off) setSeriesPackPlan(planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds)); })
+            .catch(() => { if (!off) setSeriesPackPlan(null); });
+        return () => { off = true; };
+    }, [activeWorkspace, seriesLinkSeriesId, seriesLinkEpisodeId, seriesLinkSeconds]);
+    const exportPackaged = useMemo(() => {
+        if (!seriesPackPlan) return null;
+        const made = packagedClips(timelineClips, mediaItems, seriesPackPlan);
+        return made.added > 0 ? { clips: made.clips, media: [...mediaItems, ...made.media] } : null;
+    }, [seriesPackPlan, timelineClips, mediaItems]);
     const setReferences = useCallback<React.Dispatch<React.SetStateAction<ReferenceItem[]>>>((nextReferences) => {
         lastHistoryDomainRef.current = 'references';
         setReferencesWithHistory(nextReferences);
@@ -9903,6 +9925,16 @@ Or add the new clips after the last one?`,
                 },
             },
             // --- end of the Auteur block ---
+            // The intro and end card on the open project's timeline (plan 108, stage 10). make() puts the file into the media bin.
+            timeline: {
+                clips: timelineClips,
+                apply: (next) => setTimelineClips(next as TimelineClip[]),
+                make: (item, base) => {
+                    const media = packMediaItem(item);
+                    if (media) setMediaItems((prev) => (prev.some((entry) => entry.id === media.id) ? prev : [...prev, media]));
+                    return packTimelineClip(item, base as TimelineClip);
+                },
+            },
             apply: (next) => { setStoryBible(() => next.storyBible); setReferences(() => next.references); setShotPrompts(() => next.shotPrompts); requestSaveSoon(); },
             show: (page, area) => { setActiveWorkspace(page); if (area) setProjectHubRequestedPhase(area); },
             swapClip: (shot) => {
@@ -10495,7 +10527,7 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
-            case 'EXPORT': return <ExportWorkspace mediaItems={mediaItems} timelineClips={timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
+            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
             default: {
                 // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
                 const studioTool = findStudioTool(activeWorkspace);

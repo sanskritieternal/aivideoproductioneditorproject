@@ -2554,6 +2554,9 @@ export interface ElectronProjectApi {
     timelineClipsCount: number;
     hasScript?: boolean;
     hasWorld?: boolean;
+    /** The usage ledger in groups and the project's own price list, for the Series page to price (plan 108). */
+    usageGroups?: Array<{ provider: string; model?: string; kind: string; unitLabel: string; outcome?: string; units: number; count: number }>;
+    costRates?: CostRate[] | null;
     savedAt: string | null;
   } | null>;
   renameProject?: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }>;

@@ -1,6 +1,8 @@
 /** The nine production steps of an episode as dots (plan 108, stage 11). Pure. */
 import { PROGRESS_STEPS, type EpisodeProgress, type ProgressStep, type StepState } from './typesExtra.ts';
 import type { SeriesEpisode } from './types.ts';
+import type { CostRate } from '../types';
+import type { UsageGroup } from './usageReading.ts';
 
 /**
  * What can be read cheaply from a project folder. The first six fields are what `project:statSummary` (electron/main.js) returns today.
@@ -20,6 +22,9 @@ export type ProjectSummaryLite = {
   review?: 'none' | 'part' | 'done';
   hasMarketing?: boolean;
   publishing?: 'none' | 'draft' | 'published';
+  /** The usage ledger in groups and the project's price list (see `usageReading.ts`). Left out by an editor that does not send them. */
+  usageGroups?: UsageGroup[];
+  costRates?: CostRate[] | null;
 };
 
 export const STEP_LABELS: Record<ProgressStep, string> = {

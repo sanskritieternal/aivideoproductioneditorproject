@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { statProjectSummary } from '../services/projectService';
 import { resolvedParts } from './parts';
-import { needsProgressRead, readProgress, withProgress, type SummaryReader } from './progressRead';
+import { needsProgressRead, readEpisodes, withReadings, type SummaryReader } from './progressRead';
 import type { StepProps } from './SeriesBuilder';
 import { episodeNumbers, factsLabel, fidelityLabel, flattenTimeline, stepStates, windowRows, type TimelineOrder } from './timelineRows';
 import { PROGRESS_STEPS, type StepState } from './typesExtra';
@@ -29,7 +29,7 @@ export const SeasonTimeline: React.FC<StepProps & { search?: React.ReactNode }> 
     const due = rows.slice(from, to).flatMap((row) => (row.kind === 'episode' ? [row.episode] : [])).filter((episode) => !asked.current.has(episode.id) && needsProgressRead(episode, Date.now()));
     if (!due.length) return;
     due.forEach((episode) => asked.current.add(episode.id));
-    void readProgress(due, statProjectSummary as SummaryReader, new Date().toISOString()).then((readings) => { if (readings.size) void change((entry) => withProgress(entry, readings)); });
+    void readEpisodes(due, statProjectSummary as SummaryReader, new Date().toISOString()).then((readings) => { if (readings.size) void change((entry) => withReadings(entry, readings)); });
   }, [rows, from, to, change]);
   const toggle = (id: string) => setOpen((now) => { const next = new Set(now); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   return (

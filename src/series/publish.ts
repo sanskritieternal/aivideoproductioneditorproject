@@ -61,7 +61,7 @@ export const episodeCost = (series: Series, episodeId: string, ledger: LedgerLin
   const lines = ledger.filter((line) => line.episodeId === episodeId);
   if (lines.length) return { total: round(lines.reduce((all, line) => all + (typeof line.cost === 'number' && Number.isFinite(line.cost) ? line.cost : 0), 0)), partial: lines.some((line) => typeof line.cost !== 'number' || !Number.isFinite(line.cost)), lines: lines.length };
   const saved = series.seasons.flatMap((season) => season.episodes).find((episode) => episode.id === episodeId)?.cost;
-  return saved ? { total: round(saved.total), partial: false, lines: 0 } : { total: 0, partial: false, lines: 0 };
+  return saved ? { total: round(saved.total), partial: Boolean(saved.partial), lines: 0 } : { total: 0, partial: false, lines: 0 };
 };
 export const seasonCost = (series: Series, seasonId: string, ledger: LedgerLine[]): Cost =>
   sum((series.seasons.find((season) => season.id === seasonId)?.episodes ?? []).map((episode) => episodeCost(series, episode.id, ledger)));

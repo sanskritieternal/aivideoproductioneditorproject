@@ -3,7 +3,7 @@
  * it can reach, and a panel that finds a part missing says so in plain words and offers a file or a typed value instead.
  */
 import type { CostRate, UsageEntry } from '../types';
-import type { PackClip } from './packaging.ts';
+import type { MakePackClip, PackClip } from './packaging.ts';
 import type { ProjectStageState, StageIntoProject } from './placeStage.ts';
 import type { SeriesProject } from './SeriesBuilder';
 
@@ -13,7 +13,12 @@ export type SeriesProjectExtras = {
   /** The usage ledger of the open project and the price list. */
   usage?: { entries: UsageEntry[]; rates: CostRate[] };
   /** The clips of the open project's timeline, and a way to replace them. */
-  timeline?: { clips: PackClip[]; apply: (next: PackClip[]) => void };
+  timeline?: {
+    clips: PackClip[];
+    apply: (next: PackClip[]) => void;
+    /** Makes the clip for an intro or end card and puts its file into the media bin. Without it the clip has no picture. */
+    make?: MakePackClip<PackClip>;
+  };
   /** True when a file exists on this computer. Without it the panel cannot tell and says so. */
   fileExists?: (path: string) => Promise<boolean>;
   /**
