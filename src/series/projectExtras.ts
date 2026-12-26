@@ -1,0 +1,21 @@
+/**
+ * What the Series page can read from the open project beyond `SeriesProject` (plan 108). Every part is optional: the App adds the ones
+ * it can reach, and a panel that finds a part missing says so in plain words and offers a file or a typed value instead.
+ */
+import type { CostRate, UsageEntry } from '../types';
+import type { PackClip } from './packaging.ts';
+import type { ProjectStageState, StageIntoProject } from './placeStage.ts';
+import type { SeriesProject } from './SeriesBuilder';
+
+export type SeriesProjectExtras = {
+  /** The project's Set Design scene and score library, and a way to save the result of "Put into the open project". */
+  stage?: { state: ProjectStageState; apply?: (result: StageIntoProject) => void };
+  /** The usage ledger of the open project and the price list. */
+  usage?: { entries: UsageEntry[]; rates: CostRate[] };
+  /** The clips of the open project's timeline, and a way to replace them. */
+  timeline?: { clips: PackClip[]; apply: (next: PackClip[]) => void };
+  /** True when a file exists on this computer. Without it the panel cannot tell and says so. */
+  fileExists?: (path: string) => Promise<boolean>;
+};
+
+export const extrasOf = (project: SeriesProject | undefined): SeriesProjectExtras => (project ?? {}) as SeriesProjectExtras;

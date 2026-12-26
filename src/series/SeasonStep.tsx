@@ -6,6 +6,7 @@ import { changeEpisode, changeSeason, episodeState, findEpisode, newSeason } fro
 import type { StepProps } from './SeriesBuilder';
 import { Field, Panel } from './seriesUi';
 import { SeasonTimeline } from './SeasonTimeline';
+import { SeriesSearchBox } from './SeriesSearchBox';
 import type { SeriesEpisode } from './types';
 
 const STATE_CLASS: Record<string, string> = { Finished: 'text-success', Final: 'text-success', '480p draft': 'text-accent', Script: 'text-fg', Planned: 'text-fg-muted' };
@@ -95,6 +96,7 @@ const SeasonGrid: React.FC<StepProps> = (props) => {
 
 /** Step 4: the season grid, or the timeline of all seasons (plan 108). */
 export const SeasonStep: React.FC<StepProps & { timelineSearch?: React.ReactNode }> = (props) => {
+  const search = props.timelineSearch ?? <SeriesSearchBox series={props.series} pick={props.pick} />;
   const [view, setView] = useState<'grid' | 'timeline'>('grid');
   return (
     <div className="space-y-3">
@@ -102,7 +104,7 @@ export const SeasonStep: React.FC<StepProps & { timelineSearch?: React.ReactNode
         <button type="button" role="tab" aria-selected={view === 'grid'} className={`ck-setup__chip${view === 'grid' ? ' ck-setup__chip--on' : ''}`} onClick={() => setView('grid')}>Season grid</button>
         <button type="button" role="tab" aria-selected={view === 'timeline'} className={`ck-setup__chip${view === 'timeline' ? ' ck-setup__chip--on' : ''}`} onClick={() => setView('timeline')}>Timeline</button>
       </div>
-      {view === 'grid' ? <SeasonGrid {...props} /> : <SeasonTimeline {...props} search={props.timelineSearch} />}
+      {view === 'grid' ? <SeasonGrid {...props} /> : <SeasonTimeline {...props} search={search} />}
     </div>
   );
 };
