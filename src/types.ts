@@ -2552,6 +2552,8 @@ export interface ElectronProjectApi {
     referencesTotal: number;
     referencesWithImage: number;
     timelineClipsCount: number;
+    hasScript?: boolean;
+    hasWorld?: boolean;
     savedAt: string | null;
   } | null>;
   renameProject?: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }>;

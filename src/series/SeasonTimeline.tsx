@@ -1,5 +1,7 @@
 /** The timeline of the series (plan 108, stage 2): seasons that open and close, nine progress dots for each episode, and no episode limit. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { statProjectSummary } from '../services/projectService';
+import { needsProgressRead, readProgress, withProgress, type SummaryReader } from './progressRead';
 import type { StepProps } from './SeriesBuilder';
 import { episodeNumbers, factsLabel, fidelityLabel, flattenTimeline, stepStates, windowRows, type TimelineOrder } from './timelineRows';
 import { PROGRESS_STEPS, type StepState } from './typesExtra';
@@ -10,7 +12,7 @@ const STATE_NAME: Record<StepState, string> = { done: 'done', part: 'part done',
 const DOT: Record<StepState, string> = { done: 'bg-success border-success', part: 'bg-warn border-warn', none: 'bg-surface border-line', unknown: 'bg-line border-line opacity-60' };
 const TONE = { ok: 'text-success', warn: 'text-warn', muted: 'text-fg-muted' } as const;
 
-export const SeasonTimeline: React.FC<StepProps & { search?: React.ReactNode }> = ({ series, episodeId, pick, search }) => {
+export const SeasonTimeline: React.FC<StepProps & { search?: React.ReactNode }> = ({ series, change, episodeId, pick, search }) => {
   const [open, setOpen] = useState<Set<string>>(() => new Set(series.seasons[0] ? [series.seasons[0].id] : []));
   const [order, setOrder] = useState<TimelineOrder>('release');
   const [scroll, setScroll] = useState(0);
@@ -20,6 +22,14 @@ export const SeasonTimeline: React.FC<StepProps & { search?: React.ReactNode }> 
   useEffect(() => { if (box.current) setHeight(box.current.clientHeight || 430); }, []);
   const { from, to } = windowRows(rows.length, scroll, height, ROW);
   const total = episodeNumbers(series);
+  // The nine dots are read from the projects of the rows on screen, a few at a time, and kept with the time they were read.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const due = rows.slice(from, to).flatMap((row) => (row.kind === 'episode' ? [row.episode] : [])).filter((episode) => !asked.current.has(episode.id) && needsProgressRead(episode, Date.now()));
+    if (!due.length) return;
+    due.forEach((episode) => asked.current.add(episode.id));
+    void readProgress(due, statProjectSummary as SummaryReader, new Date().toISOString()).then((readings) => { if (readings.size) void change((entry) => withProgress(entry, readings)); });
+  }, [rows, from, to, change]);
   const toggle = (id: string) => setOpen((now) => { const next = new Set(now); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   return (
     <div className="space-y-2">
