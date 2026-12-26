@@ -7,6 +7,11 @@ import { CastStep } from './CastStep';
 import { EpisodePanel } from './EpisodePanel';
 import { EpisodesStep } from './EpisodesStep';
 import { ReviewStep } from './ReviewStep';
+import { AfterEpisodeStep } from './AfterEpisodeStep';
+import { CastTimeStep } from './CastTimeStep';
+import { PublishStep } from './PublishStep';
+import { RecapStep } from './RecapStep';
+import { SeasonRunStep } from './SeasonRunStep';
 import { SeasonStep } from './SeasonStep';
 import { SetupStep } from './SetupStep';
 import { WorldStep } from './WorldStep';
@@ -56,7 +61,7 @@ export type StepProps = SeriesPageProps & {
   sending: boolean;
 };
 
-const STEPS = [{ id: 'setup', name: '0. Setup' }, { id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast' }, { id: 'world', name: '3. World' }, { id: 'season', name: '4. Season grid' }, { id: 'episodes', name: '5. Episodes' }, { id: 'review', name: '6. Review' }] as const;
+const STEPS = [{ id: 'setup', name: '0. Setup' }, { id: 'story', name: '1. Story' }, { id: 'cast', name: '2. Cast' }, { id: 'world', name: '3. World' }, { id: 'season', name: '4. Season grid' }, { id: 'episodes', name: '5. Episodes' }, { id: 'review', name: '6. Review' }, { id: 'after', name: '7. After the episode' }, { id: 'recap', name: '8. Recap and packaging' }, { id: 'run', name: '9. Season run' }, { id: 'publish', name: '10. Publishing and cost' }, { id: 'cast-time', name: '11. Cast over time' }] as const;
 export type StepId = (typeof STEPS)[number]['id'];
 
 export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
@@ -166,7 +171,7 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
   const again = Boolean(found?.episode.sends.length);
   const stepProps: StepProps = { ...props, series, change, episodeId, pick: setPicked, goTo: setStep, actions, sending };
   const card = genreCard(series.genreId);
-  const side = step === 'season' || step === 'episodes' || step === 'review';
+  const side = step === 'season' || step === 'episodes' || step === 'review' || step === 'after' || step === 'recap';
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -206,6 +211,11 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
           {step === 'season' && <SeasonStep {...stepProps} />}
           {step === 'episodes' && <EpisodesStep {...stepProps} />}
           {step === 'review' && <ReviewStep {...stepProps} />}
+          {step === 'after' && <AfterEpisodeStep {...stepProps} />}
+          {step === 'recap' && <RecapStep {...stepProps} />}
+          {step === 'run' && <SeasonRunStep {...stepProps} />}
+          {step === 'publish' && <PublishStep {...stepProps} />}
+          {step === 'cast-time' && <CastTimeStep {...stepProps} />}
         </div>
         {side && found && <EpisodePanel {...stepProps} isOpen={isOpenEpisode(storyBible, series, episodeId)} />}
       </div>
