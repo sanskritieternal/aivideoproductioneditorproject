@@ -183,3 +183,41 @@ test('any chosen CLI agent counts as a text provider that needs no Gemini key', 
     (globalThis as any).window = previousWindow;
   }
 });
+
+test('a hosted provider chosen for pipeline text is kept, described, and asked at its own address with its own key (plan 107)', async () => {
+  const { getPipelineTextAvailability, describePipelineTextSelection } = await import('./pipelineTextService.ts');
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  const previousFetch = globalThis.fetch;
+  const values = new Map<string, string>([['deepseek_api_key', 'sk-test-123']]);
+  (globalThis as any).localStorage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) };
+  (globalThis as any).window = { localStorage: (globalThis as any).localStorage };
+  const calls: Array<{ url: string; auth: string | null; model: string }> = [];
+  globalThis.fetch = (async (url: string, init: any) => {
+    calls.push({ url: String(url), auth: init?.headers?.Authorization ?? null, model: JSON.parse(init.body).model });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'hello from deepseek' }, finish_reason: 'stop' }], model: 'deepseek-chat' }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    setPipelineTextSelection({ providerId: 'local-server', modelId: 'deepseek-chat', remoteProviderId: 'deepseek' });
+    assert.deepEqual(getPipelineTextSelection(), { providerId: 'local-server', modelId: 'deepseek-chat', remoteProviderId: 'deepseek' });
+    assert.equal(getPipelineTextAvailability().available, true);
+    assert.match(describePipelineTextSelection(), /DeepSeek · deepseek-chat · api-key/);
+    const ai = withPipelineText({ models: { generateContent: async () => ({ text: 'unexpected fallback' }) } } as any);
+    const answer = await ai.models.generateContent({ contents: 'Write a logline' });
+    assert.equal(answer.text, 'hello from deepseek');
+    assert.deepEqual(calls, [{ url: 'https://api.deepseek.com/v1/chat/completions', auth: 'Bearer sk-test-123', model: 'deepseek-chat' }]);
+    // No key: the task says so and nothing is sent anywhere else.
+    values.delete('deepseek_api_key');
+    assert.equal(getPipelineTextAvailability().available, false);
+    assert.match(getPipelineTextAvailability().reason, /Add an API key for DeepSeek/);
+    await assert.rejects(() => ai.models.generateContent({ contents: 'Write a logline' }), /Add an API key for DeepSeek/);
+    assert.equal(calls.length, 1);
+    // Choosing the local server again leaves the hosted provider.
+    setPipelineTextSelection({ providerId: 'local-server', modelId: 'qwen3.5:4b' });
+    assert.deepEqual(getPipelineTextSelection(), { providerId: 'local-server', modelId: 'qwen3.5:4b' });
+  } finally {
+    globalThis.fetch = previousFetch;
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});

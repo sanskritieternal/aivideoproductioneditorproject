@@ -45,7 +45,7 @@ export type CostInput = {
   pictures: number;
   /** What carries the requests: "Gemini · gemini-3.8-flash", "Claude Code", "Local model · qwen3.5". */
   routeLabel: string;
-  routeKind: 'gemini' | 'claude-code' | 'local' | 'other';
+  routeKind: 'gemini' | 'claude-code' | 'local' | 'other' | 'picture-api';
   /** Optional extra line, for example the cap that applied. */
   extra?: string;
 };
@@ -62,7 +62,8 @@ export const describeCost = (input: CostInput): string => {
   const who = input.routeKind === 'claude-code' ? 'They count against your Claude Code sign-in and its limits; no Gemini key is used.'
     : input.routeKind === 'gemini' ? 'Google bills them to your Gemini key, or they come off its daily free limit.'
       : input.routeKind === 'local' ? 'They run on your own computer; nothing is billed.'
-        : 'They are billed by the provider you set up.';
+        : input.routeKind === 'picture-api' ? 'They are billed to your own account at that provider; no Gemini key is used.'
+          : 'They are billed by the provider you set up.';
   const parts = [`This run sends ${pictures} in ${requests} to ${input.routeLabel}. ${who}`];
   if (input.extra) parts.push(input.extra);
   if (needsConfirmation(input.requests)) parts.push(`That is more than ${LIMITS.confirmAboveRequests} requests, so you will be asked to confirm before it starts.`);

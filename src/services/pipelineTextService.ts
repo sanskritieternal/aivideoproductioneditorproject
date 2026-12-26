@@ -7,6 +7,7 @@ import {
   isLocalServable,
   setLocalLlmConfig,
 } from './localLlmService.ts';
+import { resolveTextTarget } from './customEndpoints.ts';
 
 const LEGACY_KEY = 'pipeline_text_provider';
 const SETTINGS_KEY = 'pipeline_text_provider_v2';
@@ -14,7 +15,8 @@ const SETTINGS_KEY = 'pipeline_text_provider_v2';
 export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent' | 'claude-code-agent';
 export type PipelineTextConnectionType = 'api-key' | 'local-server' | 'subscription-agent';
 export type PipelineTextTask = 'plain-text' | 'structured-output' | 'script-writing' | 'script-analysis' | 'shot-planning' | 'concept-writing' | 'review-analysis';
-export type PipelineTextSelection = { providerId: PipelineTextProviderId; modelId?: string };
+/** `remoteProviderId` (local-server only): a hosted provider or saved endpoint from AI providers, Models. The request goes to its own address with its own key. */
+export type PipelineTextSelection = { providerId: PipelineTextProviderId; modelId?: string; remoteProviderId?: string };
 export type PipelineTextProjectOverride = { enabled: boolean; selection: PipelineTextSelection };
 
 export type PipelineTextProviderCapability = {
@@ -77,7 +79,8 @@ const normalizeSelection = (value: unknown): PipelineTextSelection | null => {
   const input = value as Partial<PipelineTextSelection>;
   if (!input.providerId || !providerIds.has(input.providerId)) return null;
   const modelId = typeof input.modelId === 'string' && input.modelId.trim() ? input.modelId.trim() : undefined;
-  return { providerId: input.providerId, ...(modelId ? { modelId } : {}) };
+  const remote = input.providerId === 'local-server' && typeof input.remoteProviderId === 'string' && input.remoteProviderId.trim() ? input.remoteProviderId.trim() : undefined;
+  return { providerId: input.providerId, ...(modelId ? { modelId } : {}), ...(remote ? { remoteProviderId: remote } : {}) };
 };
 
 /** Global preference, with lossless migration from the earlier default/codex switch. */
@@ -91,8 +94,18 @@ export const getPipelineTextSelection = (): PipelineTextSelection => {
   } catch { /* use the established provider below */ }
   const local = getLocalLlmConfig();
   return local.textProvider === 'local'
-    ? { providerId: 'local-server', modelId: local.model || undefined }
+    ? { providerId: 'local-server', modelId: local.model || undefined, ...(local.remoteProviderId ? { remoteProviderId: local.remoteProviderId } : {}) }
     : { providerId: 'gemini-api' };
+};
+
+/**
+ * The local-model settings that carry a text choice: a hosted provider or saved endpoint (its address, key and model) or the local server.
+ * One writer for the choice, so the Models page, the Agents page and Local AI can never disagree (plan 107).
+ */
+export const localConfigPatchFor = (selection: PipelineTextSelection): Partial<ReturnType<typeof getLocalLlmConfig>> => {
+  const remote = selection.remoteProviderId ? resolveTextTarget(selection.remoteProviderId) : undefined;
+  if (remote) return { provider: 'openai-compatible', baseUrl: remote.baseUrl, model: selection.modelId || getLocalLlmConfig().model, textProvider: 'local', remoteProviderId: selection.remoteProviderId };
+  return { textProvider: 'local', remoteProviderId: undefined, ...(selection.modelId ? { model: selection.modelId } : {}) };
 };
 
 export const setPipelineTextSelection = (selection: PipelineTextSelection): PipelineTextSelection => {
@@ -102,7 +115,7 @@ export const setPipelineTextSelection = (selection: PipelineTextSelection): Pipe
     safeStorage()?.setItem(SETTINGS_KEY, JSON.stringify(next));
     safeStorage()?.setItem(LEGACY_KEY, next.providerId === 'codex-agent' ? 'codex' : 'default');
   } catch { /* in-memory/test environments may not expose storage */ }
-  if (next.providerId === 'local-server') setLocalLlmConfig({ textProvider: 'local', ...(next.modelId ? { model: next.modelId } : {}) });
+  if (next.providerId === 'local-server') setLocalLlmConfig(localConfigPatchFor(next));
   if (next.providerId === 'gemini-api') setLocalLlmConfig({ textProvider: 'gemini' });
   return next;
 };
@@ -128,6 +141,8 @@ export const getResolvedPipelineTextSelection = (): { selection: PipelineTextSel
 export const describePipelineTextSelection = (selection = getResolvedPipelineTextSelection().selection) => {
   const provider = PIPELINE_TEXT_PROVIDERS.find((entry) => entry.id === selection.providerId)!;
   const local = getLocalLlmConfig();
+  const remoteLabel = selection.remoteProviderId ? resolveTextTarget(selection.remoteProviderId)?.label || selection.remoteProviderId : '';
+  if (remoteLabel) return `${remoteLabel} · ${selection.modelId || local.model || 'model not selected'} · api-key`;
   const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent' || selection.providerId === 'claude-code-agent' ? 'CLI selected model' : 'Studio Gemini model');
   return `${provider.label} · ${model || 'model not selected'} · ${provider.connectionType}`;
 };
@@ -138,8 +153,14 @@ export const getPipelineTextAvailability = (selection = getResolvedPipelineTextS
     return { available: configured || Boolean(process.env.API_KEY), reason: configured || process.env.API_KEY ? '' : 'Add a Gemini API key in Settings.' };
   }
   if (selection.providerId === 'local-server') {
+    if (selection.remoteProviderId) {
+      const remote = resolveTextTarget(selection.remoteProviderId);
+      if (!remote) return { available: false, reason: `${selection.remoteProviderId} is not available any more. Choose another text model in Settings, AI providers, Models.` };
+      const ready = Boolean(remote.apiKey) || remote.local;
+      return { available: ready, reason: ready ? '' : `Add an API key for ${remote.label} in Settings, AI providers.` };
+    }
     const config = getLocalLlmConfig();
-    return { available: isLocalLlmReady(config), reason: isLocalLlmReady(config) ? '' : 'Choose and test a model in Local AI.' };
+    return { available: isLocalLlmReady(config), reason: isLocalLlmReady(config) ? '' : 'Choose a text model in Settings, AI providers, Models, or start your local server.' };
   }
   const bridge = typeof window !== 'undefined' && Boolean((window as any).electron?.localAgents?.generateText);
   const name = selection.providerId === 'gemini-cli-agent' ? 'Gemini CLI' : selection.providerId === 'claude-code-agent' ? 'Claude Code' : 'Codex';
@@ -257,7 +278,7 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
     if (!availability.available) throw new Error(availability.reason);
     const expectJson = params.config?.responseMimeType === 'application/json';
     if (selection.providerId === 'local-server') {
-      const response = await generateContentWithLocalLlm(params, { ...getLocalLlmConfig(), ...(selection.modelId ? { model: selection.modelId } : {}), textProvider: 'local' });
+      const response = await generateContentWithLocalLlm(params, { ...getLocalLlmConfig(), ...(selection.modelId ? { model: selection.modelId } : {}), ...(selection.remoteProviderId ? localConfigPatchFor(selection) : { remoteProviderId: undefined }), textProvider: 'local' });
       if (!expectJson) return response;
       const request = buildChatCompletionRequest(params, selection.modelId || getLocalLlmConfig().model, getLocalLlmConfig().provider);
       const cleaned = cleanJsonText(response.text || '', true, request.response_format?.json_schema?.schema);

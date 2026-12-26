@@ -13,7 +13,7 @@ export const IMAGE_MODEL_FLASH = 'gemini-3.8-flash';
 
 export type ImageRoute = {
   ready: boolean;
-  kind: 'gemini' | 'claude-code' | 'local' | 'other';
+  kind: 'gemini' | 'claude-code' | 'local' | 'other' | 'picture-api';
   /** Shown on the page and written to the CSV's model column, for example "Claude Code" or "Gemini · gemini-3.8-flash". */
   label: string;
   /** Why it cannot run. Empty when ready. */
@@ -23,6 +23,12 @@ export type ImageRoute = {
 };
 
 export const planImageRoute = (input: { provider: PictureCheckProvider; state: AnalysisRouteState; hasClaudeBridge: boolean }): ImageRoute => {
+  if (input.provider === 'api') {
+    const api = input.state.pictureCheck?.viaApi;
+    return api?.available
+      ? { ready: true, kind: 'picture-api', label: api.label, reason: '' }
+      : { ready: false, kind: 'picture-api', label: api?.label || 'Hosted model', reason: api?.reason || 'The model chosen for Picture checks is not available. Choose another in Settings, AI providers, Models.' };
+  }
   if (input.provider === 'claude-code') {
     return input.hasClaudeBridge
       ? { ready: true, kind: 'claude-code', label: 'Claude Code', reason: '' }
@@ -49,7 +55,7 @@ export const planImageRoute = (input: { provider: PictureCheckProvider; state: A
  * Every other route goes through analyzeImage, which already retries a failing request 5 times with growing waits; a third layer would
  * only multiply that to minutes for one bad picture, so a request that still fails there is marked failed and can be retried by hand.
  */
-export const requestRetries = (route: Pick<ImageRoute, 'kind'>): number => (route.kind === 'claude-code' ? 2 : 0);
+export const requestRetries = (route: Pick<ImageRoute, 'kind'>): number => (route.kind === 'claude-code' || route.kind === 'picture-api' ? 2 : 0);
 
 export const retryNote = (route: Pick<ImageRoute, 'kind'>): string => (route.kind === 'claude-code'
   ? 'Each request is tried up to 3 times; one that still fails never stops the others.'

@@ -10,12 +10,12 @@
  */
 import { getGoogleModelProvider } from './googleModelProvider.ts';
 import { getLocalLlmConfig, isLocalLlmReady, localHttp } from './localLlmService.ts';
-import { getPictureCheckProvider } from './pictureCheckProvider.ts';
+import { describePictureCheck, getPictureCheckAvailability, getPictureCheckProvider } from './pictureCheckProvider.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from './pipelineTextService.ts';
 import type { NeurocinematicsAnalysisResult } from '../types';
 
 export type AnalysisPass = 'quick' | 'deep' | 'audio' | 'audience';
-export type AnalysisRouteProvider = 'gemini' | 'local' | 'codex' | 'gemini-cli' | 'claude-code' | 'replicate';
+export type AnalysisRouteProvider = 'gemini' | 'local' | 'codex' | 'gemini-cli' | 'claude-code' | 'replicate' | 'picture-api';
 /** Whether the chosen local model reads images. 'unknown' is allowed to run with a warning. */
 export type LocalVision = 'yes' | 'no' | 'unknown';
 
@@ -25,7 +25,7 @@ export type AnalysisRouteState = {
   googleViaReplicate: boolean;
   local: { ready: boolean; model: string; textProvider: 'gemini' | 'local'; vision: LocalVision };
   /** Settings, Agents, Picture checks. When it is Claude Code, pictures go to the user's Claude Code sign-in and no Gemini key is needed. */
-  pictureCheck?: { viaClaude: boolean; hasBridge: boolean };
+  pictureCheck?: { viaClaude: boolean; hasBridge: boolean; /** Picture checks is a hosted provider chosen in Models: its label, and whether its key is saved. */ viaApi?: { label: string; available: boolean; reason: string } };
   text: { providerId: 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent' | 'claude-code-agent'; modelId?: string; available: boolean; reason: string };
 };
 
@@ -113,6 +113,7 @@ export const readAnalysisRouteState = (): AnalysisRouteState => {
     },
     pictureCheck: {
       viaClaude: getPictureCheckProvider() === 'claude-code',
+      ...(getPictureCheckProvider() === 'api' ? { viaApi: { label: describePictureCheck(), ...(({ available, reason }) => ({ available, reason }))(getPictureCheckAvailability()) } } : {}),
       hasBridge: typeof window !== 'undefined' && typeof (window as unknown as { electron?: { localAgents?: { generateText?: unknown } } }).electron?.localAgents?.generateText === 'function',
     },
     text: { providerId: selection.providerId, modelId: selection.modelId, available: availability.available, reason: availability.reason },
@@ -139,6 +140,11 @@ export const planAnalysisRoute = (pass: AnalysisPass, state: AnalysisRouteState,
   }
   if (pass === 'quick') {
     // The Picture checks setting wins, as it does for Check frames: Claude Code reads the frames, with no Gemini key and no fallback.
+    if (state.pictureCheck?.viaApi) {
+      return state.pictureCheck.viaApi.available
+        ? { pass, ready: true, provider: 'picture-api', label: state.pictureCheck.viaApi.label, model: state.pictureCheck.viaApi.label, reason: '' }
+        : blocked(pass, state.pictureCheck.viaApi.reason);
+    }
     if (state.pictureCheck?.viaClaude) {
       return state.pictureCheck.hasBridge
         ? { pass, ready: true, provider: 'claude-code', label: 'Claude Code', model: 'claude-code', reason: '' }
