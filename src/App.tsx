@@ -8478,6 +8478,8 @@ It may have been moved or deleted.`);
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
     const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
     autonomousSnapshotRef.current = autonomousRun.snapshot;
+    const autonomousHoldRef = useRef(autonomousRun.holdReason);
+    autonomousHoldRef.current = autonomousRun.holdReason;
 
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
     useEffect(() => {
@@ -9915,6 +9917,8 @@ Or add the new clips after the last one?`,
                 for (let wait = 0; wait < 6 * 60 * 60; wait += 1) {
                     await sleep(1000);
                     const mine = (autonomousSnapshotRef.current?.projects ?? []).filter((item) => paths.includes(item.path));
+                    // A problem holds the run until the owner presses Resume on the Projects page: that is the end of this step.
+                    if (autonomousHoldRef.current || (mine.length && autonomousSnapshotRef.current?.status === 'paused')) return { ok: false, message: autonomousHoldRef.current || autonomousSnapshotRef.current?.pauseReason || 'The autonomous run is paused.' };
                     if (mine.length && mine.every((item) => item.status === 'done' || item.status === 'needs-you')) {
                         const stuck = mine.find((item) => item.status === 'needs-you');
                         return stuck ? { ok: false, message: stuck.error || 'The autonomous run needs you.' } : { ok: true };
