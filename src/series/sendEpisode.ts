@@ -4,6 +4,8 @@ import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLo
 import { usesCount, worldMark, worldSlice } from './worldbook.ts';
 import { resolveSetup, setupIsEmpty, setupToProject, type ProjectFromSetup } from './setupMap.ts';
 import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
+import { partsForLink } from './parts.ts';
+import { storySoFarText } from './storyState.ts';
 import { textMark } from './textMatch.ts';
 import type { CastKind, EpisodeSend, EpisodeStage, Series, SeriesEpisode, SeriesEpisodeLink } from './types.ts';
 
@@ -40,7 +42,9 @@ export const episodeLink = (series: Series, episodeId: string, stage: EpisodeSta
   if (!found) throw new Error('This episode is not in the series any more.');
   return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode),
     ...(usesCount(found.episode.uses) ? { worldSlice: worldSlice(series, found.episode) } : {}),
-    ...(setupIsEmpty(resolveSetup(series, found.episode)) ? {} : { setup: resolveSetup(series, found.episode) }) };
+    ...(setupIsEmpty(resolveSetup(series, found.episode)) ? {} : { setup: resolveSetup(series, found.episode) }),
+    ...(storySoFarText(series, episodeId).trim() ? { storySoFar: storySoFarText(series, episodeId) } : {}),
+    ...(partsForLink(series, found.episode).length ? { parts: partsForLink(series, found.episode) } : {}) };
 };
 
 export const episodeProjectName = (series: Series, episodeId: string): string => {
@@ -107,7 +111,7 @@ export const buildEpisodeProject = (series: Series, episodeId: string, empty: St
       title: episodeProjectName(series, episodeId),
       logline: episode.goal || series.idea,
       script: episode.script,
-      plotBeats: beats(episode),
+      plotBeats: [beats(episode), storySoFarText(series, episodeId).trim() ? `Story so far:\n${storySoFarText(series, episodeId).trim()}` : ''].filter(Boolean).join('\n\n'),
       productionFormat: 'microdrama',
       projectType: 'micro-drama',
       projectLanguage: series.language,
