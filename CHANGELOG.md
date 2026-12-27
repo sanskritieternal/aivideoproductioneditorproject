@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.14] - 2026-12-27
+
 ### Fixed
 
 - A season run that stopped at its cost limit now continues after you raise the limit and press Resume; it takes the same step again.
