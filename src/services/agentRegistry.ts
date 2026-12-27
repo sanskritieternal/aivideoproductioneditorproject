@@ -18,6 +18,8 @@ export type AgentRegistryEntry = {
   /** Pipeline text provider id when this agent can answer text (built-in agents only). */
   textProviderId?: PipelineTextProviderId;
   loginHint: string;
+  /** Candidates only: how the tool starts as an agent-protocol server and how to get it. From the tools' own docs (2026-12-27); none has been run here. */
+  acp?: { args: readonly string[]; install: string };
 };
 
 export const BUILT_IN_AGENTS: readonly AgentRegistryEntry[] = [
@@ -28,12 +30,12 @@ export const BUILT_IN_AGENTS: readonly AgentRegistryEntry[] = [
 
 /** CLIs the owner may want. Not confirmed to exist in a usable form; each is checked one at a time before anything is offered. */
 export const CANDIDATE_AGENTS: readonly AgentRegistryEntry[] = [
-  { id: 'qwen-code', label: 'Qwen Code', command: 'qwen', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
-  { id: 'kimi-cli', label: 'Kimi CLI', command: 'kimi', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
-  { id: 'mistral-cli', label: 'Mistral coding CLI', command: 'vibe', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
-  { id: 'goose', label: 'Goose', command: 'goose', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
-  { id: 'cursor-agent', label: 'Cursor agent', command: 'cursor-agent', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
-  { id: 'copilot-cli', label: 'GitHub Copilot CLI', command: 'copilot', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.' },
+  { id: 'qwen-code', label: 'Qwen Code', command: 'qwen', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Run `qwen`, then type /auth and sign in.', acp: { args: ['--acp'], install: 'npm i -g @qwen-code/qwen-code@latest' } },
+  { id: 'kimi-cli', label: 'Kimi Code CLI', command: 'kimi', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Run `kimi`, then type /login.', acp: { args: ['acp'], install: 'npm i -g @moonshot-ai/kimi-code' } },
+  { id: 'mistral-cli', label: 'Mistral Vibe', command: 'vibe', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Run `vibe` once; its setup asks for your Mistral account or key. Starts as `vibe-acp`.', acp: { args: [], install: 'uv tool install mistral-vibe' } },
+  { id: 'goose', label: 'Goose', command: 'goose', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Sign in with the tool\'s own login, if it has one.', acp: { args: ['acp'], install: 'See the Goose install page' } },
+  { id: 'cursor-agent', label: 'Cursor agent', command: 'agent', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Run `agent login`.', acp: { args: ['acp'], install: 'See the Cursor CLI page' } },
+  { id: 'copilot-cli', label: 'GitHub Copilot CLI', command: 'copilot', builtIn: false, jobs: { text: false, pictures: false, insideEditor: false }, loginHint: 'Run `copilot`, then type /login.', acp: { args: ['--acp'], install: 'npm i -g @github/copilot' } },
 ];
 
 export const ALL_AGENTS: readonly AgentRegistryEntry[] = [...BUILT_IN_AGENTS, ...CANDIDATE_AGENTS];

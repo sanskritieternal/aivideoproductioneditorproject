@@ -14,6 +14,17 @@ test('the three built-in agents offer the jobs they really do, and candidates of
   assert.equal(new Set(ALL_AGENTS.map((entry) => entry.id)).size, ALL_AGENTS.length);
 });
 
+test('every candidate records how it starts as an agent and how to install it, and its command is safe to look for', () => {
+  for (const entry of CANDIDATE_AGENTS) {
+    assert.ok(entry.acp, entry.label);
+    assert.equal(isSafeCommandName(entry.command), true, entry.label);
+    assert.ok(entry.acp.install.length > 0, entry.label);
+    for (const arg of entry.acp.args) assert.match(arg, /^[a-z-]+$/, entry.label);
+  }
+  assert.deepEqual(agentById('qwen-code')?.acp?.args, ['--acp']);
+  assert.deepEqual(agentById('kimi-cli')?.acp?.args, ['acp']);
+});
+
 test('only a plain command name may be looked for on the path', () => {
   for (const good of ['claude', 'cursor-agent', 'qwen', 'tool_2', 'a.b']) assert.equal(isSafeCommandName(good), true, good);
   for (const bad of ['', 'rm -rf /', '../x', 'a b', 'a;b', '-x', 'x'.repeat(41), 'C:\\tool.exe']) assert.equal(isSafeCommandName(bad), false, bad);

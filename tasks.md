@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 129 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 974 (listed at the end) |
+| Completed or closed tracker rows | 977 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -34,7 +34,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
-| APP-1103 | App | Improvement | Save and reuse a visual style or look from an earlier project | Pending | Needs a design talk with the owner |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -204,7 +203,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
 | O-341 | Open | Check plan 108 (Series) in the packaged app with a real series: Send an episode into the series folder, run the footage check, a season run with a small cap (check the cost counted matches the projec… | Plan: future-improvements/108-series-universe-and-continuity.md. Built and unit-tested; not run live with paid provider… |
 | O-342 | Open | Check plan 107 with your own keys on the installed app: choose a hosted model for Pipeline text and for Picture checks in Settings, AI providers, Models, press Test or run one script step and one Che… | Stage 6 of future-improvements/107-more-text-and-picture-check-models.md; no real provider call was made while building… |
-| O-343 | Open | Tell me which command-line agents you use (Qwen Code, Kimi CLI, Mistral, Goose, Cursor, Copilot, others) so each can be checked and wired one at a time | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
+| O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 
 ## 3. Plans in future-improvements/
@@ -307,7 +306,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>974 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>977 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -519,6 +518,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1100 | Completed | Setup page choices were not connected to a project made from a Script Generator package |
 | APP-1101 | Completed | Storyboard and Filming always opened on Sc 1 instead of All |
 | APP-1102 | Completed | One place to choose the model for Pipeline text and Picture checks (Settings, AI providers, Models), with hosted providers by API key, sign… |
+| APP-1103 | Completed | Save and reuse a visual style or look from an earlier project |
 | APP-1104 | Completed | AI Writer: a large resizable story-idea box and more lengths including custom minutes |
 | APP-1105 | Completed | Series: structured world bible (universe, map picture with pins, factions, places, lore, look, season filter) replaces the one-line world t… |
 | APP-1106 | Completed | Series: an episode uses chosen world entries and the project receives them as its World page; prompts carry only what the episode uses |
@@ -548,6 +548,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1128 | Completed | After a script package import, Setup showed 6 seconds per clip although the package (and the import table) said 8: a format change that cam… |
 | APP-1129 | Completed | Every clip of a project saved by an older build still read "Clip out of date" after APP-1097 (55 of 55 in Supervillain): the saved fingerpr… |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
+| APP-1130 | Completed | Saved looks and Recent looks: keep the art style and film look of a project under a name and use it again in any project; the last five loo… |
+| APP-1131 | Completed | The six candidate command-line agents now record how each starts as an agent and how to install it, taken from each tool's own docs |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
