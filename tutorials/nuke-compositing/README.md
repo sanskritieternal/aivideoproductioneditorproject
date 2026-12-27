@@ -148,7 +148,22 @@ All sizes are given in **px at 1080p** and scale with the resolution.
 
 The single nodes (ChromaticAberration, Halation, LensFlare …) are the same building blocks on their own, for when you want to decide the order yourself.
 
----
+### 3.2 Reading and writing OpenEXR
+
+EXR is the exchange format of compositing: scene-linear, premultiplied, float, values above 1 are kept. The Nuke view works the same way, so EXR pixels go in and out without conversion.
+
+**Reading:** load an `.exr` into the media pool like any image (or import it on the Media page). On a Read / MediaIn node the panel shows the size, pixel type, compression and the layers. Under **Layer** you pick the pass:
+
+- Channels without a dot (R, G, B, A, Y) form `rgba`; a single `Z` becomes `depth`.
+- `diffuse.R/G/B` becomes the layer `diffuse`; Blender multilayer passes are named like `ViewLayer.Combined` and `ViewLayer.Depth`.
+- AOV layers without their own alpha take the alpha of the main layer; single-channel layers show as grey.
+
+Supported: scanline and tiles, multipart (Blender "Multi-Layer"), half/float/uint, compression NONE, RLE, ZIPS, ZIP, PIZ, PXR24, DWAA, DWAB, data and display window (overscan is cropped).
+Not supported: B44/B44A, HTJ2K, deep EXR, tiled PIZ/DWA files, and for DWA any channels other than R/G/B/A/Y. The node then says which channels are missing.
+
+**Writing:** **Write EXR** in the header writes the current frame as an EXR (half, ZIP) into the media pool; in the desktop app it is saved next to the other renders in the project folder. Through MCP: `fusion_render_exr` with `type` (`half`/`float`), `compression` (`none`, `rle`, `zips`, `zip`, `pxr24`) and optionally `nodeId` to write a single node.
+
+**Exercise:** load a Blender multilayer EXR, set the Read node to `ViewLayer.Depth` and connect it to the depth input of the Lens node while a second Read supplies the Combined pass. You get real depth defocus from the renderer instead of an estimated depth.
 
 ## 4. Exercises
 

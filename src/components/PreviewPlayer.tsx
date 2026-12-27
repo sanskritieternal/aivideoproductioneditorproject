@@ -9,6 +9,7 @@ import { useActiveBrandKit } from '../services/brandKitStore';
 import { FX_PREVIEW_UPDATED_EVENT } from '../fx/preview';
 import { createCompositorScratch, drawFrame, type CompositorScratch } from '../playback/compositor';
 import { FrameMeter, type FrameMeterSnapshot } from '../playback/frameMeter';
+import { exrPreviewUrl, exrUrlOf, isExrMedia } from '../media/exr/exrLoader';
 import { RenderCacheContext } from '../playback/RenderCacheContext';
 import { cachedSegmentAt } from '../playback/renderSegments';
 import { buildSequenceSegments } from '../playback/sequenceSegments';
@@ -175,8 +176,13 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                     mediaElementsRef.current.set(item.id, vid);
                 } else if (item.type === 'image') {
                     const img = new Image();
-                    img.src = item.url;
                     img.crossOrigin = "anonymous";
+                    if (isExrMedia(item)) {
+                        // OpenEXR: the browser cannot decode it, show the sRGB preview.
+                        exrPreviewUrl(exrUrlOf(item)).then((url) => { img.src = url; }, () => { markFailed(item.url); requestRedraw(); });
+                    } else {
+                        img.src = item.url;
+                    }
                     img.onload = () => requestRedraw();
                     img.onerror = () => { markFailed(item.url); requestRedraw(); };
                     img.dataset.sourceUrl = item.url;

@@ -12,6 +12,7 @@ import { hasActiveFx } from '../../fx/registry';
 import { buildFilterString } from '../../utils/colorGrading';
 import { applyCubeLutToImageData } from '../../utils/lut';
 import { computeScopeData, type ScopeData } from './scopes';
+import { exrPreviewUrl, exrUrlOf, isExrMedia } from '../../media/exr/exrLoader';
 
 export type ViewerHandle = {
   /** JPEG data URL of the graded frame (empty when unavailable). */
@@ -92,7 +93,10 @@ const ColorViewer = forwardRef<ViewerHandle, Props>((props, ref) => {
           if (disposed) return;
           if (anonymous) { setTainted(true); load(false); } else setNotice('Image could not be loaded.');
         };
-        image.src = media.url;
+        if (isExrMedia(media)) {
+          // OpenEXR: show the decoded sRGB preview (browsers cannot display EXR).
+          exrPreviewUrl(exrUrlOf(media)).then((url) => { if (!disposed) image.src = url; }, (error) => { if (!disposed) setNotice(`The EXR could not be read: ${error instanceof Error ? error.message : String(error)}`); });
+        } else image.src = media.url;
         sourceRef.current = image;
       }
     };

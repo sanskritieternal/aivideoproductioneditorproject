@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { NearViewport } from './NearViewport';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip, TimelineTrack } from '../types';
 import { useLibraryAssets, LibraryAsset, LibraryAssetKind } from '../hooks/useLibraryAssets';
+import { isExrMedia } from '../media/exr/exrLoader';
+import MediaImage from '../media/exr/MediaImage';
 import { UploadIcon, VideoIcon, ImageIcon, AudioIcon, DownloadIcon, BoxIcon, SearchIcon, FolderIcon } from './icons';
 
 interface MediaBinProps {
@@ -133,10 +135,12 @@ const isLikelyImageUrl = (url: string) => {
   return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(url.split('?')[0]);
 };
 
-const isArchiveMedia = (value: { url?: string | null; name?: string; generatedBy?: string }) =>
-  Boolean(value.url && /\.(zip|exr)(?:$|[?#])/i.test(value.url)) ||
-  Boolean(value.name && /\.zip$/i.test(value.name)) ||
-  /EXR|ACES HDR/i.test(value.generatedBy || '');
+// Single OpenEXR images are regular images (decoded preview); ZIPs (e.g. EXR sequences from the upscaler) stay archives.
+const isArchiveMedia = (value: { url?: string | null; sourceUrl?: string | null; name?: string; type?: string; generatedBy?: string }) =>
+  !isExrMedia(value) &&
+  (Boolean(value.url && /\.(zip|exr)(?:$|[?#])/i.test(value.url)) ||
+    Boolean(value.name && /\.zip$/i.test(value.name)) ||
+    /EXR|ACES HDR/i.test(value.generatedBy || ''));
 
 const MediaBin: React.FC<MediaBinProps> = ({
   mediaItems,
@@ -674,7 +678,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     >
                       <span className="media-bin-list__name">
                         <span className="media-bin-list__thumb">
-                          {item.type === 'image' && isLikelyImageUrl(item.url) ? <NearViewport><img src={item.url} alt="" decoding="async" /></NearViewport> :
+                          {item.type === 'image' && (isLikelyImageUrl(item.url) || isExrMedia(item)) ? <NearViewport><MediaImage item={item} alt="" decoding="async" /></NearViewport> :
                            item.type === 'video' && !isArchive ? <VideoIcon className="w-3.5 h-3.5" /> :
                            item.type === 'audio' ? <AudioIcon className="w-3.5 h-3.5" /> : <BoxIcon className="w-3.5 h-3.5" />}
                         </span>
@@ -734,8 +738,8 @@ const MediaBin: React.FC<MediaBinProps> = ({
                         {usageLabel}
                       </div>
                       {item.type === 'image' ? (
-                        isLikelyImageUrl(item.url) ? (
-                          <NearViewport><img src={item.url} alt={item.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
+                        isLikelyImageUrl(item.url) || isExrMedia(item) ? (
+                          <NearViewport><MediaImage item={item} alt={item.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
                         ) : (
                           <div className="w-full h-full bg-card flex items-center justify-center">
                             <BoxIcon className="w-12 h-12 text-fg-subtle" />
@@ -876,8 +880,8 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       className="relative group aspect-square bg-panel rounded-md overflow-hidden border border-line hover:border-accent transition-all"
                     >
                       {(asset.kind === 'image' || asset.kind === 'reference') && asset.url ? (
-                        isLikelyImageUrl(asset.url) ? (
-                          <NearViewport><img src={asset.url} alt={asset.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
+                        isLikelyImageUrl(asset.url) || isExrMedia({ url: asset.url, name: asset.name }) ? (
+                          <NearViewport><MediaImage item={{ url: asset.url, name: asset.name }} alt={asset.name} decoding="async" className="w-full h-full object-cover" /></NearViewport>
                         ) : (
                           <div className="w-full h-full bg-card flex items-center justify-center">
                             <BoxIcon className="w-12 h-12 text-fg-subtle" />
@@ -1052,7 +1056,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
         className="hidden"
         onChange={handleFileChange}
         multiple
-        accept="video/*,image/*,audio/*"
+        accept="video/*,image/*,audio/*,.exr"
       />
       <button
         onClick={handleUploadClick}
