@@ -48,7 +48,7 @@ test('every project library list wraps its pictures and clips, so only the ones 
 test('a wrapped list picture decodes off the main thread and a wrapped clip loads only its first frame', () => {
   for (const file of ['../workspaces/ImageGenerationWorkspace.tsx', '../workspaces/VideoGenerationWorkspace.tsx', '../workspaces/NodeWorkspace.tsx', './MediaBin.tsx']) {
     const source = read(file);
-    const wrappedImages = [...source.matchAll(/<NearViewport>\s*<img[\s\S]{0,700}?\/>/g)].map((m) => m[0]);
+    const wrappedImages = [...source.matchAll(/<NearViewport>\s*<(?:img|MediaImage)[\s\S]{0,700}?\/>/g)].map((m) => m[0]);
     assert.ok(wrappedImages.length >= 1, `${file} has a wrapped picture`);
     for (const image of wrappedImages) assert.match(image, /decoding="async"/, `${file}: a wrapped picture decodes asynchronously`);
     const wrappedClips = [...source.matchAll(/<NearViewport>[\s\S]{0,120}?<video[\s\S]{0,420}?preload="metadata"/g)];

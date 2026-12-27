@@ -26,6 +26,7 @@ import { clipIdsForEnableToggle, toggleClipsEnabled } from '../workspaces/edit-p
 import TimecodeField from '../workspaces/edit-pro/TimecodeField';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { EDIT_LIVE } from '../mcp/modules/timelineTools';
+import MediaImage from '../media/exr/MediaImage';
 
 /** Editing tools of the pro layout's tool strip (see workspaces/edit-pro). */
 export type TimelineTool = 'selection' | 'trackForward' | 'ripple' | 'razor' | 'slip' | 'pen' | 'hand' | 'type';
@@ -1847,7 +1848,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                         >
                           <div className="tl-clip__media">
                             {mountMediaPreview && (media.type === 'image' ? (
-                              <img src={media.url} className="w-full h-full object-cover" draggable={false} alt="" />
+                              <MediaImage item={media} className="w-full h-full object-cover" draggable={false} alt="" />
                             ) : media.type === 'video' ? (
                               <video src={media.url} className="w-full h-full object-cover" muted preload="metadata" />
                             ) : (
