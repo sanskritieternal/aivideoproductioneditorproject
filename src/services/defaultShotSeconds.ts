@@ -32,3 +32,21 @@ export const defaultShotSeconds = (
   const own = typeof modelDefault === 'number' && Number.isFinite(modelDefault) && modelDefault > 0 ? modelDefault : config.fallback;
   return closestSeconds(config.options, own);
 };
+
+/**
+ * Seconds a package or "Use my defaults" import just set must survive the format change that arrives with it (APP-1128): the effect that starts
+ * a model or format change from the default length would otherwise put the format's own length (6 s for an explainer) over the imported 8 s.
+ * `pin` is 'fresh' for the first run after the import, 'held' for the runs after it. A new model resets it, unless it makes the chosen seconds.
+ */
+export type ImportedSecondsPin = 'fresh' | 'held' | null;
+
+export const nextImportedSecondsPin = (
+  pin: ImportedSecondsPin,
+  change: { modelChanged: boolean; seconds: number; config: ShotSecondsConfig },
+): { keep: boolean; pin: ImportedSecondsPin } => {
+  if (!pin) return { keep: false, pin: null };
+  const makes = change.config.supported && change.config.options.includes(change.seconds);
+  if (change.modelChanged && pin === 'held') return { keep: false, pin: null };
+  if (change.modelChanged && !makes) return { keep: false, pin: null };
+  return { keep: true, pin: 'held' };
+};

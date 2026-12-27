@@ -41,6 +41,8 @@ video, and voice & audio. There can be several of each. For each one you give a 
 server on your own computer or network), a request format and its model ids; **Test**, **Edit** and **Remove** are on
 the card.
 
+An image or video endpoint with several models has a **Default model**. On its own it is only the model a picker starts with once Settings → Defaults is set to a custom endpoint, so the form also has a tick, **Start new pictures (or clips) on this model**: it sets Defaults to this endpoint and model when you save. Choosing a Default model ticks it for you; untick it to leave Defaults as it is.
+
 - **OpenAI-compatible**: text uses `POST chat/completions`; image `POST images/generations`; voice `POST audio/speech`;
   video `POST videos`, then `videos/{id}` and `videos/{id}/content`. An image can take one reference picture and a video
   one start picture (see below). The image,

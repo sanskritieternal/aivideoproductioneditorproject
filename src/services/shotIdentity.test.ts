@@ -136,3 +136,16 @@ test('a clip stays up to date after save and reload, although its starting pictu
   const replaced = { ...reloaded, imageUrl: 'file:///F:/Film/media/images/storyboards/shot_01_image_v2.png' } as ShotPrompt;
   assert.equal(shotStaleness(replaced).video, true);
 });
+
+test('a clip fingerprint an older build wrote is taken up to date once on open, and a later edit is still caught (APP-1097)', () => {
+  const base = reconcileShotTracking([shot(1, { imageUrl: 'file:///a.png', videoUrl: 'file:///v.mp4' })], id)[0];
+  // What a project saved by an older build holds: a clip fingerprint with no start-picture key, made from an address that no longer exists.
+  const legacy = { ...base, mediaBaseline: { ...base.mediaBaseline, video: { hash: 'made-from-a-temporary-address', media: (base.mediaBaseline as any).video.media } } } as ShotPrompt;
+  assert.equal(shotStaleness(legacy).video, true, 'before the upgrade it reads out of date for no real reason');
+  const opened = reconcileShotTracking([legacy], id)[0];
+  assert.equal(shotStaleness(opened).video, false);
+  assert.equal((opened.mediaBaseline as any).video.image !== undefined, true, 'the upgraded fingerprint has the start-picture key');
+  assert.equal(reconcileShotTracking([opened], id)[0], opened, 'and it is stable on the next change');
+  const edited = reconcileShotTracking([{ ...opened, prompt: 'a different prompt' }], id)[0];
+  assert.equal(shotStaleness(edited).video, true, 'an edit made after the upgrade is caught');
+});

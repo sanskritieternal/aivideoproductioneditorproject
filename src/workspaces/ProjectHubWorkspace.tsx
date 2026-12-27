@@ -492,7 +492,7 @@ import DirectorPhase from './project-hub/DirectorPhase';
 import { useConceptPhase } from './project-hub/useConceptPhase';
 import { useShotImageGeneration } from './project-hub/useShotImageGeneration';
 import { useShotVideoGeneration } from './project-hub/useShotVideoGeneration';
-import { defaultShotSeconds } from '../services/defaultShotSeconds';
+import { defaultShotSeconds, nextImportedSecondsPin, type ImportedSecondsPin } from '../services/defaultShotSeconds';
 import { getModelDefaultSeconds } from '../services/modelDefaultSeconds';
 import { useDirectorPhase } from './project-hub/useDirectorPhase';
 import { useWardrobeMatching } from './project-hub/useWardrobeMatching';
@@ -668,6 +668,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [uiPrefsScope, JSON.stringify(setupPrefs.lanes || {})]);
     // The first run of the "seconds by model" default keeps a length this project saved; see the effect near handleGenerateShotVideo.
     const keepStoredSecondsRef = useRef(typeof storedUiPrefs.videoSeconds === 'number');
+    // Seconds set by a package or defaults import must not be put back to the format's own length by the format change that comes with the import (APP-1128).
+    const importedSecondsRef = useRef<ImportedSecondsPin>(null);
+    const lastSecondsModelRef = useRef<string | null>(null);
 
     const [activePhase, setActivePhase] = useState<ProductionPhase>(() => {
         if (teamMode) return 'team';
@@ -4187,7 +4190,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // Seconds default (APP-933): when the video model or the project format changes, start from the project shot length snapped to the model, else the model default.
     useEffect(() => {
         // The first run keeps the length this project saved (Project Setup); a later model or format change starts from the default again.
+        const modelChanged = lastSecondsModelRef.current !== null && lastSecondsModelRef.current !== String(videoModel);
+        lastSecondsModelRef.current = String(videoModel);
         if (keepStoredSecondsRef.current) { keepStoredSecondsRef.current = false; return; }
+        const pinned = nextImportedSecondsPin(importedSecondsRef.current, { modelChanged, seconds: videoDurationSeconds, config: getVideoDurationConfig(videoModel) });
+        importedSecondsRef.current = pinned.pin;
+        if (pinned.keep) return;
         const modelDefault = videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : null;
         const projectSeconds = storyBible.productionFormat ? getProductionFormat(storyBible.productionFormat).shotDuration : null;
         setVideoDurationSeconds(defaultShotSeconds(getVideoDurationConfig(videoModel), projectSeconds, modelDefault, getModelDefaultSeconds(videoModel)));
@@ -5385,6 +5393,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         };
         const stored = readMyDefaults();
         const { apply, rows } = planImport(now, facts, 'fill-empty', { ...setupBuiltInValues(), ...(stored?.values || {}) });
+        if (typeof apply.videoSeconds === 'number') importedSecondsRef.current = 'fresh';
         applySetupValues(apply, { setReferenceImageModel, setMarketingImageModel, setVideoModel, setImageSize, updateBible, setVideoDurationSeconds, setReferenceAspectRatio, setVisualStyle });
         updateSetupPrefs({ lastImport: { at: new Date().toISOString(), source: 'Script package import', mode: 'fill-empty', rows } });
         return rows;
@@ -5676,7 +5685,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 videoModel={videoModel} setVideoModel={setVideoModel}
                                 imageSize={imageSize} setImageSize={setImageSize}
                                 referenceAspectRatio={referenceAspectRatio} setReferenceAspectRatio={setReferenceAspectRatio}
-                                videoDurationSeconds={videoDurationSeconds} setVideoDurationSeconds={setVideoDurationSeconds}
+                                videoDurationSeconds={videoDurationSeconds} setVideoDurationSeconds={setVideoDurationSeconds} onSecondsImported={() => { importedSecondsRef.current = 'fresh'; }}
                                 getVideoDurationConfig={getVideoDurationConfig}
                                 visualStyle={visualStyle} setVisualStyle={setVisualStyle}
                                 useGeminiContextMemory={useGeminiContextMemory} setUseGeminiContextMemory={setUseGeminiContextMemory}

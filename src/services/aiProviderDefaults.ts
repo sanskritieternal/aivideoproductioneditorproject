@@ -241,4 +241,22 @@ export const getDefaultHubVideoModel = () => {
   return resolvePreferredDefault('video', providers.video, fallback, 'project-hub');
 };
 
+/**
+ * Whether new pictures or clips already start on a model of this saved endpoint. An endpoint's own "Default model" is only the model a
+ * picker starts with once the app default for that kind is "Custom endpoint" (Settings, Defaults), so the endpoint form asks (APP-1127).
+ */
+export const isEndpointAppDefault = (media: 'image' | 'video', endpointId: string): boolean => {
+  if (getAiProviderDefaults()[media] !== 'custom') return false;
+  const chosen = getAiModelDefaults()[media] || defaultEndpointChoiceId(media) || '';
+  return chosen.startsWith(`${endpointId}/`);
+};
+
+/** Make one saved endpoint model the app default for new pictures or clips: the same two settings the Defaults tab writes. */
+export const makeEndpointModelAppDefault = (media: 'image' | 'video', choiceId: string): boolean => {
+  if (!isEndpointModelId(choiceId, media)) return false;
+  setAiProviderDefaults({ ...getAiProviderDefaults(), [media]: 'custom' });
+  setAiModelDefaults({ ...getAiModelDefaults(), [media]: choiceId });
+  return getAiProviderDefaults()[media] === 'custom' && getAiModelDefaults()[media] === choiceId;
+};
+
 export const getDefaultVoiceModel = (): string => getAiModelDefaults().voice || DEFAULT_ELEVENLABS_VOICE_MODEL;

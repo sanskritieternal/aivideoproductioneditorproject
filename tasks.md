@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 129 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 971 (listed at the end) |
+| Completed or closed tracker rows | 974 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -307,7 +307,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>971 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>974 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -544,6 +544,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1124 | Completed | A text model chosen on the Models page ("Use for text and planning") was ignored when Agents still had Codex, Claude Code or Gemini CLI sel… |
 | APP-1125 | Completed | Models page: Test text and Test pictures buttons send one tiny request with the owner's own key and keep "worked" or the reason it failed |
 | APP-1126 | Completed | With a hosted model chosen for pipeline text, the Models connections list and the Local AI page asked its address as if it were a local ser… |
+| APP-1127 | Completed | A Default model chosen on a custom image or video endpoint (for example VEO Studio image) was not the model new pictures started on: pages… |
+| APP-1128 | Completed | After a script package import, Setup showed 6 seconds per clip although the package (and the import table) said 8: a format change that cam… |
+| APP-1129 | Completed | Every clip of a project saved by an older build still read "Clip out of date" after APP-1097 (55 of 55 in Supervillain): the saved fingerpr… |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
