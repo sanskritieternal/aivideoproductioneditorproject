@@ -33,7 +33,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
-| APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation only; owner to confirm |
+| APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1103 | App | Improvement | Save and reuse a visual style or look from an earlier project | Pending | Needs a design talk with the owner |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |

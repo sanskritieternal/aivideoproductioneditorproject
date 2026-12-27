@@ -9119,3 +9119,17 @@ body[data-style="calm"] .cutp-top { grid-template-columns: minmax(220px, 24%) mi
 .models-inuse .edit-text-btn {
   justify-self: start;
 }
+
+/* A clip that would not play (APP-1098): the reason and a way to try again, never a silent blank. */
+.clip-video__failed {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  align-content: center;
+  padding: 0.75rem;
+  min-height: 6rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--app-text-muted, inherit);
+  background: var(--app-surface-inset);
+}
