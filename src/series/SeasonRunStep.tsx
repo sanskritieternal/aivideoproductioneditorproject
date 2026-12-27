@@ -112,7 +112,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       startRun(series.id, { episodes: chosen.map((entry) => ({ id: entry.id, title: entry.title, hasScript: entry.hasScript, sent: entry.sent })), cap: capNumber, pauseRule: pause, writeMissingScripts: writeMissing, estimate: (_id, step) => estimateStep(perEpisode, step) }, stepFn);
     } catch (problem) { notify(problem instanceof Error ? problem.message : String(problem), { tone: 'error' }); }
   };
-  const resume = () => resumeRun(stepFn);
+  const resume = () => resumeRun(stepFn, capNumber > 0 ? capNumber : undefined);
   const stop = () => stopRun();
   const working = status === 'running';
 

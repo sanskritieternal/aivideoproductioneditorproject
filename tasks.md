@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 129 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 969 (listed at the end) |
+| Completed or closed tracker rows | 973 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -307,7 +307,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>969 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>973 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -543,6 +543,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1123 | Completed | Setup: "Pipeline text for this film" lets one film use its own text model |
 | APP-1124 | Completed | A text model chosen on the Models page ("Use for text and planning") was ignored when Agents still had Codex, Claude Code or Gemini CLI sel… |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
+| APP-1130 | Completed | Series season run: Resume ignored a raised cost limit and did not take the parked step again after a stop at the limit |
+| APP-1131 | Completed | Series cast keeps the same detail as the Concept page (backstory, goals, arc, personality, gestures, always/never rules, recognition signat… |
+| APP-1132 | Completed | Season run cost: calls with no known price (a plan such as VEO Studio) are named as such instead of "ledger did not change" |
+| APP-1133 | Completed | Series builder had no width or theme audit of its steps; the Cost step did not say which models have no rate |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |

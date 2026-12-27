@@ -208,3 +208,15 @@ test('stop while waiting, then resume, waits again for the same step', async () 
   assert.equal(await run.go(fake()), 'waiting');
   assert.equal(run.waiting()?.step, 'setup');
 });
+
+test('a raised limit lets a run that stopped at the limit take the same step again', async () => {
+  const run = createRun({ episodes: eps(1), cap: 1, pauseRule: 'never', writeMissingScripts: false });
+  assert.equal(await run.go(fake(() => 2)), 'cap');
+  assert.equal(run.report().done.length, 0);
+  run.resume(1); // not higher: stays stopped
+  assert.equal(run.status(), 'cap');
+  run.resume(100);
+  assert.equal(await run.go(fake(() => 0)), 'finished');
+  assert.deepEqual(run.report().done, ['e1']);
+  assert.equal(run.report().parked.length, 0);
+});

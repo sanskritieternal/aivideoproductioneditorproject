@@ -8,6 +8,7 @@ import { extrasOf } from './projectExtras';
 import { changeEpisode } from './series';
 import { projectPathOf, readEpisodes, withReadings, type SummaryReader } from './progressRead';
 import { readingNote } from './usageReading';
+import { observedModelsWithoutRate } from '../utils/usageCost';
 import { statProjectSummary } from '../services/projectService';
 
 const TONE = { ok: 'text-success', warn80: 'text-warn', over: 'text-danger' } as const;
@@ -17,6 +18,7 @@ export const CostPanel: React.FC<Pick<StepProps, 'series' | 'change' | 'project'
   const openId = storyBible.seriesEpisode?.seriesId === series.id ? storyBible.seriesEpisode.episodeId : '';
   const ledger = useMemo(() => (openId && extras.usage ? ledgerFromUsage(openId, extras.usage.entries, extras.usage.rates.length ? extras.usage.rates : undefined) : []), [openId, extras.usage]);
   const report = useMemo(() => costReport(series, ledger), [series, ledger]);
+  const noRate = useMemo(() => (extras.usage ? observedModelsWithoutRate(extras.usage.entries, extras.usage.rates) : []), [extras.usage]);
   const unit = series.budget?.currency || '$';
   const openRow = report.episodes.find((row) => row.episodeId === openId);
   const savedOf = (episodeId: string) => series.seasons.flatMap((season) => season.episodes).find((episode) => episode.id === episodeId)?.cost;
@@ -46,6 +48,7 @@ export const CostPanel: React.FC<Pick<StepProps, 'series' | 'change' | 'project'
     <Panel title="Cost" end={<span className={`text-sm font-semibold ${TONE[report.budget.state]}`}>{report.partial ? 'at least ' : ''}{money(report.series.total, unit)}</span>}>
       <p className={`text-xs ${TONE[report.budget.state]}`} role={report.budget.state === 'ok' ? undefined : 'alert'}>{report.budget.text}</p>
       {report.partial && <p className="text-xs text-warn">These are partial totals.{report.unread ? ` ${report.unread} episode${report.unread === 1 ? ' has' : 's have'} not been read yet (read them with the button below, or open their project).` : ''}{report.series.partial ? ' Some prices are not in the price list; an unknown price is never counted as zero.' : ''}</p>}
+      {noRate.length > 0 && <p className="text-xs text-warn">No price is set for {noRate.map((entry) => entry.model).join(', ')}. A plan or gateway such as VEO Studio bills in its own way, so these calls are not counted. Type a rate for each model on the Cost page, and they are counted from then on.</p>}
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Budget for the whole series" type="number" value={series.budget?.limit ? String(series.budget.limit) : ''} placeholder="No budget" hint="You are warned at 80 percent and again when it is passed." onSave={(text) => { const limit = Number(text); void change((entry) => ({ ...entry, budget: { currency: entry.budget?.currency ?? '$', ...(text.trim() && Number.isFinite(limit) && limit > 0 ? { limit } : {}) } })); }} />
         <Field label="Currency sign" value={unit} onSave={(text) => { void change((entry) => ({ ...entry, budget: { ...(entry.budget ?? {}), currency: text.trim() || '$' } })); }} hint="Prices in the app are in dollars. This is only the sign shown." />

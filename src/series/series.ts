@@ -1,6 +1,7 @@
 /** Making and changing a series. Every function gives a new series and leaves the old one as it was. Pure. */
 import type { ReferenceItem, StoryBible } from '../types';
 import { hasText, pageParts, partsToScript } from '../workspaces/microdramaScript.ts';
+import { fillProfile, profileOf } from './castProfile.ts';
 import { plainName } from './textMatch.ts';
 import { emptyWorldbook } from './worldbook.ts';
 import type { CastMember, EpisodeLook, Series, SeriesEpisode, SeriesLook, SeriesSeason } from './types.ts';
@@ -83,7 +84,7 @@ const KIND_OF: Partial<Record<ReferenceItem['type'], CastMember['kind']>> = { ch
  * Takes the cast of the open project into the series. A member the series already has keeps everything it has; only empty fields are filled,
  * so a face that other episodes use is never replaced here.
  */
-export const takeCast = (series: Series, references: ReferenceItem[]): { series: Series; added: number; filled: number } => {
+export const takeCast = (series: Series, references: ReferenceItem[], pictures: Record<string, Pick<NonNullable<CastMember['profile']>, 'characterSheetUrl' | 'turnaroundUrls' | 'multiAngleUrls'>> = {}): { series: Series; added: number; filled: number } => {
   let added = 0;
   let filled = 0;
   const cast = [...series.cast];
@@ -93,10 +94,11 @@ export const takeCast = (series: Series, references: ReferenceItem[]): { series:
     if (!kind || !name) continue;
     const voice = Object.fromEntries(VOICE_KEYS.filter((key) => reference[key]).map((key) => [key, reference[key]])) as CastMember['voice'];
     const looks: SeriesLook[] = (reference.outfits ?? []).filter((outfit) => outfit.name?.trim()).map((outfit) => ({ ...newLook(outfit.name.trim()), clothes: outfit.prompt?.trim() || undefined }));
+    const profile = profileOf(reference, pictures[reference.id]);
     const found = cast.findIndex((member) => member.kind === kind && plainName(member.name) === plainName(name));
     if (found < 0) {
       const base = newMember(kind, name);
-      cast.push({ ...base, description: reference.description || '', imageUrl: reference.imageUrl || undefined, imagePrompt: reference.prompt || undefined, voice: voice && Object.keys(voice).length ? voice : undefined, looks: looks.length ? looks : base.looks });
+      cast.push({ ...base, description: reference.description || '', imageUrl: reference.imageUrl || undefined, imagePrompt: reference.prompt || undefined, voice: voice && Object.keys(voice).length ? voice : undefined, profile: Object.keys(profile).length ? profile : undefined, looks: looks.length ? looks : base.looks });
       added += 1;
       continue;
     }
@@ -107,6 +109,7 @@ export const takeCast = (series: Series, references: ReferenceItem[]): { series:
       imageUrl: old.imageUrl || reference.imageUrl || undefined,
       imagePrompt: old.imagePrompt || reference.prompt || undefined,
       voice: old.voice ?? (voice && Object.keys(voice).length ? voice : undefined),
+      profile: Object.keys(fillProfile(old.profile, profile)).length ? fillProfile(old.profile, profile) : undefined,
       looks: [...old.looks, ...looks.filter((look) => !old.looks.some((known) => plainName(known.name) === plainName(look.name)))],
     };
     if (JSON.stringify(next) !== JSON.stringify(old)) { cast[found] = next; filled += 1; }

@@ -243,3 +243,32 @@ test('six genre cards, each complete', () => {
   assert.deepEqual(GENRE_CARDS.map((card) => card.id), ['revenge', 'hidden-identity', 'family-secrets', 'second-chance', 'rebirth', 'workplace-comedy']);
   for (const card of GENRE_CARDS) assert.ok(card.expect.length >= 3 && card.hooks.length >= 3 && card.wornOut.length >= 3 && card.about);
 });
+
+test('the Concept detail of a reference is kept in the series cast and reaches every episode project', () => {
+  const ref = { id: 'r1', type: 'character', name: 'Kael', description: 'tall, scarred', prompt: 'a tall scarred man', imageUrl: '', isGenerating: false, backstory: 'Raised by the river guild.', characterGoals: 'Reach the gate.', doDontRules: 'Never smiles.', consistencyLocks: ['scar over the left eye'], tags: ['hero'], useNotesInPrompts: true } as ReferenceItem;
+  const taken = takeCast(newSeries('Detail', { seasons: [newSeason(1, [newEpisode({ title: 'One', script: 'KAEL runs.' })])] }), [ref], { r1: { characterSheetUrl: 'data:image/png;base64,AAAA' } });
+  const member = taken.series.cast[0];
+  assert.equal(member.profile?.backstory, 'Raised by the river guild.');
+  assert.equal(member.profile?.characterSheetUrl, 'data:image/png;base64,AAAA');
+  assert.deepEqual(member.profile?.consistencyLocks, ['scar over the left eye']);
+  const built = buildEpisodeProject(taken.series, taken.series.seasons[0].episodes[0].id, empty, NOW);
+  const sent = built.references.find((entry) => entry.name === 'Kael');
+  assert.equal(sent?.backstory, 'Raised by the river guild.');
+  assert.equal(sent?.doDontRules, 'Never smiles.');
+  assert.equal(sent?.useNotesInPrompts, true);
+  assert.equal(sent?.description, 'tall, scarred');
+  // what the series already holds is not replaced when the cast is taken again
+  const changed = takeCast(changeMember(taken.series, member.id, { profile: { ...member.profile, backstory: 'Edited in the series.' } }), [{ ...ref, backstory: 'Different.', characterArc: 'Falls, then rises.' }]);
+  assert.equal(changed.series.cast[0].profile?.backstory, 'Edited in the series.');
+  assert.equal(changed.series.cast[0].profile?.characterArc, 'Falls, then rises.');
+});
+
+test('a change to the cast detail makes the sent project out of date', () => {
+  const made = newSeries('Mark', { seasons: [newSeason(1, [newEpisode({ title: 'One', script: 'KAEL runs.' })])] });
+  const withCast = takeCast(made, [{ id: 'r1', type: 'character', name: 'Kael', description: 'tall', prompt: '', imageUrl: '', isGenerating: false } as ReferenceItem]).series;
+  const episodeId = withCast.seasons[0].episodes[0].id;
+  const sent = recordSend(withCast, episodeId, { path: 'x', name: 'x' }, NOW);
+  assert.equal(changedSinceSend(sent, sent.seasons[0].episodes[0]), false);
+  const edited = changeMember(sent, sent.cast[0].id, { profile: { backstory: 'New.' } });
+  assert.equal(changedSinceSend(edited, edited.seasons[0].episodes[0]), true);
+});

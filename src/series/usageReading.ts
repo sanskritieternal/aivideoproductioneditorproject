@@ -77,6 +77,8 @@ export const costBetween = (before: EpisodeCostReading | null | undefined, after
 export const runStepCost = (before: EpisodeCostReading | null | undefined, after: EpisodeCostReading | null | undefined, planning: number): { cost: number; source: 'read' | 'planned'; note: string } => {
   const between = costBetween(before, after);
   if (!between) return { cost: planning, source: 'planned', note: `The project's cost could not be read before and after the run, so the planning number ${planning.toFixed(2)} is counted.` };
+  const newlyUnpriced = Math.max(0, (after?.unpriced ?? 0) - (before?.unpriced ?? 0));
+  if (between.amount === 0 && newlyUnpriced > 0) return { cost: planning, source: 'planned', note: `The run made ${newlyUnpriced} ${newlyUnpriced === 1 ? 'call' : 'calls'} with no known price (a plan or gateway, such as VEO Studio, bills in its own way), so the planning number ${planning.toFixed(2)} is counted. Type a rate for the model on the Cost page to count the real price.` };
   if (between.amount === 0) return { cost: planning, source: 'planned', note: `The project's ledger did not change, so the planning number ${planning.toFixed(2)} is counted to keep the limit safe.` };
   return { cost: between.amount, source: 'read', note: `The run cost ${between.amount.toFixed(2)}, read from the project's usage ledger${between.partial ? ' (at least: some prices are not known)' : ''}.` };
 };

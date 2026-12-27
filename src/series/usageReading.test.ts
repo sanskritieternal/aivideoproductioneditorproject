@@ -75,3 +75,10 @@ test('saved partial readings give "at least" totals per episode and per series',
   assert.match(readingNote(a.cost!), /at least/);
   assert.match(readingNote(b.cost!), /^Read from its project on 2026-12-26$/);
 });
+
+test('calls with no known price (a plan such as VEO Studio) are named as such and counted at the planning number', () => {
+  const counted = runStepCost({ at: 'a', total: 1, partial: true, unpriced: 1 }, { at: 'b', total: 1, partial: true, unpriced: 4 }, 12);
+  assert.equal(counted.source, 'planned');
+  assert.equal(counted.cost, 12);
+  assert.match(counted.note, /3 calls with no known price/);
+});

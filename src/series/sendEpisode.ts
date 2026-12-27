@@ -1,5 +1,6 @@
 /** An episode as a project of its own (plan 103, ADD-05): the 480p draft, the final, and remaking one episode alone. Pure; App makes the project. */
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
+import { profileFields } from './castProfile.ts';
 import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLocks.ts';
 import { usesCount, worldMark, worldSlice } from './worldbook.ts';
 import { resolveSetup, setupIsEmpty, setupToProject, type ProjectFromSetup } from './setupMap.ts';
@@ -17,6 +18,7 @@ export const episodeReferences = (series: Series, episode: SeriesEpisode): Refer
   const looks = looksInEpisode(member, episode);
   const words = member.kind === 'character' ? '' : phrasesOf(looks[0]?.look ?? {}).join('; ');
   return {
+    ...profileFields(member),
     id: castRefId(member.id),
     type: REF_TYPE[member.kind],
     name: member.name,
@@ -33,7 +35,7 @@ export const episodeReferences = (series: Series, episode: SeriesEpisode): Refer
 export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([...[
   episode.script, episode.goal, episode.hook, episode.turn, episode.payoff, episode.cliffhanger, episode.openSecrets,
   series.world, series.style ?? '', series.language, series.episodeSeconds,
-  series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null]),
+  series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null, member.profile ? textMark(JSON.stringify(member.profile)) : null]),
   episodeLocks(series.cast, episode),
 ], ...(worldMark(series, episode) ? [worldMark(series, episode)] : [])]));
 

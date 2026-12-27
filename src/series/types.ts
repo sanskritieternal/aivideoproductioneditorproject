@@ -3,7 +3,7 @@
  * An episode becomes an ordinary project when it is sent to Project work. A project keeps only `SeriesEpisodeLink`, so it works without the series.
  */
 import type { CharacterVoiceProfile } from '../services/characterVoice';
-import type { WorldbuildingState } from '../types';
+import type { ReferenceItem, WorldbuildingState } from '../types';
 import type {
   AuteurPartAnchor, CastStage, EpisodeAfter, EpisodeBlueprint, EpisodeChapter, EpisodeFidelity, EpisodeProgress, EpisodeRecap, EpisodeStoryTime, EpisodeUses, Promotion, Relation, ScriptMode,
   SeasonWorld, SeriesBudget, SeriesPackaging, SeriesPart, SeriesPublish, SeriesSetup, SeriesStatus, SeriesWorld,
@@ -29,6 +29,9 @@ export type CastVoice = {
   voiceProfile?: CharacterVoiceProfile;
 };
 
+/** The detail the Concept page keeps for a reference: backstory, goals, arc, rules, locks, turnaround and sheet pictures and so on. Every episode project starts from it. */
+export type CastProfile = Partial<Pick<ReferenceItem, 'backstory' | 'characterGoals' | 'characterArc' | 'personalityNotes' | 'designNotes' | 'gestureNotes' | 'doDontRules' | 'recognitionSignature' | 'consistencyNotes' | 'propStatePrompt' | 'leaveOut' | 'brandingColorNotes' | 'brandingApplicationPrompt' | 'scaleReferenceNote' | 'useNotesInPrompts' | 'baseAge' | 'tags' | 'consistencyLocks' | 'consistencyLockStates' | 'characterBackground' | 'baseReferenceMode' | 'characterPerspective' | 'environmentTimeOfDay' | 'environmentCoverageZones' | 'voiceOnly' | 'priority' | 'characterSheetUrl' | 'turnaroundUrls' | 'multiAngleUrls'>>;
+
 export type CastMember = {
   id: string;
   kind: CastKind;
@@ -41,6 +44,8 @@ export type CastMember = {
   /** What is true about them in the whole story. It is not put into picture prompts. */
   facts?: string;
   voice?: CastVoice;
+  /** The Concept detail of this person, place or thing. */
+  profile?: CastProfile;
   looks: SeriesLook[];
   /** Time skips: age, words and looks from a season or an episode on (plan 108, stage 13). */
   stages?: CastStage[];

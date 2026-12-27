@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
+import { PROFILE_SWITCH, PROFILE_TEXT, profileCount } from './castProfile';
 import { changeMember, newLook, newMember, removeMember, takeCast } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Field, Panel } from './seriesUi';
@@ -25,13 +26,14 @@ const MemberCard: React.FC<{ member: CastMember; change: StepProps['change'] }> 
   const set = (next: Partial<CastMember>) => { void change((series) => changeMember(series, member.id, next)); };
   const setLook = (lookId: string, next: Partial<CastMember['looks'][number]>) => { void change((series) => ({ ...series, cast: series.cast.map((entry) => (entry.id === member.id ? { ...entry, looks: entry.looks.map((look) => (look.id === lookId ? { ...look, ...next } : look)) } : entry)) })); };
   const setVoice = (next: Partial<NonNullable<CastMember['voice']>>) => { void change((series) => ({ ...series, cast: series.cast.map((entry) => (entry.id === member.id ? { ...entry, voice: { ...entry.voice, ...next } } : entry)) })); };
+  const setProfile = (next: NonNullable<CastMember['profile']>) => { void change((series) => ({ ...series, cast: series.cast.map((entry) => (entry.id === member.id ? { ...entry, profile: { ...entry.profile, ...next } } : entry)) })); };
   const picture = async (file: File | undefined) => { if (file) set({ imageUrl: `data:${file.type || 'image/png'};base64,${await fileToBase64(file)}` }); };
   return (
     <details className="rounded-lg border border-line bg-surface p-3">
       <summary className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-fg">
         {member.imageUrl && <img src={member.imageUrl} alt="" className="h-10 w-10 rounded-md object-cover" />}
         <span className="min-w-0 break-words">{member.name}</span>
-        <span className="text-xs font-normal text-fg-muted">{member.looks.map((look) => look.name).join(', ')}</span>
+        <span className="text-xs font-normal text-fg-muted">{member.looks.map((look) => look.name).join(', ')}{profileCount(member) ? ` · ${profileCount(member)} detail ${profileCount(member) === 1 ? 'field' : 'fields'}` : ''}</span>
       </summary>
       <div className="mt-3 space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
@@ -47,9 +49,21 @@ const MemberCard: React.FC<{ member: CastMember; change: StepProps['change'] }> 
         {member.kind === 'character' && (
           <div className="grid gap-3 md:grid-cols-2">
             <label className="text-xs text-fg-muted"><span className="mb-1 block">Voice</span><select className="app-select w-full text-sm" value={member.voice?.voiceType ?? ''} onChange={(event) => setVoice({ voiceType: (event.target.value || undefined) as NonNullable<CastMember['voice']>['voiceType'] })}><option value="">Not set</option><option value="woman">Woman</option><option value="man">Man</option><option value="girl">Girl</option><option value="boy">Boy</option></select></label>
-            <Field label="How they speak" value={member.voice?.voiceNotes ?? ''} onSave={(voiceNotes) => setVoice({ voiceNotes })} hint={member.voice?.voiceProfile || member.voice?.elevenLabsVoiceId ? 'A locked voice from Project work is kept with this person.' : undefined} />
+            <Field label="Sound of the voice" value={member.voice?.voiceNotes ?? ''} onSave={(voiceNotes) => setVoice({ voiceNotes })} hint={member.voice?.voiceProfile || member.voice?.elevenLabsVoiceId ? 'A locked voice from Project work is kept with this person.' : undefined} />
+            <Field label="Speech style (words and phrasing)" value={member.voice?.speechStyle ?? ''} onSave={(speechStyle) => setVoice({ speechStyle })} />
           </div>
         )}
+        <details className="rounded-lg border border-line p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-fg">Detail from the Concept page{profileCount(member) ? ` (${profileCount(member)} filled)` : ''}</summary>
+          <p className="mt-2 text-xs text-fg-muted">The same fields as the Concept page. Every episode starts with them. The notes go into picture and video prompts only when the switch below is on.</p>
+          <div className="mt-2 grid gap-3 md:grid-cols-2">
+            {PROFILE_TEXT.filter((entry) => entry.kinds.includes(member.kind)).map((entry) => <Field key={entry.id} label={entry.label} hint={entry.hint} rows={entry.rows} value={member.profile?.[entry.id] ?? ''} onSave={(value) => setProfile({ [entry.id]: value.trim() || undefined })} />)}
+            <Field label="Tags, separated by commas" value={(member.profile?.tags ?? []).join(', ')} onSave={(value) => setProfile({ tags: value.split(',').map((tag) => tag.trim()).filter(Boolean) })} />
+            <Field label="Must stay the same, one per line" rows={3} value={(member.profile?.consistencyLocks ?? []).join('\n')} onSave={(value) => setProfile({ consistencyLocks: value.split('\n').map((line) => line.trim()).filter(Boolean) })} />
+          </div>
+          <label className="mt-2 flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={Boolean(member.profile?.[PROFILE_SWITCH])} onChange={(event) => setProfile({ [PROFILE_SWITCH]: event.target.checked })} />Put these notes into picture and video prompts</label>
+          {(member.profile?.characterSheetUrl || member.profile?.turnaroundUrls) && <div className="mt-2 flex flex-wrap gap-2">{[member.profile?.characterSheetUrl, ...Object.values(member.profile?.turnaroundUrls ?? {})].filter(Boolean).map((url, index) => <img key={index} src={url} alt="" className="h-16 w-16 rounded-md object-cover" />)}</div>}
+        </details>
         {member.looks.map((look, index) => (
           <fieldset key={look.id} className="space-y-2 rounded-lg border border-line p-3">
             <legend className="px-1 text-xs text-fg-muted">{index === 0 ? 'First look (used when nothing else is chosen)' : 'Look'}</legend>
@@ -74,8 +88,13 @@ export const CastStep: React.FC<StepProps> = ({ series, change, references, stor
     try {
       const usable = references.filter((reference) => ['character', 'environment', 'prop', 'product'].includes(reference.type) && reference.name?.trim());
       const withPictures = await Promise.all(usable.map(async (reference) => ({ ...reference, imageUrl: (await copied(reference.imageUrl)) ?? '' })));
+      const extra: Record<string, { characterSheetUrl?: string; turnaroundUrls?: Record<string, string>; multiAngleUrls?: string[] }> = {};
+      for (const reference of usable) {
+        const turn = Object.fromEntries((await Promise.all(Object.entries(reference.turnaroundUrls ?? {}).map(async ([view, url]) => [view, await copied(url as string)] as const))).filter(([, url]) => url));
+        extra[reference.id] = { characterSheetUrl: await copied(reference.characterSheetUrl), turnaroundUrls: Object.keys(turn).length ? turn as Record<string, string> : undefined, multiAngleUrls: reference.multiAngleUrls?.length ? (await Promise.all(reference.multiAngleUrls.map((url) => copied(url)))).filter(Boolean) as string[] : undefined };
+      }
       let result = { added: 0, filled: 0 };
-      await change((entry) => { const taken = takeCast(entry, withPictures); result = taken; return { ...taken.series, style: taken.series.style || storyBible.selectedStyle || undefined }; });
+      await change((entry) => { const taken = takeCast(entry, withPictures, extra as never); result = taken; return { ...taken.series, style: taken.series.style || storyBible.selectedStyle || undefined }; });
       const lost = usable.filter((reference, index) => reference.imageUrl && !withPictures[index].imageUrl).length;
       notify(`${result.added} added, ${result.filled} completed. Nothing that was already in the series was replaced.${lost ? ` ${lost} ${lost === 1 ? 'picture' : 'pictures'} could not be read.` : ''}`, { tone: lost ? 'warning' : 'success' });
     } finally { setTaking(false); }

@@ -35,5 +35,5 @@ export const startRun = (seriesId: string, options: RunOptions, step: RunStepFn)
   set({ ...IDLE_RUN, seriesId, episodes: options.episodes.length, cap: options.cap, log: 'Starting.' });
   void drive(step);
 };
-export const resumeRun = (step: RunStepFn): void => { instance?.resume(); void drive(step); };
+export const resumeRun = (step: RunStepFn, newCap?: number): void => { instance?.resume(newCap); if (newCap && newCap > 0) set({ cap: Math.max(newCap, getRunView().cap) }); void drive(step); };
 export const stopRun = (): void => { instance?.stop(); set({ log: 'Stopping after the step that is running.' }); };

@@ -4,8 +4,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- A season run that stopped at its cost limit now continues after you raise the limit and press Resume; it takes the same step again.
+
 ### Added
 
+- The series Cost step names the models that have no price set (for example VEO Studio calls) and says to type a rate for them on the Cost page. The Cast step now tells the two voice fields apart (Sound of the voice, Speech style).
+- The series **cast** now keeps the same detail as the Concept page (backstory, goals, arc, rules, locks, tags, character sheet and turnarounds); every episode project starts from the full reference, not a thin copy.
 - A **Series** page of its own in the sidebar: a list of series (search, filters, new, open, rename, duplicate, archive, delete, export, import, attach saved projects), Setup defaults every episode starts with, and a timeline of all seasons with no limit on episodes and nine progress dots for each (plan 108).
 - A series has a structured **world book** (universe, places, factions, lore, look) with a **map picture** and pins, a **season filter** and notes. An episode picks the world entries it uses and its project receives exactly those.
 - Episode projects are made in the **series folder** as `S01E03 - Title` and start with the series Setup.

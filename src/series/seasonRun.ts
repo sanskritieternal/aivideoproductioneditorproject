@@ -47,7 +47,8 @@ export type SeasonRun = {
   /** Goes on until it finishes, has to wait, is stopped or reaches the limit. Calling it again after `resume()` goes on from the same step. */
   go: (runStep: RunStepFn) => Promise<RunStatus>;
   /** Approves the step it waits for, or lifts a stop. */
-  resume: () => void;
+  /** After a stop at the limit, a higher limit lets the run go on from the step it could not take. */
+  resume: (newCap?: number) => void;
   /** Stops after the step that is running. */
   stop: () => void;
   report: () => RunReport;
@@ -59,7 +60,9 @@ const text = (cap: number) => `${cap}`;
 export const createRun = (options: RunOptions): SeasonRun => {
   if (!(Number.isFinite(options.cap) && options.cap > 0)) throw new Error('Set a spending limit above 0 before a season run. The run stops when it is reached, so nothing is spent without a limit.');
   if (!options.episodes.length) throw new Error('There are no episodes to run.');
-  const cap = options.cap;
+  let cap = options.cap;
+  // Where a limit stop parked an episode, so a raised limit can try the same step again.
+  let capPark: { at: number; episodeId: string } | null = null;
   const states = new Map<string, EpisodeRunState>(options.episodes.map((episode) => [episode.id, 'queued']));
   const queue = options.episodes.flatMap((episode) => RUN_STEPS.filter((step) => !(step === 'send' && episode.sent)).map((step) => ({ episode, step })));
   let at = 0;
@@ -91,6 +94,7 @@ export const createRun = (options: RunOptions): SeasonRun => {
       if (step === 'script' && !options.writeMissingScripts) { park(episode.id, step, 'This episode has no script. Write it, or turn on "write missing scripts".'); continue; }
       const estimate = estimateOf(episode.id, step);
       if (money(spent + estimate) > cap) {
+        capPark = { at, episodeId: episode.id };
         park(episode.id, step, `The next step ("${step}") is expected to cost ${money(estimate)}. That would pass the spending limit of ${text(cap)}.`);
         status = 'cap';
         return status;
@@ -120,6 +124,7 @@ export const createRun = (options: RunOptions): SeasonRun => {
       if (spent >= cap && at < queue.length) {
         // The limit is reached by what was really spent. The episode that is half way stays for the owner.
         const next = queue[at];
+        capPark = { at, episodeId: next.episode.id };
         if (states.get(next.episode.id) === 'running') park(next.episode.id, next.step, `The spending limit of ${text(cap)} is reached.`);
         status = 'cap';
         return status;
@@ -135,7 +140,16 @@ export const createRun = (options: RunOptions): SeasonRun => {
     episodeState: (id) => states.get(id) ?? 'queued',
     cost: () => spent,
     go,
-    resume: () => {
+    resume: (newCap?: number) => {
+      // A raised limit lets a run that stopped at the limit go on, from the step it could not take.
+      if (status === 'cap' && typeof newCap === 'number' && newCap > cap && capPark) {
+        cap = newCap;
+        const place = capPark; capPark = null;
+        const index = parked.findIndex((entry) => entry.episodeId === place.episodeId);
+        if (index >= 0) parked.splice(index, 1);
+        if (states.get(place.episodeId) === 'needs-you') states.set(place.episodeId, 'queued');
+        at = place.at; status = 'ready';
+      }
       if (status === 'waiting') approved = true;
       if (status === 'stopped') { stopRequested = false; status = 'ready'; }
     },

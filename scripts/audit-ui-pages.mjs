@@ -11,6 +11,8 @@
  *   AUDIT_SETDESIGN=1      fills the Set Design page with a small animated set (objects, keys, a group) and opens its timeline before measuring (APP-718)
  *   AUDIT_PROJECT=1        also opens a small seeded project (the desktop file calls are stubbed in the page) and audits every
  *                          step of the Project work page, Publishing included (APP-817). Results are named project-step-<n>-<name>.
+ *   AUDIT_SERIES=1         makes a small series through the page, adds a person to its Cast, opens every fold and audits every step of the
+ *                          Series builder (plan 108). Results are named series-step-<id>.
  *   AUDIT_EDITCACHE=1      opens a seeded project with a two-clip timeline (a crossfade transition, one heavy clip) before the
  *                          normal pages are audited, so the Edit page (and its render-cache bar) has something to show (APP-712).
  */
@@ -34,6 +36,7 @@ const STYLE = process.env.AUDIT_STYLE || '';
 const WITH_PROJECT = process.env.AUDIT_PROJECT === '1';
 const WITH_SETDESIGN = process.env.AUDIT_SETDESIGN === '1';
 const WITH_EDITCACHE = process.env.AUDIT_EDITCACHE === '1';
+const WITH_SERIES = process.env.AUDIT_SERIES === '1';
 const WITH_OPEN = Boolean(process.env.AUDIT_OPEN);
 const PROJECT_PATH = 'C:/films/audit';
 
@@ -406,6 +409,43 @@ for (const size of SIZES) {
         }
       } catch (error) {
         results.push({ page: 'project-steps', size: size.id, theme, failed: String(error).slice(0, 300) });
+      }
+    }
+    if (WITH_SERIES) {
+      try {
+        await page.locator('[data-studio-action="workspace:series"]').first().dispatchEvent('click');
+        await page.waitForTimeout(900);
+        await page.getByRole('button', { name: /^\s*New series\s*$/ }).first().click({ timeout: 10_000 }).catch(() => {});
+        await page.getByPlaceholder(/Silver Road/).first().fill('Audit series', { timeout: 10_000 });
+        await page.getByRole('button', { name: /Create series/ }).first().click({ timeout: 10_000 });
+        await page.locator('[role="tab"].ck-setup__chip').first().waitFor({ timeout: 30_000 });
+        const tabs = page.locator('[role="tab"].ck-setup__chip');
+        const total = await tabs.count();
+        for (let index = 0; index < total; index += 1) {
+          errors = [];
+          const tab = tabs.nth(index);
+          const name = ((await tab.innerText().catch(() => '')) || String(index)).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          const id = `series-step-${name}`;
+          try {
+            await tab.click({ timeout: 10_000 });
+            await page.waitForTimeout(500);
+            // The Cast step: one person, with the Detail fold and every other fold open.
+            if (/cast$|^2/.test(name) && !/time/.test(name)) {
+              await page.getByRole('button', { name: /Add a person/ }).first().click({ timeout: 5000 }).catch(() => {});
+              await page.waitForTimeout(300);
+            }
+            await page.evaluate(() => { document.querySelectorAll('.app-main-surface details:not([open])').forEach((d) => { if (!/menu/i.test(d.className)) d.open = true; }); });
+            await page.waitForTimeout(300);
+            const data = await page.evaluate(measure);
+            await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
+            results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });
+          } catch (error) {
+            results.push({ page: id, size: size.id, theme, failed: String(error).slice(0, 300), errors: [...errors] });
+          }
+          process.stdout.write(`${size.id} ${theme} ${id}\n`);
+        }
+      } catch (error) {
+        results.push({ page: 'series-steps', size: size.id, theme, failed: String(error).slice(0, 300) });
       }
     }
     await context.close();
