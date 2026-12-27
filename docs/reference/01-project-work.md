@@ -12,6 +12,7 @@
 - `src/workspaces/project-hub/AspectRatioPicker.tsx`
 - `src/workspaces/project-hub/CameraAngleControl.tsx`
 - `src/workspaces/project-hub/CharacterSheetModal.tsx`
+- `src/workspaces/project-hub/ClipVideo.tsx`
 - `src/workspaces/project-hub/ConceptPhase.tsx`
 - `src/workspaces/project-hub/DirectorPhase.tsx`
 - `src/workspaces/project-hub/FilmTextChoice.tsx`
@@ -44,6 +45,7 @@
 - `src/workspaces/project-hub/anglePresets.ts`
 - `src/workspaces/project-hub/aspectRatio.ts`
 - `src/workspaces/project-hub/cameraPresets.ts`
+- `src/workspaces/project-hub/clipPlayback.ts`
 - `src/workspaces/project-hub/conceptMatching.ts`
 - `src/workspaces/project-hub/directorPersonas.ts`
 - `src/workspaces/project-hub/filmTextValue.ts`

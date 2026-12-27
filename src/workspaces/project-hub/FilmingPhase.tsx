@@ -447,6 +447,7 @@ import type { FilmingContextVideoSuggestion } from '../../services/geminiEmbeddi
 import type { StudioToolContext } from '../../mcp/toolModules';
 import { getModelDefaultSeconds, setModelDefaultSeconds } from '../../services/modelDefaultSeconds';
 import { ShotLipSyncButton } from '../../components/ShotLipSyncButton';
+import { ClipVideo } from './ClipVideo';
 
 export type FilmingPhaseProps = {
   activeKlingPanelShotId: number;
@@ -2042,7 +2043,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                             <div className="w-full md:w-1/2 bg-black relative flex items-center justify-center">
                                                                 {shot.videoUrl ? (
                                                                     <div className="w-full h-full relative group">
-                                                                        <video src={shot.videoUrl} controls className="w-full h-full object-cover" />
+                                                                        <ClipVideo src={shot.videoUrl} controls className="w-full h-full object-cover" shotLabel={`Shot ${shot.shot}`} />
                                                                         <div className="absolute top-2 right-2 bg-danger-fill text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
                                                                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">

@@ -9,6 +9,8 @@ import {
   getDefaultImageModel,
   getDefaultVideoModel,
   getDefaultVoiceModel,
+  isEndpointAppDefault,
+  makeEndpointModelAppDefault,
   setAiProviderDefaults,
   setAiModelDefaults,
   subscribeAiProviderDefaults,
@@ -200,5 +202,22 @@ test('a MachGen model is accepted as the default only under MachGen', () => {
     assert.equal(getDefaultImageModel(), 'test-machgen-image');
     setAiProviderDefaults({ text: 'gemini', image: 'fal', video: 'fal', voice: 'elevenlabs', music: 'lyria2' });
     assert.equal(getAiModelDefaults().image, '', 'a MachGen model under fal.ai is dropped');
+  });
+});
+
+test('an endpoint Default model starts new pictures only once the app default is that endpoint, and one call makes it so (APP-1127)', () => {
+  const endpoints = JSON.stringify([{ id: 'ep-veo-studio-image', label: 'veo studio image', baseUrl: 'https://api.veostudio.net/v1', media: 'image', models: [{ id: 'nano-banana-3', label: 'Nano Banana 3' }, { id: 'nano-banana-2.1', label: 'Nano Banana 2.1' }, { id: 'nano-banana-lite', label: 'Nano Banana Lite' }], defaultModelId: 'nano-banana-lite' }]);
+  withStorage({ custom_endpoints_v1: endpoints }, () => {
+    // The endpoint says "lite", but the app default is still Gemini: the picker would start on another model.
+    assert.equal(isEndpointAppDefault('image', 'ep-veo-studio-image'), false);
+    assert.equal(getDefaultImageModel(), 'gemini-pro');
+    assert.equal(makeEndpointModelAppDefault('image', 'ep-veo-studio-image/nano-banana-lite'), true);
+    assert.equal(isEndpointAppDefault('image', 'ep-veo-studio-image'), true);
+    assert.equal(getDefaultImageModel(), 'ep-veo-studio-image/nano-banana-lite');
+    assert.equal(getDefaultHubImageModel(), 'ep-veo-studio-image/nano-banana-lite');
+    // Another endpoint is not the default, and a model nobody saved is refused with nothing changed.
+    assert.equal(isEndpointAppDefault('image', 'ep-other'), false);
+    assert.equal(makeEndpointModelAppDefault('image', 'ep-veo-studio-image/not-a-model'), false);
+    assert.equal(getDefaultImageModel(), 'ep-veo-studio-image/nano-banana-lite');
   });
 });

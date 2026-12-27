@@ -6,6 +6,7 @@ import { FilmIcon } from '../../components/icons';
 import { videoReviewFor } from '../../utils/videoReview';
 import { TAKE_VERDICT_CHIP } from './ShotTakeReviewPanel';
 import { CHAIN_DRIFT_HINT_AT, type ChainStatus } from '../../services/frameChain';
+import { ClipVideo } from './ClipVideo';
 
 /** Compact shot tile for the Storyboard / Filming boards. Details live in the inspector beside the grid. */
 export const ShotTile: React.FC<{
@@ -43,7 +44,7 @@ export const ShotTile: React.FC<{
             <span className="shot-tile__thumb" style={{ aspectRatio: aspect }}>
                 {/* A film of 150 shots must not hold 150 video decoders: the browser caps them and the tiles past the cap turn blank. A tile shows its picture and loads its clip only while it is selected or pointed at, or when it has no picture (APP-1098). */}
                 {mode === 'filming' && hasVideo && (active || pointed || !image) ? (
-                    <video src={shot.videoUrl} muted playsInline preload="metadata" />
+                    <ClipVideo src={shot.videoUrl!} muted playsInline preload="metadata" shotLabel={`Shot ${shot.shot}`} fallback={image ? <img src={image} alt="" draggable={false} /> : <span className="shot-tile__placeholder"><FilmIcon className="w-5 h-5" /></span>} />
                 ) : image ? (
                     <img src={image} alt="" draggable={false} />
                 ) : (

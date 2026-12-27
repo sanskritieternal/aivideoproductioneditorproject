@@ -11,6 +11,7 @@ import { registerCustomEndpoints, resolveTextTarget, subscribeCustomEndpoints } 
 import { getPipelineTextSelection, setPipelineTextSelection } from '../services/pipelineTextService';
 import { getPictureCheckSelection, setPictureCheckSelection } from '../services/pictureCheckProvider';
 import { modelReadsPictures } from '../services/pictureCapableModels';
+import { getModelTestResult, runModelTest, type ModelTestJob } from '../services/modelTest';
 import { modelChoiceVersion, subscribeModelChoice } from '../services/modelChoiceEvents';
 import { ModelsInUse } from './ModelsInUse';
 import { AddCustomApi } from './AddCustomApi';
@@ -101,6 +102,27 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
     setReplacing(null); setNewerKey(''); setRev((value) => value + 1);
   };
 
+  // One tiny request to the model itself; the result is kept so the row says "Worked on …" or why it failed.
+  const [testing, setTesting] = useState<string | null>(null);
+  const runTest = async (providerId: string, modelId: string, job: ModelTestJob) => {
+    setTesting(`${providerId}|${modelId}|${job}`);
+    try { await runModelTest(providerId, modelId, job); } finally { setTesting(null); }
+  };
+  const renderTest = (providerId: string, modelId: string, job: ModelTestJob, label: string, noKey: boolean) => {
+    const busy = testing === `${providerId}|${modelId}|${job}`;
+    const last = getModelTestResult(providerId, modelId, job);
+    return (
+      <>
+        <button type="button" className="btn-secondary" disabled={noKey || testing !== null} title={noKey ? 'Add an API key first' : 'Sends one tiny request with your own key'} onClick={() => { void runTest(providerId, modelId, job); }}>{busy ? 'Testing…' : label}</button>
+        {last && (
+          <span className="model-capability-status" data-testid="model-test-result" data-test-ok={last.ok ? 'true' : 'false'} title={last.note}>
+            {last.ok ? `${job === 'picture' ? 'Pictures' : 'Text'} worked ${last.at.slice(0, 10)} (${(last.ms / 1000).toFixed(1)} s)` : `${job === 'picture' ? 'Pictures' : 'Text'} test failed: ${last.note}`}
+          </span>
+        )}
+      </>
+    );
+  };
+
   const renderRow = (item: ModelListItem) => {
     const { record } = item;
     const media = record.media;
@@ -151,6 +173,8 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
                 {usedText ? <span className="model-capability-status">Used for pipeline text</span> : <button type="button" className="btn-secondary" disabled={noKey} title={noKey ? `Add an API key for ${target.label} first` : undefined} onClick={() => useForText(item)}>Use for pipeline text</button>}
                 {reads && (usedPicture ? <span className="model-capability-status">Used for picture checks</span> : <button type="button" className="btn-secondary" disabled={noKey} title={noKey ? `Add an API key for ${target.label} first` : undefined} onClick={() => useForPictures(item)}>Use for picture checks</button>)}
                 {noKey && <small>Add an API key first</small>}
+                {renderTest(item.providerId, id, 'text', 'Test text', noKey)}
+                {reads && renderTest(item.providerId, id, 'picture', 'Test pictures', noKey)}
               </>
             );
           })()}

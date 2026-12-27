@@ -260,6 +260,7 @@ import { MusicCueField } from '../../components/MusicCueField';
 import { SHOT_TYPE_PRESETS } from '../../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../../data/lightingData';
 import { FilmLookPanel } from '../../components/FilmLookPanel';
+import { SavedLooksBar } from '../../components/SavedLooksBar';
 import { FilmLookDriftCheck } from '../../components/FilmLookDriftCheck';
 import { characterMotionLinesForShot, characterRuleLinesForShot } from '../../services/characterPromptNotes';
 import { leaveOutLine } from '../../services/shotLeaveOut';
@@ -1005,6 +1006,15 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                             </div>
 </>)}
 {(inspTab === 'art' || inspTab === 'film') && (<>
+                                            <SavedLooksBar
+                                                visualStyle={visualStyle}
+                                                filmLook={storyBible.filmLook}
+                                                filmLookLocked={Boolean(storyBible.filmLook?.locked)}
+                                                onApply={(look) => {
+                                                    setVisualStyle(look.visualStyle);
+                                                    updateBible(storyBible.filmLook?.locked ? { selectedStyle: look.visualStyle } : { selectedStyle: look.visualStyle, filmLook: look.filmLook });
+                                                }}
+                                            />
                                             {styleTab === 'film' && (
                                                 <FilmLookPanel
                                                     settings={storyBible.filmLook}

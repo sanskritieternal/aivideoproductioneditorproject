@@ -41,6 +41,8 @@ video, and voice & audio. There can be several of each. For each one you give a 
 server on your own computer or network), a request format and its model ids; **Test**, **Edit** and **Remove** are on
 the card.
 
+An image or video endpoint with several models has a **Default model**. On its own it is only the model a picker starts with once Settings → Defaults is set to a custom endpoint, so the form also has a tick, **Start new pictures (or clips) on this model**: it sets Defaults to this endpoint and model when you save. Choosing a Default model ticks it for you; untick it to leave Defaults as it is.
+
 - **OpenAI-compatible**: text uses `POST chat/completions`; image `POST images/generations`; voice `POST audio/speech`;
   video `POST videos`, then `videos/{id}` and `videos/{id}/content`. An image can take one reference picture and a video
   one start picture (see below). The image,
@@ -202,6 +204,7 @@ Two jobs use a model you choose: **Pipeline text** (script, analysis, shot plann
 
 - The two cards at the top show what each job uses now and whether it is ready.
 - Each model row has **Use for pipeline text**. A model that can read pictures also has **Use for picture checks**. A row with no saved key is greyed out and says so.
+- **Test text** and **Test pictures** send one tiny request to that model with your own key and show "worked" with the date, or the reason it failed (a wrong key, no picture support, the server not reachable). Pictures sends a small red square and passes only if the model says red. A test uses a few tokens of your own account.
 - Above the registry list are the connections that are not registry rows: **Gemini** (your key), the **sign-in agents** (Claude Code, Codex, Gemini CLI) and the models installed on **this computer** (Ollama or LM Studio).
 - **Add custom API** saves a service that speaks the OpenAI chat format (DeepSeek, Kimi, Qwen, GLM, Grok, Mistral, Llama hosts such as Together, Groq or OpenRouter, or your own server) as an ordinary custom endpoint. Tick "can read pictures" to offer its model for Picture checks.
 - **Agents** and **On this computer** only show the choice and link to Models; they no longer have their own pickers. Agents also lists other command-line tools you may add (candidates, none confirmed); "Check it" only looks for the command on this computer and never runs it.

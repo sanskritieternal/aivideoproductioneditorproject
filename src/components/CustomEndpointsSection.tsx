@@ -16,6 +16,8 @@ import { localHttp } from '../services/localLlmService';
 import { ENDPOINT_PRESETS, type EndpointPreset } from '../services/endpointPresets';
 import type { ImportedEndpoint } from '../services/endpointImport';
 import EndpointImportPanel from './EndpointImportPanel';
+import { isEndpointAppDefault, makeEndpointModelAppDefault } from '../services/aiProviderDefaults';
+import { hostedTextAlias } from '../services/hostedTextModels';
 
 type Draft = {
   id?: string;
@@ -190,6 +192,9 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
   const [message, setMessage] = useState<EndpointProbeResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
+  // New pictures and clips start on a saved endpoint's model only when the app default is that endpoint, so say so and offer it (APP-1127).
+  const kindForDefault = draft.media === 'image' || draft.media === 'video' ? draft.media : null;
+  const [makeDefault, setMakeDefault] = useState(() => Boolean(initial.id && (initial.media === 'image' || initial.media === 'video') && isEndpointAppDefault(initial.media, initial.id)));
   const json = draft.format === 'json';
   const savedKey = draft.id ? Boolean(readEndpointKey(draft.id)) : false;
   const modelChoices = parseModelLines(draft.modelsText);
@@ -242,7 +247,13 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
       veo: draft.veo, defaultModelId: draft.defaultModelId || undefined,
     });
     if (result.ok === false) { setMessage({ ok: false, message: result.error }); return; }
-    onSaved(`Saved ${result.endpoint.label}.${result.keyDropped ? ' The address moved to another server, so the old key was forgotten. Edit it to enter the new key.' : ''}`);
+    let defaultNote = '';
+    if (makeDefault && kindForDefault) {
+      const chosenId = result.endpoint.defaultModelId || endpointModels(result.endpoint)[0]?.id;
+      const done = chosenId ? makeEndpointModelAppDefault(kindForDefault, hostedTextAlias(result.endpoint.id, chosenId)) : false;
+      defaultNote = done ? ` New ${kindForDefault === 'image' ? 'pictures' : 'clips'} now start on this model.` : ' The model could not be made the default; choose it in Settings, Defaults.';
+    }
+    onSaved(`Saved ${result.endpoint.label}.${defaultNote}${result.keyDropped ? ' The address moved to another server, so the old key was forgotten. Edit it to enter the new key.' : ''}`);
   });
 
   const host = (() => { try { return new URL(draft.baseUrl.trim()).hostname; } catch { return ''; } })();
@@ -314,9 +325,15 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
         <label className="pk-field settings-grid__wide"><span>{json ? 'Models (optional, one per line, “id | name”)' : 'Models (one per line, “id | name”)'}</span><textarea rows={3} value={draft.modelsText} spellCheck={false} onChange={(event) => set({ modelsText: event.target.value })} /></label>
         {modelChoices.length > 1 && (
           <label className="pk-field"><span>Default model</span>
-            <select value={modelChoices.some((model) => model.id === draft.defaultModelId) ? draft.defaultModelId : modelChoices[0].id} onChange={(event) => set({ defaultModelId: event.target.value })}>
+            <select value={modelChoices.some((model) => model.id === draft.defaultModelId) ? draft.defaultModelId : modelChoices[0].id} onChange={(event) => { set({ defaultModelId: event.target.value }); if (kindForDefault) setMakeDefault(true); }}>
               {modelChoices.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
             </select>
+          </label>
+        )}
+        {kindForDefault && (
+          <label className="settings-check settings-grid__wide">
+            <input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} data-testid="endpoint-make-default" />
+            <span>Start new {kindForDefault === 'image' ? 'pictures' : 'clips'} on this model (sets Settings, Defaults to this endpoint). Without it, the Default model above only applies once Defaults is set to a custom endpoint.</span>
           </label>
         )}
       </div>

@@ -42,6 +42,7 @@ export const AgentCandidates: React.FC = () => {
             )}
             {result?.found && <p className="pk-hint">Found at {result.path}. The other steps are added together with this tool; it is not offered for any job yet.</p>}
             {result?.error && <p className="pk-hint">{result.error}</p>}
+            {entry.acp && <p className="pk-hint" data-testid="agent-candidate-notes">{result?.found ? '' : `Install: ${entry.acp.install}. `}Sign in: {entry.loginHint} Starts as an agent with: {[entry.command, ...entry.acp.args].join(' ')} (from its own docs, not yet run here).</p>}
           </div>
         );
       })}

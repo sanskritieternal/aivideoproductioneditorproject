@@ -113,7 +113,11 @@ export const reconcileShotTracking = (shots: ShotPrompt[], makeId: () => string 
     const videoKey = mediaKey(shot.videoUrl);
     const nextTrack: ShotTracking = {};
     if (imageKey) nextTrack.image = track.image && track.image.media === imageKey ? track.image : { hash: imageInputsHash(shot), media: imageKey };
-    if (videoKey) nextTrack.video = track.video && track.video.media === videoKey ? track.video : videoBaselineFor(shot, videoKey);
+    // A clip fingerprint an older build wrote (no start-picture key) held the picture's address at filming time, a temporary one a save renamed,
+    // so after a reopen it matches nothing and every clip read "out of date" (APP-1097). It cannot be rebuilt, so it is taken up to date with the
+    // clip's current inputs once; from then on an edit is caught. A clip edited before this upgrade is not flagged that one time.
+    const legacyVideo = Boolean(track.video && track.video.media === videoKey && track.video.image === undefined);
+    if (videoKey) nextTrack.video = track.video && track.video.media === videoKey && !legacyVideo ? track.video : videoBaselineFor(shot, videoKey);
     const sameTrack = JSON.stringify(nextTrack) === JSON.stringify(track);
     const needsId = !typed.shotId;
     if (sameTrack && !needsId) return shot;

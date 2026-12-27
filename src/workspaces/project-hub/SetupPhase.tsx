@@ -55,6 +55,8 @@ export type SetupPhaseProps = {
     imageSize: '1K' | '2K' | '4K'; setImageSize: Setter<'1K' | '2K' | '4K'>;
     referenceAspectRatio: AspectRatioOption; setReferenceAspectRatio: Setter<AspectRatioOption>;
     videoDurationSeconds: number; setVideoDurationSeconds: Setter<number>;
+    /** Called when an import (package, my defaults, another project) sets the seconds, so a format change with it does not put the format's length back. */
+    onSecondsImported?: () => void;
     getVideoDurationConfig: (model: any) => { supported: boolean; options: number[]; fallback: number };
     visualStyle: string; setVisualStyle: Setter<string>;
     useGeminiContextMemory: boolean; setUseGeminiContextMemory: Setter<boolean>;
@@ -143,7 +145,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     const {
         projectPath, storyBible, updateBible, references, shotPrompts, hasScript, uiPrefsScope, setActivePhase, onShrinkPictures, onSendPicturesToUpscale,
         referenceImageModel, setReferenceImageModel, marketingImageModel, setMarketingImageModel, videoModel, setVideoModel,
-        imageSize, setImageSize, referenceAspectRatio, setReferenceAspectRatio, videoDurationSeconds, setVideoDurationSeconds, getVideoDurationConfig,
+        imageSize, setImageSize, referenceAspectRatio, setReferenceAspectRatio, videoDurationSeconds, setVideoDurationSeconds, onSecondsImported, getVideoDurationConfig,
         visualStyle, setVisualStyle, useGeminiContextMemory, setUseGeminiContextMemory, useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine,
         useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine, visionReviewSelection, setVisionReviewSelection, visionReviewDefault, setVisionReviewDefault,
         rankingSelection, setRankingSelection, rankingDefault, setRankingDefault, builtInValues, setupPrefs, updateSetupPrefs, onRunAutonomous, autonomousLocked, onOpenProjects,
@@ -181,7 +183,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
     });
     const flags = (): SetupFlags => ({ contextMemory: useGeminiContextMemory, storyboardAutoRefine: useStoryboardContinuityAutoRefine, filmingAutoRefine: useFilmingContinuityAutoRefine });
 
-    const applyValues = (values: SetupValues) => applySetupValues(values, { setReferenceImageModel, setMarketingImageModel, setVideoModel, setImageSize, updateBible, setVideoDurationSeconds, setReferenceAspectRatio, setVisualStyle });
+    const applyValues = (values: SetupValues) => { if (typeof values.videoSeconds === 'number') onSecondsImported?.(); return applySetupValues(values, { setReferenceImageModel, setMarketingImageModel, setVideoModel, setImageSize, updateBible, setVideoDurationSeconds, setReferenceAspectRatio, setVisualStyle }); };
     const applyFlags = (next: SetupFlags) => {
         if (typeof next.contextMemory === 'boolean') setUseGeminiContextMemory(next.contextMemory);
         if (typeof next.storyboardAutoRefine === 'boolean') setUseStoryboardContinuityAutoRefine(next.storyboardAutoRefine);
