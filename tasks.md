@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 129 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 969 (listed at the end) |
+| Completed or closed tracker rows | 971 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -307,7 +307,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>969 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>971 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -542,6 +542,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1122 | Completed | Agent registry: one table of agents and a Check it step for other command-line tools (Qwen Code, Kimi CLI, Mistral, Goose, Cursor, Copilot) |
 | APP-1123 | Completed | Setup: "Pipeline text for this film" lets one film use its own text model |
 | APP-1124 | Completed | A text model chosen on the Models page ("Use for text and planning") was ignored when Agents still had Codex, Claude Code or Gemini CLI sel… |
+| APP-1125 | Completed | Models page: Test text and Test pictures buttons send one tiny request with the owner's own key and keep "worked" or the reason it failed |
+| APP-1126 | Completed | With a hosted model chosen for pipeline text, the Models connections list and the Local AI page asked its address as if it were a local ser… |
 | APP-113 | Completed | The quota message ends with the raw JSON from Google and does not say when the quota comes back or for which model |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |

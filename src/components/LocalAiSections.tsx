@@ -78,6 +78,12 @@ const TextModelsPanel: React.FC<{ onOpenModels?: () => void }> = ({ onOpenModels
   const update = (patch: Partial<LocalLlmConfig>) => setConfig(setLocalLlmConfig(patch));
 
   const refresh = useCallback(async (current = config) => {
+    if (current.remoteProviderId) {
+      // The address here belongs to the hosted model chosen for text, not to a local server: asking it as one only fails.
+      setServer({ provider: current.provider, baseUrl: current.baseUrl, online: false, error: 'A hosted model is chosen for pipeline text, so no local server is in use.' });
+      setModels([]);
+      return;
+    }
     const status = await probeLocalServer(current.provider, current.baseUrl);
     setServer(status);
     if (!status.online) {

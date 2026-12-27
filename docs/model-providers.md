@@ -202,6 +202,7 @@ Two jobs use a model you choose: **Pipeline text** (script, analysis, shot plann
 
 - The two cards at the top show what each job uses now and whether it is ready.
 - Each model row has **Use for pipeline text**. A model that can read pictures also has **Use for picture checks**. A row with no saved key is greyed out and says so.
+- **Test text** and **Test pictures** send one tiny request to that model with your own key and show "worked" with the date, or the reason it failed (a wrong key, no picture support, the server not reachable). Pictures sends a small red square and passes only if the model says red. A test uses a few tokens of your own account.
 - Above the registry list are the connections that are not registry rows: **Gemini** (your key), the **sign-in agents** (Claude Code, Codex, Gemini CLI) and the models installed on **this computer** (Ollama or LM Studio).
 - **Add custom API** saves a service that speaks the OpenAI chat format (DeepSeek, Kimi, Qwen, GLM, Grok, Mistral, Llama hosts such as Together, Groq or OpenRouter, or your own server) as an ordinary custom endpoint. Tick "can read pictures" to offer its model for Picture checks.
 - **Agents** and **On this computer** only show the choice and link to Models; they no longer have their own pickers. Agents also lists other command-line tools you may add (candidates, none confirmed); "Check it" only looks for the command on this computer and never runs it.

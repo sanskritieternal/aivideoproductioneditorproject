@@ -22,6 +22,8 @@ export const ModelsConnectionsList: React.FC<{ geminiKeySaved: boolean }> = ({ g
     let live = true;
     if (isLocalAgentsAvailable()) void listLocalAgents().then((list) => { if (live) setAgents(list); });
     const config = getLocalLlmConfig();
+    // A hosted model for text keeps its address in these settings: it is not a local server, so do not ask it as one.
+    if (config.remoteProviderId) { setLocal({ online: false, provider: config.provider, models: [] }); return () => { live = false; }; }
     void probeLocalServer(config.provider, config.baseUrl).then(async (status) => {
       if (!live) return;
       if (!status.online) { setLocal({ online: false, provider: config.provider, models: [] }); return; }
