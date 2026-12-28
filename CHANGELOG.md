@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.15] - 2026-12-28
+
 ### Fixed
 
 - A series folder name with no {season}, {episode} or {title} no longer gives every episode the same folder: the season and episode number are added, and Setup warns and shows where Episode 1 goes.
