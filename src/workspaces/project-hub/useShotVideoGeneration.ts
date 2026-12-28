@@ -135,6 +135,8 @@ export type UseShotVideoGenerationInputs = {
 export type FilmShotOptions = { unattended?: boolean; errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string } };
 
 export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
+    // The shot whose "Failed to film" notice is on the page: it goes away when that shot's clip arrives later (APP-1145).
+    const failedNoticeShotRef = React.useRef<number | null>(null);
     const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
         return Array.from({ length: KLING_MULTI_FRAME_SLOT_COUNT }, (_, index) => {
             const value = values?.[index];
@@ -1554,6 +1556,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 );
             });
 
+            if (failedNoticeShotRef.current === shotNumber) { failedNoticeShotRef.current = null; setError(null); }
             if (attemptResults.length > 1) {
                 if (bestAttempt.review) {
                     pushUiStatus(`Shot ${formatShotLabel(shot)} auto-refined to ${bestAttempt.review.score}% filmed continuity after ${attemptResults.length} passes.`);
@@ -1570,6 +1573,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
             recordError({ source: wasChangedByWordRules(`video:${shotNumber}`) ? 'Filming (words changed)' : 'Filming', reason: msg, project: storyBible.title, shot: String(shotNumber), model: videoModel });
+            if (!options?.errorSink) failedNoticeShotRef.current = shotNumber;
             // A batch passes a sink and keeps the message with the clip: it may try the clip again (a rate limit, a timeout), and the page shows no error for a try that is retried.
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${msg}`;
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
@@ -1652,7 +1656,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             const message = error instanceof Error ? error.message : String(error);
             recordError({ source: 'Filming', reason: message, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${message}`;
-            else setError(`Failed to film Shot ${shotNumber}: ${message}`);
+            else { failedNoticeShotRef.current = shotNumber; setError(`Failed to film Shot ${shotNumber}: ${message}`); }
             return false;
         }
     };

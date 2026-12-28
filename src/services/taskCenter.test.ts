@@ -168,3 +168,14 @@ test('a batch own record is never dismissed by a retry', () => {
   assert.equal(getTasks().length, 1);
   cleanup();
 });
+
+test('a failed shot run is not counted once the same run finished later (APP-1145)', () => {
+  const base = { label: 'Film shot', kind: 'video' as const, progress: null, startedAt: 1, workspaceId: 'project.filming' };
+  const failed = { ...base, id: 'a', status: 'failed' as const, runKey: 'video:26', updatedAt: 10, finishedAt: 10, error: 'quota' };
+  const later = { ...base, id: 'b', status: 'done' as const, runKey: 'video:26', updatedAt: 20, finishedAt: 20 };
+  const otherShot = { ...base, id: 'c', status: 'failed' as const, runKey: 'video:27', updatedAt: 12, finishedAt: 12, error: 'quota' };
+  assert.equal(summarizeTasks([failed]).failedCount, 1);
+  assert.equal(summarizeTasks([failed, later]).failedCount, 0);
+  assert.equal(summarizeTasks([failed, later, otherShot]).failedCount, 1, 'another shot keeps its failure');
+  assert.equal(summarizeTasks([{ ...later, updatedAt: 5, finishedAt: 5 }, failed]).failedCount, 1, 'a success from before the failure does not hide it');
+});

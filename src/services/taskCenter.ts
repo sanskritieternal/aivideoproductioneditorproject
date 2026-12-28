@@ -313,7 +313,10 @@ export const summarizeTasks = (list: TaskRecord[]) => {
   const failedBatches = list.filter((task) => task.status === 'failed' && task.key?.includes(':batch:'));
   const coveredByBatch = (task: TaskRecord) => !task.key && failedBatches.some((batch) => batch.kind === task.kind
     && String(task.workspaceId || '').startsWith('project') && (!batch.projectId || !task.projectId || batch.projectId === task.projectId));
-  const failed = list.filter((task) => task.status === 'failed' && !coveredByBatch(task));
+  // A failure of one shot's run ("video:26") is over once the same run finished later: the clip is there, so it is not counted any more (APP-1145).
+  const supersededByLaterSuccess = (task: TaskRecord) => !!task.runKey && list.some((other) => other.status === 'done' && other.runKey === task.runKey
+    && (other.finishedAt ?? other.updatedAt) > (task.finishedAt ?? task.updatedAt));
+  const failed = list.filter((task) => task.status === 'failed' && !coveredByBatch(task) && !supersededByLaterSuccess(task));
   return { active, failed, activeCount: active.length, failedCount: failed.length };
 };
 
