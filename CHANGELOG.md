@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- A series folder name with no {season}, {episode} or {title} no longer gives every episode the same folder: the season and episode number are added, and Setup warns and shows where Episode 1 goes.
 - A season run no longer films the wrong project: if the editor stays on another project, the episode stops with a plain message instead of being marked Done with someone else's clips.
 - The Season run page keeps the ticked episodes, the spending limit and the pause choice when you leave it and come back.
 - The pause choice on the Season run page now counts for the episode projects; a held episode says to press Resume on the Projects page.

@@ -4,6 +4,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { convertSeriesMode } from './auteurMode';
 import { FILMING_VIDEO_MODELS, REFERENCE_MODEL_LABELS } from '../workspaces/project-hub/modelCatalogs';
 import type { StepProps } from './SeriesBuilder';
+import { episodeFolderName, patternSeparatesEpisodes } from './sendEpisode';
 import { Panel, useTextModel } from './seriesUi';
 import { cleanSetup, SETUP_DEFAULTS, SETUP_FIELDS, SETUP_GROUPS, setSetupValue, setupSource, setupToProject, type SetupField } from './setupMap';
 import { SCRIPT_MODES, type ScriptMode, type SeriesSetup } from './typesExtra';
@@ -90,6 +91,8 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
             <label className="block text-xs text-fg-muted">Folder name<input className="app-input mt-1 w-full text-sm text-fg" value={series.folderPattern ?? ''} placeholder="S{season}E{episode} - {title}" onChange={(event) => { const folderPattern = event.target.value; void change((entry) => ({ ...entry, folderPattern: folderPattern || undefined })); }} /></label>
           </div>
           <p className="text-xs text-fg-muted">"Send episode" makes the project inside the series folder with this name. You can still choose another folder for one episode.</p>
+          {series.folderPattern?.trim() && !patternSeparatesEpisodes(series.folderPattern) && <p className="text-xs text-warn" role="alert">This name has no {'{season}'}, {'{episode}'} or {'{title}'}, so every episode would get the same folder. The season and episode number are added to the end for you.</p>}
+          {series.seasons[0]?.episodes[0] && <p className="text-xs text-fg-muted">Episode 1 goes to: {episodeFolderName(series, series.seasons[0].episodes[0].id)}</p>}
         </Panel>
       </div>
       <aside className="min-w-0 space-y-4 xl:sticky xl:top-2">

@@ -73,3 +73,13 @@ test('the folder of an episode: S01E03 - Title inside the series folder, a remak
   const sent = { ...series, seasons: [{ ...series.seasons[0], episodes: [{ ...series.seasons[0].episodes[0], sends: [{ at: NOW, stage: 'draft' as const, projectPath: 'x', projectName: 'x', fingerprint: '' }] }, series.seasons[0].episodes[1]] }, series.seasons[1]] };
   assert.equal(episodeFolderName(sent, 'a'), 'S01E01 - The Gate (remake 1)');
 });
+
+test('a folder name with no placeholder still gives each episode its own folder (APP-1139)', async () => {
+  const { episodeFolderName, patternSeparatesEpisodes } = await import('./sendEpisode.ts');
+  const series = { ...newSeries('Iron', { seasons: [newSeason(1, [newEpisode({ id: 'a', title: 'The Gate' }), newEpisode({ id: 'b', title: 'Ash' })])] }), folderPattern: 'QA Realm' };
+  assert.equal(patternSeparatesEpisodes('QA Realm'), false);
+  assert.equal(patternSeparatesEpisodes('S{season}E{episode} - {title}'), true);
+  assert.equal(episodeFolderName(series, 'a'), 'QA Realm - S01E01');
+  assert.equal(episodeFolderName(series, 'b'), 'QA Realm - S01E02');
+  assert.equal(episodeFolderName({ ...series, folderPattern: 'Film {title}' }, 'a'), 'Film The Gate');
+});

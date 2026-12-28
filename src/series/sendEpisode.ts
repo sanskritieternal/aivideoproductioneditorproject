@@ -57,6 +57,8 @@ export const episodeProjectName = (series: Series, episodeId: string): string =>
 
 export const DEFAULT_FOLDER_PATTERN = 'S{season}E{episode} - {title}';
 const clean = (text: string) => text.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+/** Whether a folder pattern gives each episode a folder of its own. */
+export const patternSeparatesEpisodes = (pattern: string): boolean => /\{(season|episode|title)\}/.test(pattern);
 /** The folder name of an episode project: S01E03 - Title by default. */
 export const episodeFolderName = (series: Series, episodeId: string): string => {
   const found = findEpisode(series, episodeId);
@@ -64,7 +66,10 @@ export const episodeFolderName = (series: Series, episodeId: string): string => 
   const inSeason = found ? found.season.episodes.findIndex((episode) => episode.id === episodeId) + 1 : 1;
   const pad = (value: number) => String(value).padStart(2, '0');
   const again = found?.episode.sends.length ?? 0;
-  const name = (series.folderPattern?.trim() || DEFAULT_FOLDER_PATTERN)
+  const given = series.folderPattern?.trim() || DEFAULT_FOLDER_PATTERN;
+  // A name with no {season}, {episode} or {title} would give every episode the same folder, and the second would meet the first one's project (APP-1139).
+  const pattern = patternSeparatesEpisodes(given) ? given : `${given} - S{season}E{episode}`;
+  const name = pattern
     .replace('{season}', pad(seasonNumber)).replace('{episode}', pad(inSeason)).replace('{title}', found?.episode.title?.trim() || `Episode ${found?.number ?? 1}`);
   return clean(`${name}${again ? ` (remake ${again})` : ''}`) || `Episode ${found?.number ?? 1}`;
 };
