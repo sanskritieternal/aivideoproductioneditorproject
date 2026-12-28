@@ -183,7 +183,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-303 | Open | Try Dailymotion's sign-in with a real API key | DONE 2026-12-21, built on your word: `electron/publish-accounts.js` has a third connection kind, `client-credentials` —… |
 | O-304 | Open | The external Script Generator folder has 27 uncommitted files from the 2026-12-20 work, and no git remote | `D:\AI Video Production Editor Script Generator Main Files` is its own local git repository with no remote configured (… |
 | O-253 | Open | Look at 3.2.260 in the QA copy | Release 3.2.260 (PR 525) is plan 96 leftovers: a hidden page heading on the editors, Nodes, Set Design, Scene Map, 3D P… |
-| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | On main (merged 2026-12-14, not released); a follow-up (per-filter skip note, block styling) is on local branch claude/… |
+| O-254 | Open | Look at Check delivery on the Export page (APP-818, plan 97) | Also seen 2026-12-28 in the installed 4.0.18 on a clean profile: a real hosted-Veo clip (8 s, no sound) plus a still pi… |
 | O-255 | Open | Look at the cost screen with an unpriced model (APP-819, plan 98 stage 1) | Merged to main (PR 527, c4fcce02); not in a packaged build yet. In the desktop app open the cost (Pricing) window of a… |
 | O-257 | Open | Look at the estimate column, the budget targets and the invoice scene table (APP-822, APP-823, APP-824) | Unit-tested only so far; nothing was seen in the app. In the desktop app: (1) start a Filming batch of a shot with a mo… |
 | O-260 | Open | Check Review with real model feedback and Compare 2 takes | Review and the take compare need a model key and a real film; the 2026-12-14 live check used a seeded project and saw o… |
