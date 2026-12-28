@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 130 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 981 (listed at the end) |
+| Completed or closed tracker rows | 982 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -34,7 +34,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
-| APP-1145 | App | Bug | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text model is something els… | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -308,7 +307,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>981 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>982 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -557,6 +556,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1134 | Completed | Season run cost: calls with no known price (a plan such as VEO Studio) are named as such instead of "ledger did not change" |
 | APP-1135 | Completed | Series builder had no width or theme audit of its steps; the Cost step did not say which models have no rate |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
+| APP-1145 | Completed | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text mo… |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
