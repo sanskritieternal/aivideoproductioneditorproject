@@ -4,6 +4,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.16] - 2026-12-28
+
+### Added
+
+- **OpenEXR** (APP-702): the Media Bin, Timeline, Program monitor, Media page and Colour page show `.exr` files (scanline, tiled and multipart; half, float and 32-bit integer; NONE, RLE, ZIP, ZIPS, PIZ, PXR24, DWAA and DWAB). A Media node in Composite has a layer picker, the Nuke view keeps the float values (above white and below black), and the new **Write EXR** button (agent tool `fusion_render_exr`) saves the comp as a half or float EXR. Not supported: B44, HTJ2K and deep files. Checked: unit tests with real Blender files, and the decoder and a thumbnail in a browser; not yet tried on your own EXR files in the desktop editor.
+
+### Fixed
+
+- Filming a shot that has no motion prompt no longer stops when the text model that writes it fails (for example Gemini over its quota): the clip is filmed from the shot's own prompt, the reason goes to the Error log and the status line says so (APP-1145).
+- The "N failed" count in the top bar and the red "Failed to film Shot N" notice no longer stay after that shot was filmed again successfully (APP-1145).
+
 ## [4.0.15] - 2026-12-28
 
 ### Fixed
