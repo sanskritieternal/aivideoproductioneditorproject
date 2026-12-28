@@ -8,6 +8,7 @@
 import type { CompBlendMode, CompNode } from '../fusion-shared/compModel.ts';
 import { nodeClassOf, type CompNodeClass } from '../fusion-shared/nodeClass.ts';
 import { getNkOp, nkCategoryColor, nkPortLabel, nkUsedPorts } from '../fusion-shared/nk/registry.ts';
+import { NODE_PORTS } from '../fusion-shared/compModel.ts';
 
 export type NukeInputLabel = string;
 
@@ -31,7 +32,8 @@ export function nukeInputs(node: CompNode): { port: string; label: NukeInputLabe
     const op = getNkOp(node.params.op);
     return nkUsedPorts(op).map((port) => ({ port, label: nkPortLabel(op, port) }));
   }
-  if (node.type === 'media' || node.type === 'solid' || node.type === 'text') return [];
+  if (node.type === 'media' || node.type === 'solid' || node.type === 'text' || node.type === 'text3d' || node.type === 'camera3d') return [];
+  if (node.type === 'render3d') return NODE_PORTS.render3d.map((port) => ({ port, label: port as NukeInputLabel }));
   return [{ port: 'input', label: '' }];
 }
 
@@ -48,6 +50,11 @@ export const NUKE_CLASS_NAME: Record<CompNodeClass, string> = {
   dot: 'Dot',
   fx: 'OFX',
   nk: 'Nk',
+  text3d: 'Text3D',
+  card3d: 'Card',
+  camera3d: 'Camera',
+  depth: 'DepthGenerator',
+  render3d: 'ScanlineRender',
 };
 
 export function nukeClassName(node: CompNode): string {
@@ -71,6 +78,11 @@ export const NUKE_CLASS_COLOR: Record<CompNodeClass, string> = {
   dot: '#8a8a8a',
   fx: '#b8a24c',
   nk: '#777777',
+  text3d: '#c25a5a',
+  card3d: '#c27a5a',
+  camera3d: '#b85c8f',
+  depth: '#5aa0a8',
+  render3d: '#8c5ac2',
 };
 
 export const nukeColor = (node: CompNode) => (node.type === 'nk' ? nkCategoryColor(getNkOp(node.params.op)?.cat) : NUKE_CLASS_COLOR[nodeClassOf(node)]);

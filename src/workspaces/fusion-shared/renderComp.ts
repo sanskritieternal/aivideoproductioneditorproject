@@ -6,7 +6,11 @@
 import { getSharedFxRenderer } from '../../fx/renderer';
 import { resolveParamsAtTime } from '../../fx/registry';
 import type { CompBlendMode, CompNode, Composition } from './compModel';
-import { evaluationOrder, getNode, paramsAt } from './compModel';
+import { createNode, evaluationOrder, getNode, paramsAt } from './compModel';
+import { hasPendingCompJobs, settleCompJobs } from './compAsync';
+import { depthNodeImage, gradientDepth } from './depthNode';
+import { renderScene3d, type Scene3dObject } from './render3d';
+import { DEFAULT_CAMERA, OBJECT_PORTS, cameraSpecAt, is3dObjectType, objectSpecAt, render3dSettingsAt } from './scene3d';
 import { blank, fromRGBA8, srgbToLinear, toRGBA8, type FImg } from './nk/image';
 import { fittedFloat, floatSourceOf } from '../../media/exr/floatSource';
 import { runNkOp } from './nk/framework';
@@ -113,10 +117,20 @@ export function renderCompositionFloat(comp: Composition, timeSeconds: number, r
   };
 
   const rootId = options.nodeId ?? comp.outputNodeId;
+  // 3D scene nodes (Text3D, Card, Camera3D, Renderer3D, DepthMap) draw into the 8-bit canvas of their node. Downstream
+  // float (nk) nodes and the EXR export read that canvas through floatOf(), which converts it to scene-linear float,
+  // so 3D results join the float pipeline without extra code; only the 3D result itself is 8-bit.
+  // 3D objects that only feed Renderer3D object inputs need no 2D preview of their own.
+  const needsImage = (id: string) =>
+    id === rootId || comp.nodes.some((other) => Object.entries(other.inputs).some(([port, src]) => src === id && !(other.type === 'render3d' && port.startsWith('obj'))));
   for (const id of evaluationOrder(comp, rootId)) {
     const node = getNode(comp, id);
     if (!node) continue;
     const canvas = make();
+    if ((is3dObjectType(node.type) || node.type === 'camera3d') && !needsImage(id)) {
+      results.set(id, canvas);
+      continue;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) continue;
     const p = paramsAt(node, timeSeconds);
@@ -145,7 +159,7 @@ export function renderCompositionFloat(comp: Composition, timeSeconds: number, r
       results.set(id, canvas);
       continue;
     }
-    if (!node.enabled && node.type !== 'media' && node.type !== 'solid' && node.type !== 'text') {
+    if (!node.enabled && node.type !== 'media' && node.type !== 'solid' && node.type !== 'text' && node.type !== 'text3d' && node.type !== 'camera3d') {
       // Disabled processing nodes pass their main input through.
       const pass = input(node, 'input') ?? input(node, 'bg');
       if (pass) ctx.drawImage(pass, 0, 0);
@@ -274,6 +288,64 @@ export function renderCompositionFloat(comp: Composition, timeSeconds: number, r
         ctx.drawImage(shape, 0, 0);
         break;
       }
+      case 'depth': {
+        const src = input(node, 'input');
+        const depth = depthNodeImage(comp, node, src, timeSeconds);
+        const blur = num(p.blur, 0) * scale;
+        if (blur > 0) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+        if (depth) ctx.drawImage(depth, 0, 0, width, height);
+        else if (src) {
+          // Still computing / model not ready: faint placeholder ramp.
+          ctx.globalAlpha = 0.25;
+          ctx.drawImage(gradientDepth(width, height), 0, 0);
+        }
+        ctx.filter = 'none';
+        break;
+      }
+      case 'camera3d':
+        break;
+      case 'text3d':
+      case 'card3d': {
+        const spec = node.enabled ? objectSpecAt(node, timeSeconds) : null;
+        if (!spec) break;
+        try {
+          const settings = { ...render3dSettingsAt(createNode('render3d'), 0), output: 'objects' as const };
+          const image = node.type === 'card3d' ? input(node, 'input') : null;
+          ctx.drawImage(renderScene3d({ width, height, camera: DEFAULT_CAMERA, plateCamera: DEFAULT_CAMERA, objects: [{ spec, image }], plate: null, depth: null, settings }), 0, 0);
+        } catch (error) {
+          console.warn('[fusion] 3D preview failed', error);
+        }
+        break;
+      }
+      case 'render3d': {
+        const settings = render3dSettingsAt(node, timeSeconds);
+        const cameraNode = getNode(comp, node.inputs.camera);
+        const objects: Scene3dObject[] = [];
+        for (const port of OBJECT_PORTS) {
+          const objNode = getNode(comp, node.inputs[port]);
+          if (!objNode || !objNode.enabled || !is3dObjectType(objNode.type)) continue;
+          const spec = objectSpecAt(objNode, timeSeconds);
+          if (spec) objects.push({ spec, image: objNode.type === 'card3d' && objNode.inputs.input ? results.get(objNode.inputs.input) ?? null : null });
+        }
+        try {
+          const gl = renderScene3d({
+            width,
+            height,
+            camera: cameraSpecAt(cameraNode, timeSeconds),
+            plateCamera: cameraSpecAt(cameraNode, timeSeconds, true),
+            objects,
+            plate: input(node, 'bg'),
+            depth: input(node, 'depth'),
+            settings,
+          });
+          ctx.drawImage(gl, 0, 0);
+        } catch (error) {
+          console.warn('[fusion] Renderer3D failed', error);
+          const bg = input(node, 'bg');
+          if (bg) ctx.drawImage(bg, 0, 0);
+        }
+        break;
+      }
       case 'output': {
         ctx.fillStyle = comp.background;
         ctx.fillRect(0, 0, width, height);
@@ -289,4 +361,27 @@ export function renderCompositionFloat(comp: Composition, timeSeconds: number, r
   }
   const root = results.get(rootId) ?? make();
   return { canvas: root, float: () => floatOf(rootId) ?? fromRGBA8(root.getContext('2d')!.getImageData(0, 0, width, height).data, width, height) };
+}
+
+/**
+ * Like renderComposition, but waits for asynchronous node results (depth
+ * estimation, fonts) of this frame first — for renders and exports.
+ */
+export async function renderCompositionSettled(comp: Composition, timeSeconds: number, resolveMedia: MediaResolver, options: CompRenderOptions = {}): Promise<HTMLCanvasElement> {
+  let canvas = renderComposition(comp, timeSeconds, resolveMedia, options);
+  for (let pass = 0; pass < 6 && hasPendingCompJobs(); pass += 1) {
+    await settleCompJobs();
+    canvas = renderComposition(comp, timeSeconds, resolveMedia, options);
+  }
+  return canvas;
+}
+
+/** Float variant of renderCompositionSettled (Write EXR): waits for depth estimation and fonts, then renders the float result. */
+export async function renderCompositionFloatSettled(comp: Composition, timeSeconds: number, resolveMedia: MediaResolver, options: CompRenderOptions = {}): Promise<CompFloatResult> {
+  let result = renderCompositionFloat(comp, timeSeconds, resolveMedia, options);
+  for (let pass = 0; pass < 6 && hasPendingCompJobs(); pass += 1) {
+    await settleCompJobs();
+    result = renderCompositionFloat(comp, timeSeconds, resolveMedia, options);
+  }
+  return result;
 }

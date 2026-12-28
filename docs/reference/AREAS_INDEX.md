@@ -36,7 +36,7 @@
 | [Edit: Timeline](28-edit.md) | 23 | - | 16 | 0 | 1 |
 | [Edit: Photo](29-photo.md) | 28 | - | 1 | 0 | 0 |
 | [Edit: Upscale](30-upscale.md) | 11 | - | 5 | 0 | 0 |
-| [Edit: Composite](31-composite.md) | 40 | - | 4 | 0 | 0 |
+| [Edit: Composite](31-composite.md) | 46 | - | 4 | 0 | 0 |
 | [Edit: Trim](32-trim.md) | 1 | - | 3 | 0 | 0 |
 | [Edit: Color](33-color.md) | 18 | - | 7 | 0 | 0 |
 | [Review](34-review.md) | 1 | - | 13 | 0 | 1 |

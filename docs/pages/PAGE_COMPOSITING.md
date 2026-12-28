@@ -13,6 +13,9 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - Send the result back to your media with **Render → Media**.
 - Read OpenEXR files (`.exr`) from the Media Bin. A Media node shows the file's layers, so you can pick a pass such as a depth or diffuse layer. Values above 1 stay intact in the Nuke view.
 - Press **Write EXR** to save the current frame as an OpenEXR file (half precision, ZIP) in the Media Bin.
+- Add **3D** nodes: **Text 3D** (extruded text), **Image Plane 3D** (a picture as a flat plane in 3D space), **Camera 3D**, **Renderer 3D** and **Depth Map**. In the Nuke view they are called Text3D, Card, Camera, ScanlineRender and DepthGenerator. Renderer 3D draws the 3D objects over your shot.
+- Use **Depth Map** to let the app guess how far each part of a shot is from the camera. Connect the shot to Depth Map, then connect Depth Map to the **depth** input of Renderer 3D. With **Depth occlusion** switched on, 3D objects disappear behind things that are closer to the camera.
+- Ask Claude or Codex to build a 3D title over a shot with the MCP tools **fusion_3d_title** and **fusion_depth_estimate**.
 - In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
 
 ## Steps
@@ -23,6 +26,9 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 5. Press **Render → Media** to add the result to the Media Bin.
 
 ## Good to know
+- The first time Depth Map runs, the app downloads the Depth Anything V2 Small model from Hugging Face. It is about 99 MB, free, and licensed Apache-2.0. It is saved on your computer, so the download happens once. After that, depth runs on your computer and sends nothing out. The Depth Map settings show the download progress. You can also choose **Gradient (no model)**, which needs no download.
+- To keep the page safe, the app allows WebAssembly (needed to run the model) and downloads from Hugging Face only. Nothing else was opened.
+- 3D results are 8-bit pictures. Float nodes after a 3D node still work, but the 3D part has no values above white.
 - **Pose & Replace** asks who is in the video before it changes a person. Without an answer nothing is sent.
 - Render → Media makes a video in the desktop app. In a browser it saves a PNG still.
 - EXR files that use B44, HTJ2K or deep data cannot be read. Save them as ZIP, PIZ or DWAA first.

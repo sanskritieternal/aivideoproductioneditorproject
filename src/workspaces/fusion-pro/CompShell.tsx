@@ -15,7 +15,9 @@ import { clampTime, createCompFromMedia, createEmptyComp, getRenderRange, setRen
 import { loadStore, newerStore, saveStore, storageKeyFor, storeFromUnknown, upsertComp, type CompStore } from '../fusion-shared/compPersist';
 import { createHistory, pushHistory, redoHistory, undoHistory, type History } from '../fusion-shared/compHistory';
 import { ensureCompFx } from '../fusion-shared/compFx';
-import { renderComposition } from '../fusion-shared/renderComp';
+import { renderCompositionSettled } from '../fusion-shared/renderComp';
+import { getDepthStatus, prepareDepthModel } from '../fusion-shared/depthEstimator';
+import { depthNodeState } from '../fusion-shared/depthNode';
 import type { FusionViewId, FusionViewProps } from '../fusion-shared/viewProps';
 import { registerLiveCommands } from '../../mcp/liveCommands';
 import { useMediaResolver, createExportMedia } from './mediaResolver';
@@ -261,7 +263,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       const media = await createExportMedia(target, mediaItems);
       try {
         await media.prepare(t);
-        const canvas = renderComposition(target, t, media.resolve, { nodeId: nodeId ?? undefined });
+        const canvas = await renderCompositionSettled(target, t, media.resolve, { nodeId: nodeId ?? undefined });
         const id = `fusion-frame-${target.id}-${Date.now().toString(36)}`;
         let url = canvas.toDataURL('image/png');
         const bridge = window.electron?.fx;
@@ -300,9 +302,23 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
     [mediaItems, currentProjectPath, onAddGeneratedMedia],
   );
 
+  /** Evaluates one node with all async results settled (depth estimation for MCP). */
+  const settleNode = useCallback(
+    async (target: CompositionExt, t: number, nodeId: string) => {
+      const media = await createExportMedia(target, mediaItems);
+      try {
+        await media.prepare(t);
+        await renderCompositionSettled(target, t, media.resolve, { nodeId, width: Math.min(target.width, 1280), height: Math.round((Math.min(target.width, 1280) * target.height) / target.width) });
+      } finally {
+        media.dispose();
+      }
+    },
+    [mediaItems],
+  );
+
   // ------------------------------------------------------------ MCP live commands
-  const live = useRef({ renderToMedia, renderFrame, renderExr, onAddToTimeline, time: snappedTime });
-  live.current = { renderToMedia, renderFrame, renderExr, onAddToTimeline, time: snappedTime };
+  const live = useRef({ renderToMedia, renderFrame, renderExr, settleNode, onAddToTimeline, time: snappedTime });
+  live.current = { renderToMedia, renderFrame, renderExr, settleNode, onAddToTimeline, time: snappedTime };
   useEffect(
     () =>
       registerLiveCommands({
@@ -339,6 +355,20 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           const item = await live.current.renderExr(target, t, { nodeId, type, compression });
           if (args.addToTimeline) live.current.onAddToTimeline?.(item);
           return { mediaId: item.id, name: item.name, time: t, width: item.width, height: item.height, bytes: item.bytes, type, compression, saved: !item.url.startsWith('data:') };
+        },
+        'fusion.depth.run': async (args) => {
+          if (args.prepareOnly) return { status: await prepareDepthModel() };
+          const s = storeRef.current;
+          const target = s.comps.find((entry) => entry.id === (args.compId ?? s.activeId) || entry.name === args.compId);
+          if (!target) throw new Error('Composition not found.');
+          const node =
+            typeof args.nodeId === 'string' ? target.nodes.find((entry) => entry.id === args.nodeId || entry.name === args.nodeId) : target.nodes.find((entry) => entry.type === 'depth');
+          if (!node || node.type !== 'depth') throw new Error('No DepthMap node found (pass nodeId).');
+          const t = typeof args.time === 'number' && Number.isFinite(args.time) ? clampTime(target, args.time) : live.current.time;
+          const started = performance.now();
+          await live.current.settleNode(target, t, node.id);
+          const state = depthNodeState(target, node, t);
+          return { node: node.name, time: t, ready: state.ready, error: state.error, engine: state.engine, status: getDepthStatus(), ms: Math.round(performance.now() - started) };
         },
         'fusion.render.media': async (args) => {
           const s = storeRef.current;

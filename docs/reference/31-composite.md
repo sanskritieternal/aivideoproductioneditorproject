@@ -9,6 +9,7 @@
 - `src/workspaces/CompositingWorkspace.tsx`
 - `src/workspaces/fusion-pro/CompShell.tsx`
 - `src/workspaces/fusion-pro/CompViewer.tsx`
+- `src/workspaces/fusion-pro/Depth3dStatus.tsx`
 - `src/workspaces/fusion-pro/FusionView.tsx`
 - `src/workspaces/fusion-pro/NkParams.tsx`
 - `src/workspaces/fusion-pro/NodeGraph.tsx`
@@ -17,11 +18,14 @@
 - `src/workspaces/fusion-pro/keys.ts`
 - `src/workspaces/fusion-pro/mediaResolver.ts`
 - `src/workspaces/fusion-pro/renderToMedia.ts`
+- `src/workspaces/fusion-shared/compAsync.ts`
 - `src/workspaces/fusion-shared/compFx.ts`
 - `src/workspaces/fusion-shared/compHistory.ts`
 - `src/workspaces/fusion-shared/compModel.ts`
 - `src/workspaces/fusion-shared/compModelExt.ts`
 - `src/workspaces/fusion-shared/compPersist.ts`
+- `src/workspaces/fusion-shared/depthEstimator.ts`
+- `src/workspaces/fusion-shared/depthNode.ts`
 - `src/workspaces/fusion-shared/nk/evaluate.ts`
 - `src/workspaces/fusion-shared/nk/exercises.ts`
 - `src/workspaces/fusion-shared/nk/expression.ts`
@@ -40,7 +44,9 @@
 - `src/workspaces/fusion-shared/nodeClass.ts`
 - `src/workspaces/fusion-shared/nodeSearch.ts`
 - `src/workspaces/fusion-shared/paramSchema.ts`
+- `src/workspaces/fusion-shared/render3d.ts`
 - `src/workspaces/fusion-shared/renderComp.ts`
+- `src/workspaces/fusion-shared/scene3d.ts`
 - `src/workspaces/fusion-shared/toolCatalog.ts`
 - `src/workspaces/fusion-shared/useCompositingAiLiveCommands.ts`
 - `src/workspaces/fusion-shared/useNodeStudioLiveCommands.ts`

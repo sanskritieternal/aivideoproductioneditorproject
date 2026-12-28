@@ -10,8 +10,9 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
 const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] || '';
 const directive = (name) => policy.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) || '';
 
-test('scripts run only from the app itself, with no inline or eval allowance', () => {
-  assert.equal(directive('script-src'), "script-src 'self'");
+// 'wasm-unsafe-eval' only lets WebAssembly modules compile (the local depth model runs through onnxruntime-web); it does not allow eval() or inline scripts.
+test('scripts run only from the app itself, with no inline or eval allowance (WebAssembly is the one addition)', () => {
+  assert.equal(directive('script-src'), "script-src 'self' 'wasm-unsafe-eval'");
 });
 
 test('no plug-in objects, no other base address, forms go only to the app', () => {
@@ -20,12 +21,16 @@ test('no plug-in objects, no other base address, forms go only to the app', () =
   assert.equal(directive('form-action'), "form-action 'self'");
 });
 
-test('the page may only call out to itself and to this computer', () => {
+// Hugging Face (and its download hosts) is allowed for the one-time download of the depth model (Depth Anything V2 Small, about 99 MB).
+const MODEL_HOSTS = ['https://huggingface.co', 'https://*.huggingface.co', 'https://hf.co', 'https://*.hf.co'];
+
+test('the page may only call out to itself, to this computer and to the model download hosts', () => {
   const sources = directive('connect-src').split(/\s+/).slice(1);
   assert.ok(sources.includes("'self'"));
   for (const source of sources) {
-    assert.ok(source === "'self'" || /^(http|ws):\/\/(127\.0\.0\.1|localhost):\*$/.test(source), `connect-src opens to ${source}`);
+    assert.ok(source === "'self'" || MODEL_HOSTS.includes(source) || /^(http|ws):\/\/(127\.0\.0\.1|localhost):\*$/.test(source), `connect-src opens to ${source}`);
   }
+  for (const host of MODEL_HOSTS) assert.ok(sources.includes(host), `connect-src lacks ${host}`);
 });
 
 test('frames may show only the World Labs viewer, and nothing else over https', () => {

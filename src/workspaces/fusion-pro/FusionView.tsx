@@ -10,9 +10,10 @@
  */
 import { platformKeys } from '../../utils/platformKeys';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type LucideIcon, Blend, Circle, Contrast, Droplets, Film, LayoutGrid, Maximize2, Move, RectangleHorizontal, Repeat, Sparkles, Square, Trash2, Type, ToggleLeft, MonitorPlay } from 'lucide-react';
+import { type LucideIcon, Blend, Circle, Contrast, Droplets, Film, LayoutGrid, Maximize2, Move, RectangleHorizontal, Repeat, Sparkles, Square, Trash2, Type, ToggleLeft, MonitorPlay, Box, Layers, Video, Mountain, Clapperboard } from 'lucide-react';
 import type { CompNode } from '../fusion-shared/compModel';
-import { getNode } from '../fusion-shared/compModel';
+import { getNode, NODE_PORTS } from '../fusion-shared/compModel';
+import { add3dNode, is3dType } from '../fusion-shared/scene3d';
 import {
   addSourceWithMerge,
   arrangeFlow,
@@ -61,6 +62,11 @@ const CLASS_COLOR: Record<CompNodeClass, string> = {
   dot: '#555',
   fx: '#806c3a',
   nk: '#666',
+  text3d: '#8f4a4a',
+  card3d: '#8f624a',
+  camera3d: '#84507a',
+  depth: '#3f7a80',
+  render3d: '#664a8f',
 };
 
 const TOOL_ICON: Record<string, LucideIcon> = {
@@ -75,6 +81,11 @@ const TOOL_ICON: Record<string, LucideIcon> = {
   FX: Sparkles,
   MediaIn: Film,
   MediaOut: MonitorPlay,
+  Text3D: Box,
+  ImagePlane3D: Layers,
+  Camera3D: Video,
+  DepthMap: Mountain,
+  Renderer3D: Clapperboard,
 };
 
 const W = 104;
@@ -96,7 +107,13 @@ const fusionLook = (node: CompNode): GraphNodeLook => {
       else if (port === 'a') inputs.push({ port, x: W / 2, y: -1, dir: 'top', color: PORT_COLOR.fg, label });
       else inputs.push({ port, x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label });
     }
-  } else if (!isSourceType(node.type)) inputs.push({ port: 'input', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.input, label: 'Input' });
+  } else if (node.type === 'render3d') {
+    // Renderer3D: plate left, depth bottom, camera + objects on top (like Fusion's Renderer3D/Merge3D).
+    inputs.push({ port: 'bg', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.bg, label: 'Plate' });
+    inputs.push({ port: 'depth', x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label: 'Depth' });
+    const top = ['camera', 'obj1', 'obj2', 'obj3', 'obj4'];
+    top.forEach((port, index) => inputs.push({ port, x: (W * (index + 1)) / (top.length + 1), y: -1, dir: 'top', color: port === 'camera' ? '#c06bb0' : PORT_COLOR.fg, label: port === 'camera' ? 'Camera' : `Object ${port.slice(3)}` }));
+  } else if (NODE_PORTS[node.type].includes('input')) inputs.push({ port: 'input', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.input, label: 'Input' });
   return {
     w: W,
     h: H,
@@ -165,7 +182,11 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
       const node = buildToolNode(def, comp, { fxStack: fxStackFor, defaultMediaId: visualMedia[0]?.id ?? null }, freePos(base));
       if (!node) return;
       let next;
-      if (def.mask) {
+      if (is3dType(node.type)) {
+        // 3D nodes wire themselves into the Renderer3D (scene3d.add3dNode).
+        if (node.type !== 'render3d') Object.assign(node, freePos({ x: base.x - 170, y: base.y - 90 }));
+        next = add3dNode(comp, node, selected?.id ?? null);
+      } else if (def.mask) {
         if (active?.type === 'merge') Object.assign(node, freePos({ x: active.x, y: active.y + 70 }));
         next = attachMask(comp, node, active?.id ?? null);
       } else if (isSourceType(node.type) && selected) {
@@ -180,7 +201,10 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
       } else next = insertNodeAfter(comp, node, selected?.id ?? null);
       // Empty MediaOut: the first chain feeds it (Fusion connects the first tool to the output).
       if (!def.mask && !getNode(next, comp.outputNodeId)?.inputs.input) {
-        const tip = next.nodes.find((entry) => entry.type === 'merge' && entry.inputs.fg === node.id) ?? node;
+        const tip =
+          next.nodes.find((entry) => entry.type === 'merge' && entry.inputs.fg === node.id) ??
+          (is3dType(node.type) ? next.nodes.find((entry) => entry.type === 'render3d') : undefined) ??
+          node;
         next = connect(next, tip.id, comp.outputNodeId, 'input');
       }
       onChange(next);

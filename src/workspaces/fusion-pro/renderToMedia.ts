@@ -10,7 +10,7 @@
 import type { MediaItem } from '../../types';
 import type { Composition } from '../fusion-shared/compModel';
 import { compIsAnimated, frameToTime, timeToFrame, type CompRange } from '../fusion-shared/compModelExt';
-import { renderComposition, renderCompositionFloat } from '../fusion-shared/renderComp';
+import { renderCompositionFloatSettled, renderCompositionSettled } from '../fusion-shared/renderComp';
 import { fimgToExr } from '../../media/exr/exrImage';
 import type { ExrWriteCompression, ExrWriteType } from '../../media/exr/exrEncode';
 import { createExportMedia } from './mediaResolver';
@@ -56,7 +56,7 @@ export async function renderCompFrameToExr(comp: Composition, options: ExrRender
   const media = await createExportMedia(comp, options.mediaItems);
   try {
     await media.prepare(options.time);
-    const img = renderCompositionFloat(comp, options.time, media.resolve, { width: comp.width, height: comp.height, nodeId: options.nodeId }).float();
+    const img = (await renderCompositionFloatSettled(comp, options.time, media.resolve, { width: comp.width, height: comp.height, nodeId: options.nodeId })).float();
     const bytes = fimgToExr(img, {
       type: options.type ?? 'half',
       compression: options.compression ?? 'zip',
@@ -102,7 +102,7 @@ export async function renderCompToMedia(
     if (!animated || !bridge || !folderPath) {
       const t = animated ? options.time : options.range.start <= options.time && options.time <= options.range.end ? options.time : options.range.start;
       await media.prepare(t);
-      const canvas = renderComposition(comp, t, media.resolve, { width, height });
+      const canvas = await renderCompositionSettled(comp, t, media.resolve, { width, height });
       options.onProgress?.({ frame: 1, frameCount: 1, note: 'Still' });
       if (bridge && folderPath) {
         const saved = await bridge.bakeImage({ folderPath, name: resultId(comp), bytes: await canvasToPngBytes(canvas) });
@@ -123,7 +123,7 @@ export async function renderCompToMedia(
         if (options.signal?.aborted) throw new DOMException('Render canceled', 'AbortError');
         const t = frameToTime(comp, first + index);
         await media.prepare(t);
-        const canvas = renderComposition(comp, t, media.resolve, { width, height });
+        const canvas = await renderCompositionSettled(comp, t, media.resolve, { width, height });
         const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
         const sent = await bridge.bakeVideoFrame({ sessionId, pixels: new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength) });
         if (!sent.ok) throw new Error(sent.error || 'Frame upload failed');

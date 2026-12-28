@@ -9,6 +9,7 @@
  */
 import type { CompEasing, CompNode, Composition } from '../../workspaces/fusion-shared/compModel.ts';
 import { connect, createNode, getNode, paramsAt, setKeyframe, updateNode } from '../../workspaces/fusion-shared/compModel.ts';
+import { add3dNode, buildTitleRig, is3dType } from '../../workspaces/fusion-shared/scene3d.ts';
 import {
   addSourceWithMerge,
   arrangeFlow,
@@ -53,6 +54,7 @@ export const FUSION_LIVE = {
   renderExr: 'fusion.render.exr',
   viewerSet: 'fusion.viewer.set',
   nukeViewerSet: 'nuke.viewer.set',
+  depthRun: 'fusion.depth.run',
 } as const;
 
 const safeStorage = (): Storage | null => {
@@ -306,6 +308,7 @@ export const FUSION_TOOL_MODULE: StudioToolModule = {
             node.fxStack = [createFxInstance(args.effectId)];
           }
           created = node;
+          if (is3dType(node.type)) return add3dNode(current, node, after?.id ?? null) as CompositionExt;
           if (def.mask) return attachMask(current, node, after?.id ?? null) as CompositionExt;
           const nkGenerator = node.type === 'nk' && (getNkOp(node.params.op)?.inputs.length ?? 1) === 0;
           if ((isSourceType(node.type) || nkGenerator) && after && args.mergeOver !== false) {
@@ -568,6 +571,66 @@ export const FUSION_TOOL_MODULE: StudioToolModule = {
           return { ...current, nodes: current.nodes.map((entry) => (entry.id === node.id ? next : entry)) };
         });
         return { nodeId, param, keyframes: getNode(comp, nodeId)!.keyframes?.[param] ?? [] };
+      },
+    },
+    {
+      name: 'fusion_3d_title',
+      description:
+        'One call 3D title rig over a plate (Fusion-style 3D compositing): plate → Renderer3D (bg) with Text3D (obj1), Camera3D and a local DepthMap of the plate (Depth Anything V2 Small, no credits) for depth occlusion — the text is hidden where the plate is closer to the camera. plateNodeId defaults to the node feeding MediaOut. textParams/cameraParams/rendererParams/depthParams set node params (see fusion_node_add); animate them with fusion_node_set_keyframe. Then check with fusion_render_frame.',
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: {
+          compId: { type: 'string' },
+          plateNodeId: { type: 'string', description: 'Image node used as plate (id or name).' },
+          text: { type: 'string' },
+          fontFile: { type: 'string', description: 'Absolute path to a .ttf/.otf font file (optional).' },
+          withDepth: { type: 'boolean', description: 'Add a DepthMap for occlusion (default true).' },
+          textParams: { type: 'object' },
+          cameraParams: { type: 'object' },
+          rendererParams: { type: 'object' },
+          depthParams: { type: 'object' },
+        },
+      },
+      handler: async (args, ctx) => {
+        let ids: ReturnType<typeof buildTitleRig>['ids'] | null = null;
+        const comp = await editComp(ctx, args.compId, (current) => {
+          const plate = typeof args.plateNodeId === 'string' ? pickNode(current, args.plateNodeId, 'plateNodeId') : getNode(current, getNode(current, current.outputNodeId)?.inputs.input);
+          if (!plate) throw new Error('No plate: pass plateNodeId (the comp output has no input yet).');
+          const rig = buildTitleRig(current, plate.id, {
+            text: typeof args.text === 'string' ? args.text : undefined,
+            fontFile: typeof args.fontFile === 'string' ? args.fontFile : undefined,
+            withDepth: args.withDepth !== false,
+            params: scalarParams(args.textParams),
+          });
+          ids = rig.ids;
+          let next = rig.comp;
+          const patch = (id: string | null, raw: unknown) => {
+            const params = scalarParams(raw);
+            if (id && Object.keys(params).length) next = updateNode(next, id, { params });
+          };
+          patch(rig.ids.camera, args.cameraParams);
+          patch(rig.ids.renderer, args.rendererParams);
+          patch(rig.ids.depth, args.depthParams);
+          return next as CompositionExt;
+        });
+        const rig = ids as unknown as ReturnType<typeof buildTitleRig>['ids'];
+        return {
+          comp: summarizeComp(comp),
+          nodes: Object.fromEntries(Object.entries(rig).map(([role, id]) => [role, id ? summarizeNode(getNode(comp, id)!) : null])),
+          hint: 'Depth near/far on the Renderer3D map the depth map to scene units: put the text between them (camera at z=8 looks at z=0 by default). Use rendererParams.output="depth" to check.',
+        };
+      },
+    },
+    {
+      name: 'fusion_depth_estimate',
+      description:
+        'Run the local depth estimation of a DepthMap node at `time` and report model/backend status (first use downloads Depth Anything V2 Small, ~99 MB from Hugging Face, free, Apache-2.0). prepareOnly=true only loads the model. Opens the Fusion page (needs WebGPU/WASM in the app).',
+      writes: true,
+      parameters: { type: 'object', properties: { compId: { type: 'string' }, nodeId: { type: 'string', description: 'DepthMap node (id or name).' }, time: { type: 'number' }, prepareOnly: { type: 'boolean' } } },
+      handler: async (args, ctx) => {
+        const result = await invokeLiveCommand(FUSION_LIVE.depthRun, args, { openWorkspace: openFusion(ctx), workspace: 'COMPOSITING', timeoutMs: 8000 });
+        return result as Record<string, unknown>;
       },
     },
     {

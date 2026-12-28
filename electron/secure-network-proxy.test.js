@@ -290,3 +290,8 @@ test('the Set Design 3D libraries are allowed, look-alike hosts are not', () => 
     assert.equal(isAllowedHost(host), false, host);
   }
 });
+
+test('the depth model host of the Compositing page is allowed, with its CDN, and nothing that only looks like it (APP-713)', () => {
+  for (const host of ['huggingface.co', 'hf.co', 'us.aws.cdn.hf.co']) assert.equal(isAllowedHost(host), true, host);
+  for (const host of ['huggingface.co.evil.test', 'evilhf.co', 'hf.co.evil.test']) assert.equal(isAllowedHost(host), false, host);
+});
