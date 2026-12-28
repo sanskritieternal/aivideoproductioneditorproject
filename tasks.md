@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 131 |
 | Plans in future-improvements/ | 11 of 91 |
 | Completed or closed tracker rows | 987 (listed at the end) |
@@ -34,6 +34,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
+| APP-1141 | App | Bug | The finished video of an episode project is named after another project: Episode 1 got QA Realm Test -delete me- - Episode 2.mp4, Episode 2 got ... Episode 3.m… | Pending |  |
+| APP-1142 | App | Improvement | A run into a project folder that already has an Output folder keeps the older clips there: Episode 1's Output still holds Episode 3's 14 clips from the wrong r… | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
