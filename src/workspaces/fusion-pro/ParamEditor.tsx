@@ -18,6 +18,7 @@ import { blendToNukeOp, nukeOpToBlend, NUKE_OPERATIONS } from '../fusion-nuke/nu
 import NkParams from './NkParams';
 import { exrUrlOf, isExrMedia } from '../../media/exr/exrLoader';
 import { useExr } from '../../media/exr/useExr';
+import { DepthStatusPanel, Node3dHint } from './Depth3dStatus';
 
 const CHANNEL_RANK = ['r', 'red', 'g', 'green', 'b', 'blue', 'a', 'alpha'];
 /** "R G B A" (then the rest in file order) instead of the alphabetical EXR order. */
@@ -365,7 +366,11 @@ const ParamEditor: React.FC<ParamEditorProps> = ({ comp, node, time, mediaItems,
       <label key={key} className="pe-row" data-automation-id={rowId}>
         <span className="pe-key pe-key--off" />
         <span className="pe-label">{control.label}</span>
-        <select className="pe-select" value={String(values[key] ?? '')} onChange={(event) => onNodeChange(setParamAtTime(node, key, time, event.target.value))}>
+        <select
+          className="pe-select"
+          value={String(values[key] ?? '')}
+          onChange={(event) => onNodeChange(setParamAtTime(node, key, time, typeof values[key] === 'number' ? Number(event.target.value) : event.target.value))}
+        >
           {control.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -413,6 +418,8 @@ const ParamEditor: React.FC<ParamEditorProps> = ({ comp, node, time, mediaItems,
       )}
       {cls === 'dot' && <p className="pe-hint">Dot - routing point with no parameters.</p>}
       {node.type === 'nk' && <NkParams node={node} time={time} onNodeChange={onNodeChange} onTimeChange={onTimeChange} automationId={automationId} />}
+      {node.type === 'depth' && <DepthStatusPanel comp={comp} node={node} time={time} automationId={id} />}
+      <Node3dHint node={node} />
       {node.type === 'output' && <CompSettings comp={comp} onCompChange={onCompChange} automationId={id} />}
     </div>
   );

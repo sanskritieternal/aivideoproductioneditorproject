@@ -34,6 +34,11 @@ export const MAIN_PORT: Record<CompNodeType, string | null> = {
   mask: 'input',
   output: 'input',
   nk: 'input',
+  text3d: null,
+  card3d: 'input',
+  camera3d: null,
+  depth: 'input',
+  render3d: 'bg',
 };
 
 export const isSourceType = (type: CompNodeType) => type === 'media' || type === 'solid' || type === 'text';

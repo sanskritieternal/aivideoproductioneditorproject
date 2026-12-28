@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **3D compositing and depth maps** (APP-713): the Composite page has new 3D nodes - Text 3D (extruded text), Image Plane 3D (a picture as a plane in 3D space), Camera 3D, Renderer 3D and Depth Map (called Text3D, Card, Camera, ScanlineRender and DepthGenerator in the Nuke view). Depth Map estimates how far each part of a shot is from the camera with the small Depth Anything V2 model, which runs on your computer; the first use downloads about 99 MB once from Hugging Face. Renderer 3D can hide 3D objects behind things in the shot. Two new MCP tools, `fusion_3d_title` and `fusion_depth_estimate`, build a 3D title over a shot and run the depth estimate. The page security rule now also allows WebAssembly and the Hugging Face download addresses, and nothing else.
+
 ### Fixed
 
 - The finished video of a project is no longer named after the project that was open before it: after a project change the Export page names the file after the folder, then the project's own title.
