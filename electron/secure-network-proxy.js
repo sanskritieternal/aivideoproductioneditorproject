@@ -35,6 +35,8 @@ const EXACT_HOSTS = new Set([
   // Free stock video search of the B-roll page (plan 103, ADD-23). The files come through stock-video.js.
   'api.pexels.com', 'pixabay.com',
   'api.sarvam.ai', 'api.deepgram.com', 'api.minimax.io', 'api.minimaxi.com',
+  // The depth model of the Compositing page (Depth Anything V2 Small, one 99 MB file) is fetched from Hugging Face on first use, which redirects to its CDN (APP-713).
+  'huggingface.co', 'hf.co',
 ]);
 const HOST_SUFFIXES = [
   '.replicate.delivery', '.fal.media', '.googleapis.com',
@@ -43,7 +45,7 @@ const HOST_SUFFIXES = [
   '.dropboxusercontent.com', '.higgsfield.ai', '.worldlabs.ai',
   '.ltx.video', '.runwayml.com', '.sonauto.ai', '.sonilo.com',
   '.elevenlabs.io', '.machgen.ai', '.sketchfab.com', '.unsplash.com',
-  '.x.ai', '.fal.ai', '.replicate.com',
+  '.x.ai', '.fal.ai', '.replicate.com', '.hf.co',
 ];
 
 // Hosts the user approved for their own custom endpoints. Only the main process fills this
