@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 130 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 131 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 981 (listed at the end) |
+| Completed or closed tracker rows | 984 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -34,6 +34,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
+| APP-1139 | App | Bug | Setup Folder name is the folder pattern: a name without {season}, {episode} or {title} gives every episode the same folder, so episode 2 meets Episode 1's proj… | Pending |  |
+| APP-1140 | App | Improvement | Series Cast has no button to make a picture (only Choose a face picture); the cast pictures first appear in Project work after Send | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -206,6 +208,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; not in a packaged build yet. Tracker APP-7… |
+| O-346 | Open | Delete the test series QA Realm Test (delete me) in the installed app and the folder F:\claude\tmp\qa-series-4014 when you have looked at the three episodes (Episode 1 holds Episode 3's film, see APP… | See APP-1136 to APP-1140 |
 
 ## 3. Plans in future-improvements/
 
@@ -307,7 +310,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>981 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>984 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -555,6 +558,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1133 | Completed | Series cast keeps the same detail as the Concept page (backstory, goals, arc, personality, gestures, always/never rules, recognition signat… |
 | APP-1134 | Completed | Season run cost: calls with no known price (a plan such as VEO Studio) are named as such instead of "ledger did not change" |
 | APP-1135 | Completed | Series builder had no width or theme audit of its steps; the Cost step did not say which models have no rate |
+| APP-1136 | Completed | Season run marks an episode Done when it filmed another project: the autonomous run kept working on the project that was open (Episode 3) a… |
+| APP-1137 | Completed | Season run page says Failed: 3 and 0 of 3 made while the Projects page later shows all three Done: Resume on the Projects page continues th… |
+| APP-1138 | Completed | Two choices called Pause for my OK: the Season run page has one, the series Setup has one that is copied into every episode project (defaul… |
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |

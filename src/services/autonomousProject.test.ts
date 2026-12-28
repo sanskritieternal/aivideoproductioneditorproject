@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runAutonomousProject, isFatalGenerationError, type AutonomousDeps, type AutonomousShot, type AutonomousReference } from './autonomousProject.ts';
+import { runAutonomousProject, isFatalGenerationError, samePath, type AutonomousDeps, type AutonomousShot, type AutonomousReference } from './autonomousProject.ts';
 
 const makeDeps = (overrides: { empty?: boolean; failShots?: number[]; scriptFolder?: string | null; fatalOn?: string } = {}) => {
   const calls: string[] = [];
@@ -194,4 +194,19 @@ test('a narrator, who is heard and never shown, is not counted as a missing pict
   state.references = [{ id: 'r1', name: 'Hero', imageUrl: 'x' }, { id: 'n', name: 'Narrator', voiceOnly: true }];
   assert.equal(await runAutonomousProject('/p', deps), true);
   assert.ok(!calls.includes('concepts'));
+});
+
+test('stops when the editor stays on another project instead of filming it under this one (APP-1136)', async () => {
+  const { deps, calls, wasExported, state } = makeDeps();
+  state.projectPath = 'F:\\films\\S01E03 - Other';
+  const result = await runAutonomousProject('F:\\films\\QA Realm', deps) as { ok: boolean; error?: string };
+  assert.equal(result.ok, false);
+  assert.match(result.error ?? '', /could not switch to this project/);
+  assert.deepEqual(calls, ['open']);
+  assert.equal(wasExported(), false);
+});
+
+test('a project path written with other slashes, case or a closing slash is the same project', () => {
+  assert.equal(samePath('F:\\Films\\QA Realm\\', 'f:/films/qa realm'), true);
+  assert.equal(samePath('F:\\films\\a', 'F:\\films\\b'), false);
 });

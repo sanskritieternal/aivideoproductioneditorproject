@@ -53,6 +53,12 @@ const failedShotMessages = (result: unknown): string[] => {
   return Array.isArray(results) ? results.filter((entry) => entry && entry.ok === false).map((entry) => `shot ${entry.shot}: ${entry.error || 'failed'}`) : [];
 };
 
+/** Folder paths compared the way the editor keys them: slashes and case do not matter, a closing slash does not count. */
+export const samePath = (a: string, b: string): boolean => {
+  const norm = (value: string) => value.trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  return norm(a) === norm(b);
+};
+
 const chunks = <T,>(items: T[], size: number): T[][] => {
   const out: T[][] = [];
   for (let index = 0; index < items.length; index += size) out.push(items.slice(index, index + size));
@@ -112,6 +118,10 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     say('Opening the project');
     await tools.project_open({ folderPath: projectPath });
     await checkpoint();
+    // The tool can answer ok while another project stays open (a held run resumed while a different project is loaded). Working on
+    // it would film the wrong project and export its clips under this one's name (APP-1136), so stop here instead.
+    const opened = getState().projectPath;
+    if (opened && !samePath(opened, projectPath)) return { ok: false, error: `The editor could not switch to this project: ${opened} is still open. Open the project once, then press Resume.` };
 
     if (getState().shotPrompts.length === 0) {
       await gate('script', 'Script: read the script folder', false);

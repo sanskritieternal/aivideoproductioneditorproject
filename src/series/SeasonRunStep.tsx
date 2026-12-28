@@ -1,5 +1,6 @@
 /** Season run (plan 108, stage 11): make several episodes one after another. It will not start without a spending limit. */
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
+import { getForm, patchForm, subscribeForm, type PauseChoice } from './runForm';
 import { notify } from '../services/appDialogs';
 import type { ShotPrompt } from '../types';
 import { makeShotList } from './episodeShots';
@@ -13,6 +14,7 @@ import { Panel, useTextModel } from './seriesUi';
 import { getSeriesStore } from './useSeries';
 import { costReading, runStepCost, type EpisodeCostReading } from './usageReading';
 import { statProjectSummary } from '../services/projectService';
+import { writeProjectSetupPrefs } from '../workspaces/project-hub/hubPrefs';
 
 /** How a planned amount per episode is split over the steps. These are planning numbers, used to ask before spending and as a fallback; what a finished run cost is read from the project's usage ledger. */
 const WEIGHTS: Record<RunStepName, number> = { send: 0, setup: 0, script: 0.01, shots: 0.01, concept: 0.1, storyboard: 0.2, filming: 0.59, review: 0.09 };
@@ -24,10 +26,16 @@ const AUTONOMOUS_FIRST: RunStepName = 'concept';
 
 export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, project }) => {
   const all = useMemo(() => series.seasons.flatMap((entry) => entry.episodes.map((episode, at) => ({ id: episode.id, title: episode.title, season: entry.title, number: at + 1, hasScript: Boolean(episode.script.trim()), sent: episode.sends.length > 0, state: episode.finished ? 'finished' : episode.sends.length ? 'project made' : episode.script.trim() ? 'script' : 'planned' }))), [series]);
-  const [picked, setPicked] = useState<Set<string>>(() => new Set());
-  const [writeMissing, setWriteMissing] = useState(false);
-  const [pause, setPause] = useState<'never' | 'each-step' | 'before-spending'>(series.setup?.pauseRule === 'step' ? 'each-step' : series.setup?.pauseRule === 'never' ? 'never' : 'before-spending');
-  const [cap, setCap] = useState('');
+  // What is typed here is kept outside the page, so leaving it while a run goes on does not clear it.
+  const form = useSyncExternalStore(subscribeForm, () => getForm(series.id));
+  const picked = useMemo(() => new Set(form.picked), [form.picked]);
+  const setPicked = (update: Set<string> | ((now: Set<string>) => Set<string>)) => patchForm(series.id, { picked: [...(typeof update === 'function' ? update(new Set(form.picked)) : update)] });
+  const writeMissing = form.writeMissing;
+  const setWriteMissing = (value: boolean) => patchForm(series.id, { writeMissing: value });
+  const pause: PauseChoice = form.pause ?? (series.setup?.pauseRule === 'step' ? 'each-step' : series.setup?.pauseRule === 'never' ? 'never' : 'before-spending');
+  const setPause = (value: PauseChoice) => patchForm(series.id, { pause: value });
+  const cap = form.cap;
+  const setCap = (value: string) => patchForm(series.id, { cap: value });
   // The run lives outside the page: it goes on while Project work is shown, and this page shows it again.
   const stored = useSyncExternalStore(subscribeRun, getRunView);
   const { status, log, waiting, report, spent, cap: runCap } = stored.seriesId === series.id ? stored : IDLE_RUN;
@@ -94,6 +102,8 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       // The real cost is the change in the project's priced usage ledger over the run (read from its folder). The planning number is the fallback.
       const readCost = async (): Promise<EpisodeCostReading | null> => { try { return costReading(await statProjectSummary(path), new Date().toISOString()); } catch { return null; } };
       const before = await readCost();
+      // The choice made on this page is the one that counts for the run: the project would otherwise keep the pause rule copied from the series Setup (APP-1138).
+      writeProjectSetupPrefs(path.trim().toLowerCase(), { pauseMode: pause === 'each-step' ? 'step' : pause === 'before-spending' ? 'spend' : 'never' });
       const result = await project.runAutonomous([path]);
       const after = await readCost();
       const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
@@ -101,7 +111,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
       sayRun(result && result.ok === false && counted.source !== 'read' ? 'The run stopped before it made anything, so no cost was counted.' : counted.note);
       // A run that stopped before making anything is not charged the planning number: only a cost that was read counts.
-      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume.${counted.source === 'read' ? ` ${counted.note}` : ''}` };
+      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume there (this page does not follow that queue).${counted.source === 'read' ? ` ${counted.note}` : ''}` };
       return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };

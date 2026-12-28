@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- A season run no longer films the wrong project: if the editor stays on another project, the episode stops with a plain message instead of being marked Done with someone else's clips.
+- The Season run page keeps the ticked episodes, the spending limit and the pause choice when you leave it and come back.
+- The pause choice on the Season run page now counts for the episode projects; a held episode says to press Resume on the Projects page.
+
 ## [4.0.14] - 2026-12-27
 
 ### Fixed
