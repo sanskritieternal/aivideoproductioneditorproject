@@ -108,6 +108,7 @@ import { startTask } from '../services/taskCenter';
 import { useClipLipSync } from '../components/useClipLipSync';
 import { useClipTools } from '../components/useClipTools';
 import { PlaybackMenu } from './edit-pro/PlaybackMenu';
+import MediaImage from '../media/exr/MediaImage';
 import { fullscreenKeyLabel, isFullscreenKeyEvent, loadFullscreenKey, normalizeFullscreenKey, saveFullscreenKey } from './edit-pro/fullscreenShortcut';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
 
@@ -2098,7 +2099,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                         playsInline
                     />
                 )}
-                {srcSource?.type === 'image' && <img src={srcSource.url} className="w-full h-full object-contain" alt={srcSource.name} />}
+                {srcSource?.type === 'image' && <MediaImage item={{ url: srcSource.url, name: srcSource.name, type: 'image' }} className="w-full h-full object-contain" alt={srcSource.name} />}
                 {srcSource?.type === 'audio' && (
                     <div className="edit-monitor-empty" style={{ pointerEvents: 'auto' }}>
                         <MusicNoteIcon className="w-8 h-8 opacity-60" />

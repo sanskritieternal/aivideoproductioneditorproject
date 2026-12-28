@@ -8,6 +8,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - The finished video of a project is no longer named after the project that was open before it: after a project change the Export page names the file after the folder, then the project's own title.
 - An autonomous run keeps its pictures and clips in a folder of its own inside Output (run_ and the date), so an earlier run's files are never mixed in with the new ones.
+- The Source monitor on the Edit page and the clip strip on the Colour page now show an OpenEXR file; before, the Source monitor said "File missing" for it (APP-1146).
 
 ## [4.0.16] - 2026-12-28
 
