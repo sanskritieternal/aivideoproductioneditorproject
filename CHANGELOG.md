@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.17] - 2026-12-28
+
 ### Fixed
 
 - The finished video of a project is no longer named after the project that was open before it: after a project change the Export page names the file after the folder, then the project's own title.
