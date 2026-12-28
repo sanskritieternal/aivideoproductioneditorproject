@@ -42,6 +42,7 @@ import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../../se
 import { withSeriesLocks, withoutSeriesLocks } from '../../series/continuityLocks';
 import { resolveRanking, type RankingSelection } from '../../services/rankingChoice';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
+import { writeMotionPromptOrFallback } from '../../utils/motionPromptFallback';
 import { type TextProviderId } from '../../services/referenceRankingProviders';
 import { FACT_COVERED_DURATION_OPTIONS } from '../../data/videoDurationOptions';
 import { generateVideoWithLtxAudioToVideo, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithPVideo, generateVideoWithKlingMotionControl, generateVideoWithKling, generateVideoWithKling26, generateVideoWithLtx } from '../../services/replicateService';
@@ -725,16 +726,26 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             let motionPrompt = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
             const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
             if (!motionPrompt) {
-                motionPrompt = await generateMotionPromptForShot(
-                    storyBible.script,
-                    shot.shot,
-                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video', styleLock)].filter(Boolean).join('\n\n'),
-                    buildShotStylePrompt(shot),
-                    buildFilmingAspectRatioGuidance(shot)
+                // The writer is a text model (Gemini by default). If it fails, the clip is filmed from the shot's own prompt: the video model is another service (APP-1145).
+                const written = await writeMotionPromptOrFallback(
+                    () => generateMotionPromptForShot(
+                        storyBible.script,
+                        shot.shot,
+                        [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video', styleLock)].filter(Boolean).join('\n\n'),
+                        buildShotStylePrompt(shot),
+                        buildFilmingAspectRatioGuidance(shot)
+                    ),
+                    shot.prompt,
+                    (error) => run.isStopped() || isShotStoppedError(error),
                 );
-                motionPrompt = motionPrompt.trim();
-                const autoMotionPrompt = motionPrompt;
-                setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
+                motionPrompt = written.text;
+                if (written.fromFallback) {
+                    recordError({ source: 'Filming (motion prompt)', reason: written.reason || 'The motion prompt writer failed', project: storyBible.title, shot: String(shotNumber), model: videoModel });
+                    pushUiStatus(`Shot ${formatShotLabel(shot)}: the motion prompt could not be written (${(written.reason || '').slice(0, 140)}), so the clip is filmed from the shot prompt.`);
+                } else {
+                    const autoMotionPrompt = motionPrompt;
+                    setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
+                }
             }
             const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
             const klingVoiceIds = parseCsvList(klingVoiceIdsText);
