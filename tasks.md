@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 131 |
+| Owner list (O-, L-) | 130 |
 | Plans in future-improvements/ | 11 of 91 |
 | Completed or closed tracker rows | 990 (listed at the end) |
 
@@ -206,7 +206,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
-| O-346 | Open | Delete the test series QA Realm Test (delete me) in the installed app and the folder F:\claude\tmp\qa-series-4014 when you have looked at the three episodes (Episode 1 holds Episode 3's film, see APP… | See APP-1136 to APP-1140 |
 
 ## 3. Plans in future-improvements/
 
