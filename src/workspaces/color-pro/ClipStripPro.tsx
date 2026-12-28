@@ -8,6 +8,7 @@ import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
 import { formatTimecode } from '../../utils/timecode';
 import { gradeSummary } from './nodeStack';
 import { NearViewport } from '../../components/NearViewport';
+import MediaImage from '../../media/exr/MediaImage';
 
 type Props = {
   clips: TimelineClip[];
@@ -68,7 +69,7 @@ const ClipStripPro: React.FC<Props> = ({ clips, tracks, mediaItems, selectedClip
                 <span style={{ marginLeft: 'auto' }}>{track?.name ?? ''}</span>
               </span>
               <span className="cp-clip__thumb">
-                {media?.type === 'image' && <NearViewport><img src={media.url} alt="" draggable={false} decoding="async" /></NearViewport>}
+                {media?.type === 'image' && <NearViewport><MediaImage item={media} alt="" draggable={false} decoding="async" /></NearViewport>}
                 {media?.type === 'video' && <NearViewport><video src={`${media.url}#t=${Math.max(0, clip.sourceIn ?? 0) + 0.05}`} muted preload="metadata" /></NearViewport>}
                 {summary.active > 0 && <span className="cp-clip__badge" title={`${summary.gradeNodes} color node(s), ${summary.otherNodes} effect node(s)`}>{summary.gradeNodes + summary.otherNodes}N</span>}
                 {summary.legacy && <span className="cp-clip__badge cp-clip__badge--legacy" title="Look / LUT (CSS-Filter)">Look</span>}

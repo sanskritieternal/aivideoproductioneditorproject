@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The Source monitor on the Edit page and the clip strip on the Colour page now show an OpenEXR file; before, the Source monitor said "File missing" for it (APP-1146).
+
 ## [4.0.16] - 2026-12-28
 
 ### Added

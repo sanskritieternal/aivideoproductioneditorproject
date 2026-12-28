@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 131 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 987 (listed at the end) |
+| Completed or closed tracker rows | 988 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -310,7 +310,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>987 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>988 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -565,6 +565,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-114 | Closed | The model id gemini-3.1-flash-preview, used for the visual continuity review, returns 404 "not found for API version v1beta" on this key |
 | APP-1140 | Completed | Series Cast has no button to make a picture (only Choose a face picture); the cast pictures first appear in Project work after Send |
 | APP-1145 | Completed | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text mo… |
+| APP-1146 | Completed | The Source monitor on the Edit page (and the Colour page clip strip) drew an OpenEXR file with a plain img tag, so it showed "File missing"… |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
