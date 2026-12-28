@@ -11,6 +11,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - The Season run page keeps the ticked episodes, the spending limit and the pause choice when you leave it and come back.
 - The pause choice on the Season run page now counts for the episode projects; a held episode says to press Resume on the Projects page.
 
+### Added
+
+- The series **Cast** step can make a picture for a person, place or thing (Make a picture), with the picture model and visual style of the series Setup, instead of only taking one from a file.
+
 ## [4.0.14] - 2026-12-27
 
 ### Fixed

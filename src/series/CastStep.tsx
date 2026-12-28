@@ -21,8 +21,13 @@ const copied = async (url: string | undefined): Promise<string | undefined> => {
   try { const { base64, mimeType } = await getBase64FromUrl(url); return `data:${mimeType};base64,${base64}`; } catch { return undefined; }
 };
 
-const MemberCard: React.FC<{ member: CastMember; change: StepProps['change'] }> = ({ member, change }) => {
+const MemberCard: React.FC<{ member: CastMember; series: StepProps['series']; change: StepProps['change'] }> = ({ member, series, change }) => {
   const input = useRef<HTMLInputElement>(null);
+  const [making, setMaking] = useState(false);
+  const make = async () => {
+    setMaking(true);
+    try { const { makeCastPicture } = await import('./makeCastPicture'); set({ imageUrl: await makeCastPicture(series, member) }); } catch (error) { notify(error instanceof Error ? error.message : String(error), { tone: 'error' }); } finally { setMaking(false); }
+  };
   const set = (next: Partial<CastMember>) => { void change((series) => changeMember(series, member.id, next)); };
   const setLook = (lookId: string, next: Partial<CastMember['looks'][number]>) => { void change((series) => ({ ...series, cast: series.cast.map((entry) => (entry.id === member.id ? { ...entry, looks: entry.looks.map((look) => (look.id === lookId ? { ...look, ...next } : look)) } : entry)) })); };
   const setVoice = (next: Partial<NonNullable<CastMember['voice']>>) => { void change((series) => ({ ...series, cast: series.cast.map((entry) => (entry.id === member.id ? { ...entry, voice: { ...entry.voice, ...next } } : entry)) })); };
@@ -40,6 +45,7 @@ const MemberCard: React.FC<{ member: CastMember; change: StepProps['change'] }> 
           <Field label="Name, written as in the script" value={member.name} onSave={(name) => { if (name.trim()) set({ name: name.trim() }); }} />
           <div className="flex flex-wrap items-end gap-2">
             <button type="button" className="app-button app-secondary" onClick={() => input.current?.click()}>{member.imageUrl ? 'Change the picture' : member.kind === 'character' ? 'Choose a face picture' : 'Choose a picture'}</button>
+            <button type="button" className="app-button app-secondary" disabled={making || !member.description.trim()} title={member.description.trim() ? `Uses the picture model of the series Setup: ${series.setup?.imageModel || 'the default'}` : 'Write the face or look first'} onClick={() => { void make(); }}>{making ? 'Making…' : member.imageUrl ? 'Make it again' : 'Make a picture'}</button>
             {member.imageUrl && <button type="button" className="app-button app-quiet" onClick={() => set({ imageUrl: undefined })}>Take it out</button>}
             <input ref={input} type="file" accept="image/*" className="hidden" aria-label={`Picture of ${member.name}`} onChange={(event) => { void picture(event.target.files?.[0]); event.target.value = ''; }} />
           </div>
@@ -106,7 +112,7 @@ export const CastStep: React.FC<StepProps> = ({ series, change, references, stor
       </Panel>
       {KINDS.map((kind) => (
         <Panel key={kind.id} title={kind.group} end={<button type="button" className="app-button app-secondary" onClick={() => { void change((entry) => ({ ...entry, cast: [...entry.cast, newMember(kind.id, `New ${kind.id === 'character' ? 'person' : kind.id === 'place' ? 'place' : 'thing'} ${entry.cast.filter((member) => member.kind === kind.id).length + 1}`)] })); }}>{kind.add}</button>}>
-          {series.cast.filter((member) => member.kind === kind.id).map((member) => <MemberCard key={member.id} member={member} change={change} />)}
+          {series.cast.filter((member) => member.kind === kind.id).map((member) => <MemberCard key={member.id} member={member} series={series} change={change} />)}
           {!series.cast.some((member) => member.kind === kind.id) && <p className="text-xs text-fg-muted">None yet.</p>}
         </Panel>
       ))}
