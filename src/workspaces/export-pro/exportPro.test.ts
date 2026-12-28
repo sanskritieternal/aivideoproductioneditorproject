@@ -219,6 +219,20 @@ test('a file name that is still the folder name takes the project title, and one
     assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', null).settings.filename, 'qa-juno-bell');
 });
 
+test('after a project change the file is named after the folder, never the title still in hand from the previous project (APP-1141)', async () => {
+    const { resetForProject, titleForFolderName } = await import('./projectReset.ts');
+    const { deserializeExportState } = await import('./exportState.ts');
+    const state = deserializeExportState(null);
+    // Episode 1's folder opens while the title of Episode 2 is still the one in hand: the name is the folder's, not Episode 2's.
+    const reset = resetForProject(state, 'QA Realm');
+    assert.equal(reset.settings.filename, 'QA Realm');
+    // Once Episode 1's own title has settled, it replaces the folder name.
+    assert.equal(titleForFolderName(reset, 'QA Realm', 'QA Realm Test - Episode 1').settings.filename, 'QA Realm Test - Episode 1');
+    // A name already taken from a title that is not this project's cannot be swapped by accident: only the folder's name is replaced.
+    const stale = resetForProject(state, 'QA Realm Test - Episode 2');
+    assert.equal(titleForFolderName(stale, 'QA Realm', 'QA Realm Test - Episode 1').settings.filename, 'QA Realm Test - Episode 2');
+});
+
 test('a caption look chosen on the Export page reaches only a video file; no look, a still, a sequence or a sound file send none', () => {
   const s = clone();
   assert.deepEqual(DEFAULT_DELIVERY_SETTINGS.effects.captions, { styleId: null, overrides: {} });

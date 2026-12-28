@@ -166,6 +166,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         return base || 'Sequence 01';
     }, [projectPath]);
     // The range and the file name belong to one project: a different project starts from the whole sequence.
+    const projectTitleRef = useRef(projectTitle);
+    projectTitleRef.current = projectTitle;
     useEffect(() => {
         if (!projectPath) return;
         let last: string | null = null;
@@ -176,7 +178,11 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             return;
         }
         try { window.localStorage?.setItem('avpe.exportPage.project.v1', projectPath); } catch { /* no storage */ }
-        setExportState((current) => resetForProject(current, projectTitle || timelineName));
+        // The title still in hand when the folder changes can be the previous project's (it is read a moment later), and a file named after it
+        // stays wrong (APP-1141). Name the file after the folder now, and take the title once it has settled.
+        setExportState((current) => resetForProject(current, timelineName));
+        const settle = window.setTimeout(() => setExportState((current) => titleForFolderName(current, timelineName, projectTitleRef.current)), 1500);
+        return () => window.clearTimeout(settle);
     }, [projectPath, projectTitle, timelineName]);
     const range = resolveRange(settings.range, timelineDuration);
     const fps = settings.video.fps;

@@ -12,6 +12,7 @@ import { notify } from '../services/appDialogs';
 import { setAutonomousLock } from '../services/autonomousLock';
 import { shouldPauseBefore } from '../services/projectSetup';
 import { readProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
+import { outputRunFolder } from '../services/autonomousOutput';
 
 const LINKS_KEY = 'autonomousScriptFolders';
 
@@ -166,13 +167,17 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
             },
             exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
               const outputDir = outputFolderFor(scriptFolder);
+              // This run's pictures and clips go into a folder of their own (APP-1142); the report is also kept in Output itself, newest first.
+              const runDir = outputRunFolder(outputDir, new Date());
               for (const shot of shots) {
                 const label = `shot-${String(shot.shot).padStart(3, '0')}`;
                 const frame = shot.imageUrl || shot.startFrameUrl;
-                if (frame) await collectMediaIntoProject({ folderPath: outputDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
-                if (shot.videoUrl) await collectMediaIntoProject({ folderPath: outputDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
+                if (frame) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
+                if (shot.videoUrl) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
               }
-              await writeProjectMetaFile(outputDir, 'run_report.md', buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() }));
+              const report = buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() });
+              await writeProjectMetaFile(runDir, 'run_report.md', report);
+              await writeProjectMetaFile(outputDir, 'run_report.md', report);
             },
           });
         },
