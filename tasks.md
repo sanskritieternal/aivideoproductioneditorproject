@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 132 |
+| Owner list (O-, L-) | 133 |
 | Plans in future-improvements/ | 11 of 91 |
 | Completed or closed tracker rows | 993 (listed at the end) |
 
@@ -210,6 +210,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-347 | Open | Finish the live check of APP-1151 in the installed 4.0.20: open the series Lantern Quay, Season 3 episode 3 (The Choice) is held on shot 8 (VEO Studio refuses a clip with a child). Change that shot's… | See APP-1151; the project is F:\claude\tmp\qa-series-4019\S03E03 - The Choice |
 | O-348 | Open | Delete the second test series Lantern Quay (10 episodes: 8 filmed, Episode 9 held, Episode 10 has a script only) in the installed app, and its folder F:\claude\tmp\qa-series-4019 (about 1 GB of clips… | See APP-1149 to APP-1151 |
+| O-349 | Open | Put release 4.0.20 into main: when src/App.tsx in the main folder has no uncommitted edits, run `git merge --ff-only merge/4.0.20` there (the merge is prepared and tested: tsc clean, 5079 and 2831 te… | See APP-1149 to APP-1151; another session had uncommitted edits to src/App.tsx on 2026-12-29 |
 
 ## 3. Plans in future-improvements/
 
