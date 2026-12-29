@@ -207,7 +207,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
-| O-348 | Open | Delete the second test series Lantern Quay (10 episodes: 8 filmed, Episode 9 held, Episode 10 has a script only) in the installed app, and its folder F:\claude\tmp\qa-series-4019 (about 1 GB of clips… | See APP-1149 to APP-1151 |
+| O-348 | Open | Delete the second test series Lantern Quay (10 episodes: 8 filmed, Episode 9 held, Episode 10 has a script only) in the installed app, and its folder F:\claude\tmp\qa-series-4019 (about 1 GB of clips… | See APP-1149 to APP-1151 Owner chose on 2026-12-29 to keep the series for now; Season 3 episode 4 (The Quiet Tide) is n… |
 
 ## 3. Plans in future-improvements/
 
