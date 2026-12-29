@@ -22,6 +22,16 @@ export const resetForProject = (state: ExportPageState, projectName: string | nu
     },
 });
 
+/** The file name of a project's own export: its title, or its folder's name when it has no title yet. */
+export const projectExportName = (title: string | null | undefined, folderName: string | null | undefined): string =>
+    safeExportName(String(title || '').trim() ? title : folderName);
+
+/** The file name and folder a different project starts from, as a patch of the Export page's settings (a run can make the video before the page is open). The range goes back to the whole sequence with export.range.set. */
+export const projectStartPatch = (title: string | null | undefined, folderName: string | null | undefined) => ({
+    filename: projectExportName(title, folderName),
+    outputDirectory: null,
+});
+
 /** True when the open project is not the one the saved settings were last used with. */
 export const projectChanged = (lastProject: string | null | undefined, current: string | null | undefined): boolean =>
     Boolean(current) && lastProject !== current;

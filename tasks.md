@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 130 |
+| Tracker rows (APP, GEN) | 38 |
+| Owner list (O-, L-) | 132 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 991 (listed at the end) |
+| Completed or closed tracker rows | 993 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,6 +35,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
+| APP-1151 | App | Bug | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me- - Episode 1.mp4 (th… | Pending | Built in 4.0.20; unit-tested, not yet checked live |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -207,6 +208,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
+| O-347 | Open | Finish the live check of APP-1151 in the installed 4.0.20: open the series Lantern Quay, Season 3 episode 3 (The Choice) is held on shot 8 (VEO Studio refuses a clip with a child). Change that shot's… | See APP-1151; the project is F:\claude\tmp\qa-series-4019\S03E03 - The Choice |
+| O-348 | Open | Delete the second test series Lantern Quay (10 episodes: 8 filmed, Episode 9 held, Episode 10 has a script only) in the installed app, and its folder F:\claude\tmp\qa-series-4019 (about 1 GB of clips… | See APP-1149 to APP-1151 |
 
 ## 3. Plans in future-improvements/
 
@@ -308,7 +311,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>991 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>993 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -567,7 +570,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1145 | Completed | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text mo… |
 | APP-1146 | Completed | The Source monitor on the Edit page (and the Colour page clip strip) drew an OpenEXR file with a plain img tag, so it showed "File missing"… |
 | APP-1148 | Completed | Measured text contrast in the installed 4.0.18: a few real failures (Edit ruler times, video resolution labels, select arrows) |
+| APP-1149 | Completed | The Season run page does not follow the project's own autonomous run: when it is held for the person's OK or a problem, the step is given u… |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
+| APP-1150 | Completed | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project nee… |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
 | APP-118 | Completed | More camera movements: 34 new ones from the camera motion library |

@@ -308,3 +308,11 @@ test('corner mark: the settings command keeps only a known choice, and saved set
   const queued = runExportCommand(state, 'export.queue.add', {}, { timelineDuration: 10, stillTime: 0, timelineName: 'T' });
   assert.equal(queued.queue[0].settings.effects.hideCornerMark, 'crop', 'a queued job carries its own copy');
 });
+
+test('a project starts its export from its own title, or its folder name when it has no title, and the whole sequence (APP-1151)', async () => {
+  const { projectExportName, projectStartPatch } = await import('./projectReset.ts');
+  assert.equal(projectExportName('Lantern Quay - Episode 2', 'S01E02 - The Brass Bell'), 'Lantern Quay - Episode 2');
+  assert.equal(projectExportName('  ', 'S01E02 - The Brass Bell'), 'S01E02 - The Brass Bell');
+  assert.equal(projectExportName('Who: me?', null), 'Who me');
+  assert.deepEqual(projectStartPatch('Film', 'f'), { filename: 'Film', outputDirectory: null });
+});

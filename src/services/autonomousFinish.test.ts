@@ -68,3 +68,26 @@ test('rough cut: clips already on the Timeline but a recording made afterwards i
   assert.deepEqual(exportTargetSize('shorts'), { width: 1080, height: 1920 });
   assert.equal(exportTargetSize('custom'), null);
 });
+
+test('final render: the video is named after this project, not the project the Export page was last used with (APP-1151)', async () => {
+  const { renderFinalForRun } = await import('./autonomousFinish.ts');
+  const { getExportState, setExportState, resetExportStoreForTests } = await import('../workspaces/export-pro/exportStore.ts');
+  const { registerLiveCommand } = await import('../mcp/liveCommands.ts');
+  resetExportStoreForTests();
+  setExportState((state) => ({ ...state, settings: { ...state.settings, filename: 'Old film', outputDirectory: 'D:/somewhere', range: { mode: 'custom', inPoint: 2, outPoint: 9 } } }));
+  const context = { getState: () => ({ timelineClips: [{ id: 'c1', end: 12 }], projectPath: 'C:/films/S01E02 - The Brass Bell', playheadPosition: 0, mediaItems: [], timelineTracks: [] }), actions: { setActiveWorkspace: () => {} } } as unknown as FinishDeps['context'];
+  const off = registerLiveCommand('export.queue.renderJob', (args) => {
+    const jobId = String((args as { jobId: string }).jobId);
+    setExportState((state) => ({ ...state, queue: state.queue.map((job) => (job.id === jobId ? { ...job, status: 'done' as const, outputPath: `C:/films/${job.fileName}` } : job)) }));
+    return { ok: true };
+  });
+  const done = await renderFinalForRun(base({ context, storyBible: { title: 'Lantern Quay - Episode 2' } as FinishDeps['storyBible'] }), { wait: async () => {} });
+  off();
+  assert.equal(done.problem, undefined);
+  const settings = getExportState().settings;
+  assert.equal(settings.filename, 'Lantern Quay - Episode 2');
+  assert.equal(settings.outputDirectory, null);
+  assert.equal(settings.range.mode, 'full');
+  assert.match(String(getExportState().queue[0]?.fileName), /Lantern Quay - Episode 2/);
+  assert.doesNotMatch(String(getExportState().queue[0]?.fileName), /Old film/);
+});

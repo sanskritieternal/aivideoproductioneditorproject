@@ -354,6 +354,7 @@ import type { SeriesProject } from './series/SeriesBuilder';
 import { packagedClips, packMediaItem, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
+import { heldReason, waitForAutonomousEnd } from './series/autonomousWait.ts';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -9917,19 +9918,14 @@ Or add the new clips after the last one?`,
             runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
                 await autonomousRun.run(paths);
                 // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
-                const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-                for (let wait = 0; wait < 6 * 60 * 60; wait += 1) {
-                    await sleep(1000);
-                    const mine = (autonomousSnapshotRef.current?.projects ?? []).filter((item) => paths.includes(item.path));
-                    // A problem holds the run until the owner presses Resume on the Projects page: that is the end of this step.
-                    if (autonomousHoldRef.current || (mine.length && autonomousSnapshotRef.current?.status === 'paused')) return { ok: false, message: autonomousHoldRef.current || autonomousSnapshotRef.current?.pauseReason || 'The autonomous run is paused.' };
-                    if (mine.length && mine.every((item) => item.status === 'done' || item.status === 'needs-you')) {
-                        const stuck = mine.find((item) => item.status === 'needs-you');
-                        return stuck ? { ok: false, message: stuck.error || 'The autonomous run needs you.' } : { ok: true };
-                    }
-                    if (!mine.length && wait > 20) return { ok: false, message: 'The autonomous run did not start. Check the Projects page.' };
-                }
-                return { ok: false, message: 'The autonomous run took too long.' };
+                // While the project's run is held for the person's OK or a problem, it keeps waiting: Resume works here or on the Projects page (APP-1149).
+                return waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+            } : undefined,
+            // What the Season run page shows and presses while the project's run is held.
+            autonomous: window.electron?.project?.selectFolder ? {
+                held: () => heldReason(autonomousHoldRef.current, autonomousSnapshotRef.current),
+                resume: () => autonomousRun.resume(),
+                stop: () => autonomousRun.stop(),
             } : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },

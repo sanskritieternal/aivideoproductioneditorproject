@@ -9,6 +9,7 @@ import { checkSpend, recordSpend } from './spendGuard.ts';
 import { placeSounds, shotSpans } from './cueTimeline.ts';
 import { exportTargetSize, type ExportTargetId } from './projectSetup.ts';
 import { dispatchExportCommand, getExportState } from '../workspaces/export-pro/exportStore.ts';
+import { projectChanged, projectStartPatch } from '../workspaces/export-pro/projectReset.ts';
 import { invokeLiveCommand } from '../mcp/liveCommands.ts';
 
 type Setter<T> = (update: (previous: T) => T) => void;
@@ -140,6 +141,8 @@ export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail
 // destination by default). The page does the rendering, so the run opens it and waits for the job to finish.
 
 export const FINAL_RENDER_POLL_MS = 2000;
+/** The key the Export page keeps the project its settings were last used with under. */
+const EXPORT_PROJECT_KEY = 'avpe.exportPage.project.v1';
 /** A render that has not finished after this long is reported as a problem instead of waited for for ever. */
 export const FINAL_RENDER_TIMEOUT_MS = 60 * 60 * 1000;
 
@@ -174,6 +177,16 @@ export const renderFinalForRun = async (
   const context = deps.context;
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  // The Export page names the file and sets the range for a project when it is opened, but the run can make the video before the page was ever
+  // open for this project: then the page still holds the name of the project it was last used with (APP-1151).
+  const projectPath = String(context.getState().projectPath || '');
+  let lastProject: string | null = null;
+  try { lastProject = globalThis.localStorage?.getItem(EXPORT_PROJECT_KEY) ?? null; } catch { /* no storage */ }
+  if (projectPath && projectChanged(lastProject, projectPath)) {
+    dispatchExportCommand('export.settings.patch', { section: 'root', patch: projectStartPatch(deps.storyBible.title, timelineLabel(context)) });
+    dispatchExportCommand('export.range.set', { mode: 'full', inPoint: null, outPoint: null });
+    try { globalThis.localStorage?.setItem(EXPORT_PROJECT_KEY, projectPath); } catch { /* no storage */ }
+  }
   // The target chosen on Project Setup sets the picture size of the render; the other Export settings stay as they are.
   const size = exportTargetSize(deps.exportTarget);
   if (size) dispatchExportCommand('export.settings.patch', { section: 'video', patch: { width: size.width, height: size.height } });

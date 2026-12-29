@@ -64,7 +64,9 @@ export const createRun = (options: RunOptions): SeasonRun => {
   // Where a limit stop parked an episode, so a raised limit can try the same step again.
   let capPark: { at: number; episodeId: string } | null = null;
   const states = new Map<string, EpisodeRunState>(options.episodes.map((episode) => [episode.id, 'queued']));
-  const queue = options.episodes.flatMap((episode) => RUN_STEPS.filter((step) => !(step === 'send' && episode.sent)).map((step) => ({ episode, step })));
+  // Making the project needs the script, so an episode without one gets its script written first (APP-1150).
+  const stepsOf = (episode: RunEpisode): RunStepName[] => (episode.hasScript ? [...RUN_STEPS] : ['script', ...RUN_STEPS.filter((step) => step !== 'script')]);
+  const queue = options.episodes.flatMap((episode) => stepsOf(episode).filter((step) => !(step === 'send' && episode.sent)).map((step) => ({ episode, step })));
   let at = 0;
   let status: RunStatus = 'ready';
   let waiting: Waiting | null = null;
