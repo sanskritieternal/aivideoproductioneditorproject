@@ -88,7 +88,7 @@ test('a run goes through every step of every episode and reports', async () => {
 
 test('an episode that was sent already skips the send step; a missing script is written when allowed', async () => {
   log.length = 0;
-  const run = createRun({ episodes: [{ id: 'a', sent: true }, { id: 'b' }], cap: 100, pauseRule: 'never', writeMissingScripts: true });
+  const run = createRun({ episodes: [{ id: 'a', sent: true, hasScript: true }, { id: 'b' }], cap: 100, pauseRule: 'never', writeMissingScripts: true });
   await run.go(fake());
   assert.deepEqual(log.filter(([id]) => id === 'a').map(([, step]) => step)[0], 'setup');
   assert.ok(log.some(([id, step]) => id === 'b' && step === 'script'));
@@ -219,4 +219,21 @@ test('a raised limit lets a run that stopped at the limit take the same step aga
   assert.equal(await run.go(fake(() => 0)), 'finished');
   assert.deepEqual(run.report().done, ['e1']);
   assert.equal(run.report().parked.length, 0);
+});
+
+test('an episode without a script gets its script written before its project is made (APP-1148)', async () => {
+  log.length = 0;
+  const run = createRun({ episodes: [{ id: 'a' }, { id: 'b', hasScript: true }], cap: 100, pauseRule: 'never', writeMissingScripts: true });
+  assert.equal(await run.go(fake()), 'finished');
+  const stepsOf = (id: string) => log.filter(([episode]) => episode === id).map(([, step]) => step);
+  assert.deepEqual(stepsOf('a').slice(0, 3), ['script', 'send', 'setup']);
+  assert.deepEqual(stepsOf('b').slice(0, 2), ['send', 'setup'], 'an episode that has a script keeps its order');
+});
+
+test('a missing script still parks the episode before anything is made when writing is not allowed (APP-1148)', async () => {
+  log.length = 0;
+  const run = createRun({ episodes: [{ id: 'a' }], cap: 100, pauseRule: 'never', writeMissingScripts: false });
+  await run.go(fake());
+  assert.deepEqual(log, [], 'no project was made for an episode that cannot get a script');
+  assert.deepEqual(run.report().parked.map((entry) => [entry.episodeId, entry.step]), [['a', 'script']]);
 });

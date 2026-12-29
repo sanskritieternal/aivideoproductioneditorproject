@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 39 |
 | Owner list (O-, L-) | 130 |
 | Plans in future-improvements/ | 11 of 91 |
 | Completed or closed tracker rows | 990 (listed at the end) |
@@ -35,6 +35,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Improvement | The Season run page does not follow the project's own autonomous run: when it is held for the person's OK or a problem, the step is given up with "press Resume… | Pending | Built in 4.0.19; unit-tested (autonomousWait.test.ts), not yet checked live |
+| APP-1148 | App | Bug | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project needs the script, so th… | Pending | Built in 4.0.20; unit-tested, not yet checked live |
+| APP-1149 | App | Bug | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me- - Episode 1.mp4 (th… | Pending | Built in 4.0.20; unit-tested, not yet checked live |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |

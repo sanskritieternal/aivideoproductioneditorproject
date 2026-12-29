@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.20] - 2026-12-29
+
+### Fixed
+
+- **Series and autonomous runs named the finished video after another project** (APP-1149): when a run made the final video before the Export page had been opened for the project, the file took the name of the project the page was last used with (for example Episode 1 came out as the title of a deleted test project). The run now names it after the project's own title first.
+- **Series, Season run could not write a missing script** (APP-1148): an episode with no script now gets its script written before its project is made, as the run says it does. Before, it stopped at the first step with a message about a folder.
+
 ## [4.0.19] - 2026-12-29
 
 ### Changed

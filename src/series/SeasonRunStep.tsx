@@ -7,6 +7,7 @@ import { makeShotList } from './episodeShots';
 import { RUN_STEPS, type RunStatus, type RunStepFn, type RunStepName } from './seasonRun';
 import { getRunView, IDLE_RUN, resumeRun, sayRun, startRun, stopRun, subscribeRun } from './seasonRunStore';
 import { projectPathOf } from './progressRead';
+import { sendProblem } from './sendEpisode';
 import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
 import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
@@ -81,6 +82,8 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
     if (!found) return { cost: 0, ok: false, message: 'The episode is not in the series any more.' };
     if (step === 'send') {
       if (found.episode.sends.length) return { cost: 0, ok: true, message: 'The project exists.' };
+      const blocked = sendProblem(fresh, episodeId);
+      if (blocked) return { cost: 0, ok: false, message: blocked };
       await actions.send(episodeId, { stay: true });
       const after = (await getSeriesStore().get(series.id)) ?? fresh;
       return findEpisode(after, episodeId)?.episode.sends.length ? { cost: 0, ok: true } : { cost: 0, ok: false, message: 'The project was not made (no folder was chosen, or this window cannot make projects).' };
