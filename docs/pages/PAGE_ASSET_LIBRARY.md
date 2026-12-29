@@ -28,3 +28,4 @@ The Library collects reusable material from the open project and your recent pro
 - Keys: arrows move the selection, Space opens a preview, Escape closes it.
 - In an asset pack, the item button says "Search", "Download" or "Open", depending on the item.
 - The bar above the grid shows the name of the shelf and how many items it holds. "Upload files" is the main button; sorting and the thumbnail size sit next to it.
+- A picture you select has a **Convert to SVG** button. It asks Standard or Detailed, shows the price first and needs a fal.ai key. The SVG is added to the project as a new picture; the original is not changed.

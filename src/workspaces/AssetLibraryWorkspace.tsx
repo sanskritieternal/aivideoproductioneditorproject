@@ -2,6 +2,8 @@ import { notifyRemoved } from '../services/appDialogs';
 import { takeOut } from '../utils/removed';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
+import ConvertToSvgDialog from '../components/ConvertToSvgDialog';
+import { isSvgPicture } from '../services/convertToSvg';
 import { loadProjectFromFolder } from '../services/projectService';
 import { triggerDownload } from '../utils/helpers';
 import { NearViewport } from '../components/NearViewport';
@@ -80,6 +82,8 @@ interface AssetLibraryWorkspaceProps {
   onEditVideo?: (asset: LibraryAsset) => void;
   onAddStockImage?: (item: MediaItem) => void;
   onAddMedia?: (files: FileList) => void | Promise<void>;
+  /** Receives the SVG made by Convert to SVG as a new picture of the project; the source is not changed. */
+  onAddGeneratedMedia?: (item: MediaItem) => void;
 }
 
 type Collection = 'all' | 'image' | 'video' | 'audio' | 'reference' | 'shots' | 'generated' | 'stock' | 'packs';
@@ -182,6 +186,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   onEditVideo,
   onAddStockImage,
   onAddMedia,
+  onAddGeneratedMedia,
 }) => {
   const [remoteAssets, setRemoteAssets] = useState<LibraryAsset[]>([]);
   const [search, setSearch] = useState('');
@@ -192,6 +197,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quickLook, setQuickLook] = useState<{ url: string; name: string; kind: LibraryAssetKind } | null>(null);
+  const [svgSource, setSvgSource] = useState<MediaItem | null>(null);
   const [stockQuery, setStockQuery] = useState('cinematic production design');
   const [stockOrientation, setStockOrientation] = useState<UnsplashOrientation>('landscape');
   const [stockResults, setStockResults] = useState<UnsplashStockAsset[]>([]);
@@ -647,6 +653,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
               {selected.url && <button type="button" className="app-button app-primary text-xs" onClick={() => setQuickLook({ url: selected.url!, name: selected.name, kind: selected.kind })}>Quick look</button>}
               {(selected.kind === 'image' || selected.kind === 'reference') && selected.url && onEditImage && <button type="button" className="app-button app-secondary text-xs" onClick={() => onEditImage(selected)}>Edit in Photo</button>}
               {selected.kind === 'video' && selected.url && !isArchiveAsset(selected) && onEditVideo && <button type="button" className="app-button app-secondary text-xs" onClick={() => onEditVideo(selected)}>Open in Edit</button>}
+              {(selected.kind === 'image' || selected.kind === 'reference') && selected.url && !isArchiveAsset(selected) && !isSvgPicture(selected) && onAddGeneratedMedia && <button type="button" className="app-button app-secondary text-xs" title="Turn this picture into an SVG with your fal.ai key. Shows the price first." data-testid="library-convert-to-svg" onClick={() => setSvgSource({ id: selected.id, name: selected.name, type: 'image', url: selected.url!, source: 'upload' })}>Convert to SVG</button>}
               {selected.url && <a href={selected.url} download className="app-button app-tertiary text-xs">Download</a>}
             </div>
           </div>
@@ -665,6 +672,13 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {svgSource && (
+        <ConvertToSvgDialog
+          source={svgSource}
+          onClose={() => setSvgSource(null)}
+          onSaved={(saved) => { onAddGeneratedMedia?.(saved); }}
+        />
       )}
     </div>
   );

@@ -10077,6 +10077,7 @@ Or add the new clips after the last one?`,
                     }}
                     onAddStockImage={(item) => setMediaItems((prev) => [...prev, item])}
                     onAddMedia={handleAddMedia}
+                    onAddGeneratedMedia={(item) => setMediaItems((prev) => [...prev, item])}
                 />
             );
             case 'SHOT_MANAGER': return (

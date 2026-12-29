@@ -11,6 +11,7 @@
 import type { UpscaleSeed } from '../config/upscaleHandoff';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Columns2, FlaskConical, Square, SquareSplitHorizontal } from 'lucide-react';
+import { isSvgPicture } from '../services/convertToSvg';
 import type { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, UsageProvider } from '../types';
 import { useLibraryAssets, type LibraryAsset } from '../hooks/useLibraryAssets';
 import { estimateGenerationCost, formatUsd } from '../utils/generationPricing';
@@ -112,6 +113,8 @@ const isFullRange = (range: Range, duration: number, fps: number) =>
   range.start <= 0.5 / fps && range.end >= duration - 0.5 / fps;
 
 type JobContext = { input: QueueInput; settings: UpscaleSettings; plan: PipelinePlan; frameTime?: number };
+
+const SVG_UPSCALE_NOTICE = 'An SVG picture is already drawn as lines and shapes, so it cannot be upscaled. Use a PNG, JPEG or WebP picture.';
 
 const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   seed,
@@ -283,14 +286,16 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
 
   const addFiles = useCallback((files: File[]) => {
     let skipped = 0;
+    let svgs = 0;
     files.forEach((file) => {
+      if (isSvgPicture({ name: file.name }) || file.type === 'image/svg+xml') { svgs += 1; return; }
       const kind = kindFromFile(file);
       if (!kind) { skipped += 1; return; }
       const url = URL.createObjectURL(file);
       objectUrlsRef.current.push(url);
       void addInput({ name: file.name, kind, url }, file);
     });
-    setNotice(skipped ? `Skipped ${skipped} file(s); only images and videos are supported.` : null);
+    setNotice(svgs ? SVG_UPSCALE_NOTICE : skipped ? `Skipped ${skipped} file(s); only images and videos are supported.` : null);
   }, [addInput]);
 
   const addMediaItem = useCallback((item: MediaItem): Promise<QueueInput> => {
@@ -299,12 +304,14 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       setActiveId(existing.id);
       return probesRef.current.get(existing.id) ?? Promise.resolve(existing);
     }
+    if (isSvgPicture(item)) return Promise.reject(new Error(SVG_UPSCALE_NOTICE));
     if (item.type !== 'image' && item.type !== 'video') return Promise.reject(new Error('Images and videos only.'));
     return addInput({ name: item.name, kind: item.type, url: item.url, mediaId: item.id, duration: item.duration });
   }, [inputs, addInput]);
 
   const addLibraryAsset = useCallback((asset: LibraryAsset) => {
     if (!asset.url) return;
+    if (isSvgPicture(asset)) { setNotice(SVG_UPSCALE_NOTICE); return; }
     void addInput({ name: asset.name, kind: asset.kind === 'video' ? 'video' : 'image', url: asset.url, duration: asset.duration });
   }, [addInput]);
 
