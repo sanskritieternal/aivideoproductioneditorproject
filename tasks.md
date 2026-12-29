@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 130 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 990 (listed at the end) |
+| Completed or closed tracker rows | 991 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,7 +35,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
-| APP-1148 | App | Issue | Measured text contrast in the installed 4.0.18: a few real failures (Edit ruler times, video resolution labels, select arrows) | Pending | Found 2026-12-29; not fixed |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -309,7 +308,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>990 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>991 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -567,6 +566,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1142 | Completed | A run into a project folder that already has an Output folder keeps the older clips there: Episode 1's Output still holds Episode 3's 14 cl… |
 | APP-1145 | Completed | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text mo… |
 | APP-1146 | Completed | The Source monitor on the Edit page (and the Colour page clip strip) drew an OpenEXR file with a plain img tag, so it showed "File missing"… |
+| APP-1148 | Completed | Measured text contrast in the installed 4.0.18: a few real failures (Edit ruler times, video resolution labels, select arrows) |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |

@@ -816,7 +816,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                             <span className="model-capability-status">{describeModelStatus(findModelCapability(videoModel, 'project-hub')!)}</span>
                                                         )}
                                                     </div>
-                                                    <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
+                                                    <span className="text-fg-subtle text-[10px] ml-2" aria-hidden="true">▼</span>
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">

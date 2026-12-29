@@ -852,7 +852,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                         )}
                                                         <span className="text-fg text-xs font-bold">{referenceModelOptions().find(o => o.id === referenceImageModel)?.label}</span>
                                                     </div>
-                                                    <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
+                                                    <span className="text-fg-subtle text-[10px] ml-2" aria-hidden="true">▼</span>
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded-lg shadow-2xl shadow-indigo-900/10">

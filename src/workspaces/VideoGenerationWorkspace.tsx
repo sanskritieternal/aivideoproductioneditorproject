@@ -2198,7 +2198,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                             title={supported ? VIDEO_RESOLUTION_LABELS[rung] : `${VIDEO_RESOLUTION_LABELS[rung]}: this engine cannot make it, so it would use ${fitResolution(resolutionSpec, rung).resolution}`}
                             aria-pressed={selected}
                             onClick={() => setWantedResolution(rung)}
-                            className={`app-button ${selected ? 'app-primary' : 'app-secondary'} text-xs ${supported ? '' : 'opacity-60'}`}
+                            className={`app-button ${selected ? 'app-primary' : 'app-secondary'} text-xs ${supported ? '' : 'outline outline-1 outline-dashed outline-offset-[-2px] outline-fg-subtle'}`}
                           >
                             {rung}
                           </button>
