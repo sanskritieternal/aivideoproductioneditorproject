@@ -81,6 +81,21 @@ export function depthNodeImage(comp: Composition, node: CompNode, input: HTMLCan
   return latestByNode.get(node.id) ?? null;
 }
 
+/**
+ * A hint for a long clip: with "Every frame" the model runs once per frame (about 15 s each on the tested PC), so a clip of many
+ * seconds takes very long. Says what that costs and what to change. Returns '' when there is nothing to warn about.
+ */
+export function depthSpeedHint(params: { engine?: unknown; mode?: unknown; resolution?: unknown }, comp: { fps: number; durationSeconds: number }, lastInferenceMs: number | null): string {
+  if (String(params.engine ?? 'depth-anything-v2-small') === 'gradient') return '';
+  if (String(params.mode ?? 'frame') !== 'frame') return '';
+  const frames = Math.round(Math.max(0, comp.durationSeconds) * Math.max(1, comp.fps));
+  if (frames < 48) return '';
+  const perFrame = lastInferenceMs && lastInferenceMs > 0 ? lastInferenceMs : 15000;
+  const minutes = Math.round((frames * perFrame) / 60000);
+  const smaller = Number(params.resolution ?? 518) > 364 ? ' or Resolution 364' : '';
+  return `Every frame on ${frames} frames is about ${minutes} min of depth work. For a steady camera set Calculation to "Once"${smaller}.`;
+}
+
 export function depthNodeState(comp: Composition, node: CompNode, time: number): DepthNodeState {
   const key = depthKey(comp, node, time);
   const engine = String(paramsAt(node, time).engine ?? 'depth-anything-v2-small');

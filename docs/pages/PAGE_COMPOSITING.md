@@ -15,6 +15,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - Press **Write EXR** to save the current frame as an OpenEXR file (half precision, ZIP) in the Media Bin.
 - Add **3D** nodes: **Text 3D** (extruded text), **Image Plane 3D** (a picture as a flat plane in 3D space), **Camera 3D**, **Renderer 3D** and **Depth Map**. In the Nuke view they are called Text3D, Card, Camera, ScanlineRender and DepthGenerator. Renderer 3D draws the 3D objects over your shot.
 - Use **Depth Map** to let the app guess how far each part of a shot is from the camera. Connect the shot to Depth Map, then connect Depth Map to the **depth** input of Renderer 3D. With **Depth occlusion** switched on, 3D objects disappear behind things that are closer to the camera.
+- Depth Map is slow on video: with **Calculation: Every frame** it runs the model once for each frame, about 15 seconds each on the tested PC. For a long clip the Depth Map settings show how long that would take. Set **Calculation** to **Once (steady camera)**, or **Resolution** to 364, or use the **Gradient (no model)** method.
 - Ask Claude or Codex to build a 3D title over a shot with the MCP tools **fusion_3d_title** and **fusion_depth_estimate**.
 - In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
 
