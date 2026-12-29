@@ -3,10 +3,10 @@
  * timing, errors) and a hint line for the 3D nodes.
  */
 import React, { useEffect, useState } from 'react';
-import type { CompNode, Composition } from '../fusion-shared/compModel';
+import { paramsAt, type CompNode, type Composition } from '../fusion-shared/compModel';
 import { onCompInvalidate } from '../fusion-shared/compAsync';
 import { DEPTH_MODEL, getDepthStatus, onDepthStatus, prepareDepthModel } from '../fusion-shared/depthEstimator';
-import { clearDepthCache, depthNodeState } from '../fusion-shared/depthNode';
+import { clearDepthCache, depthNodeState, depthSpeedHint } from '../fusion-shared/depthNode';
 
 const HINTS: Partial<Record<CompNode['type'], string>> = {
   text3d: 'Connect Text3D to an object input of a Renderer3D. Font file: full path to a .ttf or .otf file, for example C:/Windows/Fonts/arial.ttf.',
@@ -24,6 +24,7 @@ export const DepthStatusPanel: React.FC<{ comp: Composition; node: CompNode; tim
   useEffect(() => onCompInvalidate(() => setTick((value) => value + 1)), []);
   const state = depthNodeState(comp, node, time);
   const mb = Math.round(DEPTH_MODEL.bytes / 1e6);
+  const speedHint = depthSpeedHint(paramsAt(node, time), comp, status.lastInferenceMs ?? null);
   let text: string;
   if (state.engine === 'gradient') text = 'Gradient - no model needed.';
   else if (status.state === 'downloading') text = `Downloading model (${mb} MB, once, free) ... ${Math.round(status.progress * 100)} %`;
@@ -36,6 +37,7 @@ export const DepthStatusPanel: React.FC<{ comp: Composition; node: CompNode; tim
     <div className="pe-group" data-automation-id={`${automationId}-depth-status`}>
       <div className="pe-group__title">Depth estimation</div>
       <p className="pe-hint">{text}</p>
+      {speedHint && <p className="pe-hint" data-automation-id={`${automationId}-depth-speed`}>{speedHint}</p>}
       <div style={{ display: 'flex', gap: 6 }}>
         <button type="button" className="pe-select" onClick={() => void prepareDepthModel().catch(() => undefined)} data-automation-id={`${automationId}-depth-prepare`}>
           Load model

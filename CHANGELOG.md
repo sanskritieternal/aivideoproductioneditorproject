@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Depth Map shows a hint when it is set to Every frame on a long clip: how many frames and about how long the depth work takes, and to choose "Once (steady camera)" or Resolution 364 to make it faster.
+
 ## [4.0.18] - 2026-12-28
 
 ### Added
