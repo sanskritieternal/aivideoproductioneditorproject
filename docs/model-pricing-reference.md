@@ -25,7 +25,7 @@ This document mirrors `api/usage/record.js` billing rates.
   - <https://fal.ai/krea-3> (Krea 3: $0.025 per megapixel, output plus references)
   - <https://fal.ai/flux-video-free> (FLUX.3 video: $0.17/s at 720p, $0.29/s at 1080p)
 - MachGen pricebook: <https://www.machgen.ai/pricing> (MiniMax H3 Turbo $0.02/s, $0.01/s promotion until Nov 1, 2026; FLUX.2 dev $0.004/MP; HiDream O1 $0.003/MP). MachGen runs on the user's own key and is never billed as hosted credits; these rates only feed the usage estimate.
-- Sonauto developer pricing: <https://sonauto.ai/developers>
+- Sonauto developer pricing: <https://treblo.com/developers>
 - Black Forest Labs pricing (Flux family): <https://bfl.ai/pricing>
 - OpenAI image pricing reference (GPT image family): <https://openai.com/api/pricing/>
 

@@ -48,7 +48,7 @@ export const KEY_CARDS: readonly KeyCard[] = [
 
   { id: 'elevenlabs', providerId: 'elevenlabs', storageKey: 'elevenlabs_api_key', group: 'audio', label: 'ElevenLabs', placeholder: 'sk-…', usedFor: 'Voiceovers and Scribe subtitle transcription.', href: 'https://elevenlabs.io/app/settings/api-keys', essential: true },
   { id: 'sarvam', providerId: 'sarvam', storageKey: 'sarvam_api_key', group: 'audio', label: 'Sarvam', placeholder: 'Sarvam API key', usedFor: 'Voices for Hindi, Gujarati, Marathi, Bengali, Tamil and other Indian languages. Not run with a real key yet.', href: 'https://dashboard.sarvam.ai/' },
-  { id: 'sonauto', providerId: 'sonauto', storageKey: 'sonauto_api_key', group: 'audio', label: 'Sonauto', placeholder: 'sa_…', usedFor: 'Full-song music generation.', href: 'https://sonauto.ai/developers' },
+  { id: 'sonauto', providerId: 'sonauto', storageKey: 'sonauto_api_key', group: 'audio', label: 'Sonauto', placeholder: 'sa_…', usedFor: 'Full-song music generation.', href: 'https://treblo.com/developers' },
   { id: 'sonilo', providerId: 'sonilo', storageKey: 'sonilo_api_key', group: 'audio', label: 'Sonilo', placeholder: 'sk-…', usedFor: 'Licensed music and SFX nodes in Node Space.', href: 'https://platform.sonilo.com/dashboard/api-keys' },
   { id: 'deepgram', providerId: 'deepgram', storageKey: 'deepgram_api_key', group: 'audio', label: 'Deepgram', placeholder: 'Deepgram API key', usedFor: 'Speech-to-text (Nova-3) with word times and speakers. Choose it under Subtitle transcription. Not run with a real key yet.', href: 'https://console.deepgram.com/' },
 

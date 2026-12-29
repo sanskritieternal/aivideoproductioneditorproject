@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The Sonauto key card, the AI Assistant and the pricing notes link to treblo.com/developers, where Sonauto moved its developer pages (the app still calls api.sonauto.ai, which answers; a song with a real key is still to be tried)
+
 ### Added
 
 - Depth Map shows a hint when it is set to Every frame on a long clip: how many frames and about how long the depth work takes, and to choose "Once (steady camera)" or Resolution 364 to make it faster.

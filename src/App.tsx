@@ -7249,7 +7249,7 @@ It may have been moved or deleted.`);
         xai: 'https://console.x.ai/',
         elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
         worldlabs: 'https://platform.worldlabs.ai/',
-        sonauto: 'https://sonauto.ai/developers',
+        sonauto: 'https://treblo.com/developers',
         sonilo: 'https://platform.sonilo.com/dashboard/api-keys',
         machgen: 'https://www.machgen.ai/profile/api-keys',
         unsplash: 'https://unsplash.com/developers',

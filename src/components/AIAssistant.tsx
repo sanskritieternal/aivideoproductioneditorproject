@@ -111,7 +111,7 @@ const API_SETUP_GUIDE = [
   'xAI: https://console.x.ai/',
   'ElevenLabs: https://elevenlabs.io/app/settings/api-keys',
   'World Labs: https://platform.worldlabs.ai/',
-  'Sonauto: https://sonauto.ai/developers',
+  'Sonauto: https://treblo.com/developers',
 ].join('\n');
 
 const ASSISTANT_SYSTEM_INSTRUCTION = `You are the AI Studio Assistant for AI Video Production Editor.
