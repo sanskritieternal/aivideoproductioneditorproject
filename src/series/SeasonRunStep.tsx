@@ -1,5 +1,5 @@
 /** Season run (plan 108, stage 11): make several episodes one after another. It will not start without a spending limit. */
-import React, { useMemo, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getForm, patchForm, subscribeForm, type PauseChoice } from './runForm';
 import { notify } from '../services/appDialogs';
 import type { ShotPrompt } from '../types';
@@ -111,7 +111,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
       sayRun(result && result.ok === false && counted.source !== 'read' ? 'The run stopped before it made anything, so no cost was counted.' : counted.note);
       // A run that stopped before making anything is not charged the planning number: only a cost that was read counts.
-      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it on the Projects page, then press Resume there (this page does not follow that queue).${counted.source === 'read' ? ` ${counted.note}` : ''}` };
+      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it, then press Resume here.${counted.source === 'read' ? ` ${counted.note}` : ''}` };
       return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };
@@ -123,8 +123,19 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
     } catch (problem) { notify(problem instanceof Error ? problem.message : String(problem), { tone: 'error' }); }
   };
   const resume = () => resumeRun(stepFn, capNumber > 0 ? capNumber : undefined);
-  const stop = () => stopRun();
   const working = status === 'running';
+  // While the project's own autonomous run waits for the person, this page shows why and has the Resume (APP-1147).
+  const projectRef = useRef(project);
+  projectRef.current = project;
+  const [held, setHeld] = useState<string | null>(null);
+  useEffect(() => {
+    if (status !== 'running') { setHeld(null); return undefined; }
+    const tick = () => setHeld(projectRef.current?.autonomous?.held() ?? null);
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [status]);
+  const stop = () => { stopRun(); if (held) projectRef.current?.autonomous?.stop(); };
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -156,6 +167,12 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
         <div aria-live="polite" className="space-y-1 text-sm">
           <p><span className="font-medium text-fg">{STATUS_TEXT[status]}.</span> <span className="text-fg-muted">{log}</span></p>
           {waiting && <p className="text-warn">{waiting.text}</p>}
+          {held && (
+            <div className="space-y-1 rounded-md border border-line bg-surface p-2">
+              <p className="text-warn">The project's own run is waiting for you: {held}</p>
+              <button type="button" className="app-button app-secondary" onClick={() => projectRef.current?.autonomous?.resume()}>Resume the project's run</button>
+            </div>
+          )}
           <p className="text-xs text-fg-muted">Counted so far: {spent.toFixed(2)} of {runCap > 0 ? runCap : capNumber > 0 ? capNumber : '(no limit set)'}</p>
           <div className="h-2 overflow-hidden rounded-full border border-line bg-surface" role="progressbar" aria-valuenow={(runCap || capNumber) > 0 ? Math.min(100, Math.round((spent / (runCap || capNumber)) * 100)) : 0} aria-valuemin={0} aria-valuemax={100} aria-label="Share of the limit used"><div className="h-full bg-accent" style={{ width: `${(runCap || capNumber) > 0 ? Math.min(100, (spent / (runCap || capNumber)) * 100) : 0}%` }} /></div>
         </div>

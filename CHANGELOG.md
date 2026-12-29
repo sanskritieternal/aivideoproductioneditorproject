@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.19] - 2026-12-29
+
+### Changed
+
+- **Series, Season run follows the project's own run** (APP-1147): when an episode's autonomous run is held for your OK or a problem, the Season run page now keeps waiting, shows why, and has a "Resume the project's run" button. Resume on the Projects page still works. Stop on this page also stops the held run. Before, the page gave the step up and said to press Resume on the Projects page.
+
 ## [4.0.18] - 2026-12-28
 
 ### Added
