@@ -7,7 +7,7 @@ const P = 'F:\\a\\ep1';
 const snap = (status: AutonomousQueueSnapshot['status'], item: 'queued' | 'running' | 'needs-you' | 'done', extra: Partial<AutonomousQueueSnapshot> = {}, error?: string): AutonomousQueueSnapshot => ({ status, projects: [{ path: P, status: item, attempts: 1, ...(error ? { error } : {}) }], ...extra });
 const noSleep = async () => {};
 
-test('a project run held for the person is named, with or without the queue paused (APP-1147)', () => {
+test('a project run held for the person is named, with or without the queue paused (APP-1149)', () => {
   assert.equal(heldReason('waiting for your OK before: Frames', null), 'waiting for your OK before: Frames');
   assert.equal(heldReason(null, snap('paused', 'running', { pauseReason: 'The key is out of credit.' })), 'The key is out of credit.');
   assert.equal(heldReason(null, snap('paused', 'running')), 'The autonomous run is paused.');
@@ -15,7 +15,7 @@ test('a project run held for the person is named, with or without the queue paus
   assert.equal(heldReason(null, snap('paused', 'running'), ['F:\\other']), null, 'a queue paused for other projects does not hold this one');
 });
 
-test('the Season run keeps waiting while the project run is held, then goes on when it is resumed (APP-1147)', async () => {
+test('the Season run keeps waiting while the project run is held, then goes on when it is resumed (APP-1149)', async () => {
   const steps: Array<ReturnType<typeof readOne>> = [];
   const readOne = (hold: string | null, snapshot: AutonomousQueueSnapshot) => ({ hold, snapshot });
   steps.push(readOne(null, snap('running', 'running')));

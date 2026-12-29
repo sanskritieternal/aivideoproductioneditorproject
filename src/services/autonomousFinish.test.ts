@@ -69,7 +69,7 @@ test('rough cut: clips already on the Timeline but a recording made afterwards i
   assert.equal(exportTargetSize('custom'), null);
 });
 
-test('final render: the video is named after this project, not the project the Export page was last used with (APP-1149)', async () => {
+test('final render: the video is named after this project, not the project the Export page was last used with (APP-1151)', async () => {
   const { renderFinalForRun } = await import('./autonomousFinish.ts');
   const { getExportState, setExportState, resetExportStoreForTests } = await import('../workspaces/export-pro/exportStore.ts');
   const { registerLiveCommand } = await import('../mcp/liveCommands.ts');

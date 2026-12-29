@@ -8,14 +8,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- **Series and autonomous runs named the finished video after another project** (APP-1149): when a run made the final video before the Export page had been opened for the project, the file took the name of the project the page was last used with (for example Episode 1 came out as the title of a deleted test project). The run now names it after the project's own title first.
-- **Series, Season run could not write a missing script** (APP-1148): an episode with no script now gets its script written before its project is made, as the run says it does. Before, it stopped at the first step with a message about a folder.
+- **Series and autonomous runs named the finished video after another project** (APP-1151): when a run made the final video before the Export page had been opened for the project, the file took the name of the project the page was last used with (for example Episode 1 came out as the title of a deleted test project). The run now names it after the project's own title first.
+- **Series, Season run could not write a missing script** (APP-1150): an episode with no script now gets its script written before its project is made, as the run says it does. Before, it stopped at the first step with a message about a folder.
 
 ## [4.0.19] - 2026-12-29
 
 ### Changed
 
-- **Series, Season run follows the project's own run** (APP-1147): when an episode's autonomous run is held for your OK or a problem, the Season run page now keeps waiting, shows why, and has a "Resume the project's run" button. Resume on the Projects page still works. Stop on this page also stops the held run. Before, the page gave the step up and said to press Resume on the Projects page.
+- **Series, Season run follows the project's own run** (APP-1149): when an episode's autonomous run is held for your OK or a problem, the Season run page now keeps waiting, shows why, and has a "Resume the project's run" button. Resume on the Projects page still works. Stop on this page also stops the held run. Before, the page gave the step up and said to press Resume on the Projects page.
 
 ## [4.0.18] - 2026-12-28
 

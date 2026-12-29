@@ -9918,7 +9918,7 @@ Or add the new clips after the last one?`,
             runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
                 await autonomousRun.run(paths);
                 // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
-                // While the project's run is held for the person's OK or a problem, it keeps waiting: Resume works here or on the Projects page (APP-1147).
+                // While the project's run is held for the person's OK or a problem, it keeps waiting: Resume works here or on the Projects page (APP-1149).
                 return waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
             } : undefined,
             // What the Season run page shows and presses while the project's run is held.

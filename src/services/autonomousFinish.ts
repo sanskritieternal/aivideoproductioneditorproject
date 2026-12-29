@@ -178,7 +178,7 @@ export const renderFinalForRun = async (
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   // The Export page names the file and sets the range for a project when it is opened, but the run can make the video before the page was ever
-  // open for this project: then the page still holds the name of the project it was last used with (APP-1149).
+  // open for this project: then the page still holds the name of the project it was last used with (APP-1151).
   const projectPath = String(context.getState().projectPath || '');
   let lastProject: string | null = null;
   try { lastProject = globalThis.localStorage?.getItem(EXPORT_PROJECT_KEY) ?? null; } catch { /* no storage */ }

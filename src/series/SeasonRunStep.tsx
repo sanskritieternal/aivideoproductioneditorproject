@@ -127,7 +127,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
   };
   const resume = () => resumeRun(stepFn, capNumber > 0 ? capNumber : undefined);
   const working = status === 'running';
-  // While the project's own autonomous run waits for the person, this page shows why and has the Resume (APP-1147).
+  // While the project's own autonomous run waits for the person, this page shows why and has the Resume (APP-1149).
   const projectRef = useRef(project);
   projectRef.current = project;
   const [held, setHeld] = useState<string | null>(null);

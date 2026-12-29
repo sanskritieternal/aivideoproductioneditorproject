@@ -221,7 +221,7 @@ test('a raised limit lets a run that stopped at the limit take the same step aga
   assert.equal(run.report().parked.length, 0);
 });
 
-test('an episode without a script gets its script written before its project is made (APP-1148)', async () => {
+test('an episode without a script gets its script written before its project is made (APP-1150)', async () => {
   log.length = 0;
   const run = createRun({ episodes: [{ id: 'a' }, { id: 'b', hasScript: true }], cap: 100, pauseRule: 'never', writeMissingScripts: true });
   assert.equal(await run.go(fake()), 'finished');
@@ -230,7 +230,7 @@ test('an episode without a script gets its script written before its project is 
   assert.deepEqual(stepsOf('b').slice(0, 2), ['send', 'setup'], 'an episode that has a script keeps its order');
 });
 
-test('a missing script still parks the episode before anything is made when writing is not allowed (APP-1148)', async () => {
+test('a missing script still parks the episode before anything is made when writing is not allowed (APP-1150)', async () => {
   log.length = 0;
   const run = createRun({ episodes: [{ id: 'a' }], cap: 100, pauseRule: 'never', writeMissingScripts: false });
   await run.go(fake());
