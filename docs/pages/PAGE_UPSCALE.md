@@ -31,3 +31,4 @@ Use this page to raise the resolution of pictures and clips, and compare the res
 - **Bria Video (up to 8K)** is the one video model that reaches 8K (7680 x 4320). It makes a clip 2x or 4x larger, costs about $0.05 per second of output before any margin, and enlarges without rebuilding detail as strongly as Topaz. Topaz and Crystal stop at 4K. It has not been run with a real key yet.
 - **Upscale to 8K** under a finished picture or clip on the Make Image and Make Video pages opens this page with that file, the 8K size and, for a clip, the Bria Video model already chosen.
 - In the Calm single sidebar style the picture gets more room: the side panels are narrower. Nothing else changes.
+- An SVG picture cannot be upscaled: it is already lines and shapes. The page says so and does not queue it. Use a PNG, JPEG or WebP picture.

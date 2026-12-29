@@ -6,10 +6,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Resolution buttons an engine cannot make on the Make Video page keep readable text and show a dashed outline instead of fading; the small arrow on the shot cards of Concept, Storyboard and Filming is no longer faded
 - The Sonauto key card, the AI Assistant and the pricing notes link to treblo.com/developers, where Sonauto moved its developer pages (the app still calls api.sonauto.ai, which answers; a song with a real key is still to be tried)
 
 ### Added
 
+- Asset Library: a selected picture has a Convert to SVG button (price shown first, needs a fal.ai key); Upscale says an SVG picture cannot be upscaled instead of queuing it
 - Depth Map shows a hint when it is set to Every frame on a long clip: how many frames and about how long the depth work takes, and to choose "Once (steady camera)" or Resolution 364 to make it faster.
 
 ## [4.0.18] - 2026-12-28
