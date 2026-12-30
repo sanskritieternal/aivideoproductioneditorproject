@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 134 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1031 (listed at the end) |
+| Completed or closed tracker rows | 1032 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -52,7 +52,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02); 2026-12-29 read: the follow-ups are on main too (APP-822 estimate saved and shown besid… |
-| APP-996 | App | Issue | Sonauto moved its developer pages to treblo.com | Pending | Links fixed 2026-12-29 (unreleased, treblo.com/developers answers 200); the API address and a song with a real key are still unchecked |
+| APP-996 | App | Issue | Sonauto moved its developer pages to treblo.com | Pending | Links fixed and released in 4.0.21 (treblo.com/developers answered 200 again on 2026-12-30); the API address and a song with a real key are still unchecked (th… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -69,7 +69,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
-| GEN-056 | Script generator | Bug | 5 checker tests fail on main: "the TypeScript checker gives the frozen Python answer" for 01_Makar_Sankranti_Test, 02_Ekadashi, 03_Ayurveda_Beyond_Herbs, _chap… | On hold | Cause found, not a code change (owner said on 2026-12-20 they changed nothing, and to carry on with the other work; seen with `git status` in the D: folder: it… |
 
 ## 2. Owner list (needs the user, or work saved for later)
 
@@ -312,7 +311,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1031 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1032 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1311,6 +1310,7 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-053 | Completed | The generator does not write `chainLongShots` (chain long shots into one clip) and `musicMix` (music level, dip and fades), two Project Set… |
 | GEN-054 | Completed | `styleReferences` is marked `written` in the field guide, and the bible has the line, but the importer does not put it on the project: the… |
 | GEN-055 | Completed | Nothing checked that a field marked `written` in the field guide really reaches the saved project, so a gap such as APP-964 (audioPolicy) w… |
+| GEN-056 | Completed | 5 checker tests fail on main: "the TypeScript checker gives the frozen Python answer" for 01_Makar_Sankranti_Test, 02_Ekadashi, 03_Ayurveda… |
 | GEN-057 | Completed | The checker warned "has narration but cites no source" on every narrated shot of a story film (10 of 13 warnings in the 3D cartoon), even w… |
 | GEN-058 | Completed | A new field added to the brief or the bible form was not checked against the generator's files |
 | GEN-059 | Completed | Only one sample film (the 3D cartoon) was used to check the generator's files, so fields that only other kinds of film use stayed unchecked |
