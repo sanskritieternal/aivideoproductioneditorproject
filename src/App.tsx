@@ -111,7 +111,7 @@ import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
 import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
-import { setSpendAsker } from './services/spendGuard';
+import { setSpendAsker, setSpendProject } from './services/spendGuard';
 import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
@@ -1149,6 +1149,8 @@ function App() {
         setIsAssistantVisible(true);
     }, []);
     const [projectPath, setProjectPath] = useState<string | null>(null);
+    // The open project's own spending limit (audit F-0075).
+    useEffect(() => { setSpendProject(projectPath); }, [projectPath]);
     // What is typed on a page is kept for the project it was typed in.
     useEffect(() => { setDraftProject(draftProjectKey(projectPath, 'unsaved')); }, [projectPath]);
     const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));

@@ -12,7 +12,7 @@ import type { SearchOption } from '../../components/searchSelectModel';
 import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
 import { useGenerationLanes } from '../../hooks/useGenerationLanes';
 import { GENERATION_LANES_MAX, GENERATION_LANES_MIN, getProjectLanes, hasOwnGenerationLanes, hasProjectLanes, setGenerationLanes, setProjectLane, subscribeGenerationLanes } from '../../services/generationLanes';
-import { getSpendSettings, setSpendSettings } from '../../services/spendGuard';
+import { getSpendSettings, projectSpent, setSpendSettings } from '../../services/spendGuard';
 import { fitResolution, resolutionChoices } from '../../config/videoResolutions';
 import { videoResolutionSpecForEngine } from '../../services/videoResolutionForEngine';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -410,6 +410,10 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                     <span className="text-[10px] text-fg-muted">in the price unit you typed in Settings; paid batches stop when it is reached. It counts since the editor was opened.</span>
                                 </>
                             ) : <span className="text-[10px] text-fg-muted">no limit</span>}
+                        </Row>
+                        <Row label="Limit for this project" sub="0 = none" id="setup.spend-project">
+                            <input type="number" min={0} className="app-input text-xs" style={{ width: '6rem' }} aria-label="Limit for this project" value={setupPrefs.spendLimit || 0} onChange={(event) => updateSetupPrefs({ spendLimit: Math.max(0, Number(event.target.value) || 0) })} />
+                            <span className="text-[10px] text-fg-muted">all paid work on this project stops at this amount; {projectSpent(uiPrefsScope).toFixed(2)} counted so far.</span>
                         </Row>
                     </Card>
 

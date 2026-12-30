@@ -99,6 +99,24 @@ type Request = {
 
 const money = (value: number) => (Math.round(value * 100) / 100).toString();
 
+/** The open project: its own limit (Setup, or the series it came from) counts what was spent on it, across restarts (audit F-0075). */
+let openProject = '';
+export const setSpendProject = (path: string | null | undefined) => { openProject = String(path || '').trim().toLowerCase(); };
+const projectSpentKey = (project: string) => `studio_spend_project_v1:${project}`;
+export const projectSpent = (path: string, store: Store | null = defaultStore()): number => clean(store?.getItem(projectSpentKey(path.trim().toLowerCase())));
+/** Read straight from the Project work prefs (PROJECT_HUB_UI_PREFS_KEY), where Setup and "Send" from a series keep it. */
+const projectLimit = (store: Store | null): number => {
+  if (!openProject) return 0;
+  try { return clean(JSON.parse(store?.getItem('project_hub_ui_prefs_v1') || '{}')?.[openProject]?.setup?.spendLimit); } catch { return 0; }
+};
+
+/** The money a season run has left (audit F-0006); null when no run holds a limit. */
+let run: { left: number } | null = null;
+export const setRunBudget = (left: number | null) => { run = left === null ? null : { left: Math.max(0, left) }; };
+
+/** True when any money limit applies, so a price that is not known has to be asked about. */
+export const moneyLimitOn = (store: Store | null = defaultStore()): boolean => getSpendSettings(store).maxCost > 0 || projectLimit(store) > 0 || run !== null;
+
 const decide = (request: Request, store: Store | null): SpendDecision => {
   const settings = getSpendSettings(store);
   const items = Math.max(1, Math.floor(request.items ?? 1));
@@ -109,12 +127,20 @@ const decide = (request: Request, store: Store | null): SpendDecision => {
     return { ok: false, limit: 'session', reason: `Stopped: ${session.items} paid items have already been started this session, and the limit is ${settings.maxItemsPerSession}. Raise the limit to continue.` };
   }
   // With no provider named only the item limits apply: the shared render behind it names the model and checks the money.
-  if (settings.maxCost > 0 && request.provider !== undefined) {
+  if (moneyLimitOn(store) && request.provider !== undefined) {
     const price = spendPrice(request.provider, store);
     if (price === null && !allowedUnpriced.has(request.provider)) {
       return { ok: false, limit: 'price', reason: `Stopped: a spending limit is set, and the price of ${request.provider || 'this model'} is not known. Answer the question in the editor, or type its price (Set price per item), then try again.` };
     }
-    if (price !== null && session.cost + price * items > settings.maxCost) {
+    const cost = (price ?? 0) * items;
+    const own = projectLimit(store);
+    if (price !== null && own > 0 && projectSpent(openProject, store) + cost > own) {
+      return { ok: false, limit: 'cost', reason: `Stopped: this would take this project to ${money(projectSpent(openProject, store) + cost)}, over its limit of ${money(own)}. Raise "Limit for this project" in Project Setup to continue.` };
+    }
+    if (price !== null && run && cost > run.left) {
+      return { ok: false, limit: 'cost', reason: `Stopped: the season run has ${money(run.left)} left and this costs about ${money(cost)}. To go on, press Stop, raise the limit of the run, then Resume.` };
+    }
+    if (price !== null && settings.maxCost > 0 && session.cost + price * items > settings.maxCost) {
       return { ok: false, limit: 'cost', reason: `Stopped: this would take the session to ${money(session.cost + price * items)}, over the limit of ${money(settings.maxCost)} (using your price per item, else the app's price list).` };
     }
   }
@@ -133,7 +159,10 @@ export const recordSpend = (request: Pick<Request, 'items' | 'provider'> = {}, s
   const items = Math.max(1, Math.floor(request.items ?? 1));
   session.items += items;
   const price = spendPrice(request.provider, store);
-  if (price !== null) session.cost += price * items;
+  if (price === null) return;
+  session.cost += price * items;
+  if (run) run.left = Math.max(0, run.left - price * items);
+  if (openProject) try { store?.setItem(projectSpentKey(openProject), String(projectSpent(openProject, store) + price * items)); } catch { /* storage full */ }
 };
 
 export const describeSpendStatus = (store: Store | null = defaultStore()) => {

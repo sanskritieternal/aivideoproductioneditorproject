@@ -83,3 +83,8 @@ test('a folder name with no placeholder still gives each episode its own folder 
   assert.equal(episodeFolderName(series, 'b'), 'QA Realm - S01E02');
   assert.equal(episodeFolderName({ ...series, folderPattern: 'Film {title}' }, 'a'), 'Film The Gate');
 });
+
+test('the amount per episode reaches the episode project as its own limit (audit F-0075)', () => {
+  assert.equal(setupToProject({ limitSpending: true, amountPerEpisode: 5 }).setup.spendLimit, 5);
+  assert.equal(setupToProject({ limitSpending: false, amountPerEpisode: 5 }).setup.spendLimit, undefined);
+});

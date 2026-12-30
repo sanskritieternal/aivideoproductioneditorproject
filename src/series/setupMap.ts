@@ -93,6 +93,7 @@ export const setupToProject = (setup: SeriesSetup): ProjectFromSetup => {
   if (isExportTargetId(setup.exportTarget)) prefs.exportTarget = setup.exportTarget;
   if (setup.autonomous !== undefined) prefs.runMode = setup.autonomous ? 'autonomous' : 'manual';
   if (setup.pauseRule) prefs.pauseMode = setup.pauseRule;
+  if (setup.limitSpending && setup.amountPerEpisode > 0) prefs.spendLimit = setup.amountPerEpisode;
   if (setup.music && setup.music !== 'None') bible.musicMix = { volume: 0.3, duck: true };
   return { bible, setup: prefs, hub };
 };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
+import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, setRunBudget, setSpendProject, projectSpent, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
 import { setPricePerItem } from './batchEstimate.ts';
 
 const makeStore = () => {
@@ -97,4 +97,30 @@ test('the gate inside a render asks about an unknown price, counts what it lets 
   assert.equal(getSessionSpend().cost, 0, 'free here');
   assert.equal(checkSpend({}, store).ok, true, 'no model named: item limits only');
   setSpendAsker(null);
+});
+
+test('a project limit stops at its amount and is still counted after a restart', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setPricePerItem('pic', 2, store);
+  store.setItem('project_hub_ui_prefs_v1', JSON.stringify({ 'f:/show/ep1': { setup: { spendLimit: 5 } } }));
+  setSpendProject('F:/show/ep1');
+  recordSpend({ provider: 'pic' }, store); recordSpend({ provider: 'pic' }, store);
+  resetSessionSpend();
+  assert.equal(projectSpent('F:/show/ep1', store), 4);
+  assert.match(checkSpend({ provider: 'pic' }, store).reason || '', /this project to 6/);
+  setSpendProject(null);
+  assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
+});
+
+test('what a season run has left is held inside an episode', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setPricePerItem('pic', 2, store);
+  setRunBudget(5);
+  let made = 0;
+  while (made < 9 && checkSpend({ provider: 'pic' }, store).ok) { recordSpend({ provider: 'pic' }, store); made += 1; }
+  assert.equal(made, 2);
+  setRunBudget(null);
+  assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
 });

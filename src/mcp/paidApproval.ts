@@ -11,7 +11,7 @@
  *
  * No approver is installed in tests and headless runs, where paid tools behave as before. The editor installs one at start-up.
  */
-import { checkSpend, describeSpendStatus, getSpendSettings, recordSpend, spendPrice } from '../services/spendGuard.ts';
+import { checkSpend, describeSpendStatus, moneyLimitOn, recordSpend, spendPrice } from '../services/spendGuard.ts';
 
 export type PaidApprover = (info: { tool: string; limitsOn: boolean; /** A money limit is on and the price of this call is not known: the answer covers this one call. */ once?: boolean }) => Promise<boolean>;
 
@@ -75,7 +75,7 @@ export const gatePaidTool = async (tool: string, options: { model?: unknown; /**
   const model = typeof options.model === 'string' && spendPrice(options.model) !== null ? options.model : undefined;
   const spend = checkSpend({ provider: model });
   if (!spend.ok) return { ok: false, message: spend.reason };
-  if (approver && !options.countedInside && !model && getSpendSettings().maxCost > 0) return gateOneCall(approver, tool);
+  if (approver && !options.countedInside && !model && moneyLimitOn()) return gateOneCall(approver, tool);
   if (approver && !approvedForSession) {
     if (refused) {
       // Told once without opening the question again; a later call asks anew.
