@@ -190,6 +190,9 @@ const SceneMap3DView: React.FC<SceneMap3DViewProps> = ({ scene, selectedElementI
   const groupsRef = useRef<Map<string, THREE.Group>>(new Map());
   const dragRef = useRef<{ id: string; offset: THREE.Vector3 } | null>(null);
   const framedRef = useRef(false);
+  // The pointer handlers are added once, so they call the newest callback: the first one would undo every later change (audit F-0067).
+  const onMoveRef = useRef(onMoveElement);
+  onMoveRef.current = onMoveElement;
   const [viewFromCamera, setViewFromCamera] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -265,7 +268,7 @@ const SceneMap3DView: React.FC<SceneMap3DViewProps> = ({ scene, selectedElementI
       toPointer(event);
       const id = pickElement();
       onSelectElement(id);
-      if (id && onMoveElement) {
+      if (id && onMoveRef.current) {
         const group = groupsRef.current.get(id);
         const point = new THREE.Vector3();
         raycaster.ray.intersectPlane(plane, point);
@@ -300,10 +303,10 @@ const SceneMap3DView: React.FC<SceneMap3DViewProps> = ({ scene, selectedElementI
       } catch {
         // ignore
       }
-      if (drag && onMoveElement) {
+      if (drag && onMoveRef.current) {
         const group = groupsRef.current.get(drag.id);
         if (group) {
-          onMoveElement(drag.id, { x: group.position.x * PIXELS_PER_METRE, y: group.position.z * PIXELS_PER_METRE });
+          onMoveRef.current(drag.id, { x: group.position.x * PIXELS_PER_METRE, y: group.position.z * PIXELS_PER_METRE });
         }
       }
     };

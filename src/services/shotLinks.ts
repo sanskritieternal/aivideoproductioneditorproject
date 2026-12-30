@@ -32,7 +32,10 @@ export const remapLinkedShotNumbers = <T>(value: T, map: Map<number, number>): T
       let copy: Record<string, unknown> | null = null;
       for (const [key, entry] of Object.entries(record)) {
         let replaced: unknown = entry;
-        if (key === 'linkedShotNumbers' && Array.isArray(entry)) {
+        // A Camera plan shot names its storyboard shot by number too (audit F-0066).
+        if (key === 'storyboardShot' && typeof entry === 'number') {
+          replaced = mapNumber(entry, map);
+        } else if (key === 'linkedShotNumbers' && Array.isArray(entry)) {
           const mapped = entry.map((number) => mapNumber(number, map));
           if (mapped.some((number, index) => number !== entry[index])) replaced = mapped;
         } else if (entry && typeof entry === 'object') {

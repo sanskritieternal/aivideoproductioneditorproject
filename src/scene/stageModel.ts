@@ -110,6 +110,8 @@ export type StageShot = {
   storyboardShot?: number | null;
   /** Storyboard frame shown next to the camera in the plan. */
   frameUrl?: string | null;
+  /** The person saved this picture with the Frame button: a send does not make it again. */
+  frameKept?: boolean;
   /** Detached shots survive when their camera is deleted and are not re-derived. */
   detached?: boolean;
 };
@@ -330,6 +332,7 @@ const normalizeShot = (raw: unknown, index: number): StageShot | null => {
   }
   const frame = optStr(s.frameUrl, 8_000_000);
   if (frame) shot.frameUrl = frame;
+  if (frame && s.frameKept === true) shot.frameKept = true;
   if (s.detached === true) shot.detached = true;
   return shot;
 };

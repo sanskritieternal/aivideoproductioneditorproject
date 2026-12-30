@@ -1328,6 +1328,7 @@ function App() {
         if (changes.size === 0) return;
         setReviewData((previous) => remapReviewShotLinks(previous, changes));
         setSceneMapState((previous) => remapLinkedShotNumbers(previous, changes));
+        setSetDesignState((previous) => remapLinkedShotNumbers(previous, changes));
         setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
         amendStoryBible((previous) => {
             const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
