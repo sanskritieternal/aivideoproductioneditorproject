@@ -100,6 +100,17 @@ export const explainFailure = (reason: string): FailureAdvice => {
   return { title: TITLES[failure.kind], summary: failure.summary, nextStep: failure.nextStep };
 };
 
+/**
+ * Whether a failed step cost money, said only as far as it is known (audit WP-42): a refused request was never worked on;
+ * anything that broke while the provider may have been working is left to the account to tell.
+ */
+export const chargeNote = (reason: string): string => {
+  if (/API key is missing|Local only is on|ECONNREFUSED/i.test(reason)) return 'Nothing was charged.';
+  const { kind } = classifyFailure(reason);
+  if (kind === 'auth' || kind === 'quota-exhausted' || kind === 'rate-limited' || kind === 'bad-request') return 'Nothing was charged.';
+  return 'You may have been charged: check your provider account.';
+};
+
 /** The banner for a storyboard picture that could not be made. */
 export const shotFailureMessage = (reason: string): string => {
   const known = knownAdvice(reason);

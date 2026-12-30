@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ReviewPhase block of the render. Everything it reads comes in as props.
+import { withTakeInUse } from '../../utils/shotTakes';
+import { ShotTakesButton } from '../../components/ShotTakesButton';
 import { formatDayTime } from '../../utils/formatDay';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
@@ -430,6 +432,7 @@ export type ReviewPhaseProps = {
   reviewFeedback: ReviewFeedback;
   setError: (value: string | null) => void;
   setActivePhase: (phase: ProductionPhase) => void;
+  setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   shotPrompts: ShotPrompt[];
 };
 
@@ -452,6 +455,7 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
   reviewFeedback,
   setError,
   setActivePhase,
+  setShotPrompts,
   shotPrompts,
 }) => (
 <div className="space-y-6">
@@ -648,6 +652,10 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                                                     )}
                                                                 </div>
                                                                 <p className="text-fg-muted text-xs mb-2 line-clamp-2">{shot.description}</p>
+                                                                <div className="flex flex-wrap gap-2 mb-2">
+                                                                    <ShotTakesButton shot={shot} kind={shot.videoUrl ? 'video' : 'image'} label="Large view" />
+                                                                    <ShotTakesButton shot={shot} kind={shot.videoUrl ? 'video' : 'image'} compare label="Compare takes" onUse={(url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? withTakeInUse(entry, shot.videoUrl ? 'video' : 'image', url) : entry)))} />
+                                                                </div>
                                                                 {continuityReview && (
                                                                     <div className={`mb-2 rounded-md border px-2 py-1 text-[10px] ${continuityTone.pill}`}>
                                                                         {continuityReview.summary}

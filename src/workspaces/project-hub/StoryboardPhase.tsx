@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { withTakeInUse } from '../../utils/shotTakes';
 import { formatCinemascopeLabel } from './aspectRatio';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
@@ -716,7 +717,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" laneKind="image" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
-                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onUseTake={(shotNumber, kind, url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shotNumber ? withTakeInUse(entry, kind, url) : entry)))} onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {

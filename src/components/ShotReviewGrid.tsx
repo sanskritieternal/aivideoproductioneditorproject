@@ -1,3 +1,5 @@
+import { ShotTakesButton } from './ShotTakesButton';
+import type { ShotTakeKind } from '../utils/shotTakes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShotPrompt } from '../types';
@@ -14,6 +16,8 @@ type Props = {
   onRetry?: (shot: number) => void;
   /** Take the video model's sound off one shot's clip. */
   onRemoveSound?: (shot: number) => void;
+  /** Put another take of a shot in use. Without it the takes can only be looked at. */
+  onUseTake?: (shot: number, kind: ShotTakeKind, url: string) => void;
 };
 
 const STATE_LABEL: Record<GridCell['state'], string> = { done: 'Done', active: 'Running', pending: 'Waiting', failed: 'Failed', empty: 'Not made' };
@@ -68,7 +72,7 @@ const ClipFrames: React.FC<{ url: string }> = ({ url }) => {
   );
 };
 
-export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snapshot, title, onClose, onRetry, onRemoveSound }) => {
+export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snapshot, title, onClose, onRetry, onRemoveSound, onUseTake }) => {
   const [mode, setMode] = useState<GridMode>(initialMode);
   const [scene, setScene] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -77,7 +81,7 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
   const picked = selected === null ? null : shots.find((shot) => shot.shot === selected) || null;
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[data-testid="take-viewer"]')) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -111,6 +115,12 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
                   {picked.audioRemoved ? 'Sound removed' : 'Remove sound from this clip'}
                 </button>
               )}
+              {(['image', 'video'] as const).map((kind) => (
+                <React.Fragment key={kind}>
+                  <ShotTakesButton shot={picked} kind={kind} label={kind === 'image' ? 'Picture large' : 'Clip large'} onUse={onUseTake ? (url) => onUseTake(picked.shot, kind, url) : undefined} />
+                  <ShotTakesButton shot={picked} kind={kind} compare label={kind === 'image' ? 'Compare pictures' : 'Compare clips'} onUse={onUseTake ? (url) => onUseTake(picked.shot, kind, url) : undefined} />
+                </React.Fragment>
+              ))}
               {onRetry && <button type="button" className="app-button app-secondary text-xs" onClick={() => onRetry(picked.shot)}>Make this one again</button>}
               <button type="button" className="app-button app-secondary text-xs" onClick={() => setSelected(null)}>Hide</button>
             </div>

@@ -1,3 +1,4 @@
+import { TakeViewer } from '../components/TakeViewer';
 import { notify } from '../services/appDialogs';
 import { takeHandSpend } from '../services/spendGuard';
 import { formatAspectRatio } from './imageGen/imageGenModelUtils';
@@ -1839,6 +1840,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     setStatus('Stopped waiting in the editor. A provider job already submitted may continue in the provider account.');
   };
 
+  const [comparingResults, setComparingResults] = useState(false);
   const latestResults = useMemo(() => {
     const projectVideos = mediaItems.filter((item) => item.type === 'video');
     const combined = [...generated, ...projectVideos];
@@ -2848,7 +2850,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
           <aside className="space-y-4">
             <section className="app-panel p-5 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
+                {latestResults.length > 1 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setComparingResults(true)}>Compare clips</button>}
+              </div>
+              {comparingResults && latestResults.length > 1 && <TakeViewer title="Latest results" kind="video" takes={latestResults.map((item) => item.url)} currentIndex={0} compare onClose={() => setComparingResults(false)} />}
               {latestResults.length === 0 ? (
                 <div className="text-sm text-fg-subtle">Generate a video to see previews here.</div>
               ) : (

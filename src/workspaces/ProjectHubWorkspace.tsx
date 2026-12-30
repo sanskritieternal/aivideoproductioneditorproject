@@ -1,3 +1,5 @@
+import { withVoiceover } from '../utils/shotTakes';
+import { TakeViewer } from '../components/TakeViewer';
 import { usableRefinement } from '../services/refinedPrompt';
 import { shapeFor } from '../data/videoShape';
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
@@ -2085,7 +2087,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setMediaItems(prev => [...prev, namedItem]);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
                 ...s,
-                voiceoverUrl: namedItem.url,
+                ...withVoiceover(s, namedItem.url),
                 voiceoverIsGenerating: false,
             } : s));
         } catch (e) {
@@ -2553,15 +2555,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ? shotPrompts.find((shot) => shot.shot === compareState.shotId) || null
         : null;
     const compareVersions = compareShot ? buildShotVersionList(compareShot) : [];
-    const compareLeftIndex = compareState
-        ? Math.max(0, Math.min(compareState.leftIndex, compareVersions.length - 1))
-        : 0;
-    const compareRightIndex = compareState
-        ? Math.max(0, Math.min(compareState.rightIndex, compareVersions.length - 1))
-        : 0;
-    const compareLeftUrl = compareVersions[compareLeftIndex];
-    const compareRightUrl = compareVersions[compareRightIndex];
-
     const buildRelightSettings = (): RelightSettings => ({
         presetId: relightPresetId,
         directionId: relightDirectionId,
@@ -5796,7 +5789,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <MarketingPhase {...{ apiKeyReady, generateMarketingImage, handleError, imageSize, marketingImageModel, references, sceneWallState, setImageSize, setMarketingImageModel, setStoryBible, shotPrompts, storyBible }} />
                         )}
                         {activePhase === 'review' && (
-                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
+                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, setShotPrompts, shotPrompts }} />
                         )}
                     </div>
                 </div>
@@ -5891,124 +5884,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 />
             )}
             {compareState && compareShot && compareVersions.length > 1 && (
-                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
-                    <div className="w-full max-w-6xl bg-panel border border-line-strong rounded-2xl shadow-2xl overflow-hidden">
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-                            <div>
-                                <h3 className="text-lg font-bold text-fg">Compare Versions — Shot {compareShot.shot}</h3>
-                                <p className="text-xs text-fg-muted">Pick two versions to compare side by side.</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setCompareState(prev => prev ? {
-                                        ...prev,
-                                        leftIndex: prev.rightIndex,
-                                        rightIndex: prev.leftIndex,
-                                    } : prev)}
-                                    className="text-xs text-fg bg-card hover:bg-raised px-3 py-1 rounded"
-                                >
-                                    Swap
-                                </button>
-                                <button
-                                    onClick={() => setCompareState(null)}
-                                    className="text-xl text-fg-muted hover:text-fg"
-                                >
-                                    &times;
-                                </button>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-                            <div className="p-4 border-b md:border-b-0 md:border-r border-line space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <select
-                                        value={compareLeftIndex}
-                                        onChange={(e) => setCompareState(prev => prev ? { ...prev, leftIndex: Number(e.target.value) } : prev)}
-                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
-                                    >
-                                        {compareVersions.map((_, index) => (
-                                            <option key={`left-${index}`} value={index}>
-                                                Version {index + 1}{compareShot.selectedVersionIndex === index ? ' (current)' : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => {
-                                                if (!compareLeftUrl) return;
-                                                setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? {
-                                                    ...s,
-                                                    ...applyShotVersion(s, compareLeftUrl),
-                                                } : s));
-                                            }}
-                                            className="text-[10px] text-success hover:text-success font-semibold"
-                                        >
-                                            Set Current
-                                        </button>
-                                        {compareLeftUrl && (
-                                            <button
-                                                onClick={() => setFullResView({ url: compareLeftUrl, title: `Shot ${compareShot.shot} v${compareLeftIndex + 1}` })}
-                                                className="text-[10px] text-accent hover:text-accent font-semibold"
-                                            >
-                                                Full View
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-line">
-                                    {compareLeftUrl ? (
-                                        <img src={compareLeftUrl} className="w-full h-full object-contain" />
-                                    ) : (
-                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="p-4 space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <select
-                                        value={compareRightIndex}
-                                        onChange={(e) => setCompareState(prev => prev ? { ...prev, rightIndex: Number(e.target.value) } : prev)}
-                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
-                                    >
-                                        {compareVersions.map((_, index) => (
-                                            <option key={`right-${index}`} value={index}>
-                                                Version {index + 1}{compareShot.selectedVersionIndex === index ? ' (current)' : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => {
-                                                if (!compareRightUrl) return;
-                                                setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? {
-                                                    ...s,
-                                                    ...applyShotVersion(s, compareRightUrl),
-                                                } : s));
-                                            }}
-                                            className="text-[10px] text-success hover:text-success font-semibold"
-                                        >
-                                            Set Current
-                                        </button>
-                                        {compareRightUrl && (
-                                            <button
-                                                onClick={() => setFullResView({ url: compareRightUrl, title: `Shot ${compareShot.shot} v${compareRightIndex + 1}` })}
-                                                className="text-[10px] text-accent hover:text-accent font-semibold"
-                                            >
-                                                Full View
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-line">
-                                    {compareRightUrl ? (
-                                        <img src={compareRightUrl} className="w-full h-full object-contain" />
-                                    ) : (
-                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <TakeViewer
+                    title={`Shot ${compareShot.shot}`}
+                    kind="image"
+                    takes={compareVersions}
+                    currentIndex={compareState.leftIndex}
+                    compare
+                    onUse={(url) => setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? { ...s, ...applyShotVersion(s, url) } : s))}
+                    onClose={() => setCompareState(null)}
+                />
             )}
             {activeCharacter && (
                 <CharacterSheetModal

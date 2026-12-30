@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 44 |
-| Owner list (O-, L-) | 141 |
+| Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1108 (listed at the end) |
+| Completed or closed tracker rows | 1112 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -217,6 +217,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
 | L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
 | O-358 | Open | Try the small tool list with two agent programs (for example Claude Code and Codex) before a release | Agent programs differ; only unit-tested here |
+| O-359 | Open | Try the large view and compare window (audit WP-42) and say what to change in the layout | The package is done when you have tried it and agreed |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
@@ -326,7 +327,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1108 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1112 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -712,6 +713,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1268 | Completed | Tools that delete had no delete mark, and nothing made a new tool declare spend or delete |
 | APP-1269 | Completed | No way to keep the editor from going online |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |
+| APP-1270 | Completed | No large view or clip comparison for a shot; only a small picture compare window |
+| APP-1271 | Completed | Voice takes in the Shot & Take Manager were always empty |
+| APP-1272 | Completed | The New project and compare windows had no dialog role and did not close with Escape |
+| APP-1273 | Completed | The Error log did not say whether a failed step cost money |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |

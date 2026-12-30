@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { ShotTakesButton } from '../../components/ShotTakesButton';
+import { withTakeInUse } from '../../utils/shotTakes';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { filmingPrice } from './modelCatalogs';
@@ -1288,7 +1290,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                         <ToolGroup title="Quality checks">
                             {canGenerateFilming && (
                                 <ToolRow name="Review grid" why="See every shot as a thumbnail with its progress, and compare a frame with its clip.">
-                                    <ShotReviewButton label="Open Review grid" shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                    <ShotReviewButton label="Open Review grid" shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onUseTake={(shotNumber, kind, url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shotNumber ? withTakeInUse(entry, kind, url) : entry)))} onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                 </ToolRow>
                             )}
                             <div className="fl-checkbuttons">
@@ -2053,6 +2055,11 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                     <div className="w-full h-full relative group">
                                                                         <ClipVideo src={shot.videoUrl} controls className="w-full h-full object-cover" shotLabel={`Shot ${shot.shot}`} />
                                                                         <div className="absolute top-2 right-2 bg-danger-fill text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
+                                                                        <div className="absolute top-9 left-2 z-10 flex gap-1">
+                                                                            {(['Large view', 'Compare takes'] as const).map((label) => (
+                                                                                <ShotTakesButton key={label} shot={shot} kind="video" compare={label === 'Compare takes'} label={label} className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-white" onUse={(url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? withTakeInUse(entry, 'video', url) : entry)))} />
+                                                                            ))}
+                                                                        </div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
                                                                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">
                                                                                 <button

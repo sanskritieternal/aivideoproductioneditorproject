@@ -1,3 +1,4 @@
+import { withVoiceover } from '../utils/shotTakes';
 import React, { useRef, useState } from 'react';
 import { projectSerial } from '../services/lateResults';
 import { takeSpend } from '../services/spendGuard';
@@ -107,7 +108,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
         setShotPrompts((previous) => previous.map((shot) => {
           if (shot.shot !== line.shot) return shot;
           const note = resolved.notes.length > 0 ? { analysisNotes: [...(shot.analysisNotes || []).filter((entry) => !entry.startsWith('Voice: ')), `Voice: ${resolved.notes.join(' ')}`] } : {};
-          return { ...shot, voiceoverUrl: named.url, ...note };
+          return { ...shot, ...withVoiceover(shot, named.url), ...note };
         }));
         made += 1;
       } catch (error) {
@@ -161,7 +162,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
         setMediaItems((previous) => [...previous, named]);
         const stripped = canStrip ? await stripClipAudio(projectPath, shot.videoUrl) : { ok: false, error: '' };
         if (!stripped.ok) left += 1;
-        setShotPrompts((previous) => previous.map((entry) => (entry.shot === job.shot ? { ...entry, voiceoverUrl: named.url, ...(stripped.ok ? { audioRemoved: true } : {}) } : entry)));
+        setShotPrompts((previous) => previous.map((entry) => (entry.shot === job.shot ? { ...entry, ...withVoiceover(entry, named.url), ...(stripped.ok ? { audioRemoved: true } : {}) } : entry)));
         made += 1;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);

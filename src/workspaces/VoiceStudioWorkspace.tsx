@@ -1,3 +1,4 @@
+import { withVoiceover } from '../utils/shotTakes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { takeSpend } from '../services/spendGuard';
 import { useKept, useKeptRef } from '../services/pageDrafts';
@@ -1066,7 +1067,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const shot = todo[index];
       const named = { ...result.item, name: `Shot ${shot.shot} narration.${result.item.name.split('.').pop() || 'mp3'}` };
       onAddGeneratedMedia(named);
-      setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, voiceoverUrl: named.url, voiceoverDurationSeconds: named.duration ?? entry.voiceoverDurationSeconds } : entry)));
+      setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, ...withVoiceover(entry, named.url), voiceoverDurationSeconds: named.duration ?? entry.voiceoverDurationSeconds } : entry)));
     });
     report(outcome, 'storyboard line');
   };

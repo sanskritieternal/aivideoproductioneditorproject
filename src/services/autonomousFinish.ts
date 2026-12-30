@@ -2,6 +2,7 @@
 // Narrator panel's "Record narrator" and "Assemble rough cut" buttons do, without the questions, and report a problem instead of
 // carrying on when something is missing, so the run can wait for the person.
 
+import { withVoiceover } from '../utils/shotTakes.ts';
 import { screenOrder } from '../utils/shotOrder.ts';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -67,7 +68,7 @@ export const recordNarrationForRun = async (deps: FinishDeps, cancelled: () => b
       const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
       const named = { ...item, name: `Shot ${line.shot} Narrator` };
       deps.setMediaItems((previous) => [...previous, named]);
-      deps.setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, voiceoverUrl: named.url } : shot)));
+      deps.setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, ...withVoiceover(shot, named.url) } : shot)));
       recordSpend({ provider: 'voice' });
       made += 1;
     } catch (error) {

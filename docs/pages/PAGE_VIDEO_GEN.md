@@ -17,6 +17,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Try **Burst Frame** to get 20 settings from one start image.
 - Burst Frame fits its prompt to the model you picked. For MiniMax it is short (at most 2,000 characters), and if the model cannot make 5 seconds, the clip length changes to the nearest one it can.
 - With the model on **Auto**, the page says under the price which model it would use. Auto only uses models whose key you have added; if none can do the job it says which key is needed and sends nothing.
+- With two or more results, **Compare clips** shows two side by side.
 
 ## Steps
 1. Write in **What should the video show?**

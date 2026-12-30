@@ -1,7 +1,7 @@
 import { formatDayTime } from '../utils/formatDay';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { clearErrorLog, getErrorLog, subscribeErrorLog, type ErrorLogEntry } from '../services/errorLog';
-import { explainFailure } from '../services/providerErrorText';
+import { chargeNote, explainFailure } from '../services/providerErrorText';
 import { ActionBar } from '../components/calm/CalmParts';
 
 const PAGE = 30;
@@ -84,6 +84,7 @@ const ErrorLogWorkspace: React.FC = () => {
             <h3>{advice.title} <span className="app-page__note">{formatDayTime(entry.time)}</span></h3>
             <p className="app-page__note">{where(entry)}</p>
             <p>{advice.summary}</p>
+            <p><strong>Cost:</strong> {chargeNote(entry.reason)}</p>
             <p><strong>What to do:</strong> {advice.nextStep}</p>
             <p className="app-page__note break-words">The app received: {entry.reason}</p>
           </article>

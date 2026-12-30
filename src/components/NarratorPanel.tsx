@@ -1,3 +1,4 @@
+import { withVoiceover } from '../utils/shotTakes';
 import { screenOrder } from '../utils/shotOrder';
 import { takeSpend } from '../services/spendGuard';
 import React, { useEffect, useRef, useState } from 'react';
@@ -143,7 +144,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
         if (projectSerial() !== startedIn) break;
         const named = { ...item, name: `Shot ${line.shot} Narrator` };
         setMediaItems((previous) => [...previous, named]);
-        setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, voiceoverUrl: named.url } : shot)));
+        setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, ...withVoiceover(shot, named.url) } : shot)));
         made += 1;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
