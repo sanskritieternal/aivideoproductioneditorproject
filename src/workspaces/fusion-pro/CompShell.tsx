@@ -28,6 +28,7 @@ import FusionView from './FusionView';
 import NukeView from '../fusion-nuke/NukeView';
 import { isTypingTarget } from './keys';
 import { confirmAction } from '../../services/appDialogs';
+import { startTask } from '../../services/taskCenter';
 import './fusionPro.css';
 
 const AfterEffectsView = React.lazy(() => import('../fusion-ae/AfterEffectsView'));
@@ -240,6 +241,8 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       // A render can take many minutes, so it can be stopped (audit F-0158).
       const stop = new AbortController();
       renderStop.current = stop;
+      // It shows in Activity too, and can be stopped from there.
+      const task = startTask({ label: `Render ${target.name}`, kind: 'video', cancel: () => stop.abort() });
       try {
         const item = await renderCompToMedia(target, {
           signal: stop.signal,
@@ -247,8 +250,12 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           projectPath: currentProjectPath,
           range: range ?? getRenderRange(target),
           time: snappedTime,
-          onProgress: (progress) => setRendering({ frame: progress.frame, frameCount: progress.frameCount }),
+          onProgress: (progress) => {
+            setRendering({ frame: progress.frame, frameCount: progress.frameCount });
+            task.update({ progress: progress.frame / Math.max(1, progress.frameCount), message: `Frame ${progress.frame} of ${progress.frameCount}` });
+          },
         });
+        task.complete();
         onAddGeneratedMedia(item);
         if (addToTimeline) onAddToTimeline?.(item);
         setLastRender(item);
@@ -256,6 +263,8 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         return item;
       } catch (error) {
         setStatus(stop.signal.aborted ? 'Render cancelled. Nothing was added.' : `Render failed: ${error instanceof Error ? error.message : String(error)}`);
+        if (stop.signal.aborted) task.cancel();
+        else task.fail(error);
         throw error;
       } finally {
         setRendering(null);
