@@ -569,6 +569,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
 
     // ─── MCP live commands (rendering needs this page) ──────────────────
     useEffect(() => registerLiveCommands({
+        // An autonomous run asks the page to add its job so the length and clips are the page's own: the series intro and end card are in them (APP-1152).
+        'export.queue.add': (args) => { dispatch('export.queue.add', { kinds: Array.isArray(args.kinds) ? (args.kinds as DestinationKind[]) : undefined }); return queueSummary(getExportState().queue); },
         'export.queue.renderAll': () => { dispatch('export.queue.renderAll', {}); return queueSummary(getExportState().queue); },
         'export.queue.renderJob': (args) => { dispatch('export.queue.renderJob', { jobId: String(args.jobId) }); return queueSummary(getExportState().queue); },
         'export.queue.cancel': () => { dispatch('export.queue.cancel', {}); return queueSummary(getExportState().queue); },

@@ -2179,7 +2179,8 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | `selectFile` | () => Promise<string \| null> |  | field |
 | `probeFolder` | (payload: { folderPath: string }) => Promise<{ exists: boolean }> |  | field |
 | `initFolder` | (payload: { folderPath: string }) => Promise<{ ok: boolean }> |  | field |
-| `saveProject` | (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }> |  | field |
+| `downloadPicture?` | (payload: { url: string }) => Promise<{ data: Uint8Array; mime: string }> | A picture from any public https site, fetched by the main process so it can be kept in the project. | field |
+| `saveProject` | (payload: { folderPath: string; project: any; assets?: any[]; expect?: string[] }) => Promise<{ ok: boolean; missing?: string[] }> |  | field |
 | `mediaScan?` | (payload: { folderPath: string }) => Promise<ProjectMediaReport> |  | field |
 | `mediaCleanup?` | (payload: { folderPath: string; paths: string[] }) => Promise<{ stamp: string \| null; moved: string[]; skipped: Array<{ path: string; reason: string }> }> |  | field |
 | `mediaTrashList?` | (payload: { folderPath: string }) => Promise<Array<{ stamp: string; movedAt: string; files: string[] }>> |  | field |

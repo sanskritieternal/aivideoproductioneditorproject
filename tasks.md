@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 133 |
+| Tracker rows (APP, GEN) | 37 |
+| Owner list (O-, L-) | 134 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1030 (listed at the end) |
+| Completed or closed tracker rows | 1031 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,7 +35,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
-| APP-1152 | App | Bug | The final video of an autonomous run has no series intro and end card: the Series Recap step sets an intro (2 s) and an end card (3 s), the Export page adds th… | Pending | Not fixed |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -203,14 +202,15 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
-| O-341 | Open | Check plan 108 (Series) in the packaged app with a real series: Send an episode into the series folder, run the footage check, a season run with a small cap (check the cost counted matches the projec… | Plan: future-improvements/108-series-universe-and-continuity.md. Built and unit-tested. Claude ran it live in the insta… |
 | O-342 | Open | Check plan 107 with your own keys on the installed app: choose a hosted model for Pipeline text and for Picture checks in Settings, AI providers, Models, press Test or run one script step and one Che… | Stage 6 of future-improvements/107-more-text-and-picture-check-models.md; no real provider call was made while building… |
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | L-44 | Open | Keep jobs running in the background for a project you have left (step two of the project switching work) | Its own work package: batches and the Autonomous run carry on for the old project while you work in another. |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
-| O-351 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Not pushed, merged or released. Not seen working, because they need a paid AI call or a native window: the replace ques… |
+| O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
+| O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
+| O-353 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Pushed and in a pull request; not merged or released. Not seen working, because they need a paid AI call or a native wi… |
 
 ## 3. Plans in future-improvements/
 
@@ -312,7 +312,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1030 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1031 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -575,6 +575,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-1150 | Completed | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project nee… |
 | APP-1151 | Completed | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me-… |
+| APP-1152 | Completed | The final video of an autonomous run has no series intro and end card: the Series Recap step sets an intro (2 s) and an end card (3 s), the… |
 | APP-1153 | Completed | Inserting or renumbering shots, then saving twice, overwrote one shot's pictures, clips, frames or voice with another's |
 | APP-1154 | Completed | One media file that had been deleted or moved made every save of the project fail |
 | APP-1155 | Completed | Removing a photo from a numbered list (outfit photos, angles, takes), then saving twice, destroyed a different photo |

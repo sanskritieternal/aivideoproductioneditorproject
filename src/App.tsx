@@ -1228,7 +1228,9 @@ function App() {
     const seriesLinkEpisodeId = storyBible.seriesEpisode?.episodeId;
     const seriesLinkSeconds = storyBible.seriesEpisode?.episodeSeconds;
     useEffect(() => {
-        if (activeWorkspace !== 'EXPORT' || !seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
+        // Read as soon as the project is open, not only on the Export page: an autonomous run makes the final video before anyone opens that page (APP-1152).
+        // It is read again each time the page changes, so a change to the intro or end card is picked up when the Export page is opened.
+        if (!seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
         let off = false;
         getSeriesStore().get(seriesLinkSeriesId)
             .then((series) => { if (!off) setSeriesPackPlan(planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds)); })

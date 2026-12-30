@@ -39,7 +39,7 @@ test('final render: pending until a finished Media job of this timeline exists; 
     setExportState((state) => ({ ...state, queue: state.queue.map((job) => (job.id === jobId ? { ...job, status: outcome, detail: outcome === 'error' ? 'disk full' : job.detail, outputPath: 'C:/films/Audit/Audit.mp4' } : job)) }));
     return { ok: true };
   });
-  const quick = { wait: async () => {} };
+  const quick = { wait: async () => {}, pageTimeoutMs: 20 };
   const first = await renderFinalForRun(deps, quick);
   assert.equal(first.problem, undefined);
   assert.match(first.detail, /Audit\.mp4/);
@@ -81,7 +81,7 @@ test('final render: the video is named after this project, not the project the E
     setExportState((state) => ({ ...state, queue: state.queue.map((job) => (job.id === jobId ? { ...job, status: 'done' as const, outputPath: `C:/films/${job.fileName}` } : job)) }));
     return { ok: true };
   });
-  const done = await renderFinalForRun(base({ context, storyBible: { title: 'Lantern Quay - Episode 2' } as FinishDeps['storyBible'] }), { wait: async () => {} });
+  const done = await renderFinalForRun(base({ context, storyBible: { title: 'Lantern Quay - Episode 2' } as FinishDeps['storyBible'] }), { wait: async () => {}, pageTimeoutMs: 20 });
   off();
   assert.equal(done.problem, undefined);
   const settings = getExportState().settings;
@@ -90,4 +90,32 @@ test('final render: the video is named after this project, not the project the E
   assert.equal(settings.range.mode, 'full');
   assert.match(String(getExportState().queue[0]?.fileName), /Lantern Quay - Episode 2/);
   assert.doesNotMatch(String(getExportState().queue[0]?.fileName), /Old film/);
+});
+
+test('final render: the Export page adds the job, so its length includes the series intro and end card; the old direct add is the fallback (APP-1152)', async () => {
+  const { renderFinalForRun, finalRenderStatus, isRenderOfLength } = await import('./autonomousFinish.ts');
+  const { getExportState, setExportState, dispatchExportCommand, resetExportStoreForTests } = await import('../workspaces/export-pro/exportStore.ts');
+  const { registerLiveCommand } = await import('../mcp/liveCommands.ts');
+  resetExportStoreForTests();
+  const context = { getState: () => ({ timelineClips: [{ id: 'c1', end: 40 }], projectPath: 'C:/films/Episode', playheadPosition: 0, mediaItems: [], timelineTracks: [] }), actions: { setActiveWorkspace: () => {} } } as unknown as FinishDeps['context'];
+  // The page knows the packaged length: 40 s of film, a 2 s intro and a 3 s end card.
+  const offAdd = registerLiveCommand('export.queue.add', (args) => { dispatchExportCommand('export.queue.add', args as { kinds?: never }, { timelineDuration: 45, stillTime: 0, timelineName: 'Episode' }); return { ok: true }; });
+  const offRender = registerLiveCommand('export.queue.renderJob', (args) => {
+    const jobId = String((args as { jobId: string }).jobId);
+    setExportState((state) => ({ ...state, queue: state.queue.map((job) => (job.id === jobId ? { ...job, status: 'done' as const, outputPath: `C:/films/Episode/${job.fileName}` } : job)) }));
+    return { ok: true };
+  });
+  const deps = base({ context, storyBible: { title: 'Episode' } as FinishDeps['storyBible'] });
+  const done = await renderFinalForRun(deps, { wait: async () => {} });
+  offAdd(); offRender();
+  assert.equal(done.problem, undefined);
+  const jobs = getExportState().queue.filter((job) => job.kind === 'media');
+  assert.equal(jobs.length, 1, 'one job, added by the page');
+  assert.equal(jobs[0].range?.duration, 45, 'the job has the packaged length, not the 40 s of the saved timeline');
+  assert.equal(finalRenderStatus(deps).pending, 0, 'a render of 45 s covers a saved timeline of 40 s');
+  assert.equal(isRenderOfLength(40, 40), true);
+  assert.equal(isRenderOfLength(45, 40), true);
+  assert.equal(isRenderOfLength(39, 40), false, 'a shorter render does not cover it');
+  assert.equal(isRenderOfLength(400, 40), false, 'a much longer render is another film');
+  assert.equal(isRenderOfLength(undefined, 40), false);
 });

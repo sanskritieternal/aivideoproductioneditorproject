@@ -153,6 +153,14 @@ const timelineLabel = (context: StudioToolContext): string => {
   return base || 'Sequence';
 };
 
+/**
+ * A finished render covers the timeline when it is as long as the saved timeline, or longer by what the series adds around an episode (its recap,
+ * intro and end card, never more than two minutes). A shorter one, or a much longer one, does not (APP-1152).
+ */
+export const RENDER_EXTRA_SECONDS = 120;
+export const isRenderOfLength = (duration: number | undefined, length: number): boolean =>
+  typeof duration === 'number' && duration >= length - 0.5 && duration <= length + RENDER_EXTRA_SECONDS;
+
 /** Pending until a finished Media render of this timeline (same name, same length) is in the queue. */
 type ExportJob = ReturnType<typeof getExportState>['queue'][number];
 
@@ -165,14 +173,14 @@ export const finalRenderStatus = (deps: FinishDeps): FinishAnswer => {
   const folder = String(context.getState().projectPath || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
   // Same timeline name and length is not enough: another project can have the same folder name. When the project has a folder, the file must be inside it.
   const inside = (job: ExportJob) => !folder || String(job.outputPath || '').replace(/\\/g, '/').toLowerCase().startsWith(`${folder}/`);
-  const done = getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done' && job.timelineName === name && inside(job) && Math.abs((job.range?.duration ?? -1) - length) < 0.5);
+  const done = getExportState().queue.some((job) => job.kind === 'media' && job.status === 'done' && job.timelineName === name && inside(job) && isRenderOfLength(job.range?.duration, length));
   return done ? { pending: 0, detail: 'this timeline was already rendered' } : { pending: 1 };
 };
 
 /** Adds a Media job to the Export queue, has the Export page render it, and waits for it to finish. A failed or cancelled render is a problem. */
 export const renderFinalForRun = async (
   deps: FinishDeps,
-  options: { cancelled?: () => boolean; wait?: (ms: number) => Promise<void>; timeoutMs?: number } = {},
+  options: { cancelled?: () => boolean; wait?: (ms: number) => Promise<void>; timeoutMs?: number; /** How long the Export page has to answer the request to add the job (tests shorten it). */ pageTimeoutMs?: number } = {},
 ): Promise<{ detail: string; problem?: string }> => {
   const context = deps.context;
   if (!context) return { detail: 'not started', problem: 'The Timeline is not available here, so the final video cannot be rendered.' };
@@ -191,7 +199,14 @@ export const renderFinalForRun = async (
   const size = exportTargetSize(deps.exportTarget);
   if (size) dispatchExportCommand('export.settings.patch', { section: 'video', patch: { width: size.width, height: size.height } });
   const before = new Set(getExportState().queue.map((job) => job.id));
-  dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: timelineLength(context), stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
+  // The Export page adds the job with its own clips and length, which include the series intro and end card; the run's saved timeline does not (APP-1152).
+  // If the page cannot be opened or does not answer, the job is added here from the saved timeline as before.
+  try {
+    await invokeLiveCommand('export.queue.add', { kinds: ['media'] }, { openWorkspace: () => context.actions.setActiveWorkspace('EXPORT'), workspace: 'EXPORT', timeoutMs: options.pageTimeoutMs });
+  } catch { /* fall back below */ }
+  if (!getExportState().queue.some((entry) => !before.has(entry.id))) {
+    dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: timelineLength(context), stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
+  }
   const job = getExportState().queue.find((entry) => !before.has(entry.id));
   if (!job) return { detail: 'not started', problem: 'The Export page has no file destination switched on. Switch on Media on the Export page, then press Resume.' };
   await invokeLiveCommand('export.queue.renderJob', { jobId: job.id }, { openWorkspace: () => context.actions.setActiveWorkspace('EXPORT'), workspace: 'EXPORT' });

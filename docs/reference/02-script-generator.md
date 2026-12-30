@@ -134,6 +134,7 @@
 - `src/workspaces/script-generator/currentRun.ts`
 - `src/workspaces/script-generator/kitWriter.ts`
 - `src/workspaces/script-generator/projectLink.ts`
+- `src/workspaces/script-generator/runAllJobs.ts`
 - `src/workspaces/script-generator/runUpdate.ts`
 - `src/workspaces/script-generator/ui.tsx`
 - `src/workspaces/script-generator/useFilmFolder.ts`

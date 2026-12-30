@@ -4,8 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.21] - 2026-12-30
+
 ### Fixed
 
+- **The final video of an autonomous run now has the series intro and end card** (APP-1152): the run made its video from the saved timeline (40 s) before the Export page knew about the intro and end card, so the video of the same episode was shorter than the one made from the Export page (45 s). The run now has the Export page add its job, and the page reads the series intro and end card as soon as the project is open.
 - Resolution buttons an engine cannot make on the Make Video page keep readable text and show a dashed outline instead of fading; the small arrow on the shot cards of Concept, Storyboard and Filming is no longer faded
 - The Sonauto key card, the AI Assistant and the pricing notes link to treblo.com/developers, where Sonauto moved its developer pages (the app still calls api.sonauto.ai, which answers; a song with a real key is still to be tried)
 

@@ -1,6 +1,6 @@
 # Plan 108: Series (universe, parts, story so far, setup, production loop)
 
-Status: Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at that time nothing was run with paid providers or in the packaged app. Since then the installed app (4.0.14 to 4.0.20) was run live with the hosted VEO Studio models: see the last section of Results. Still open: the owner's click-through (O-341). See Results and tracker APP-1105 to APP-1121, APP-1132 to APP-1142 and APP-1149 to APP-1151.
+Status: Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at that time nothing was run with paid providers or in the packaged app. Since then the installed app (4.0.14 to 4.0.20) was run live with the hosted VEO Studio models: see the last section of Results. Owner decision 2026-12-30: ready to release (O-341 Done). Still open: the footage check, which waits for working Gemini quota (O-350), and the real VEO price, which the owner types on the Cost page (O-351). See Results and tracker APP-1105 to APP-1121, APP-1132 to APP-1142 and APP-1149 to APP-1151.
 
 Mockups: [108-series-screens.html](mockups/108-series-screens.html). Twelve screens; every button, chip, row and field opens a note saying what it does, what it saves and what it costs.
 
