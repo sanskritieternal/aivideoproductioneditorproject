@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 132 |
+| Owner list (O-, L-) | 133 |
 | Plans in future-improvements/ | 11 of 91 |
 | Completed or closed tracker rows | 1028 (listed at the end) |
 
@@ -210,6 +210,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Talk through how running jobs behave when you switch project (audit F-0009, F-0011) | You asked on 2026-12-30 to discuss this in depth after the rest of the audit work is done. My suggestion was two steps:… |
+| O-351 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Not pushed, merged or released. Not seen working, because they need a paid AI call or a native window: the replace ques… |
 
 ## 3. Plans in future-improvements/
 
