@@ -489,6 +489,7 @@ export type FilmingPhaseProps = {
   handleRunGeminiContinuityReview: (targetShots?: number[], options?: { silent?: boolean; nextShots?: ShotPrompt[]; mode?: "rendered" | "storyboard"; }) => Promise<ReviewRenderedContinuityResult | { reviewedCount: number; summary: string; shotReviews: any[]; model: string; }>;
   handleSuggestGeminiFilmingContextForShot: (shotNumber: number) => Promise<{ addedCount: number; ok: boolean; model: string; imageSuggestions: ShotContextReference[]; videoSuggestions: FilmingContextVideoSuggestion[]; summary: string; error?: string; }>;
   isFilmingModelDropdownOpen: boolean;
+  previewAutoVideoEngine: (shot: ShotPrompt) => string | null;
   isKlingFalV3Model: boolean;
   isKlingFalVideoModel: boolean;
   isSeedanceStoryboardPanelModel: boolean;
@@ -627,6 +628,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   handleRunGeminiContinuityReview,
   handleSuggestGeminiFilmingContextForShot,
   isFilmingModelDropdownOpen,
+  previewAutoVideoEngine,
   isKlingFalV3Model,
   isKlingFalVideoModel,
   isSeedanceStoryboardPanelModel,
@@ -737,17 +739,22 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
         return () => window.clearTimeout(timer);
     }, [setupFocus]);
     const [, setSecondsDefaultTick] = React.useState(0);
-    const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
+    // With Auto, the length and the price are those of the engine it would use for the shot in the inspector (audit F-0211, F-0435).
+    const autoShot = videoModel === 'auto' ? focusedFilmingShot || shotPrompts[0] : undefined;
+    const autoPick = autoShot ? previewAutoVideoEngine(autoShot) : null;
+    const pricedModel = (autoPick || videoModel) as typeof videoModel;
+    const resolvedSeconds = resolveVideoDurationSeconds(pricedModel, Number(videoDurationSeconds) || 5);
     // What the chosen model will change about the length, said before anything is filmed (APP-877).
     const secondsLimitNote = describeShotLimitNote(videoModel, { durationSec: Number(videoDurationSeconds) || 5 });
-    const modelLabel = filmingModelOptions().find(o => o.id === videoModel)?.label || videoModel;
+    const labelOf = (id: string) => filmingModelOptions().find(o => o.id === id)?.label || id;
+    const modelLabel = !autoShot ? labelOf(videoModel) : autoPick ? `Auto → ${labelOf(autoPick)}` : 'Auto: no model with a key';
     const voiceSourceLabel = VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)];
     const dialogueVoiceLabel = DIALOGUE_VOICE_LABELS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)];
     const frameModeLabel = storyBible.frameMode === 'auto-chain' ? 'Auto-chain' : 'Manual';
     const setupChips: SetupChip[] = [
         { id: 'model', label: 'Model', value: modelLabel, on: drawerOpen && setupTab === 'model' },
-        { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(videoModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
-        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(videoModel, resolvedSeconds)) },
+        { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(pricedModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
+        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(pricedModel, resolvedSeconds)) },
         { id: 'resolution', label: 'Resolution', value: storyBible.videoResolution ? String(storyBible.videoResolution) : 'engine default' },
         { id: 'frames', label: 'Frame mode', value: frameModeLabel },
         { id: 'voice', label: 'Voice', value: voiceSourceLabel, on: drawerOpen && setupTab === 'voice' },
@@ -856,7 +863,8 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                             <ModelStopNote id={videoModel} className="px-2" />
-                                            <PriceLine className="px-2" ask={filmingPrice(videoModel, resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5))} />
+                                            <PriceLine className="px-2" ask={filmingPrice(pricedModel, resolvedSeconds)} />
+                                            {autoShot && <span className="text-[10px] text-fg-muted font-semibold px-2">{autoPick ? `Auto would use ${labelOf(autoPick)} for shot ${formatShotLabel(autoShot)}` : 'Auto needs a key for one of its models'}</span>}
                                             {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}

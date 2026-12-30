@@ -147,6 +147,8 @@ export const pickImageModel = <T extends string>(
   const ranked = (context.hasReferences && category === 'human'
     ? [...IMAGE_EDIT_RANKINGS, ...IMAGE_RANKINGS[category]]
     : [...IMAGE_RANKINGS[category], ...(context.hasReferences ? IMAGE_EDIT_RANKINGS : [])])
+    // Then any model Auto uses for something else, so a user with one provider's key still gets a picture (audit F-0211).
+    .concat(Object.values(IMAGE_RANKINGS).flat())
     .filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
   const model = ranked[0] || (availableSet.has(fallback) ? fallback : [...availableSet][0] as T | undefined) || fallback;
   return {
@@ -210,6 +212,8 @@ export const pickVideoModel = <T extends string>(
     why = category === 'general' ? 'no clear subject' : `detected ${CATEGORY_LABELS[category]}`;
   }
   // Gemini Omni Flash is tried before the Veo 3.1 models.
+  // Then any model Auto uses for something else, so a user with one provider's key still gets a clip (audit F-0211).
+  ranked = ranked.concat(Object.values(VIDEO_RANKINGS).flat());
   ranked = ranked.flatMap((id) => (id === 'veo' || id === 'veo-fast' ? ['gemini-omni', id] : [id]));
   const filtered = ranked.filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
   const model = filtered[0] || (availableSet.has(fallback) ? fallback : [...availableSet][0] as T | undefined) || fallback;

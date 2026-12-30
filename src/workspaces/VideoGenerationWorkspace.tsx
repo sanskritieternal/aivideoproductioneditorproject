@@ -70,6 +70,7 @@ import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
 import { estimateGenerationCost, formatUnitSummary, formatUsd } from '../utils/generationPricing';
 import { structurePromptForModel } from '../utils/modelPromptGuides';
 import { pickVideoModel } from '../utils/modelAutoSelect';
+import { pickWithKeys } from '../services/autoModelKeys';
 import { runLocalModel } from '../services/localModelService';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type MachgenVideoModelId } from '../services/machgenService';
 import { videoSizeForAspect } from '../services/localWorkflowFill';
@@ -868,8 +869,20 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     ? describeShotLimitNote(modelId, { durationSec: durationSnap.from })?.lines.find((line) => line.includes(' s;'))
       ?? `This model makes ${describeDurationOptions(durationConfig.options)} s; your ${durationSnap.from} s was changed to ${durationSnap.to} s.`
     : null;
+  // What Auto would use: among models with a key, so the name and the price are known before the click (audit F-0211).
+  const pickAutoVideo = (text: string, hasStartFrame: boolean, referenceCount: number) => pickWithKeys(
+    MODEL_OPTIONS.filter((option) => option.id !== 'auto' && option_isCloud(option.id)),
+    (available) => pickVideoModel({ prompt: text, hasStartFrame, referenceCount, durationSeconds: normalizedDurationSeconds }, available, 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')),
+    'video',
+    { everyKeyIsThere: billingMode === 'hosted' },
+  );
+  let autoVideoPreview: VideoModelId | null = null;
+  if (modelId === 'auto') {
+    try { autoVideoPreview = pickAutoVideo(prompt, Boolean(referenceFile || referenceUrl || storyboardReferenceAssets.length), storyboardReferenceAssets.length).model; } catch { autoVideoPreview = null; }
+  }
+  const pricedModelId: VideoModelId = autoVideoPreview ?? modelId;
   const generationCostEstimate = useMemo(() => {
-    const pricing = VIDEO_MODEL_PRICING[modelId];
+    const pricing = VIDEO_MODEL_PRICING[pricedModelId];
     if (!pricing) return null;
     return estimateGenerationCost({
       rates: costRates,
@@ -878,9 +891,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       model: pricing.model,
       units: estimatedDurationSeconds,
     });
-  }, [costRates, estimatedDurationSeconds, modelId]);
+  }, [costRates, estimatedDurationSeconds, pricedModelId]);
   const generationCostDetail = useMemo(() => {
     if (modelId.endsWith('-local')) return 'Runs on your computer; not billed. Download the model in Local AI first.';
+    if (modelId === 'auto' && !autoVideoPreview) return 'Auto needs a key for one of its models. Add one in Settings → AI providers.';
+    if (modelId === 'auto') return `Auto would use ${MODEL_OPTIONS.find((option) => option.id === autoVideoPreview)?.label || autoVideoPreview} for this prompt.`;
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
     const base = `Based on ${formatUnitSummary(generationCostEstimate.units, generationCostEstimate.unitLabel)}.`;
     if (needsAudio) return `${base} Final cost can vary with uploaded audio length.`;
@@ -888,7 +903,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       return `${base} PixVerse audio generation can increase the final provider cost above the base 720p estimate.`;
     }
     return base;
-  }, [generationCostEstimate, modelId, needsAudio, pixverseGenerateAudio]);
+  }, [autoVideoPreview, generationCostEstimate, modelId, needsAudio, pixverseGenerateAudio]);
   const selectedModelBadges = useMemo(() => {
     const durationLabel = modelId === 'ltx-audio' ? 'length follows audio' : durationConfig.supported
       ? `${durationConfig.options[0]}-${durationConfig.options[durationConfig.options.length - 1]}s`
@@ -1380,14 +1395,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       const veoStartReference = reference;
 
       let item: MediaItem;
-      const autoPick = modelId === 'auto'
-        ? pickVideoModel({
-          prompt: finalPrompt,
-          hasStartFrame: Boolean(reference || seedanceStoryboardReference),
-          referenceCount: storyboardReferencePayloads.length,
-          durationSeconds: normalizedDurationSeconds,
-        }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && option_isCloud(id)), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
-        : null;
+      const autoPick = modelId === 'auto' ? pickAutoVideo(finalPrompt, Boolean(reference || seedanceStoryboardReference), storyboardReferencePayloads.length) : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
       // The size for the engine that will really run (Auto picks it just above): the table says which sizes it takes.
       const resolvedResolutionSpec = videoResolutionSpecForEngine(resolvedModelId);
@@ -1803,7 +1811,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           throw new Error('Unsupported model selection.');
       }
 
-      const itemWithMeta = { ...item, generatedBy: modelOption?.label };
+      // The model that really made it, not "Auto" (audit F-0211).
+      const itemWithMeta = { ...item, generatedBy: MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label };
       // A clip that arrives after Stop waiting is already paid for: it goes to the media list all the same (audit F-0496).
       if (generationOperationRef.current !== operationId) {
         onAddGeneratedMedia(itemWithMeta);
@@ -1811,7 +1820,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         return;
       }
       onAddGeneratedMedia(itemWithMeta);
-      { const evidenceRecord = findModelCapability(modelId, 'video-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'video', outputType: 'video', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
+      { const evidenceRecord = findModelCapability(resolvedModelId, 'video-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'video', outputType: 'video', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setStatus('Video generated and added to your project.');
     } catch (error) {

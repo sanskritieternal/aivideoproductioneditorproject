@@ -42,6 +42,7 @@ import { ShotPrompt, ReferenceItem, MediaItem, ShotContinuityReview, StoryBible,
 import { yawDistance, describeLocationView, pickReferenceAngleForYaw, pickReferenceImageForYaw } from '../../utils/environmentWorldModel';
 import { getBase64FromUrl, fileToBase64 } from '../../utils/helpers';
 import { pickImageModel } from '../../utils/modelAutoSelect';
+import { pickWithKeys } from '../../services/autoModelKeys';
 import { previousInScreenOrder, establishingShotOf } from '../../utils/shotOrder';
 import { formatCameraAngleHintFromAngles } from './anglePresets';
 import { resolveModelAspectRatio, buildAspectRatioPromptHint, applyCinemascopeCrop, type AspectRatioOption, type ModelAspectRatio } from './aspectRatio';
@@ -450,7 +451,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const renderStoryboardAttempt = async (rawPrompt: string, usage?: UsageTag) => {
                 pickedImageModel = undefined;
                 const activeReferenceModel = referenceImageModel === 'auto'
-                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+                    ? pickWithKeys(REFERENCE_MODEL_OPTIONS.filter((option) => option.id !== 'auto'), (available) => pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, available, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')), 'picture').model
                     : referenceImageModel;
                 pickedImageModel = activeReferenceModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);

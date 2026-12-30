@@ -99,6 +99,7 @@ import { findImageEditVariant, formatAspectRatio, resolveSupportedAspectRatio } 
 import { formatSmartModelEta, routeSmartModel, type SmartModelCandidate, type SmartModelRoute } from '../utils/smartModelRouter';
 import { structurePromptForModel } from '../utils/modelPromptGuides';
 import { pickImageModel } from '../utils/modelAutoSelect';
+import { pickWithKeys } from '../services/autoModelKeys';
 import { getProductionFormat, type ProductionFormatId } from '../data/productionFormats';
 import { adaptPromptForModel } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
@@ -1289,27 +1290,39 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     [modelId]
   );
   const currentModelEta = formatSmartModelEta(currentSmartModelCandidate?.eta);
+  // What Auto would use: among models with a key, so the name and the price are known before the click (audit F-0211).
+  const pickAutoImage = (text: string, hasReferences: boolean) => pickWithKeys(
+    MODEL_OPTIONS.filter((option) => option.id !== 'auto' && option.id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(option.id)),
+    (available) => pickImageModel({ prompt: text, hasReferences }, available, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')),
+    'picture',
+    { everyKeyIsThere: billingMode === 'hosted' },
+  );
+  let autoImagePreview: ImageModelId | null = null;
+  if (modelId === 'auto') {
+    try { autoImagePreview = pickAutoImage(prompt, activeReferenceSource.length > 0).model; } catch { autoImagePreview = null; }
+  }
+  const pricedModelId: ImageModelId = autoImagePreview ?? modelId;
   const generationCostEstimate = useMemo(() => {
-    const pricing = IMAGE_MODEL_PRICING[modelId];
+    const pricing = pricedModelId === 'auto' ? undefined : IMAGE_MODEL_PRICING[pricedModelId];
     if (!pricing) return null;
     let units = 1;
-    if (modelId === 'gemini-flash') {
+    if (pricedModelId === 'gemini-flash') {
       units = imageSize === '4K' ? 16 : imageSize === '2K' ? 4 : 1;
-    } else if (modelId === 'nano-banana-2-fal' || modelId === 'nano-banana-2-fal-edit') {
+    } else if (pricedModelId === 'nano-banana-2-fal' || pricedModelId === 'nano-banana-2-fal-edit') {
       units = imageSize === '4K' ? 2 : imageSize === '2K' ? 1.5 : 1;
-    } else if (modelId === 'gemini-pro') {
+    } else if (pricedModelId === 'gemini-pro') {
       units = imageSize === '4K' ? 1.6 : imageSize === '2K' ? 1.3 : 1;
-    } else if (modelId === 'seedream') {
+    } else if (pricedModelId === 'seedream') {
       units = imageSize === '4K' ? 1.5 : 1;
-    } else if (modelId === 'wan-v27-image-pro-replicate') {
+    } else if (pricedModelId === 'wan-v27-image-pro-replicate') {
       units = imageSize === '4K' ? 1.8 : imageSize === '2K' ? 1.25 : 1;
-    } else if (modelId === 'qwen-21-fal' || modelId === 'qwen-21-fal-edit') {
+    } else if (pricedModelId === 'qwen-21-fal' || pricedModelId === 'qwen-21-fal-edit') {
       // $0.02 per output megapixel, rounded up: ~1 MP at 1K, ~2.4 MP (billed 3) at 2K.
       units = imageSize === '1K' ? 1 : 3;
-    } else if (modelId === 'flux-3-fal' || modelId === 'flux-3-fal-edit') {
+    } else if (pricedModelId === 'flux-3-fal' || pricedModelId === 'flux-3-fal-edit') {
       // $0.048 at 1K, $0.10 at 2K, $0.607 at 4K (per image).
       units = imageSize === '4K' ? 12.6 : imageSize === '2K' ? 2.1 : 1;
-    } else if (modelId === 'flux-3-klein-fal' || modelId === 'flux-3-klein-fal-edit') {
+    } else if (pricedModelId === 'flux-3-klein-fal' || pricedModelId === 'flux-3-klein-fal-edit') {
       units = imageSize === '4K' ? 4 : imageSize === '2K' ? 1.55 : 1;
     }
     return estimateGenerationCost({
@@ -1319,10 +1332,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       model: pricing.model,
       units,
     });
-  }, [modelId, imageSize, costRates]);
+  }, [pricedModelId, imageSize, costRates]);
   const generationCostDetail = useMemo(() => {
     if (endpointChoice) return `Sent to your endpoint ${endpointChoice.endpoint.label}. The editor does not know its price.`;
     if (modelId === 'comfyui' || LOCAL_IMAGE_MODEL_IDS.has(modelId)) return 'Runs on your computer; not billed. Download the model in Local AI first.';
+    if (modelId === 'auto' && !autoImagePreview) return 'Auto needs a key for one of its models. Add one in Settings → AI providers.';
+    if (modelId === 'auto') return `Auto would use ${MODEL_OPTIONS.find((option) => option.id === autoImagePreview)?.label || autoImagePreview} for this prompt.`;
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
     if (modelId === 'firered') return 'FireRed is a reference-first edit model and needs at least one context or moodboard image.';
     if (modelId === 'gemini-flash' && imageSize !== '1K') return `${imageSize} render applies a large output-token multiplier for Nano Banana 2.`;
@@ -1335,7 +1350,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     if (modelId === 'seedream' && imageSize === '4K') return '4K generation uses higher compute than 2K.';
     if (modelId === 'gemini-pro' && imageSize !== '1K') return `${imageSize} render applies a higher compute multiplier.`;
     return `Based on ${formatUnitSummary(generationCostEstimate.units, generationCostEstimate.unitLabel)}.`;
-  }, [generationCostEstimate, imageSize, modelId]);
+  }, [autoImagePreview, generationCostEstimate, imageSize, modelId]);
 
   const normalizeComfyUrl = (value: string) => value.trim().replace(/\/+$/, '');
   const normalizeAdapterName = (value: string, fallback: string) =>
@@ -2633,9 +2648,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           ? effectiveAspectRatio
           : '16:9'
       ) as '21:9' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
-      const autoPick = modelId === 'auto'
-        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
-        : null;
+      const autoPick = modelId === 'auto' ? pickAutoImage(finalPrompt, referenceImages.length > 0) : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${modelOptions.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
@@ -3196,10 +3209,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         default:
           throw new Error('Unsupported model selection.');
       }
-      const modelLabel = modelOptions.find((option) => option.id === modelId)?.label;
+      // The model that really made it, not "Auto" (audit F-0211).
+      const modelLabel = modelOptions.find((option) => option.id === resolvedModelId)?.label;
       const itemWithMeta = { ...item, generatedBy: modelLabel, prompt: shapedPrompt };
       onAddGeneratedMedia(itemWithMeta);
-      { const evidenceRecord = findModelCapability(modelId, 'image-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'text-to-image', outputType: 'image', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
+      { const evidenceRecord = findModelCapability(resolvedModelId, 'image-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'text-to-image', outputType: 'image', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setGenerationHistory((prev) => [
         {

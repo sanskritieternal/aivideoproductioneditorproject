@@ -60,11 +60,12 @@ import { generateVideoWithGrok } from '../../services/xaiService';
 import { ShotPrompt, MediaItem, ShotContinuityReview, StoryBible, ReferenceItem, type ShotContextReference } from '../../types';
 import { getBase64FromUrl, fileToBase64 } from '../../utils/helpers';
 import { pickVideoModel } from '../../utils/modelAutoSelect';
+import { pickWithKeys } from '../../services/autoModelKeys';
 import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
 import { type AspectRatioOption } from './aspectRatio';
 import { type LensPreset } from './cameraPresets';
 import { FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
-import { MACHGEN_HUB_VIDEO_IDS, FILMING_VIDEO_MODELS, pickAddedVideoAspect, type FilmingVideoModel } from './modelCatalogs';
+import { MACHGEN_HUB_VIDEO_IDS, FILMING_VIDEO_MODEL_OPTIONS, pickAddedVideoAspect, type FilmingVideoModel } from './modelCatalogs';
 
 export type UseShotVideoGenerationInputs = {
     KLING_MULTI_FRAME_SLOT_COUNT: 4;
@@ -402,6 +403,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         const ownEndpoint = endpointDurations(model);
         if (ownEndpoint) return ownEndpoint;
         switch (model) {
+            // The engine is chosen from the wanted length, so Auto keeps the length (audit F-0435).
+            case 'auto':
+                return { supported: true, options: [4, 5, 6, 8, 10, 12, 15], fallback: 5 };
             case 'custom-video':
                 return getCustomVideoDurationConfig();
             case 'grok-video':
@@ -484,6 +488,27 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         return config.options.reduce((closest, value) => (
             Math.abs(value - requested) < Math.abs(closest - requested) ? value : closest
         ), config.options[0]);
+    };
+
+    /** What Auto would film this shot with: by content, length and cast pictures, among engines with a key (audit F-0435, F-0211). */
+    const pickAutoVideoEngine = (shot: ShotPrompt): typeof videoModel => {
+        const options = FILMING_VIDEO_MODEL_OPTIONS.filter((option) => option.id !== 'auto' && option.id !== 'custom-video'
+            && (option.id !== 'kling-motion' || Boolean(shot.motionReferenceUrl)));
+        return pickWithKeys(options, (available) => pickVideoModel({
+            prompt: shot.motionPrompt,
+            description: shot.description,
+            characters: shot.characters,
+            environment: shot.environment,
+            products: (shot.products || []) as string[],
+            hasStartFrame: true,
+            referenceCount: castReferencesForShot(references, shot).length,
+            durationSeconds: wantedSeconds(shot, Number(videoDurationSeconds) || 5),
+        }, available, 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')), 'video').model;
+    };
+
+    /** The same choice, for showing it and its price before the click; null when no engine with a key can do the shot. */
+    const previewAutoVideoEngine = (shot: ShotPrompt): typeof videoModel | null => {
+        try { return pickAutoVideoEngine(shot); } catch { return null; }
     };
 
     const buildKlingBindingsForShot = async (shot: ShotPrompt) => {
@@ -623,8 +648,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
     // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
     // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
-    const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean) => {
-        const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
+    const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean, model: typeof videoModel = videoModel) => {
+        const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(model)));
         // Music from my cues or none: the model is asked for no music (plan 70).
         const audioFx = applyMusicSourceToEffects(audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy), resolveMusicSource(shot, getProjectMusicSources()).source);
         return { recordedOnScreenSpeaker, audioFx };
@@ -676,7 +701,24 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         return { patch: unchainedPatch(current), note };
     };
 
+    const videoModelSetting = videoModel;
+    const isAutoModel = videoModelSetting === 'auto';
     const generateShotVideoOnce = async (shotNumber: number, run: ShotRun, options?: FilmShotOptions) => {
+        // With Auto the engine is chosen first, so length, pictures, voice and price are worked out for it (audit F-0435).
+        const autoShot = isAutoModel ? shotPrompts.find((s) => s.shot === shotNumber) : undefined;
+        let autoEngine = videoModelSetting;
+        if (autoShot) {
+            try {
+                autoEngine = pickAutoVideoEngine(autoShot);
+            } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                if (options?.errorSink) options.errorSink.message = message;
+                else setError(message);
+                return false;
+            }
+        }
+        const videoModel = autoEngine;
+        const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
         // The shot this job was started for, whatever number it has by the time the result arrives.
         const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const baseShot = shotPrompts.find(s => s.shot === shotNumber);
@@ -866,7 +908,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             if (unreadableFrame) throw new Error(unreadableFrame);
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
-            const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload));
+            const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload), videoModel);
             const { recordedOnScreenSpeaker } = filmingAudio;
             audioFx = filmingAudio.audioFx;
             const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
@@ -927,20 +969,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             let pickedVideoModel: string | undefined;
             const renderVideoAttempt = async (baseMotionPrompt: string, usage?: UsageTag) => {
                 pickedVideoModel = undefined;
-                const activeVideoModel = videoModel === 'auto'
-                    ? pickVideoModel({
-                        prompt: baseMotionPrompt,
-                        description: shot.description,
-                        characters: shot.characters,
-                        environment: shot.environment,
-                        products: (shot.products || []) as string[],
-                        hasStartFrame: Boolean(referencePayload),
-                        referenceCount: seedanceOmniImagePayloads.length,
-                        durationSeconds: normalizedDurationSeconds,
-                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
-                    : videoModel;
+                const activeVideoModel = videoModel;
                 pickedVideoModel = activeVideoModel;
-                if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                if (isAutoModel) console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
                 // The size for the engine that will really run: the shot's own choice, else the project's, else the engine's default.
                 const shotResolutionSpec = videoResolutionSpecForEngine(activeVideoModel);
                 const shotFit = shotResolutionSpec ? fitResolution(shotResolutionSpec, resolveWantedResolution(shot, storyBible)) : null;
@@ -1433,7 +1464,6 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 // for the shot afterwards, only while it is the one open call. A failed pass is recorded as an attempt with no known charge, against
                 // the engine that ran; on Auto that is the engine the pass picked, and when it could not be told the attempt is recorded with the
                 // provider "unknown" (never priced, never dropped). An engine that runs on this computer has no bill, so no row.
-                const isAutoModel = videoModel === 'auto';
                 const renderedVideo = await withUsageTag(
                     { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt, signal: run.signal },
                     (usage) => renderVideoAttempt(ratioAwarePrompt, usage),
@@ -1712,6 +1742,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         if (!storyBible.chainLongShots) return null;
         const shot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shotPrompts.find((entry) => entry.shot === shotNumber);
         if (!shot || shot.burstFrame?.prompt?.trim()) return null;
+        // With Auto the plan is for the engine it would use; with none, the shot itself says why when it is filmed.
+        const videoModel = (isAutoModel && previewAutoVideoEngine(shot)) || videoModelSetting;
         return planLongShot(getVideoDurationConfig(videoModel), wantedSeconds(shot, Number(videoDurationSeconds) || 5));
     };
 
@@ -1736,5 +1768,5 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
     };
 
-    return { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo };
+    return { previewAutoVideoEngine, normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo };
 }
