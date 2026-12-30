@@ -12,6 +12,7 @@ Use this page to assemble a rough cut fast and fine tune where clips meet. It ha
 - Trim with the **Trim**, **Ripple**, **Roll**, **Slip** and **Slide** tools.
 - Add a hard cut, dissolve or smooth cut.
 - Use **Fast review** to look through the material.
+- **Ripple Overwrite** with a shorter shot never lays one sound over another: a track moves only as far as it has room, and the page says when that happens.
 
 ## Steps
 1. Import clips, or create them elsewhere in the app, so they show in the Media pool.

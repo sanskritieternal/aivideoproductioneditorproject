@@ -12,6 +12,7 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 - Select a music clip in Studio view and press **Add beat markers**.
 - Use the **Mastering** tab.
 - In Studio view, set stem levels, press **Assign Stems**, **Duck Music Under Dialog** or **Measure Mix**, and save with **Mixdown as WAV**.
+- Splitting a clip also splits its linked picture or sound, and each half keeps its own part of any keyframes.
 
 ## Steps
 1. Open **Studio** view for a compact layout.
