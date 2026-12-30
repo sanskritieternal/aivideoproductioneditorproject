@@ -48,9 +48,18 @@ export const GEMINI_VOICE_NAMES = ['Kore', 'Charon', 'Puck', 'Fenrir', 'Aoede', 
 
 export type NarrationShot = { shot: number; voiceoverText?: string; voiceoverUrl?: string; voiceSource?: string; speakerType?: string };
 
-/** Lines to record: shots that have text and no recording yet (or all of them when `redo` is set). */
+/** A line said by someone on screen. It is never the narrator's to read (audit F-0106). */
+export const isCharacterLine = (shot: NarrationShot): boolean => shot.speakerType === 'character' && Boolean(shot.voiceoverText?.trim());
+
+/** Narrator lines to record: shots that have text and no recording yet (or all of them when `redo` is set). */
 export const shotsToRecord = (shots: NarrationShot[], redo = false): NarrationShot[] =>
-  shots.filter((shot) => Boolean(shot.voiceoverText?.trim()) && (redo || !shot.voiceoverUrl));
+  shots.filter((shot) => Boolean(shot.voiceoverText?.trim()) && !isCharacterLine(shot) && (redo || !shot.voiceoverUrl));
+
+/** Said with the question, so it is clear which lines the narrator does not read. */
+export const characterLinesNote = (shots: NarrationShot[]): string => {
+  const count = shots.filter(isCharacterLine).length;
+  return count ? `${count} character line${count === 1 ? ' is' : 's are'} left out: the narrator does not read what a character says.` : '';
+};
 
 /**
  * The warning for the "Video model speaks" mode: more than a few spoken clips will each get a voice of

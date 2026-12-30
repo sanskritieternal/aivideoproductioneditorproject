@@ -4,7 +4,7 @@
 
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
-import { isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
+import { characterLinesNote, isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
 import { placeSounds, shotSpans } from './cueTimeline.ts';
 import { exportTargetSize, type ExportTargetId } from './projectSetup.ts';
@@ -74,7 +74,8 @@ export const recordNarrationForRun = async (deps: FinishDeps, cancelled: () => b
     }
   }
   if (made > 0) deps.setStoryBible((previous) => ({ ...previous, voiceSource: 'provider' }));
-  const detail = `${made} of ${lines.length} recorded with ${describeVoiceUsed(resolved)}`;
+  const left = characterLinesNote(deps.shots);
+  const detail = `${made} of ${lines.length} recorded with ${describeVoiceUsed(resolved)}${left ? `. ${left}` : ''}`;
   return lastError ? { detail, problem: `${made} of ${lines.length} lines were recorded, then it stopped: ${lastError}` } : { detail };
 };
 

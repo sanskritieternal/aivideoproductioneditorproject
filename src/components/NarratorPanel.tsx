@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
-import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
+import { isNarratorVoice, characterLinesNote, isCharacterLine, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
 import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, lockVoice, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
@@ -106,7 +106,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const attention: FitLine[] = fit ? fit.lines.filter((line) => line.status !== 'fits') : [];
   const suggestion = fit && fitOnSetting && clipSeconds && attention.length > 0 && clipOptions?.length ? suggestClipSeconds(onSetting, clipOptions, recordedSecondsOf) : null;
   const better = suggestion && fitOnSetting && clipSeconds && suggestion.seconds > clipSeconds && suggestion.counts.fits > fitOnSetting.counts.fits ? suggestion : null;
-  const recorded = spoken - todo.length;
+  const recorded = spoken - shots.filter(isCharacterLine).length - todo.length;
   const warning = modelVoiceWarning(shots, storyBible.voiceSource);
   const setNarrator = (next: NarratorVoice | undefined) => setStoryBible((previous) => ({ ...previous, narratorVoice: next }));
   /** The voice that will speak every line, chosen by the one rule every page uses (no picked endpoint here: the narrator is chosen on this panel). */
@@ -122,7 +122,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const resolved = narratorResolved();
     const paid = resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine);
     const agreed = await confirmAction(
-      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeVoiceUsed(resolved)}, the same voice for every one.${resolved.notes.length ? ` ${resolved.notes.join(' ')}` : ''}${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so the voice stays the same in every shot. ${describeNarratedClips(clipSound)}, unless a scene or shot has its own Sound policy.`,
+      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeVoiceUsed(resolved)}, the same voice for every one.${characterLinesNote(shots) ? ` ${characterLinesNote(shots)}` : ''}${resolved.notes.length ? ` ${resolved.notes.join(' ')}` : ''}${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so the voice stays the same in every shot. ${describeNarratedClips(clipSound)}, unless a scene or shot has its own Sound policy.`,
       { title: 'Record the narrator?', confirmLabel: `Record ${lines.length}` },
     );
     if (!agreed) return;
