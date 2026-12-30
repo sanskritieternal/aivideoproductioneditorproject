@@ -1633,7 +1633,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 |---|---|---|---|
 | `shot` | number |  | field |
 | `shotId?` | string | A stable id given once; the shot number can change when shots are renumbered (Release 1b). | field |
-| `mediaBaseline?` | { image?: { hash: string; media: string }; video?: { hash: string; media: string } } | What the picture and the clip were made from when they appeared, to tell when they are out of date. | field |
+| `mediaBaseline?` | { image?: { hash: string; media: string }; video?: { hash: string; media: string }; voice?: { hash: string; media: string } } | What the picture and the clip were made from when they appeared, to tell when they are out of date. `voice`: set by an import that changes the line of a recorded shot. | field |
 | `filmLookOverride?` | import('./services/shotFilmLook').FilmLookOverride | This shot leaves the project's film look or changes its strength, with a reason (APP-150). | field |
 | `sceneNumber?` | number |  | field |
 | `sceneShotNumber?` | number |  | field |
@@ -1740,6 +1740,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `plannedTransition?` | string | Planned transition into the next shot, e.g. "cross fade, 1 s" (a note for the edit). | field |
 | `creativeDNAOverride?` | CreativeDNAShotOverride |  | field |
 | `continuityRefinedPrompt?` | string |  | field |
+| `continuityRefinedFor?` | string | The settings the refined prompt was made with; another look and it is not used. | field |
 | `continuityRefinementSummary?` | string |  | field |
 | `continuityRefinementPasses?` | number |  | field |
 | `filmingContinuityRefinedPrompt?` | string |  | field |
@@ -2197,6 +2198,7 @@ A cost ESTIMATE made before a batch started (plan 98 follow-up, APP-822). It is 
 | `statProjectPath?` | (payload: { folderPath: string; relativePath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }> |  | field |
 | `readProjectFile?` | (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array \| null> |  | field |
 | `writeProjectFile?` | (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' \| 'base64' }) => Promise<{ ok: boolean }> |  | field |
+| `copyProjectFile?` | (payload: { folderPath: string; relativePath: string; sourcePath: string }) => Promise<{ ok: boolean }> | Copies a file on disk into the project without reading it into the page. | field |
 | `deleteProjectFile?` | (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }> |  | field |
 | `trashFolder?` | (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }> |  | field |
 | `statSummary?` | (payload: { folderPath: string }) => Promise<{ shotsTotal: number; shotsFramed: number; shotsFilmed: number; referencesTotal: number; referencesWithImage: number; timelineClipsCount: number; hasScript?: boolean; hasWorld?: boolean; usageGroups?: Array<{ provider: string; model?: string; kind: string; unitLabel: string; outcome?: string; units: number; count: number }>; costRates?: CostRate[] \| null; savedAt: string \| null; } \| null> | The usage ledger in groups and the project's own price list, for the Series page to price (plan 108). | field |
