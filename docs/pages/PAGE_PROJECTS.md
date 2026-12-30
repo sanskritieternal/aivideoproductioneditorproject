@@ -33,3 +33,5 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - The list keeps up to 500 projects. Choosing an empty folder for the project that is open saves it first, then copies everything into the new folder and you go on working there ("Save As").
 - If a save fails when you close the app, or the project was never saved, the app asks **Save**, **Close anyway** or **Cancel**.
 - Opening another project stops the running batches of the one you leave. An Autonomous run waits and says which project to open before you press Resume.
+
+"Delete files too" is refused for Documents, Desktop, Downloads, Pictures, Videos and Music. If the project folder holds other files, they are listed and you are asked first.

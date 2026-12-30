@@ -42,4 +42,17 @@ const unsafeToTrashReason = (folderPath, protectedPaths = []) => {
   return null;
 };
 
-module.exports = { isInside, unsafeToTrashReason };
+/** Documents, Desktop and the like: a "project" made directly in one of them would take all of it along. */
+const knownFolders = (app) => ['documents', 'desktop', 'downloads', 'pictures', 'videos', 'music'].flatMap((name) => {
+  try { return [{ path: app.getPath(name), label: `your ${name} folder` }]; } catch { return []; }
+});
+
+const OWN_NAMES = ['.history', 'script', 'renders', 'desktop.ini', 'thumbs.db', '.ds_store'];
+
+/** The entries of a project folder that the editor did not put there. */
+const foreignEntries = (names, projectFolders) => {
+  const own = new Set([...OWN_NAMES, ...projectFolders.map((folder) => folder.split('/')[0])].map((name) => name.toLowerCase()));
+  return names.filter((name) => !own.has(name.toLowerCase()) && !/^project(\.backup)?\.json(\..*)?$/i.test(name));
+};
+
+module.exports = { isInside, unsafeToTrashReason, knownFolders, foreignEntries };

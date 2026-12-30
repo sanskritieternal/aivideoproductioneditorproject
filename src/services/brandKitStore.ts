@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { notify } from './appDialogs.ts';
 import { cleanBrandKits, findBrandKit, type BrandAsset, type BrandKit } from './brandKits';
 
 // One list of brand kits for the whole app, read from the app's data folder. Pages subscribe to
@@ -22,7 +23,12 @@ export const loadBrandKits = (force = false): Promise<BrandKit[]> => {
   const bridge = api();
   if (!bridge) { set({ loaded: true }); return Promise.resolve([]); }
   loading = bridge.load()
-    .then((result) => { const kits = cleanBrandKits(result?.kits); set({ kits, loaded: true }); return kits; })
+    .then((result) => {
+      const kits = cleanBrandKits(result?.kits);
+      if (result?.damaged) notify('The brand kit list is damaged and could not be read. The old file and its logos are kept; new kits are saved beside them.', { tone: 'warning', key: 'brand-kits' });
+      set({ kits, loaded: true });
+      return kits;
+    })
     .catch(() => { set({ loaded: true }); return state.kits; })
     .finally(() => { loading = null; });
   return loading;

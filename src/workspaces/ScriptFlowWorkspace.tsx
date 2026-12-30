@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readScriptFlowSaved, scriptFlowToSaved } from '../services/scriptFlowSaved';
 import { takeSpend } from '../services/spendGuard';
 import { useKept, useKeptRef } from '../services/pageDrafts';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
@@ -41,6 +42,10 @@ type Props = {
   references?: ReferenceItem[];
   onOpenBulkQueue?: () => void;
   onOpenSettings: () => void;
+  /** The project's saved ScriptFlow work, and where to keep it. */
+  saved: unknown;
+  onSave: (value: unknown) => void;
+  projectOpen: boolean;
 };
 
 type Settings = {
@@ -86,16 +91,19 @@ const statusChip: Record<string, string> = {
   filming: 'bg-accent/15 text-accent',
 };
 
-const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings }) => {
-  const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
-  const [script, setScript] = useKept('scriptflow', 'script', draft.script || '', true);
+const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings, saved, onSave, projectOpen }) => {
+  // The project's own work first. The draft kept on this computer is that of work with no project yet, and moves into
+  // the first project that opens this page without any (audit F-0338).
+  const [own] = useState(() => readScriptFlowSaved(saved, studioContext?.getState().mediaItems));
+  const draft = useMemo(() => (own as { script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> } | null) ?? loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), [own]);
+  const [script, setScript] = useKept('scriptflow', 'script', draft.script || '');
   // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
   const [pendingImport, setPendingImport] = useKept<ImportedScript | null>('scriptflow', 'pendingImport', null);
   // After a restart nothing is running, so "writing" and "filming" go back to idle. While the app is open they stay as they are.
   const [scenes, setScenes] = useKept<ScriptFlowScene[]>('scriptflow', 'scenes', () => (draft.scenes || []).map((scene) => ({
     ...scene, status: scene.status === 'writing' ? 'idle' : scene.status, videoStatus: scene.videoStatus === 'filming' ? 'idle' : scene.videoStatus,
-  })), true);
-  const [settings, setSettings] = useKept<Settings>('scriptflow', 'settings', { ...DEFAULT_SETTINGS, ...(draft.settings || {}) }, true);
+  })));
+  const [settings, setSettings] = useKept<Settings>('scriptflow', 'settings', { ...DEFAULT_SETTINGS, ...(draft.settings || {}) });
   const [customTemplates, setCustomTemplates] = useState<PromptTemplate[]>(() => loadJson<PromptTemplate[]>(TEMPLATES_KEY, []));
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
   const [busy, setBusy] = useKept<string | null>('scriptflow', 'busy', null);
@@ -107,9 +115,14 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
   const templateFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => saveJson(DRAFT_KEY, { script, scenes, settings }), 400);
+    const timer = setTimeout(() => {
+      if (!projectOpen) { saveJson(DRAFT_KEY, { script, scenes, settings }); return; }
+      if (!own && !script.trim() && scenes.length === 0) return;
+      onSave(scriptFlowToSaved(script, scenes, settings));
+      if (!own) window.localStorage.removeItem(DRAFT_KEY);
+    }, 400);
     return () => clearTimeout(timer);
-  }, [script, scenes, settings]);
+  }, [script, scenes, settings, projectOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => saveJson(TEMPLATES_KEY, customTemplates), [customTemplates]);
   useEffect(() => saveJson(ASSEMBLE_KEY, assemble), [assemble]);
 

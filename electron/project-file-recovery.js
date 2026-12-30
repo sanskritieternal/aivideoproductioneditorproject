@@ -55,14 +55,25 @@ const readValidFile = async (targetPath, label) => {
 // queuing behind one long uninterrupted synchronous stretch while a large project saves.
 const yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve));
 
+// The new file is renamed over the old one, so there is no moment with neither. Only if Windows refuses (the file
+// is held by a scanner) is the old one removed first.
+const moveOver = async (from, to) => {
+  try {
+    await fs.rename(from, to);
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'EEXIST', 'EBUSY'].includes(error && error.code)) throw error;
+    await fs.rm(to, { force: true });
+    await fs.rename(from, to);
+  }
+};
+
 const writeTextAtomic = async (targetPath, payload, tempSuffix) => {
   const tempPath = `${targetPath}.${tempSuffix}.tmp`;
   try {
     await fs.writeFile(tempPath, payload, 'utf8');
     await yieldToEventLoop();
     await parseProjectJsonAsync(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
-    await fs.rm(targetPath, { force: true });
-    await fs.rename(tempPath, targetPath);
+    await moveOver(tempPath, targetPath);
   } finally {
     await safeUnlink(tempPath).catch(() => undefined);
   }
@@ -77,8 +88,7 @@ const writeValueAtomic = async (targetPath, value, tempSuffix) => {
     await writeJsonFileAsync(tempPath, value);
     await yieldToEventLoop();
     await parseProjectJsonAsync(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
-    await fs.rm(targetPath, { force: true });
-    await fs.rename(tempPath, targetPath);
+    await moveOver(tempPath, targetPath);
   } finally {
     await safeUnlink(tempPath).catch(() => undefined);
   }
@@ -88,7 +98,7 @@ const writeValueAtomic = async (targetPath, value, tempSuffix) => {
  * Saves a project while retaining the last known-good primary as the backup.
  * A damaged primary never replaces an already valid backup.
  */
-const writeProjectJsonAtomic = async (rootPath, project) => {
+const writeProjectJsonNow = async (rootPath, project) => {
   const tempPath = projectTempFilePath(rootPath);
   const primaryPath = projectFilePath(rootPath);
   const backupPath = projectBackupFilePath(rootPath);
@@ -116,8 +126,7 @@ const writeProjectJsonAtomic = async (rootPath, project) => {
       }
     }
 
-    await fs.rm(primaryPath, { force: true });
-    await fs.rename(tempPath, primaryPath);
+    await moveOver(tempPath, primaryPath);
 
     // A new project has no previous generation, so seed its recovery copy.
     try {
@@ -128,6 +137,17 @@ const writeProjectJsonAtomic = async (rootPath, project) => {
   } finally {
     await safeUnlink(tempPath).catch(() => undefined);
   }
+};
+
+// One save of a folder at a time: two writers shared the temporary files and could leave no project.json (audit F-0439).
+const writing = new Map();
+const writeProjectJsonAtomic = (rootPath, project) => {
+  const key = path.resolve(rootPath).toLowerCase();
+  const run = (writing.get(key) || Promise.resolve()).catch(() => undefined).then(() => writeProjectJsonNow(rootPath, project));
+  writing.set(key, run);
+  const done = () => { if (writing.get(key) === run) writing.delete(key); };
+  run.then(done, done);
+  return run;
 };
 
 /** Reads only. Recovery never modifies either copy. */

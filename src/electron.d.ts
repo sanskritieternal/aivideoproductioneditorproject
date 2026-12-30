@@ -35,7 +35,7 @@ declare global {
                 confirmReadyToClose: () => void;
             };
             brandKits?: {
-                load: () => Promise<{ kits: unknown[] }>;
+                load: () => Promise<{ kits: unknown[]; damaged?: boolean }>;
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };

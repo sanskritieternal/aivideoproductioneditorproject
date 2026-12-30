@@ -30,3 +30,5 @@ Use this page to plan your work by chat and let the assistant carry out tasks in
 - Chats are grouped by project. **Clear chat** empties the messages in view.
 - AI answers can be wrong, so check important results.
 - An agent's reply is saved into its own conversation even if you look at another one or close the panel while it works.
+
+A large picture you attach is made smaller (at most 1536 pixels) before it is kept in the chat.

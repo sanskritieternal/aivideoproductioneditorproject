@@ -72,6 +72,11 @@ export const keptValue = <T>(page: string, projectKey: string, name: string, ini
   return { get, set, subscribe };
 };
 
+/** Drops what a page keeps for the open project, so it is read again from the project. */
+export const forgetKept = (page: string): void => {
+  for (const key of [...cells.keys()]) if (key.startsWith(`${page}:${project}:`)) cells.delete(key);
+};
+
 /** useState that stays when the page is closed. `save` also keeps it over a restart. */
 export const useKept = <T>(page: string, name: string, initial: T | (() => T), save = false): [T, KeptSetter<T>] => {
   const projectKey = useSyncExternalStore(subscribeProject, getDraftProject, getDraftProject);

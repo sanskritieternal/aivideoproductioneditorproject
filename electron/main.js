@@ -79,7 +79,7 @@ const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = requi
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { createDevServerLoader } = require('./dev-server-loader');
-const { unsafeToTrashReason } = require('./trash-guard');
+const { unsafeToTrashReason, knownFolders, foreignEntries } = require('./trash-guard');
 const { duplicateProjectFolder } = require('./project-duplicate');
 const { createRecentProjectsStore } = require('./recent-projects-store');
 const { redactSecrets } = require('./redactSecrets');
@@ -435,7 +435,8 @@ ipcMain.handle('project:selectFile', async () => {
 });
 
 ipcMain.handle('project:probe', async (_event, { folderPath }) => {
-  const exists = fsSync.existsSync(projectFilePath(folderPath));
+  // A project that only has its backup left is still a project: it can be recovered, and must not be written over.
+  const exists = fsSync.existsSync(projectFilePath(folderPath)) || fsSync.existsSync(projectBackupFilePath(folderPath));
   return { exists };
 });
 
@@ -669,7 +670,7 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
   return { ok: true };
 });
 
-ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
+ipcMain.handle('project:trashFolder', async (event, { folderPath }) => {
   if (!folderPath || typeof folderPath !== 'string') {
     throw new Error('A project folder path is required.');
   }
@@ -688,6 +689,7 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
     { path: app.getAppPath(), label: 'the editor itself' },
     { path: app.getPath('userData'), label: "the editor's own data" },
     { path: app.getPath('home'), label: 'your user folder' },
+    ...knownFolders(app),
   ]);
   if (unsafe) throw new Error(unsafe);
   // Sanity-check it's actually a project folder before trashing it - this is
@@ -697,6 +699,17 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
     await fs.access(path.join(folderPath, PROJECT_FILE_NAME));
   } catch {
     throw new Error('That folder does not look like a project (no project.json found).');
+  }
+  // Other files in the folder would be moved along with the project: say which, and ask.
+  const others = foreignEntries(await fs.readdir(folderPath), PROJECT_FOLDERS);
+  if (others.length) {
+    const answer = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender), {
+      type: 'warning', buttons: ['Cancel', 'Move everything'], defaultId: 0, cancelId: 0, noLink: true,
+      title: 'Other files in this folder',
+      message: 'This folder also holds files that are not part of the project. They would be moved with it.',
+      detail: `${others.slice(0, 12).join('\n')}${others.length > 12 ? `\nand ${others.length - 12} more` : ''}`,
+    });
+    if (answer.response !== 1) throw new Error('Nothing was deleted. Use "Remove from list" to keep the files.');
   }
   // shell.trashItem() is documented to use the OS recycle bin, but verified
   // (2026-11-16) to sometimes delete the folder outright on this platform

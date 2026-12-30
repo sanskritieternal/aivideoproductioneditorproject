@@ -25,7 +25,9 @@ export type MusicVideoDeps = {
   videoSeconds: (url: string) => Promise<number>;
   titleMedia: (name: string, seconds: number) => MediaItem;
   startTask: (label: string, cancel: () => void) => { update: (patch: { progress?: number; message?: string }) => void; complete: (message?: string) => void; fail: (error: unknown) => void };
-  drafts: { read: () => string | null; write: (text: string) => void };
+  drafts: { read: (project?: string) => string | null; write: (text: string, project?: string) => void };
+  /** Which project is open. */
+  project?: () => string;
   fps: () => number;
   newId: () => string;
 };
@@ -59,12 +61,15 @@ const FAILURES_IN_A_ROW = 2;
 export const createMusicVideoStore = (deps: MusicVideoDeps) => {
   let state = empty();
   let restored = false;
+  // The plan belongs to one project: its draft is kept under that project (audit F-0232).
+  const openProject = () => deps.project?.() ?? '';
+  let loadedFor = openProject();
   const listeners = new Set<() => void>();
   const set = (patch: Partial<MusicVideoState>) => {
     state = { ...state, ...patch };
     if (state.songId && !('progress' in patch)) {
       const { busy: _b, stopping: _s, step: _t, progress: _p, error: _e, notice: _n, ...draft } = state;
-      try { deps.drafts.write(JSON.stringify(draft)); } catch { /* no room in the store: the work goes on, it is only not kept after a restart */ }
+      try { deps.drafts.write(JSON.stringify(draft), loadedFor); } catch { /* no room in the store: the work goes on, it is only not kept after a restart */ }
     }
     listeners.forEach((listener) => listener());
   };
@@ -103,10 +108,16 @@ export const createMusicVideoStore = (deps: MusicVideoDeps) => {
   const actions = {
     /** Opens the work of last time when its song is in the open project. */
     restore: (studio: MusicStudio) => {
+      if (openProject() !== loadedFor && !state.busy) {
+        loadedFor = openProject();
+        state = empty();
+        restored = false;
+        set({});
+      }
       if (restored || state.songId) return;
       restored = true;
       try {
-        const draft = JSON.parse(deps.drafts.read() ?? 'null') as Partial<MusicVideoState> | null;
+        const draft = JSON.parse(deps.drafts.read(loadedFor) ?? 'null') as Partial<MusicVideoState> | null;
         if (draft?.songId && Array.isArray(draft.shots) && Array.isArray(draft.sections) && Array.isArray(draft.lines) && studio.context.getState().mediaItems.some((item) => item.id === draft.songId)) set({ ...empty(), ...draft });
       } catch { /* an unreadable draft is left alone */ }
     },

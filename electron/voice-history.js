@@ -41,7 +41,7 @@ const createStore = (dir, limits = HISTORY_LIMITS) => {
   let damaged = false;
   const readIndex = () => {
     let text;
-    try { text = fs.readFileSync(indexPath, 'utf8'); } catch { damaged = false; return []; }
+    try { text = fs.readFileSync(indexPath, 'utf8'); } catch (error) { damaged = error.code !== 'ENOENT'; return []; }
     try { const entries = sanitiseIndex(JSON.parse(text)); damaged = false; return entries; } catch {
       // An unreadable list is set aside, not thrown away, and no audio is deleted because of it.
       damaged = true;
@@ -64,7 +64,8 @@ const createStore = (dir, limits = HISTORY_LIMITS) => {
     // list) is deleted, but never when the list itself could not be read.
     const present = entries.filter((entry) => fs.existsSync(fileOf(entry)));
     if (present.length !== entries.length) { writeIndex(present); entries = present; }
-    if (!damaged) {
+    // The set-aside list stays on disk, so this holds for the next call too (audit F-0498).
+    if (!damaged && !fs.existsSync(`${indexPath}.bad`)) {
       try {
         const known = new Set(entries.map((entry) => path.basename(fileOf(entry))));
         for (const name of fs.readdirSync(dir)) {

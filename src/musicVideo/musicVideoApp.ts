@@ -1,4 +1,5 @@
 /** The real services behind the Music Video page, and the one store the page and the agent tools share. */
+import { getDraftProject } from '../services/pageDrafts';
 import { textRoute } from '../clipping/clippingApp';
 import { decodeInPage } from '../editSound/mediaSound';
 import { generateTextWithGemini3Pro } from '../services/geminiService';
@@ -43,7 +44,13 @@ export const musicVideoStore = (): MusicVideoStore => {
     videoSeconds: getVideoDuration,
     titleMedia,
     startTask: (label, cancel) => startTask({ label, kind: 'agent', cancel, cancelLabel: 'Stop' }),
-    drafts: { read: () => localStorage.getItem(DRAFT_KEY), write: (text) => { if (text) localStorage.setItem(DRAFT_KEY, text); else localStorage.removeItem(DRAFT_KEY); } },
+    // One draft per project. The one kept before this was for the whole computer; it is only taken over by the
+    // project that holds its song (the store checks that).
+    drafts: {
+      read: (project) => localStorage.getItem(`${DRAFT_KEY}:${project}`) ?? localStorage.getItem(DRAFT_KEY),
+      write: (text, project) => { if (text) localStorage.setItem(`${DRAFT_KEY}:${project}`, text); else localStorage.removeItem(`${DRAFT_KEY}:${project}`); },
+    },
+    project: getDraftProject,
     fps: timelineFps,
     newId,
   });

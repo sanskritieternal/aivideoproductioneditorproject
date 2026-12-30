@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { smallAttachment } from '../services/attachmentShrink';
 import { isAgentReplyRecorded, recordAgentReply } from '../services/agentReplyRecorder';
 import { ChatMessage } from '../types';
 import { runChat, analyzeImage } from '../services/geminiService';
@@ -779,8 +780,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       setImageFile(imageFileChosen);
       const reader = new FileReader();
       reader.onload = () => {
-        const attachment: AssistantAttachment = { id: `attachment-${Date.now()}`, name: imageFileChosen.name, type: imageFileChosen.type, size: imageFileChosen.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined };
-        patchActiveThread({ attachments: [attachment] });
+        // The chat is kept in the app's storage, which a camera photo would fill (audit F-0114).
+        void smallAttachment(typeof reader.result === 'string' ? reader.result : undefined).then((dataUrl) => {
+          const attachment: AssistantAttachment = { id: `attachment-${Date.now()}`, name: imageFileChosen.name, type: imageFileChosen.type, size: imageFileChosen.size, dataUrl };
+          patchActiveThread({ attachments: [attachment] });
+        });
       };
       reader.readAsDataURL(imageFileChosen);
       if (files.length > 1) setAttachNotice('An image is sent on its own, so the other files were not attached.');

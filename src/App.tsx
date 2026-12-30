@@ -1,4 +1,6 @@
 
+import { forgetKept } from './services/pageDrafts';
+import { storageKeyFor } from './workspaces/fusion-shared/compPersist';
 import { formatDayTime } from './utils/formatDay';
 import { draftProjectKey, setDraftProject } from './services/pageDrafts';
 import { runState } from './services/runStatus';
@@ -4185,6 +4187,8 @@ It may have been moved or deleted.`);
         holdOpenRuns();
         photoDocs.drop();
         setProjectOwner(late.moveTo(null));
+        // Compositions of work that was never saved end with it (audit F-0157).
+        localStorage.removeItem(storageKeyFor(null));
         setProjectPath(null);
         const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
         localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
@@ -10624,6 +10628,9 @@ Or add the new clips after the last one?`,
                     references={references}
                     onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
                     onOpenSettings={() => setShowSettings(true)}
+                    saved={mcpExtras.scriptFlow}
+                    onSave={(value) => setMcpExtras(prev => ({ ...prev, scriptFlow: value }))}
+                    projectOpen={Boolean(projectPath)}
                 />
             );
             case 'AUTEUR_SCRIPT_STUDIO': return (
@@ -10897,7 +10904,16 @@ Or add the new clips after the last one?`,
                 <ProjectHistoryDialog
                     folderPath={projectPath}
                     onClose={() => setShowProjectHistory(false)}
-                    onRestored={async () => { await handleLoadProject(projectPath, { skipSaveCurrent: true }); }}
+                    onBeforeRestore={async () => {
+                        const saved = await saveProjectAtRef.current(undefined, { throwOnError: true });
+                        if (!saved) throw new Error('The open project was not saved, so nothing was restored.');
+                    }}
+                    onRestored={async () => {
+                        // Copies held outside the project file must not come back over the restored one.
+                        localStorage.removeItem(storageKeyFor(projectPath));
+                        forgetKept('scriptflow');
+                        await handleLoadProject(projectPath, { skipSaveCurrent: true });
+                    }}
                 />
             )}
             {showMediaHealth && projectPath && (

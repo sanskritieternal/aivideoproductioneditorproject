@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1071 (listed at the end) |
+| Completed or closed tracker rows | 1078 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1071 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1078 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -665,6 +665,13 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1229 | Completed | After shots were inserted, running jobs, exported clips, review scores, previs shots and chapter times used the old shot numbers |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
 | APP-1230 | Completed | An export job queued in one project could render with the other project's timeline |
+| APP-1231 | Completed | Overlapping saves could leave a project with no project.json; a project with only its backup counted as missing |
+| APP-1232 | Completed | "Delete files too" could move a whole Documents or media folder |
+| APP-1233 | Completed | Restore Earlier Version lost unsaved edits; the error screen said "Project saved." when nothing was saved |
+| APP-1234 | Completed | A damaged key file, voice history list or brand kit list led to other keys, clips or logos being lost |
+| APP-1235 | Completed | ScriptFlow and Music Video work was shared by all projects; unsaved compositions came back in new projects |
+| APP-1236 | Completed | A large picture in the assistant filled the app storage |
+| APP-1237 | Completed | Redone start frames and voices overwrote old files; each autosave read every media file again |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |

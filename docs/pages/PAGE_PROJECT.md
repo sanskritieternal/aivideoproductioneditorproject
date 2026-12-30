@@ -105,3 +105,5 @@ This is where you build one film or series. The step panel on the left follows t
 - **Sketch Layout** stays open until **Done**; it has **Undo** and **Remove sketch**.
 - A picture is made with the light, lens, shot type, wardrobe and look as they are now.
 - **Unfinished paid jobs**: if the app stops waiting for a job (the connection drops, it takes too long, or the app is closed), the job is listed under **Activity**. Press **Fetch** there to bring the result into the Media Bin. Jobs stay listed for a day.
+
+Restore Earlier Version saves the open project first, so the copy kept of it has your latest changes.

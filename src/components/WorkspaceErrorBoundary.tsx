@@ -6,7 +6,7 @@ type Props = {
   /** Changing this clears a caught error, so leaving the broken workspace recovers on its own. */
   resetKey: string;
   /** Saves the open project now. Failures are reported by the caller. */
-  onSaveProject?: () => void | Promise<unknown>;
+  onSaveProject?: () => Promise<unknown>;
   onGoHome?: () => void;
   children: React.ReactNode;
 };
@@ -35,8 +35,9 @@ export class WorkspaceErrorBoundary extends React.Component<Props, State> {
 
   private save = async () => {
     try {
-      await this.props.onSaveProject?.();
-      this.setState({ savedNote: 'Project saved.' });
+      // A cancelled folder choice saves nothing and gives no error (audit F-0470).
+      const saved = await this.props.onSaveProject?.();
+      this.setState({ savedNote: saved ? 'Project saved.' : 'Not saved.' });
     } catch (error) {
       this.setState({ savedNote: `Could not save: ${error instanceof Error ? error.message : String(error)}` });
     }
