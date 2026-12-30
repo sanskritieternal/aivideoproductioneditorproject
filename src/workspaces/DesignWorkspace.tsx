@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
+import { rememberDesign, replaceQuestion, replacedCount, subscribeDesignUndo, takeBackDesign } from '../services/designUndo';
+import { confirmAction } from '../services/appDialogs';
 import {
   DesignCanvasElement,
   DesignCanvasPreset,
@@ -192,9 +194,17 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
       picture: picture ? { mediaId: picture.id, url: picture.url } : undefined,
       words: template.id === 'title' && projectName ? { headline: projectName } : undefined,
     });
+    rememberDesign(designState);
     onChange(next);
     return next;
   };
+  const replaced = useSyncExternalStore(subscribeDesignUndo, replacedCount);
+  const chooseTemplate = async (id: string) => {
+    const question = replaceQuestion(designState);
+    if (question && !(await confirmAction(question, { title: 'Use this template?', confirmLabel: 'Replace' }))) return;
+    applyTemplate(id);
+  };
+  const undoReplace = () => { const previous = takeBackDesign(); if (previous) onChange(previous); };
 
   const handlePointerDown = (event: React.PointerEvent, element: DesignCanvasElement, mode: CanvasAction['mode'] = 'move') => {
     event.stopPropagation();
@@ -446,13 +456,14 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             <section>
               <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Templates</h3>
               <p className="mb-2 text-xs text-fg-muted">{kit ? `In the colours of "${kit.name}". ` : ''}A template replaces the layers on the canvas. All words stay editable.</p>
+              {replaced > 0 && <button type="button" className="app-button app-secondary text-xs" onClick={undoReplace} data-testid="design-undo-replace">Undo replace</button>}
               <div className="space-y-2">
                 {TEMPLATE_GROUPS.map((group) => (
                   <details key={group} className="rounded-lg border border-line" open={group === 'Titles'}>
                     <summary className="cursor-pointer px-3 py-2 text-sm">{group}</summary>
                     <div className="grid gap-1 p-2 pt-0">
                       {DESIGN_TEMPLATES.filter((entry) => entry.group === group).map((entry) => (
-                        <button key={entry.id} type="button" onClick={() => applyTemplate(entry.id)} className="w-full text-left px-3 py-1.5 rounded-lg bg-card hover:bg-raised text-sm">{entry.name} <span className="text-[11px] text-fg-muted">{entry.anyShape ? 'any shape' : entry.preset}</span></button>
+                        <button key={entry.id} type="button" onClick={() => void chooseTemplate(entry.id)} className="w-full text-left px-3 py-1.5 rounded-lg bg-card hover:bg-raised text-sm">{entry.name} <span className="text-[11px] text-fg-muted">{entry.anyShape ? 'any shape' : entry.preset}</span></button>
                       ))}
                     </div>
                   </details>

@@ -20,6 +20,7 @@
 4. Press **Frames → Storyboard** or **Record animatic**.
 
 ## Good to know
+- **Frames to storyboard** asks first when shots already have a sketch, and Ctrl+Z brings the old sketches back.
 - It is free and runs on your computer. Only **Prop from a picture (Trellis 2)** is paid and needs a fal key.
 - Building again replaces the previs scenes. Your storyboard shots stay.
 - Recording takes as long as the animatic plays.

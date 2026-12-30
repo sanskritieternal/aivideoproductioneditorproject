@@ -174,6 +174,9 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const framesToStoryboard = async () => {
     const engine = engineRef.current;
     if (!engine || !scene) return;
+    const numbers = new Set(scene.shots.map((shot) => shot.shotNumber));
+    const replaced = shotPrompts.filter((shot) => numbers.has(shot.shot) && shot.sketchUrl).map((shot) => shot.shot);
+    if (replaced.length && !(await confirmAction(`The sketch of ${replaced.length === 1 ? 'shot' : 'shots'} ${replaced.join(', ')} will be replaced with the previs frame. Ctrl+Z brings the old sketches back.`, { title: 'Replace sketches?', confirmLabel: 'Replace' }))) return;
     setBusy('Rendering frames …');
     try {
       const frames = scene.shots.map((shot, index) => ({ shot, url: engine.captureShot(index, 0.5) }));

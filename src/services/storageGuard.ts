@@ -84,7 +84,10 @@ export const installStorageGuard = (proto: StorageProto, storage: Store, onFull:
     }
     let removed = 0;
     let saved = false;
-    for (const entry of otherHistories(storage, key)) {
+    const others = otherHistories(storage, key);
+    // Nothing is thrown away for a write that would not fit even with all of it gone.
+    const worthIt = others.reduce((sum, entry) => sum + entry.size, 0) >= value.length - (storage.getItem(key)?.length ?? 0);
+    for (const entry of worthIt ? others : []) {
       storage.removeItem(entry.key);
       removed += 1;
       try { rawSet.call(this, key, value); saved = true; break; } catch (error) { if (!isStorageFullError(error)) throw error; }

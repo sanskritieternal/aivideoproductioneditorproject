@@ -8,6 +8,7 @@ import { GEMINI_MODEL } from './data/modelLifecycle';
 import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
 import { photoEditor } from './workspaces/photo-pro/editorStore';
 import { photoDocs } from './workspaces/photo-pro/photoDocs';
+import { rememberDesign, replaceQuestion } from './services/designUndo';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import { isSvgPicture } from './services/convertToSvg';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
@@ -10547,7 +10548,12 @@ Or add the new clips after the last one?`,
                     mediaItems={mediaItems}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
-                    onOpenDesign={(design) => { setDesignCanvasState(design); setActiveWorkspace('DESIGN'); }}
+                    onOpenDesign={async (design) => {
+                        const question = replaceQuestion(designCanvasState);
+                        if (question && !(await confirmAction(question, { title: 'Open this design?', confirmLabel: 'Replace' }))) return;
+                        rememberDesign(designCanvasState);
+                        setDesignCanvasState(design); setActiveWorkspace('DESIGN');
+                    }}
                 />
             );
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
