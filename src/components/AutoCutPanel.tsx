@@ -772,41 +772,25 @@ const AutoCutPanel: React.FC<AutoCutPanelProps> = ({
             .filter(c => c.trackId === targetTrack.id)
             .reduce((max, c) => Math.max(max, c.end), 0);
 
-        const newMediaItems: MediaItem[] = [];
-        const newClips: TimelineClip[] = [];
-        const timestamp = Date.now();
-
-        selected.forEach(({ group, seg }, index) => {
+        // The clips trim the media that is already in the library: no new media items (audit F-0022).
+        const newClips: TimelineClip[] = selected.map(({ group, seg }, index) => {
             const duration = Math.max(0.1, seg.endTime - seg.startTime);
-            const mediaId = `autocut-${timestamp}-${index}`;
-            const clipId = `clip-${timestamp}-${index}`;
-            const segmentLabel = `${formatTime(seg.startTime)}-${formatTime(seg.endTime)}`;
-            const url = `${group.mediaUrl}#t=${seg.startTime.toFixed(3)},${seg.endTime.toFixed(3)}`;
-
-            newMediaItems.push({
-                id: mediaId,
-                name: `${group.mediaName} [${segmentLabel}]`,
-                type: 'video',
-                url,
-                source: 'generated',
-                duration,
-            });
-
-            newClips.push({
-                id: clipId,
-                mediaId,
+            const clip: TimelineClip = {
+                id: `clip-${Date.now()}-${index}`,
+                mediaId: group.mediaId,
                 trackId: targetTrack.id,
                 start: startTime,
                 end: startTime + duration,
                 duration,
                 speed: 1,
+                sourceIn: seg.startTime,
+                sourceOut: seg.endTime,
                 effect: null,
-            });
-
+            };
             startTime += duration;
+            return clip;
         });
 
-        onAddMediaItems(newMediaItems);
         onAddClips(newClips);
 
         setStatus('idle');
@@ -885,9 +869,11 @@ const AutoCutPanel: React.FC<AutoCutPanelProps> = ({
         // We adjust the clip timing based on the segment's position within the source video
         const updatedClip: TimelineClip = {
             ...selectedClip,
-            // Keep the same start position on timeline, just adjust duration
+            // Same place on the timeline; the clip now plays this part of its source (audit F-0023).
+            sourceIn: segment.startTime,
+            sourceOut: segment.endTime,
             duration: segment.endTime - segment.startTime,
-            end: selectedClip.start + (segment.endTime - segment.startTime),
+            end: selectedClip.start + (segment.endTime - segment.startTime) / Math.max(0.05, selectedClip.speed || 1),
         };
 
         onUpdateClip(updatedClip);

@@ -20,6 +20,8 @@ import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/proje
 import { reconcileShotTracking } from './services/shotIdentity';
 import { resolveSourceEditTrack } from './workspaces/cut-pro/sourceEditTrack';
 import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
+import { sourceSeconds } from './services/clipLength';
+import { dragStepKey } from './services/dragStep';
 import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
@@ -983,7 +985,7 @@ function App() {
         canUndoTimelineClips,
         canRedoTimelineClips,
         resetTimelineClips,
-    ] = useHistoryState<TimelineClip[]>([]);
+    ] = useHistoryState<TimelineClip[]>([], undefined, 1000, dragStepKey);
     const [timelineTracks, setTimelineTracks] = useState<TimelineTrack[]>(INITIAL_TRACKS);
     const [sequenceMarkers, setSequenceMarkers] = useState<SequenceMarker[]>([]);
     /** Module data published to MCP and saved with the project (compositions, soundMix …). */
@@ -4676,7 +4678,7 @@ It may have been moved or deleted.`);
 
     const getMediaDurationById = (mediaId: string, fallback = 5) => {
         const media = mediaItems.find((item) => item.id === mediaId);
-        return Math.max(MIN_TIMELINE_CLIP_DURATION, media?.duration || fallback);
+        return Math.max(MIN_TIMELINE_CLIP_DURATION, sourceSeconds(media, fallback));
     };
 
     const normalizeClipTiming = (clip: TimelineClip): TimelineClip => {
