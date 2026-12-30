@@ -1,3 +1,4 @@
+import './isolate-connect.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';

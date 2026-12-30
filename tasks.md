@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1089 (listed at the end) |
+| Completed or closed tracker rows | 1092 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1089 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1092 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -684,7 +684,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1246 | Completed | Small text was 11.4 to 12.2 px, under the 13 px floor |
 | APP-1247 | Completed | The Cut page showed tool keys that did nothing and had no way to delete a clip |
 | APP-1248 | Completed | Space and Enter did not press a focused button on the Import and Photo pages |
+| APP-1249 | Completed | Journeys that lose work had no tests together: save twice, leave during a run, limit with an agent, folder choice; name matching was not run |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
+| APP-1250 | Completed | The screen audit passed when a page never opened |
+| APP-1251 | Completed | Test scripts wrote over the everyday editor's connection file, and the set design script could start a new project on it |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |

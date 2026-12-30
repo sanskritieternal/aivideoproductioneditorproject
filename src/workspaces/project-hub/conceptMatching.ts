@@ -1,6 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): matching a shot to the concept references by name. Pure functions, moved as written.
-import { matchesReferenceInText, handAddedContext } from '../../services/referenceTextMatch';
-import { ShotPrompt, ReferenceItem } from '../../types';
+import { matchesReferenceInText, handAddedContext } from '../../services/referenceTextMatch.ts';
+import type { ShotPrompt, ReferenceItem } from '../../types';
 
 export const normalizeRefName = (value?: string) => value?.trim().toLowerCase() || '';
 export const matchesRefName = (a?: string, b?: string) => {

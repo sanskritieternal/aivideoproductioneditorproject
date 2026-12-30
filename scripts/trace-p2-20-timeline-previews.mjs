@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { expandP220Fixture, P2_20_FIXTURE_PROFILE } from './lib/p2-20-large-fixture.mjs';
@@ -9,7 +10,7 @@ import { expandP220Fixture, P2_20_FIXTURE_PROFILE } from './lib/p2-20-large-fixt
 const root = process.cwd();
 const executablePath = resolve(root, 'release/win-unpacked/AI Video Production Editor.exe');
 const sourceProject = resolve(process.env.P2_20_PROJECT || 'F:/ai-video-production-editor-qa/pipeline-audit-2026-11-06');
-const discoveryPath = join(homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const discoveryPath = process.env.STUDIO_CONNECT_FILE;
 const repetitions = Math.max(1, Math.min(5, Number(process.env.P2_20_REPETITIONS || 3)));
 if (!existsSync(executablePath)) throw new Error(`Packaged app missing: ${executablePath}`);
 

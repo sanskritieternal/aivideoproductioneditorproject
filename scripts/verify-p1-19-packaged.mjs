@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

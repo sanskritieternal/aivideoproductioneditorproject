@@ -6,7 +6,7 @@
  *
  *   node scripts/setdesign-mcp-smoke.mjs [outputDir]
  *
- * Uses ~/.ai-video-production-editor/studio-connect.json (respects $HOME, so an isolated test
+ * Uses the connection file named in STUDIO_CONNECT_FILE (an isolated test
  * instance started with its own HOME is used instead of the everyday one).
  * It starts a new, empty project (project_new) so the open project is not changed.
  */
@@ -14,7 +14,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const discovery = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.ai-video-production-editor', 'studio-connect.json'), 'utf8'));
+// Only an editor started for testing: this script makes a new project, which would drop unsaved work (audit F-0693).
+if (!process.env.STUDIO_CONNECT_FILE) {
+  console.error('Set STUDIO_CONNECT_FILE to the connection file of a test editor (start it with the same variable).');
+  process.exit(1);
+}
+const discovery = JSON.parse(fs.readFileSync(process.env.STUDIO_CONNECT_FILE, 'utf8'));
 const url = discovery.mcpUrl || discovery.url || `http://127.0.0.1:${discovery.port}/mcp`;
 const outDir = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'avpe-setdesign-smoke'));
 fs.mkdirSync(outDir, { recursive: true });
