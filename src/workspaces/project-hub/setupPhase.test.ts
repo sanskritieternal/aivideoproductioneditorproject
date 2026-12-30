@@ -64,7 +64,7 @@ test('a long shot is filmed as chained clips only when the project asks for it, 
   assert.match(films, /if \(!storyBible\.chainLongShots\) return null;/);
   assert.match(films, /planLongShot\(getVideoDurationConfig\(videoModel\), wantedSeconds\(shot, Number\(videoDurationSeconds\) \|\| 5\)\)/);
   assert.match(films, /const plan = options\?\.segment \? null : longShotPlanFor\(shotNumber\);/);
-  assert.match(films, /generateShotVideoOnce\(shotNumber, run, \{ \.\.\.options, segment: \{ seconds: plan\.segments\[index\], startFrameUrl \} \}\)/);
+  assert.match(films, /generateShotVideoOnce\(shotNumber, run, \{ \.\.\.options, segment: \{ seconds: plan\.segments\[index\], startFrameUrl, index, count: plan\.segments\.length \} \}\)/);
   assert.match(films, /if \(!ok\) \{ restore\(\); return false; \}/);
   assert.match(films, /await pickChainFrame\(made\)/);
   assert.match(films, /joinChainedClips\(pieces, plan\.total\)/);

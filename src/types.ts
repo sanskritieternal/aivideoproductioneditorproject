@@ -1994,6 +1994,8 @@ export type ShotPrompt = {
   isSketching?: boolean;
   aiFeedback?: string;
   cinematographyCritique?: CinematographyCritique;
+  /** The paid clips of a long shot that did not finish, kept in Media to be used again. */
+  chainParts?: { key: string; mediaIds: string[] };
   videoUrl?: string;
   videoVersions?: string[];
   /** Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). */

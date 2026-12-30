@@ -120,6 +120,8 @@ export interface ProjectHubWorkspaceProps {
     studioContext?: StudioToolContext;
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     onRoughCutReady: (newMedia: MediaItem[]) => void;
+    /** The project's media, so kept clip parts of a long shot can be used again. */
+    mediaItems?: MediaItem[];
     apiKeyReady: boolean;
     setApiKeyReady: (isReady: boolean) => void;
     setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;

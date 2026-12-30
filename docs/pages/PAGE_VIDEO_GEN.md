@@ -8,6 +8,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Choose a **Video Engine**, a format, a duration and a **Resolution** (480p, 720p, 1080p, 1440p or 2160p).
 - Add a **Start Frame**, end frame, audio or other references when the model supports them.
 - Open **Guides, References & Advanced Controls** for model settings.
+- The built-in **Veo 3.1** and **Veo 3.1 Fast** cannot take element reference pictures: with one added, nothing is sent and the page says so.
 - With a **VEO Studio online** model (your own endpoint), add a start frame (Veo 3.1 Lite also takes an end frame), or use **Add as Element Ref** on library pictures: up to 3 with Veo 3.1 Lite (8 seconds), up to 10 with Omni 10. Use frames or element references, not both. A frame of another shape is cut to the clip's shape from the middle.
 - With another OpenAI-compatible video endpoint of your own, you can add one start frame.
 - Use library images with **Use as Start** or **Use as End**.

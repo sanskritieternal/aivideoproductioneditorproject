@@ -575,6 +575,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `chainedFromTake?` | number |  |
 | `aiFeedback?` | string |  |
 | `cinematographyCritique?` | CinematographyCritique |  |
+| `chainParts?` | { key: string; mediaIds: string[] } | The paid clips of a long shot that did not finish, kept in Media to be used again. |
 | `videoUrl?` | string |  |
 | `videoVersions?` | string[] |  |
 | `archivedVideoVersions?` | string[] | Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). |
@@ -1017,6 +1018,22 @@ None named by these sources.
 | BUILT_IN_STYLE_PRESETS.map((preset) => ({ ...preset, group: BASE_STYLE_GROUP[preset.id], image: LOOK_PICTURES[preset.id] \|\| preset.image })) |
 | EXTRA_STYLE_PRESETS |
 | USER_STYLE_PRESETS |
+
+#### `WAN_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `9:16`, `1:1`, `4:3`, `3:4`
+
+#### `SEEDANCE_SHAPES` (src/data/videoShape.ts)
+
+`21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`
+
+#### `PIXVERSE_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `4:3`, `1:1`, `3:4`, `9:16`, `2:3`, `3:2`, `21:9`
+
+#### `GROK_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3`
 
 #### `VOICE_SOURCES` (src/scriptgen/shotIds.ts)
 

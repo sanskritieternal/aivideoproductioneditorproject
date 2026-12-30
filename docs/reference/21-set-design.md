@@ -319,6 +319,7 @@ One key of an object's animation (set design). Values are three.js space, like t
 | `chainedFromTake?` | number |  |
 | `aiFeedback?` | string |  |
 | `cinematographyCritique?` | CinematographyCritique |  |
+| `chainParts?` | { key: string; mediaIds: string[] } | The paid clips of a long shot that did not finish, kept in Media to be used again. |
 | `videoUrl?` | string |  |
 | `videoVersions?` | string[] |  |
 | `archivedVideoVersions?` | string[] | Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). |

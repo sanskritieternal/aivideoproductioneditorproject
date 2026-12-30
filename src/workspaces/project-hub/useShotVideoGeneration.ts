@@ -51,6 +51,7 @@ import { checkSpend, recordSpend, takeSpend } from '../../services/spendGuard';
 import { type StyleLock } from '../../services/styleLock';
 import { isVeoModel, isVeoPageModel, VEO_API_MODEL } from '../../services/veoModelNames';
 import { generateCatalogVideo } from '../../services/videoCatalogRouter';
+import { chainKey, LATER_PART_NOTE, shapeFor, GROK_SHAPES, PIXVERSE_SHAPES, SEEDANCE_SHAPES, WAN_SHAPES } from '../../data/videoShape';
 import { modelSpeaksFromPrompt, planVoice, resolveVoiceSource, applyVoicePlan } from '../../services/videoNarrationPrompt';
 import { videoResolutionSpecForEngine } from '../../services/videoResolutionForEngine';
 import { completeSpeakerFromVoice } from '../../services/voiceTraits';
@@ -127,14 +128,16 @@ export type UseShotVideoGenerationInputs = {
     projectStyle: string;
     getOutfitLabelsForShot: (shot: ShotPrompt) => string[];
     upsertFilmingContinuityAutoRefineNote: (notes: string[] | undefined, note: string) => string[];
+    mediaItems: MediaItem[];
+    setMediaItems: (update: (previous: MediaItem[]) => MediaItem[]) => void;
     applyGeminiContinuityReviewToShots: (shots: ShotPrompt[], reviews: Array<{ shot: number; review: ShotContinuityReview; }>, targetShots?: number[]) => ShotPrompt[];
 };
 
 /** A Filming batch gives each clip its own place for the failure message: several clips run at the same time, so one shared "last error" would mix them up. */
 /** `segment`: one clip of a long shot filmed as chained clips (longShotChain.ts): its own length, and the picture it starts from. */
-export type FilmShotOptions = { unattended?: boolean; errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string } };
+export type FilmShotOptions = { unattended?: boolean; errorSink?: { message?: string }; segment?: { seconds: number; startFrameUrl?: string; index: number; count: number } };
 
-export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots }: UseShotVideoGenerationInputs) {
+export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots, mediaItems, setMediaItems }: UseShotVideoGenerationInputs) {
     // The shot whose "Failed to film" notice is on the page: it goes away when that shot's clip arrives later (APP-1145).
     const failedNoticeShotRef = React.useRef<number | null>(null);
     const normalizeKlingMultiFrameShotNumbers = useCallback((values?: Array<number | null>) => {
@@ -610,8 +613,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         const framed = burstPrompt || isStructuredShotPrompt(prompt)
             ? prompt
             : appendShotKnowledge(prompt, shot, styleLock ? '' : shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
+        const paced = (shot as ShotPrompt & { chainTail?: boolean }).chainTail ? `${framed}\n${LATER_PART_NOTE}` : framed;
         return lockFilmingPrompt(shot, applyAudioPolicyToPrompt(
-            applyVoicePlan(framed, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
+            applyVoicePlan(paced, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
             burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx,
         ), burstPrompt);
     };
@@ -627,6 +631,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
     // Auto-chain (plan 58): a batch films the next shot before the page has drawn the last clip, so the chain reads the shots from here.
     const chainShotsRef = useRef(shotPrompts);
+    const mediaItemsRef = useRef(mediaItems);
+    mediaItemsRef.current = mediaItems;
     const chainShotsSeenRef = useRef(shotPrompts);
     if (chainShotsSeenRef.current !== shotPrompts) {
         chainShotsSeenRef.current = shotPrompts;
@@ -673,7 +679,10 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         const baseShot = shotPrompts.find(s => s.shot === shotNumber);
         // A clip of a chained long shot films at its own length and, after the first, starts from the last picture of the clip before it.
         const shot = baseShot && options?.segment
-            ? { ...baseShot, clipSeconds: options.segment.seconds, ...(options.segment.startFrameUrl ? { startFrameUrl: options.segment.startFrameUrl } : {}) }
+            ? { ...baseShot, clipSeconds: options.segment.seconds, ...(options.segment.startFrameUrl ? { startFrameUrl: options.segment.startFrameUrl } : {}),
+                // The line and the recording belong to the first part, the end frame to the last (audit F-0059).
+                ...(options.segment.index > 0 ? { voiceoverText: '', voiceoverUrl: undefined, chainTail: true } : {}),
+                ...(options.segment.index < options.segment.count - 1 ? { endFrameUrl: undefined } : {}) }
             : baseShot;
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
@@ -848,6 +857,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 ).values()
             );
             const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
+            const projectAspect = () => resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot);
             // A frame file that could not be read must not turn into a text-only clip (plan 52, P0-4): stop before any video request.
             const unreadableFrame = unreadableStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, filmsFromReferences: burstFromReferences, payload: referencePayload });
             if (unreadableFrame) throw new Error(unreadableFrame);
@@ -978,7 +988,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     return generateVideoWithGrok({
                         prompt: await gatePrompt(lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt), wordGate),
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), ['16:9', '9:16', '1:1'] as const),
                         resolution: resolutionApi as '480p' | '720p',
                         imageUrl: publicImageUrl,
                         onProgress: (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
@@ -998,7 +1008,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (activeVideoModel === 'wan-v27-t2v-fal') {
                     return generateVideoWithFalWanV27Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), WAN_SHAPES),
                         resolution: resolutionApi as '720p' | '1080p',
                         audio: voiceoverPayload,
                     });
@@ -1053,7 +1063,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         usage,
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), SEEDANCE_SHAPES),
                         resolution: resolutionApi as '480p' | '720p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
@@ -1068,7 +1078,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         videos: seedanceOmniVideoPayloads.length > 0 ? seedanceOmniVideoPayloads : undefined,
                         audios: voiceoverPayload ? [voiceoverPayload] : undefined,
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), SEEDANCE_SHAPES),
                         resolution: resolutionApi as '480p' | '720p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
@@ -1108,7 +1118,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                         videos: seedanceOmniVideoPayloads.length > 0 ? seedanceOmniVideoPayloads : undefined,
                         audios: voiceoverPayload ? [voiceoverPayload] : undefined,
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), SEEDANCE_SHAPES),
                         resolution: resolutionApi as '480p' | '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
@@ -1116,7 +1126,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (activeVideoModel === 'seedance-25-t2v-fal') {
                     return generateVideoWithFalSeedance25Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), SEEDANCE_SHAPES),
                         resolution: resolutionApi as '480p' | '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
@@ -1127,7 +1137,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     }
                     return generateVideoWithFalPixverseC1Reference(candidateMotionPrompt, pixverseReferencePayloads, {
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), PIXVERSE_SHAPES),
                         resolution: resolutionApi as '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
                     });
@@ -1148,7 +1158,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     return generateVideoWithFalWanV27Image(candidateMotionPrompt, referencePayload, {
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), WAN_SHAPES),
                         resolution: resolutionApi as '720p' | '1080p',
                         audio: voiceoverPayload,
                     });
@@ -1324,7 +1334,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     }
                     return generateVideoWithFalGrokImagineI2V(candidateMotionPrompt, referencePayload, {
                         duration: normalizedDurationSeconds,
-                        aspectRatio: '16:9',
+                        aspectRatio: shapeFor(projectAspect(), GROK_SHAPES),
                         resolution: resolutionApi as '480p' | '720p',
                     });
                 }
@@ -1611,16 +1621,42 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             setShotPrompts((prev) => prev.map(put));
         };
         const pieces: string[] = [];
+        // Parts an earlier try already paid for are kept in Media and used again (audit F-0060).
+        const source = earlier || shotPrompts.find((entry) => entry.shot === shotNumber);
+        const key = chainKey(videoModel, plan.segments, source?.motionPrompt || '', source?.startFrameUrl || source?.imageUrl || '');
+        const partIds = source?.chainParts?.key === key ? [...source.chainParts.mediaIds] : [];
+        const keptParts = partIds.map((id) => mediaItemsRef.current.find((item) => item.id === id)?.url);
+        const noteParts = () => {
+            const put = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, chainParts: partIds.length ? { key, mediaIds: [...partIds] } : undefined } : entry);
+            chainShotsRef.current = chainShotsRef.current.map(put);
+            setShotPrompts((prev) => prev.map(put));
+        };
         let startFrameUrl: string | undefined;
         try {
             for (let index = 0; index < plan.segments.length; index += 1) {
                 run.throwIfStopped();
+                const already = keptParts[index];
+                if (already && keptParts.slice(0, index).every(Boolean)) {
+                    pushUiStatus(`Shot ${shotNumber}: clip ${index + 1} of ${plan.segments.length} was already made, so it is used again.`);
+                    pieces.push(already);
+                    if (index < plan.segments.length - 1) {
+                        const picked = await pickChainFrame(already);
+                        if (!picked.frame) { restore(); throw new Error(`The last picture of clip ${index + 1} could not be read, so the next clip could not start from it.`); }
+                        startFrameUrl = picked.frame;
+                    }
+                    continue;
+                }
                 pushUiStatus(`Shot ${shotNumber}: clip ${index + 1} of ${plan.segments.length} (${plan.segments[index]} s)`);
-                const ok = await generateShotVideoOnce(shotNumber, run, { ...options, segment: { seconds: plan.segments[index], startFrameUrl } });
+                const ok = await generateShotVideoOnce(shotNumber, run, { ...options, segment: { seconds: plan.segments[index], startFrameUrl, index, count: plan.segments.length } });
                 if (!ok) { restore(); return false; }
                 const made = chainShotsRef.current.find((entry) => entry.shot === shotNumber)?.videoUrl;
                 if (!made) { restore(); throw new Error(`Clip ${index + 1} of the long shot came back empty.`); }
                 pieces.push(made);
+                const part: MediaItem = { id: `chain-${shotNumber}-${index + 1}-${Date.now().toString(36)}`, type: 'video', url: made, name: `Shot ${shotNumber}, part ${index + 1} of ${plan.segments.length}`, source: 'generated' };
+                setMediaItems((prev) => [...prev, part]);
+                mediaItemsRef.current = [...mediaItemsRef.current, part];
+                partIds[index] = part.id;
+                noteParts();
                 // A piece is not a take of the shot: it lives in memory until the join, so a save made in the meantime writes no piece file to the project.
                 const hide = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, ...keep, isFilming: true } : entry);
                 chainShotsRef.current = chainShotsRef.current.map(hide);
@@ -1643,12 +1679,15 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     videoVersions: versions,
                     selectedVideoIndex: versions.length - 1,
                     audioRemoved: undefined,
+                    chainParts: undefined,
                     isFilming: false,
                     analysisNotes: [...(entry.analysisNotes || []).filter((item) => !item.startsWith('Long shot:')), note],
                 };
             };
             chainShotsRef.current = chainShotsRef.current.map(finish);
             setShotPrompts((prev) => prev.map(finish));
+            // The joined clip replaces its parts.
+            setMediaItems((prev) => prev.filter((item) => !partIds.includes(item.id)));
             pushUiStatus(`Shot ${shotNumber}: ${note}`);
             return true;
         } catch (error) {

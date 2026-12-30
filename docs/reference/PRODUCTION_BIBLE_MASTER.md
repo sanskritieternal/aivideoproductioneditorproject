@@ -9,7 +9,7 @@
 | Script-package bible fields | 125 |
 | Typed record shapes (src/types.ts) | 156 |
 | Enumerations (src/types.ts) | 66 |
-| Catalogs (presets and libraries) | 1439 |
+| Catalogs (presets and libraries) | 1465 |
 | Agent tools | 63 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -1680,6 +1680,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `isSketching?` | boolean |  | internal state |
 | `aiFeedback?` | string |  | field |
 | `cinematographyCritique?` | CinematographyCritique |  | field |
+| `chainParts?` | { key: string; mediaIds: string[] } | The paid clips of a long shot that did not finish, kept in Media to be used again. | field |
 | `videoUrl?` | string |  | field |
 | `videoVersions?` | string[] |  | field |
 | `archivedVideoVersions?` | string[] | Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). | field |
@@ -3563,6 +3564,22 @@ Source: `src/data/productionLibraries.ts`
 #### `UGC_DEMO_LINES` (src/data/ugcAdDemo.ts)
 
 `Too many community updates scattered across chats? Meet Sanstan, a demo app designed to bring everything together.`, `Start with one simple dashboard, where announcements, upcoming activities, and the groups you follow are easy to find.`, `Discover community groups around your interests, then join the conversations and activities that matter most to you.`, `Planning your week? Browse upcoming events, open the details, and keep the important dates on your radar.`, `See something you want to attend? Save the event, check its location, and follow updates before heading out.`, `Organizers can share clear announcements, helping members find useful information without scrolling through long, crowded chat threads.`, `Want to get involved? Explore volunteer opportunities, understand what is needed, and choose where you can contribute.`, `A shared resource section keeps helpful guides and community information together, ready whenever you need a quick reference.`, `Your profile helps you manage your interests and participation, so the experience feels relevant to your everyday life.`, `Choose the updates you want to follow, and keep your attention on the communities and activities you value.`, `For community teams, organized information means less repeated explaining and more time spent helping people connect and participate.`, `Imagine checking an announcement, finding an event, and discovering a volunteer opportunity, all in one easy, connected journey.`, `The idea is simple: spend less time hunting for information, and more time showing up for your community.`, `These are illustrative demo features, created to explore the experience. Actual availability depends on the finished Sanstan application.`, `Ready to bring your community closer? Explore the Sanstan concept, share your feedback, and help shape what comes next.`
+
+#### `WAN_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `9:16`, `1:1`, `4:3`, `3:4`
+
+#### `SEEDANCE_SHAPES` (src/data/videoShape.ts)
+
+`21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`
+
+#### `PIXVERSE_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `4:3`, `1:1`, `3:4`, `9:16`, `2:3`, `3:2`, `21:9`
+
+#### `GROK_SHAPES` (src/data/videoShape.ts)
+
+`16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3`
 
 #### `WORLD_GENRE_GROUPS` (src/data/worldChipLists.ts)
 

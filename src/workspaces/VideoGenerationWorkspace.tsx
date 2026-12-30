@@ -1371,7 +1371,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         ? prompt.trim()
         : [structured ? structured.prompt : [promptWithCamera, activeFormat?.lookSuffix].filter(Boolean).join('. '), filmLookText, elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
       if (structured && structured.notes.length > 0) setStatus(structured.notes.join(' '));
-      const veoStartReference = reference || veoElementReferences[0];
+      // The built-in Veo routes have no place for element pictures, and one is never made the opening frame in silence (audit F-0105).
+      if (supportsVeoElements && veoElementReferences.length > 0) {
+        throw new Error(`${modelId === 'veo' ? 'Veo 3.1' : 'Veo 3.1 Fast'} cannot take element reference pictures, so nothing was sent. Remove them, or choose a model that takes references.`);
+      }
+      const veoStartReference = reference;
 
       let item: MediaItem;
       const autoPick = modelId === 'auto'

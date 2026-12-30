@@ -9981,6 +9981,7 @@ Or add the new clips after the last one?`,
                         }}
                         apiKeyReady={apiKeyReady}
                         setApiKeyReady={setApiKeyReady}
+                        mediaItems={mediaItems}
                         setMediaItems={ownedSetters.setMediaItems}
                         references={references}
                         setReferences={ownedSetters.setReferences}
