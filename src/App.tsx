@@ -1252,6 +1252,8 @@ function App() {
         setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
     // A result that arrives after its project was closed goes into that project, not the open one (audit F-0011).
+    /** Studio tools that stay open once visited (see `keepAlive` in the registry). */
+    const keptToolsRef = useRef(new Set<string>());
     const lateRef = useRef<LateResults | null>(null);
     lateRef.current ??= createLateResults({
         writeSaved: (folder, changes) => writeLateResults(folder, changes, (shots) => reconcileShotTracking(normalizeShotPromptList(shots))),
@@ -10648,6 +10650,8 @@ Or add the new clips after the last one?`,
                 // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
                 const studioTool = findStudioTool(activeWorkspace);
                 if (studioTool) {
+                    // A kept tool is rendered beside the page area, where it stays when another page is shown.
+                    if (studioTool.keepAlive) return null;
                     return (
                         <StudioToolHost
                             tool={studioTool}
@@ -10955,6 +10959,22 @@ Or add the new clips after the last one?`,
                                 {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                             </Suspense>
                         </WorkspaceErrorBoundary>
+                        {(() => {
+                            const shownToolId = (!showOnboarding && showSettings && !settingsPopup) ? null : activeWorkspace;
+                            if (shownToolId && findStudioTool(shownToolId)?.keepAlive) keptToolsRef.current.add(shownToolId);
+                            return [...keptToolsRef.current].map((id) => (
+                                <div key={id} style={{ display: id === shownToolId ? 'contents' : 'none' }}>
+                                    <StudioToolHost
+                                        tool={findStudioTool(id)!}
+                                        studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
+                                        onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                                        onOpenSettings={() => setShowSettings(true)}
+                                        onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                                        onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
+                                    />
+                                </div>
+                            ));
+                        })()}
                     </main>
                     {isPostPage(activeWorkspace) && (
                         <PostPageBar

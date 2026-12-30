@@ -20,6 +20,8 @@ import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, videoFile, 
 import { isPureWhiteBackground, lastFrameOf } from './clipFrame';
 import { blockedAdvice, clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
 import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
+import { carryUnchanged, lossQuestion, paidWork, type PaidWork } from './keepPaid';
+import { confirmAction } from '../services/appDialogs';
 
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
@@ -146,8 +148,11 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   }, [languageVoices, voiceName]);
   useEffect(() => { if (keepCaptionRef.current) { keepCaptionRef.current = false; return; } setCaptionStyleId(lookCaptionId); }, [lookCaptionId]);
   // The pictures are drawn in the style's words (white board or chalk): another style needs new ones.
-  const chooseStyle = (id: string) => {
+  const chooseStyle = async (id: string) => {
     if (id === styleId) return;
+    const drawn = paidWork(results, {}, false);
+    const question = lossQuestion(drawn);
+    if (question && !(await mayDiscard(drawn, 'Change the style?'))) return;
     setStyleId(id); setResult(null);
     if (Object.keys(results).length) { setResults({}); setPixels({}); setNotice('The pictures were drawn for the other style, so they were cleared. Make them again for this one.'); }
   };
@@ -282,6 +287,22 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const resetWork = () => { setTrack(null); setResults({}); setClipResults({}); setClipWorking({}); setPixels({}); setResult(null); setT(0); setPlaying(false); setNotice(''); };
 
+  /** True when nothing finished would be lost, or the person agrees to lose it. */
+  const mayDiscard = async (lost: PaidWork, title: string) => {
+    const question = lossQuestion(lost);
+    return !question || confirmAction(question, { title, confirmLabel: 'Discard' });
+  };
+  const made = () => paidWork(results, clipResults, Boolean(track));
+  const changeLanguage = async (next: ReelLanguageId) => {
+    if (await mayDiscard(made(), 'Change the language?')) { setLanguage(next); resetWork(); }
+  };
+  const changeShape = async (next: ExplainerAspect) => {
+    const clipsGo = stickman && Object.keys(clipResults).length > 0;
+    if (clipsGo && !(await mayDiscard(paidWork({}, clipResults, false), 'Change the shape?'))) return;
+    setAspect(next); setResult(null);
+    if (clipsGo) { setClipResults({}); setNotice('The clips were made for the other shape, so they were cleared.'); }
+  };
+
   const writeScript = async () => {
     setError(''); setBusy('script');
     try {
@@ -298,8 +319,15 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (problem) { setError(problem); return; }
     setBusy('plan');
     try {
-      setPlanned(await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}, stickman ? 'stickman' : 'whiteboard'));
+      const next = await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}, stickman ? 'stickman' : 'whiteboard');
+      // Changed narration keeps what still fits; the same narration planned again means new ideas for every scene.
+      const kept = planned && plannedFrom !== script ? carryUnchanged(planned, next, results, clipResults) : null;
+      const before = made();
+      const after = paidWork(kept?.results ?? {}, kept?.clips ?? {}, false);
+      if (!(await mayDiscard({ pictures: before.pictures - after.pictures, clips: before.clips - after.clips, voice: before.voice }, 'Plan again?'))) return;
+      setPlanned(kept?.planned ?? next);
       setPlannedFrom(script); resetWork();
+      if (kept) { setResults(kept.results); setClipResults(kept.clips); }
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
@@ -427,7 +455,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
               <button key={id} type="button" className={`app-button text-xs ${mode === id ? 'app-primary' : 'app-secondary'}`} onClick={() => setMode(id)} data-testid={`explainer-mode-${id}`}>{id === 'topic' ? 'From a topic' : 'My own script'}</button>
             ))}
             <label className="ml-auto flex items-center gap-1 text-xs text-fg-muted">Language
-              <select className="app-select" value={language} onChange={(e) => { setLanguage(e.target.value as ReelLanguageId); resetWork(); }} data-testid="explainer-language">
+              <select className="app-select" value={language} onChange={(e) => void changeLanguage(e.target.value as ReelLanguageId)} data-testid="explainer-language">
                 {REEL_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
@@ -478,7 +506,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-fg-muted">
             <label className="flex flex-col gap-1">Shape
-              <select className="app-select" value={aspect} onChange={(e) => { setAspect(e.target.value as ExplainerAspect); setResult(null); if (stickman && Object.keys(clipResults).length) { setClipResults({}); setNotice('The clips were made for the other shape, so they were cleared. Make them again.'); } }} data-testid="explainer-aspect">
+              <select className="app-select" value={aspect} onChange={(e) => void changeShape(e.target.value as ExplainerAspect)} data-testid="explainer-aspect">
                 <option value="16:9">Wide 16:9 (YouTube)</option><option value="9:16">Tall 9:16 (Reels, Shorts)</option>
               </select>
             </label>
