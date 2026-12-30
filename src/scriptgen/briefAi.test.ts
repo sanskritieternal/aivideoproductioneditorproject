@@ -112,3 +112,29 @@ test('one round trip asks, reads and merges; unusable answers change nothing and
   await assert.rejects(() => fillBriefWithAi(async () => '{"fields":{"productionFormat":"film"},"styleId":"","variationId":""}', brief, defaulted, '', '', 'redo', context, lib), /nothing usable/);
   await assert.rejects(() => fillBriefWithAi(good, { ...brief, topic: '  ' }, defaulted, '', '', 'fill', context, lib), /Write the topic first/);
 });
+
+// Audit F-0097: "Fill empty fields" must keep the look you or your channel chose.
+test('fill keeps a chosen look: none is asked for, and one named anyway is not taken', async () => {
+  const { brief, defaulted } = defaultBrief('Why kites fly', niche);
+  brief.visualStyle = 'classical miniature look; hand painted watercolour, soft peach light';
+  let seen = '';
+  let shape: any;
+  const ask = async (prompt: string, schema: Record<string, unknown>) => { seen = prompt; shape = schema; return JSON.stringify({ fields: { promise: 'A promise' }, styleId: 'VS-02', variationId: '' }); };
+  const result = await fillBriefWithAi(ask, brief, defaulted, 'VS-01', '', 'fill', context, lib);
+  assert.equal(result.brief.visualStyle, brief.visualStyle);
+  assert.equal(result.styleId, 'VS-01');
+  assert.ok(!result.applied.includes('visualStyle'));
+  assert.doesNotMatch(seen, /styleId|Looks:/);
+  assert.match(seen, /Already decided by the user[^]*hand painted watercolour/);
+  assert.ok(!('styleId' in shape.properties) && !shape.required.includes('styleId'));
+  const redone = await fillBriefWithAi(ask, brief, defaulted, 'VS-01', '', 'redo', context, lib);
+  assert.equal(redone.styleId, 'VS-02', '"Redo all" still rewrites the look');
+});
+
+test('fill still chooses a look when there is none, or only a default', async () => {
+  const { brief, defaulted } = defaultBrief('Why kites fly', niche);
+  const ask = async () => JSON.stringify({ fields: {}, styleId: 'VS-02', variationId: '' });
+  assert.equal((await fillBriefWithAi(ask, brief, defaulted, '', '', 'fill', context, lib)).brief.visualStyle, 'polished 3D look');
+  const stock = { ...brief, visualStyle: 'a stock look' };
+  assert.equal((await fillBriefWithAi(ask, stock, [...defaulted, 'visualStyle'], '', '', 'fill', context, lib)).brief.visualStyle, 'polished 3D look');
+});

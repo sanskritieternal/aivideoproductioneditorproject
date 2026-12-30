@@ -968,7 +968,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         paths: strList('Absolute paths of individual package files, instead of or in addition to folderPath.'),
         files: { type: 'array', items: { type: 'object', properties: { name: str('File name, e.g. "02_Production_Bible.md" — the name decides what the file is read as.'), text: str('Full file contents.') }, required: ['name', 'text'] }, description: 'Package files passed inline, for agents that cannot give the editor a path.' },
         apply: { type: 'boolean', description: 'true = write the package into the project. Default false = preview only.' },
-        replaceShots: { type: 'boolean', description: 'With apply: drop storyboard shots the package does not list. Default false (keep them, merge by shot number).' },
+        replaceShots: { type: 'boolean', description: 'With apply: drop storyboard shots the package does not list. Default false (keep them). Shots are matched by scene heading and line, or by number for a package without scene headings.' },
       },
     },
   },

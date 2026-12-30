@@ -16,6 +16,7 @@ import {
   cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertOutfits, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
 import { cardFromDescription } from './textCard.ts';
+import { planShotImport, shotMediaKinds, type ShotMediaKind } from './shotMatch.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
 import { parseAgeVariants, parseOutfitPicks, parseOutfits } from './characterWardrobe.ts';
@@ -734,6 +735,10 @@ export type ProjectPackageSummary = {
   characters: number; environments: number; props: number;
   newReferences: number; updatedReferences: number;
   shots: number; scenes: number; narratedShots: number; newShots: number; updatedShots: number;
+  /** Shots of the project that the package no longer has: `was` is their number now, `shot` the number they would be kept under. */
+  goneShots: Array<{ was: number; shot: number; label: string; line: string; media: ShotMediaKind[] }>;
+  /** Shots that hold pictures, clips or recordings and get another spoken line. */
+  changedLines: Array<{ shot: number; before: string; after: string; media: ShotMediaKind[] }>;
   chapters: number; sources: number; glossaryTerms: number; extraAssets: number;
   /** Sound notes the import applies to shots (music cues, sound effect or ambience cues, planned transitions) and the moodboard notes of the bible (APP-253). */
   musicCues: number; sfxCues: number; plannedTransitions: number; moodboardNotes: number;
@@ -769,7 +774,14 @@ export const describeOverwrites = (pkg: ParsedProjectPackage, state?: ProjectPac
 export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: ProjectPackageState): ProjectPackageSummary => {
   const existing = state?.references || [];
   const matched = pkg.references.map((reference) => findReference(existing, { name: reference.name, type: reference.type }));
-  const existingShots = new Map((state?.shotPrompts || []).map((shot) => [shot.shot, shot]));
+  const plan = planShotImport(state?.shotPrompts || [], pkg.shots);
+  const changedLines = pkg.shots.flatMap((input) => {
+    const shot = plan.matches.get(input.shot);
+    const before = shot?.voiceoverText?.trim();
+    const after = typeof input.voiceoverText === 'string' ? input.voiceoverText.trim() : '';
+    const media = shot ? shotMediaKinds(shot) : [];
+    return before && after && before.replace(/\s+/g, ' ') !== after.replace(/\s+/g, ' ') && media.length ? [{ shot: input.shot, before, after, media }] : [];
+  });
   const script = typeof pkg.story.script === 'string' ? pkg.story.script : '';
   return {
     title: typeof pkg.story.title === 'string' ? pkg.story.title : undefined,
@@ -782,8 +794,10 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     shots: pkg.shots.length,
     scenes: new Set(pkg.shots.map((shot) => shot.sceneNumber).filter((value) => value !== undefined)).size,
     narratedShots: pkg.shots.filter((shot) => typeof shot.voiceoverText === 'string' && shot.voiceoverText).length,
-    newShots: pkg.shots.filter((shot) => !existingShots.has(shot.shot)).length,
-    updatedShots: pkg.shots.filter((shot) => existingShots.has(shot.shot)).length,
+    newShots: pkg.shots.filter((shot) => !plan.matches.has(shot.shot)).length,
+    updatedShots: pkg.shots.filter((shot) => plan.matches.has(shot.shot)).length,
+    goneShots: pkg.shots.length ? plan.gone.map(({ shot, number }) => ({ was: shot.shot, shot: number, label: shot.shotLabel || '', line: shot.voiceoverText || '', media: shotMediaKinds(shot) })) : [],
+    changedLines,
     chapters: pkg.reels.length,
     sources: pkg.researchSources.length,
     glossaryTerms: Array.isArray(pkg.world.glossary) ? pkg.world.glossary.length : 0,
@@ -799,7 +813,7 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     filmLookOverrides: pkg.shots.filter((shot) => shot.filmLookOverride).length,
     replacesScript: Boolean(script && state?.storyBible.script?.trim() && state.storyBible.script.trim() !== script),
     missingReferenceImages: pkg.references.filter((reference, index) => !reference.voiceOnly && !matched[index]?.imageUrl).length,
-    missingShotImages: pkg.shots.filter((shot) => !existingShots.get(shot.shot)?.imageUrl).length,
+    missingShotImages: pkg.shots.filter((shot) => !plan.matches.get(shot.shot)?.imageUrl).length,
     overwrites: describeOverwrites(pkg, state),
     extras: (pkg.extraDocuments ?? []).map((doc) => doc.name),
   };
@@ -830,7 +844,7 @@ export const applyMoodboardNotes = (current: CategorizedMoodboard | undefined, n
 };
 
 export type ApplyPackageOptions = {
-  /** Drop shots the package does not list (default: keep them, merge by shot number). */
+  /** Drop shots the package does not list (default: keep them). */
   replaceShots?: boolean;
   now?: () => number;
   /** The run the package came from (step 7 of the Script Generator), written on its finished extras. */
@@ -838,8 +852,8 @@ export type ApplyPackageOptions = {
 };
 
 /**
- * Merge a parsed package into a project. Existing references and shots are matched by name and
- * shot number, so generated images survive a re-import; only fields the package sets change.
+ * Merge a parsed package into a project. Existing references are matched by name, and shots by scene and line (by number for a
+ * package without scene headings; see shotMatch.ts), so generated images survive a re-import; only fields the package sets change.
  */
 export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProjectPackage, options: ApplyPackageOptions = {}) => {
   const now = options.now || Date.now;
@@ -977,7 +991,9 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     }
     // replaceShots drops the shots the package does not list; the ones it lists are merged, so they keep their pictures and clips
     // (upsertShots' own replace starts from an empty list, which is what ScriptFlow's "Replace shots" wants; tracker GEN-035).
-    const result = upsertShots(shotPrompts, valid, false);
+    // The project's shots first take the numbers of the package shots they are (by scene and line, audit F-0098), so merging by number is right.
+    const plan = planShotImport(shotPrompts, valid);
+    const result = upsertShots(plan.shots, valid, false);
     shotPrompts = options.replaceShots === true ? result.shots.filter((shot) => result.touched.includes(shot.shot)) : result.shots;
     touchedShots = result.touched.length;
   }

@@ -1397,7 +1397,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       }
 
       // The out-of-date baseline follows the paths the saver chose for the picture and the clip (see shotIdentity.baselineForSavedPaths).
-      const savedBaseline = baselineForSavedPaths((record as { mediaBaseline?: ShotTracking }).mediaBaseline, { imagePath: record.imagePath, videoPath: record.videoPath });
+      const savedBaseline = baselineForSavedPaths((record as { mediaBaseline?: ShotTracking }).mediaBaseline, { imagePath: record.imagePath, videoPath: record.videoPath, voicePath: record.voiceoverPath });
       if (savedBaseline) (record as { mediaBaseline?: ShotTracking }).mediaBaseline = savedBaseline; else delete (record as { mediaBaseline?: ShotTracking }).mediaBaseline;
       projectHub?.shotPrompts.push(record);
     }

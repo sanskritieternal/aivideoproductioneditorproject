@@ -15,6 +15,10 @@ export type AiMode = 'fill' | 'redo';
 export const keysToAsk = (brief: Brief, defaulted: string[], mode: AiMode): string[] =>
   AI_BRIEF_KEYS.filter((key) => mode === 'redo' || !(brief[key] ?? '').trim() || defaulted.includes(key));
 
+/** A look that you or your channel chose is kept by "fill"; the model is asked for one only when there is none, or only a default (audit F-0097). */
+export const asksForLook = (brief: Brief, defaulted: string[], mode: AiMode): boolean =>
+  mode === 'redo' || !(brief.visualStyle ?? '').trim() || defaulted.includes('visualStyle');
+
 export type BriefAiContext = {
   niche: Niche | null;
   structure: Pick<Structure, 'name' | 'beats'> | null;
@@ -26,7 +30,7 @@ export type BriefAiContext = {
 
 const bullets = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((item) => `- ${item}`).join('\n')}\n` : '');
 
-export const buildBriefPrompt = (brief: Brief, keys: string[], context: BriefAiContext): string => {
+export const buildBriefPrompt = (brief: Brief, keys: string[], context: BriefAiContext, askLook = true): string => {
   const niche = context.niche;
   const nicheText = niche
     ? [
@@ -66,22 +70,23 @@ export const buildBriefPrompt = (brief: Brief, keys: string[], context: BriefAiC
     `- narratorVoice: one of ${NARRATOR_VOICES.join(', ')}.`,
     '- tone: three words at most. promise: one sentence on what the viewer knows or feels at the end. audience: who it is for and what they already know.',
     '- mustInclude, mustAvoid, preferredSources: short plain lists in one line, or an empty string when there is nothing to say.',
-    '- styleId: the id of ONE look from the list below that suits the topic, the niche and the audience. variationId: the id of one variation offered by that style, or an empty string.',
-    '',
-    `Looks:\n${styleList || '(none)'}`,
-    variationList ? `\nVariations (a style offers only some of them): ${variationList}` : '',
+    ...(askLook ? [
+      '- styleId: the id of ONE look from the list below that suits the topic, the niche and the audience. variationId: the id of one variation offered by that style, or an empty string.',
+      '',
+      `Looks:\n${styleList || '(none)'}`,
+      variationList ? `\nVariations (a style offers only some of them): ${variationList}` : '',
+    ] : ['- The look is already chosen. Do not choose another one.']),
   ].filter((line) => line !== '').join('\n');
 };
 
 /** The JSON shape asked for. The type names are the ones Gemini's schema uses; the local and agent routes read them too. */
-export const briefJsonSchema = (keys: string[]): Record<string, unknown> => ({
+export const briefJsonSchema = (keys: string[], askLook = true): Record<string, unknown> => ({
   type: 'OBJECT',
   properties: {
     fields: { type: 'OBJECT', properties: Object.fromEntries(keys.map((key) => [key, { type: 'STRING' }])), required: keys },
-    styleId: { type: 'STRING' },
-    variationId: { type: 'STRING' },
+    ...(askLook ? { styleId: { type: 'STRING' }, variationId: { type: 'STRING' } } : {}),
   },
-  required: ['fields', 'styleId', 'variationId'],
+  required: askLook ? ['fields', 'styleId', 'variationId'] : ['fields'],
 });
 
 export type MergeResult = { brief: Brief; defaulted: string[]; styleId: string; variationId: string; applied: string[]; ignored: string[] };
@@ -93,6 +98,7 @@ const pick = (value: string, options: string[]): string | null => options.find((
 export const mergeAiBrief = (
   brief: Brief, defaulted: string[], styleId: string, variationId: string, answer: unknown, keys: string[],
   library: { styles: Array<Pick<VisualStyle, 'id' | 'line' | 'variationIds'>>; variations: StyleVariation[] },
+  askLook = true,
 ): MergeResult => {
   const next: Brief = { ...brief };
   let nextDefaulted = [...defaulted];
@@ -124,7 +130,8 @@ export const mergeAiBrief = (
   }
   let nextStyle = styleId;
   let nextVariation = variationId;
-  const wantedStyle = clean(data.styleId, 40);
+  // A look that was not asked for is not taken, even when the model names one anyway.
+  const wantedStyle = askLook ? clean(data.styleId, 40) : '';
   if (wantedStyle) {
     const style = library.styles.find((candidate) => candidate.id === wantedStyle);
     if (!style) ignored.push(`styleId: "${wantedStyle}" is not in the Library`);
@@ -157,10 +164,12 @@ export const fillBriefWithAi = async (
 ): Promise<MergeResult> => {
   if (!brief.topic?.trim()) throw new Error('Write the topic first; the model needs something to work from.');
   const keys = keysToAsk(brief, defaulted, mode);
-  const text = await ask(buildBriefPrompt(brief, keys, context), briefJsonSchema(keys));
+  const askLook = asksForLook(brief, defaulted, mode);
+  if (!keys.length && !askLook) throw new Error('Every field and the look are already filled, so there is nothing to ask. Use "Redo all with AI" to rewrite them.');
+  const text = await ask(buildBriefPrompt(brief, keys, context, askLook), briefJsonSchema(keys, askLook));
   const answer = parseAiJson(text);
   if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the brief was not changed. Try again, or choose another text model in Settings.');
-  const result = mergeAiBrief(brief, defaulted, styleId, variationId, answer, keys, library);
+  const result = mergeAiBrief(brief, defaulted, styleId, variationId, answer, keys, library, askLook);
   if (!result.applied.length) throw new Error(`The model's answer had nothing usable, so the brief was not changed.${result.ignored.length ? ` Ignored: ${result.ignored.join('; ')}.` : ''}`);
   return result;
 };
