@@ -36,6 +36,8 @@ A brand kit holds the logos stamped on a finished video, an opening and a closin
 6. Press a finished design to open it in Design, or **Save to Media Bin**.
 
 ## Good to know
+
+- You can type a number such as 15 in **Size** or **Opacity**. A number outside the allowed range is changed to the nearest allowed one when you leave the box or press Enter. Campaign text keeps your spaces while you type; extra spaces are removed when you leave the box.
 - An item that says a number you did not write in the brief, or a word the brand never uses, cannot be made. The reason stands on the item.
 - When you change the words of a finished design, it is drawn again for free. **New picture** is paid.
 - A campaign is saved with the open project. The colours, fonts and words are saved with the kit.

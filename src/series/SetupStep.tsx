@@ -1,6 +1,7 @@
 /** Step 0: the defaults every new episode project starts with (plan 108, stage 2). Same fields and words as the project Setup page. */
 import React, { useMemo } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
+import { DraftInput } from '../components/DraftBoxes';
 import { convertSeriesMode } from './auteurMode';
 import { FILMING_VIDEO_MODELS, REFERENCE_MODEL_LABELS } from '../workspaces/project-hub/modelCatalogs';
 import type { StepProps } from './SeriesBuilder';
@@ -10,6 +11,8 @@ import { cleanSetup, SETUP_DEFAULTS, SETUP_FIELDS, SETUP_GROUPS, setSetupValue, 
 import { SCRIPT_MODES, type ScriptMode, type SeriesSetup } from './typesExtra';
 import { getSeriesStore } from './useSeries';
 
+/** The series store answers late, so typed boxes keep their own text and save after a short pause (audit F-0079). */
+const PAUSE = 700;
 const DEFAULTS_KEY = 'series_setup_defaults_v1';
 const readDefaults = (): SeriesSetup => { try { return cleanSetup(JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}')); } catch { return {}; } };
 const SOURCE_NAME = { series: 'from series', you: 'from you', project: 'set here', episode: 'episode' } as const;
@@ -19,10 +22,10 @@ const Control: React.FC<{ field: SetupField; value: unknown; onSet: (value: stri
   const fallback = (SETUP_DEFAULTS as Record<string, unknown>)[field.key];
   const shown = value ?? fallback;
   if (field.kind === 'switch') return <label className="inline-flex items-center gap-2 text-sm"><input id={id} type="checkbox" checked={Boolean(shown)} onChange={(event) => onSet(event.target.checked)} />{shown ? 'On' : 'Off'}</label>;
-  if (field.kind === 'number') return <input id={id} type="number" min={0} className="app-input w-full text-sm" value={value === undefined ? '' : String(value)} placeholder={String(fallback ?? '')} onChange={(event) => onSet(event.target.value === '' ? undefined : Number(event.target.value))} />;
+  if (field.kind === 'number') return <DraftInput id={id} type="number" min={0} delay={PAUSE} className="app-input w-full text-sm" value={value as number | undefined} format={(entry) => (entry === undefined ? '' : String(entry))} parse={(text) => (text === '' ? undefined : Number(text))} same={(text, entry) => (entry === undefined ? text === '' : text !== '' && Number(text) === entry)} placeholder={String(fallback ?? '')} onChange={onSet} />;
   if (field.kind === 'select') return <select id={id} className="app-select w-full text-sm" value={String(shown ?? '')} onChange={(event) => onSet(event.target.value)}>{field.options!.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
   const list = models.length ? `${id}-list` : undefined;
-  return <><input id={id} list={list} className="app-input w-full text-sm" value={String(value ?? '')} placeholder="Follows the app" onChange={(event) => onSet(event.target.value || undefined)} />{list && <datalist id={list}>{models.map((model) => <option key={model} value={model} />)}</datalist>}</>;
+  return <><DraftInput id={id} list={list} delay={PAUSE} className="app-input w-full text-sm" value={String(value ?? '')} placeholder="Follows the app" onChange={(text) => onSet(text || undefined)} />{list && <datalist id={list}>{models.map((model) => <option key={model} value={model} />)}</datalist>}</>;
 };
 
 export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
@@ -77,7 +80,7 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
                       <label htmlFor={`series-setup-${field.key}`}>{field.label}</label>
                       <span className="flex items-center gap-1"><span className="rounded-full border border-line px-2 text-[11px]">{SOURCE_NAME[source]}</span>{source === 'series' && <button type="button" className="app-button app-quiet text-[11px]" onClick={() => set(field.key, undefined)} aria-label={`Follow my defaults for ${field.label}`}>Reset</button>}</span>
                     </div>
-                    <Control field={field} value={setup[field.key]} onSet={(value) => set(field.key, value)} models={field.key === 'imageModel' ? models.imageModel : field.key === 'videoModel' ? models.videoModel : []} />
+                    <Control key={series.id} field={field} value={setup[field.key]} onSet={(value) => set(field.key, value)} models={field.key === 'imageModel' ? models.imageModel : field.key === 'videoModel' ? models.videoModel : []} />
                     <span className="mt-1 block text-[11px]">{field.hint}</span>
                   </div>
                 );
@@ -87,8 +90,8 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
         ))}
         <Panel title="Folder for the episode projects">
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-xs text-fg-muted">Series folder<input className="app-input mt-1 w-full text-sm text-fg" value={series.folder ?? ''} placeholder="Chosen when you send the first episode" onChange={(event) => { const folder = event.target.value; void change((entry) => ({ ...entry, folder: folder || undefined })); }} /></label>
-            <label className="block text-xs text-fg-muted">Folder name<input className="app-input mt-1 w-full text-sm text-fg" value={series.folderPattern ?? ''} placeholder="S{season}E{episode} - {title}" onChange={(event) => { const folderPattern = event.target.value; void change((entry) => ({ ...entry, folderPattern: folderPattern || undefined })); }} /></label>
+            <label className="block text-xs text-fg-muted">Series folder<DraftInput key={series.id} delay={PAUSE} className="app-input mt-1 w-full text-sm text-fg" value={series.folder ?? ''} placeholder="Chosen when you send the first episode" onChange={(folder) => { void change((entry) => ({ ...entry, folder: folder || undefined })); }} /></label>
+            <label className="block text-xs text-fg-muted">Folder name<DraftInput key={series.id} delay={PAUSE} className="app-input mt-1 w-full text-sm text-fg" value={series.folderPattern ?? ''} placeholder="S{season}E{episode} - {title}" onChange={(folderPattern) => { void change((entry) => ({ ...entry, folderPattern: folderPattern || undefined })); }} /></label>
           </div>
           <p className="text-xs text-fg-muted">"Send episode" makes the project inside the series folder with this name. You can still choose another folder for one episode.</p>
           {series.folderPattern?.trim() && !patternSeparatesEpisodes(series.folderPattern) && <p className="text-xs text-warn" role="alert">This name has no {'{season}'}, {'{episode}'} or {'{title}'}, so every episode would get the same folder. The season and episode number are added to the end for you.</p>}

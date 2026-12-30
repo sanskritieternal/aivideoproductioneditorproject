@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumberBox } from '../components/DraftBoxes';
 import {
   BRAND_CORNERS, BRAND_CORNER_LABELS, BRAND_LOGO_DEFAULTS, BRAND_LOGO_LIMITS,
   BRAND_CLIP_LABELS, createBrandKit, findBrandKit, removeBrandLogo, setBrandClip, setBrandLogo, updateBrandLogo,
@@ -43,12 +44,12 @@ const FRAMES: Array<{ id: string; label: string; width: number; height: number }
   { id: '1:1', label: '1:1', width: 1080, height: 1080 },
 ];
 
-const NumberField: React.FC<{ label: string; unit: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void }> = ({ label, unit, value, min, max, step = 1, onChange }) => (
+const NumberField: React.FC<{ boxKey: string; label: string; unit: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void }> = ({ boxKey, label, unit, value, min, max, step = 1, onChange }) => (
   <label className="brand-kit__field">
     <span>{label}</span>
     <span className="brand-kit__field-input">
       <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} aria-label={label} />
-      <input type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} aria-label={`${label} (${unit})`} />
+      <NumberBox key={boxKey} min={min} max={max} step={step} value={value} onChange={(next) => { if (next !== undefined) onChange(next); }} aria-label={`${label} (${unit})`} />
       <em>{unit}</em>
     </span>
   </label>
@@ -229,9 +230,9 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
                         <span className="brand-kit__thumb"><img src={logo.url} alt={`${BRAND_CORNER_LABELS[corner]} logo`} /></span>
                         <div className="brand-kit__fields">
                           <span className="brand-kit__file" title={logo.name}>{logo.name}</span>
-                          <NumberField label="Size" unit="% of width" value={logo.sizePercent} min={BRAND_LOGO_LIMITS.sizePercent[0]} max={BRAND_LOGO_LIMITS.sizePercent[1]} onChange={(sizePercent) => { void replaceKit(updateBrandLogo(kit, corner, { sizePercent })); }} />
-                          <NumberField label="Margin" unit="px at 1080p" value={logo.marginPx} min={BRAND_LOGO_LIMITS.marginPx[0]} max={BRAND_LOGO_LIMITS.marginPx[1]} onChange={(marginPx) => { void replaceKit(updateBrandLogo(kit, corner, { marginPx })); }} />
-                          <NumberField label="Opacity" unit="%" value={Math.round(logo.opacity * 100)} min={5} max={100} onChange={(value) => { void replaceKit(updateBrandLogo(kit, corner, { opacity: value / 100 })); }} />
+                          <NumberField boxKey={`${kit.id}-${corner}`} label="Size" unit="% of width" value={logo.sizePercent} min={BRAND_LOGO_LIMITS.sizePercent[0]} max={BRAND_LOGO_LIMITS.sizePercent[1]} onChange={(sizePercent) => { void replaceKit(updateBrandLogo(kit, corner, { sizePercent })); }} />
+                          <NumberField boxKey={`${kit.id}-${corner}`} label="Margin" unit="px at 1080p" value={logo.marginPx} min={BRAND_LOGO_LIMITS.marginPx[0]} max={BRAND_LOGO_LIMITS.marginPx[1]} onChange={(marginPx) => { void replaceKit(updateBrandLogo(kit, corner, { marginPx })); }} />
+                          <NumberField boxKey={`${kit.id}-${corner}`} label="Opacity" unit="%" value={Math.round(logo.opacity * 100)} min={5} max={100} onChange={(value) => { void replaceKit(updateBrandLogo(kit, corner, { opacity: value / 100 })); }} />
                         </div>
                       </div>
                     ) : <p className="brand-kit__hint">Empty.</p>}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumberBox } from '../components/DraftBoxes';
 import {
   ChangeRequest,
   DirectorFeedback,
@@ -116,10 +117,9 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
   const getAffectedShotNumbers = (request: ChangeRequest) => matchAffectedShots(request, shotPrompts);
 
   const handleScoreChange =
-    (scope: DirectorFeedback['scope'], targetId: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
-      const value = Number(event.target.value);
-      if (!Number.isFinite(value)) return;
-      upsertFeedback(scope, targetId, { score: value });
+    (scope: DirectorFeedback['scope'], targetId: string) => (score: number | undefined) => {
+      if (score === undefined) return;
+      upsertFeedback(scope, targetId, { score });
     };
 
   const characterOptions = useMemo(() => {
@@ -302,9 +302,9 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-fg-muted">Score</span>
-              <input
+              <NumberBox
                 className="app-input w-20 text-center text-sm"
-                type="number"
+                key="concept"
                 min={1}
                 max={10}
                 value={conceptFeedback.score}
@@ -607,9 +607,9 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-fg-muted">Score</span>
-                      <input
+                      <NumberBox
                         className="app-input w-20 text-center text-sm"
-                        type="number"
+                        key={`shot-${String(shot.shot)}`}
                         min={1}
                         max={10}
                         value={entry.score}
@@ -658,9 +658,9 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-fg-muted">Score</span>
-                      <input
+                      <NumberBox
                         className="app-input w-20 text-center text-sm"
-                        type="number"
+                        key={`video-${video.id}`}
                         min={1}
                         max={10}
                         value={entry.score}

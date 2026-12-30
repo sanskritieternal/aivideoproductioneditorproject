@@ -40,5 +40,7 @@ A series is the level above a project. It keeps what stays the same from video t
 3. The project starts with the Setup values, the world entries of that episode and the fixed looks.
 
 ## Good to know
+
+- The **World book** and the boxes on **Setup** save by themselves a short moment after you stop typing, and also when you leave the box or the step.
 - The series is kept in the app, with a copy on disk. Projects are folders. A project still works if the series is deleted.
 - Microdrama has a link to this page.

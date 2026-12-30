@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesignCanvasState, MediaItem } from '../types';
 import type { BrandKit } from '../services/brandKits';
 import { PriceLine } from '../components/PriceLine';
+import { DraftInput, DraftTextarea } from '../components/DraftBoxes';
 import { EmptyState } from '../components/calm/CalmParts';
 import { confirmAction } from '../services/appDialogs';
 import { drawPlainPicture, loadPlainPictureModel, plainPictureModels, savePlainPictureModel } from '../services/plainPicture';
@@ -10,7 +11,7 @@ import { renderDesignToPng } from '../services/designRender';
 import { getBase64FromUrl } from '../utils/helpers';
 import { reelMediaItem } from '../reel/reelSession';
 import {
-  CAMPAIGN_FORMATS, MAX_CAMPAIGN_ITEMS, buildItemDesigns, campaignFormat, campaignSource, campaignTemplates, isMade, itemProblems, itemsToMake, newCampaign, newCampaignItem, normalizeCampaigns,
+  CAMPAIGN_FORMATS, MAX_CAMPAIGN_ITEMS, buildItemDesigns, campaignFormat, campaignSource, campaignTemplates, isMade, itemProblems, itemsToMake, newCampaign, newCampaignItem, normalizeCampaigns, cut,
   picturesToPay, planCampaign, wantedTotal, type Campaign, type CampaignFormat, type CampaignItem,
 } from './campaign';
 import { makeCampaignItem, runCampaign } from './campaignRun';
@@ -19,6 +20,8 @@ import SHORT_TEMPLATE from './campaignShort.json';
 const LANGUAGES = ['English', 'Hindi', 'Gujarati', 'Marathi', 'Bengali', 'Tamil', 'Telugu', 'Urdu', 'Spanish', 'French', 'German', 'Portuguese'];
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 const toBytes = async (url: string): Promise<Uint8Array> => { const { base64 } = await getBase64FromUrl(url); return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)); };
+/** For a box of campaign words: the text on screen stands for the saved words when it only differs in spaces, and is tidied when it is left. */
+const words = (max: number) => ({ same: (text: string, saved: string) => cut(text, max) === saved, tidy: (text: string) => cut(text, max), maxLength: max });
 const safeName = (value: string): string => value.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'campaign';
 
 const renderVideo = async (values: Record<string, string>, pictureUrl: string, name: string): Promise<MediaItem | null> => {
@@ -200,7 +203,7 @@ export const CampaignPanel: React.FC<Props> = ({ kit, saved, onChange, mediaItem
               const video = mediaItems.find((entry) => entry.type === 'video' && entry.url === item.videoPath);
               const issues = isMade(item) ? [] : problems.get(item.id) ?? [];
               const field = (key: 'headline' | 'line' | 'button', label: string, max: number) => (
-                <label className="grid gap-1 text-xs text-fg-muted">{label}<input className="app-input text-sm" maxLength={max} disabled={off} value={item.words[key]} onChange={(event) => editWords(item, { words: { ...item.words, [key]: event.target.value } })} /></label>
+                <label className="grid gap-1 text-xs text-fg-muted">{label}<DraftInput className="app-input text-sm" {...words(max)} disabled={off} value={item.words[key]} onChange={(text) => editWords(item, { words: { ...item.words, [key]: text } })} /></label>
               );
               return (
                 <article key={item.id} className="brand-kit__corner content-start" aria-label={`${format.label} ${index + 1}`} data-testid="campaign-item">
@@ -220,8 +223,8 @@ export const CampaignPanel: React.FC<Props> = ({ kit, saved, onChange, mediaItem
                         const set = (patch: Partial<typeof page>) => editWords(item, { pages: pages.map((other, k) => (k === n ? { ...other, ...patch } : other)) });
                         return (
                           <div key={n} className="flex flex-wrap gap-2">
-                            <input className="app-input min-w-0 flex-1 text-sm" aria-label={`${item.format === 'video' ? 'Point' : 'Page'} ${n + 1}`} maxLength={60} disabled={off} value={page.headline} onChange={(event) => set({ headline: event.target.value })} />
-                            {item.format === 'carousel' && <input className="app-input min-w-0 flex-1 text-sm" aria-label={`Text of page ${n + 1}`} maxLength={120} disabled={off} value={page.line} onChange={(event) => set({ line: event.target.value })} />}
+                            <DraftInput className="app-input min-w-0 flex-1 text-sm" aria-label={`${item.format === 'video' ? 'Point' : 'Page'} ${n + 1}`} {...words(60)} disabled={off} value={page.headline} onChange={(headline) => set({ headline })} />
+                            {item.format === 'carousel' && <DraftInput className="app-input min-w-0 flex-1 text-sm" aria-label={`Text of page ${n + 1}`} {...words(120)} disabled={off} value={page.line} onChange={(line) => set({ line })} />}
                           </div>
                         );
                       })}
@@ -234,7 +237,7 @@ export const CampaignPanel: React.FC<Props> = ({ kit, saved, onChange, mediaItem
                     </label>
                     {item.format !== 'video' && item.format !== 'carousel' && <label className="grid gap-1 text-xs text-fg-muted">Layout<select className="app-input text-sm" disabled={off} value={item.templateId} onChange={(event) => editWords(item, { templateId: event.target.value })}>{campaignTemplates(item.format).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>}
                   </div>
-                  {!item.ownMediaId && <label className="grid gap-1 text-xs text-fg-muted">What the picture shows<textarea className="app-input text-sm" rows={2} maxLength={700} disabled={off} value={item.picture} onChange={(event) => changeItem(campaign.id, item.id, { picture: event.target.value })} /></label>}
+                  {!item.ownMediaId && <label className="grid gap-1 text-xs text-fg-muted">What the picture shows<DraftTextarea className="app-input text-sm" rows={2} {...words(700)} disabled={off} value={item.picture} onChange={(picture) => changeItem(campaign.id, item.id, { picture })} /></label>}
                   {issues.map((issue) => <p key={issue} className="text-xs text-warn">{issue}</p>)}
                   {item.error && <p className="text-xs text-warn" role="alert">{item.error}</p>}
                   {isMade(item) && (

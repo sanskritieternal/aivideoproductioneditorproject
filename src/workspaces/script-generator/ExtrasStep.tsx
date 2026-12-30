@@ -12,7 +12,8 @@ import {
 import { extrasList } from '../../scriptgen/publishing.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
 import { DEFAULT_YOUTUBE_LIMITS, type ExtraDefinition, type Run, type YoutubeExtra } from '../../scriptgen/types.ts';
-import { downloadText } from './ui';
+import { cleanCommas, cleanLines, commasText, downloadText, linesText } from './ui';
+import { DraftInput, DraftTextarea } from '../../components/DraftBoxes';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 import CustomExtraForm from './CustomExtraForm';
@@ -20,7 +21,8 @@ import type { RunChange } from './runUpdate';
 
 type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
-const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean);
+const hashtagList = (text: string): string[] => text.split(/\s+/).filter(Boolean).map((h) => (h.startsWith('#') ? h : `#${h}`));
+const spacesText = (list: string[]): string => list.join(' ');
 
 export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
   const locked = run.approved.includes(6);
@@ -135,13 +137,13 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">Two lines that say what the viewer will learn</span>
                   <textarea className="sg-input sg-textarea" rows={2} aria-label="Intro" disabled={locked} value={y.intro} onChange={(event) => update({ intro: event.target.value })} /></label>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">What the film covers (one per line)</span>
-                  <textarea className="sg-input sg-textarea" rows={3} aria-label="Covers" disabled={locked} value={y.covers.join('\n')} onChange={(event) => update({ covers: lines(event.target.value) })} /></label>
+                  <DraftTextarea key={run.id} className="sg-input sg-textarea" rows={3} aria-label="Covers" disabled={locked} value={y.covers} format={linesText} parse={cleanLines} onChange={(covers) => update({ covers })} /></label>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">A caution the script itself gives (its words), or empty</span>
                   <textarea className="sg-input sg-textarea" rows={2} aria-label="Caution" disabled={locked} value={y.caution} onChange={(event) => update({ caution: event.target.value })} /></label>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">AI line</span>
                   <input className="sg-input" aria-label="AI line" disabled={locked} value={y.aiLine} onChange={(event) => update({ aiLine: event.target.value })} /></label>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">Hashtags ({numberWord(3)} to {numberWord(limits.hashtagsWarnOver)}, separated by spaces)</span>
-                  <input className="sg-input" aria-label="Hashtags" disabled={locked} value={y.hashtags.join(' ')} onChange={(event) => update({ hashtags: event.target.value.split(/\s+/).filter(Boolean).map((h) => (h.startsWith('#') ? h : `#${h}`)) })} /></label>
+                  <DraftInput key={run.id} className="sg-input" aria-label="Hashtags" disabled={locked} value={y.hashtags} format={spacesText} parse={hashtagList} onChange={(hashtags) => update({ hashtags })} /></label>
                 <p className="sg-hint">Chapters (calculated from the shots, {chapters.length} of them) and the sources (the opened ones in the bible) are added by the app:</p>
                 <pre className="sg-pre" aria-label="Description text">{description}</pre>
                 <p className="sg-hint">{Array.from(description).length} of {commas(limits.descriptionMax)} characters.</p>
@@ -149,7 +151,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
               <section className="sg-card">
                 <h3>Tags</h3>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">{numberWord(limits.tagsAimMin)} to {numberWord(limits.tagsAimMax)}, comma-separated, most specific first</span>
-                  <textarea className="sg-input sg-textarea" rows={2} aria-label="Tags" disabled={locked} value={y.tags.join(', ')} onChange={(event) => update({ tags: event.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></label>
+                  <DraftTextarea key={run.id} className="sg-input sg-textarea" rows={2} aria-label="Tags" disabled={locked} value={y.tags} format={commasText} parse={cleanCommas} onChange={(tags) => update({ tags })} /></label>
                 <p className="sg-hint">{y.tags.length} tags.</p>
               </section>
               <section className="sg-card">
@@ -190,7 +192,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
                     <input className="sg-input" aria-label="AI disclosure reason" disabled={locked} value={y.aiDisclosureReason} onChange={(event) => update({ aiDisclosureReason: event.target.value })} /></label>
                 </div>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">To decide by hand (one per line)</span>
-                  <textarea className="sg-input sg-textarea" rows={2} aria-label="To decide by hand" disabled={locked} value={y.byHand.join('\n')} onChange={(event) => update({ byHand: lines(event.target.value) })} /></label>
+                  <DraftTextarea key={run.id} className="sg-input sg-textarea" rows={2} aria-label="To decide by hand" disabled={locked} value={y.byHand} format={linesText} parse={cleanLines} onChange={(byHand) => update({ byHand })} /></label>
               </section>
             </>
           )}

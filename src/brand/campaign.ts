@@ -51,7 +51,8 @@ export const campaignTemplates = (format: CampaignFormat): Array<{ id: string; n
   TEMPLATES_BY_FORMAT[format].map((id) => ({ id, name: getDesignTemplate(id)?.name ?? 'Three points' }));
 
 const LIMITS = { headline: 60, line: 120, button: 24, picture: 700 } as const;
-const cut = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+/** How a saved campaign text reads: one line, no spaces at the ends. A box being typed in keeps its own text (audit F-0017). */
+export const cut = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const isFormat = (value: unknown): value is CampaignFormat => CAMPAIGN_FORMATS.some((format) => format.id === value);
 let counter = 0;
 const newId = (): string => { counter += 1; return `ci-${Date.now().toString(36)}-${counter}`; };

@@ -5,6 +5,7 @@
  * keyframe diamond (filled = key at the current time, half = animated).
  */
 import React from 'react';
+import { NumberBox } from '../../components/DraftBoxes';
 import type { MediaItem } from '../../types';
 import type { CompNode, Composition } from '../fusion-shared/compModel';
 import { paramsAt } from '../fusion-shared/compModel';
@@ -137,15 +138,16 @@ export const NumberRow: React.FC<{
         onChange={(event) => onChange(Number(event.target.value))}
         data-automation-id={`${automationId}-slider`}
       />
-      <input
+      <NumberBox
+        key={automationId}
         className="pe-number"
-        type="number"
         step={step}
-        value={fmt(value, step)}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          if (Number.isFinite(next)) onChange(next);
-        }}
+        min={min}
+        max={max}
+        keepOutside
+        value={value}
+        format={(entry) => fmt(entry, step)}
+        onChange={(next) => { if (next !== undefined) onChange(next); }}
         data-automation-id={`${automationId}-input`}
       />
       {unit && <span className="pe-unit">{unit}</span>}
