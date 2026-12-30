@@ -41,6 +41,7 @@ export const normalizeNodeJobs = (value: unknown): NodeJobRecord[] => {
       ...(asText(job.completedAt) ? { completedAt: asText(job.completedAt) } : {}),
       executionMode: job.executionMode === 'local' || job.executionMode === 'cloud' ? job.executionMode : 'hybrid',
       kind: job.kind === 'finish' ? 'finish' : 'graph',
+      ...(job.boxResults && typeof job.boxResults === 'object' ? { boxResults: Object.fromEntries(Object.entries(job.boxResults).filter(([, id]) => typeof id === 'string')) } : {}),
       steps,
       outputMediaIds: Array.isArray(job.outputMediaIds) ? job.outputMediaIds.filter((item): item is string => typeof item === 'string') : [],
       sourceMediaIds: Array.isArray(job.sourceMediaIds) ? job.sourceMediaIds.filter((item): item is string => typeof item === 'string') : [],
@@ -59,9 +60,9 @@ export const recoverInterruptedNodeJobs = (jobs: NodeJobRecord[], now = new Date
       status: 'interrupted',
       updatedAt: now,
       completedAt: now,
-      error: 'The app closed before this job finished. Nothing was automatically resubmitted. Review the routes, then retry explicitly.',
+      error: 'This job stopped before it finished (the app or the project was closed). Nothing was automatically resubmitted. Review the routes, then retry explicitly.',
       steps: job.steps.map((step) => step.status === 'queued' || step.status === 'running'
-        ? { ...step, status: 'interrupted', detail: 'Interrupted by application close; not automatically resubmitted.' }
+        ? { ...step, status: 'interrupted', detail: 'Interrupted; not automatically resubmitted.' }
         : step),
     };
   });

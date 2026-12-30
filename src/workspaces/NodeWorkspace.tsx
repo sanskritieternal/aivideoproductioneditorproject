@@ -49,6 +49,8 @@ import { isCodexTextReady } from '../services/pipelineTextService';
 import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
 import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
 import { emptyImageInDecision, isEmptyImageIn, VIDEO_MODELS_NEEDING_PICTURE, nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
+import { PAID_NODE_TYPES, pictureProblem } from '../data/nodeRefs';
+import { projectSerial } from '../services/lateResults';
 import { createNodeJob, finishedSteps, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
 import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../services/customEndpoints';
 import { generateWithEndpoint } from '../services/endpointGenerate';
@@ -1121,6 +1123,8 @@ type NodeWorkspaceProps = {
   nodeGraph?: NodeGraphState | null;
   onNodeGraphChange?: (graph: NodeGraphState) => void;
   onAddGeneratedMedia?: (item: MediaItem) => void;
+  /** True while a run is working, so the app keeps this page alive when another one is shown. */
+  onRunningChange?: (running: boolean) => void;
   onUpdateMediaItem?: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
@@ -1168,6 +1172,8 @@ const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'
   ...(option.label.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
 })).map((option) => option.label));
+
+const STOPPED_STEP = 'Stopped before this step: nothing was sent.';
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
   'ControlNet',
@@ -1246,6 +1252,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   nodeGraph,
   onNodeGraphChange,
   onAddGeneratedMedia,
+  onRunningChange,
   onUpdateMediaItem,
   apiKeyReady,
   mediaItems = [],
@@ -1271,6 +1278,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   // What a run skipped on purpose (an empty Image In on a Video node), by the node that skipped it; shown in the node's run trace (APP-900).
   const emptyInputNotesRef = useRef<Map<string, string>>(new Map());
   const [isRunning, setIsRunning] = useState(false);
+  useEffect(() => { onRunningChange?.(isRunning); }, [isRunning]);
   const [runResults, setRunResults] = useState<MediaItem[]>([]);
   const [runTextResults, setRunTextResults] = useState<Array<{ id: string; model: string; text: string }>>([]);
   const [librarySearch, setLibrarySearch] = useState('');
@@ -1292,6 +1300,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const saveTimerRef = useRef<number | null>(null);
   const lastEmittedGraphRef = useRef<string | null>(null);
   const cancelRequestedRef = useRef(false);
+  const startedInRef = useRef(projectSerial());
+  const runStopped = () => cancelRequestedRef.current || projectSerial() !== startedInRef.current;
+  const keepResultRef = useRef<((nodeId: string, item: MediaItem) => void) | null>(null);
   const pendingRetryOfRef = useRef<string | null>(null);
   const { setViewport, getViewport, fitView } = useReactFlow();
 
@@ -2788,6 +2799,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     imageSizeChoice?: unknown
   ) => {
     const ratio = aspectRatio || '16:9';
+    // A picture the model cannot take stops the box before anything is sent (audit F-0041).
+    const cannotTake = reference ? pictureProblem(modelLabel, referenceIsSketch) : '';
+    if (cannotTake) throw new Error(cannotTake);
     // The model's own size: the node's choice, else what the node always sent for this model (config/nodeImageSizes).
     const size = resolveNodeImageSize(modelLabel, imageSizeChoice) ?? '1K';
     if (modelLabel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
@@ -3118,9 +3132,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     }
 
     inProgress.add(nodeId);
+    // Stop pressed, or another project opened: no further box is sent to a provider (audit F-0043, F-0040).
+    if (runStopped()) throw new Error(STOPPED_STEP);
     const store = (output: EvaluatedOutput) => {
       cache.set(nodeId, output);
       inProgress.delete(nodeId);
+      // A paid result goes to the media bin and the job the moment it arrives, whatever happens after it (audit F-0003, F-0042).
+      if (output.item && node.type && PAID_NODE_TYPES.has(node.type)) keepResultRef.current?.(nodeId, output.item);
       return output;
     };
 
@@ -3145,7 +3163,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const resolveMediaFromHandle = async (
       targetId: string,
       handle: string,
-      allowedKinds: Array<'image' | 'video'> = ['image']
+      allowedKinds: Array<'image' | 'video' | 'audio'> = ['image']
     ) => {
       const source = findHandleSource(targetId, handle);
       if (!source) return null;
@@ -3158,7 +3176,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         return null;
       }
       const output = await resolveNodeOutput(source.id, cache, inProgress);
-      if (!output.item || !allowedKinds.includes(output.kind as 'image' | 'video')) {
+      if (!output.item || !allowedKinds.includes(output.kind as 'image' | 'video' | 'audio')) {
         throw new Error(`Node ${targetId} expects ${allowedKinds.join(' or ')} input.`);
       }
       return { item: output.item, sourceType: output.sourceType, kind: output.kind };
@@ -3380,10 +3398,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         return store({ kind: 'image', item: itemWithMeta, sourceType: node.type });
       }
       case 'output': {
-        const upstreamImage = await resolveMediaFromHandle(node.id, 'image', ['image']);
+        // Output takes what is wired into it: a picture, a clip or a sound (audit F-0003).
+        const upstreamImage = await resolveMediaFromHandle(node.id, 'image', ['image', 'video', 'audio']);
         if (upstreamImage) {
-          setNodePreview(node.id, upstreamImage.item);
-          return store({ kind: 'image', item: upstreamImage.item, sourceType: node.type });
+          if (upstreamImage.kind !== 'audio') setNodePreview(node.id, upstreamImage.item);
+          return store({ kind: upstreamImage.kind, item: upstreamImage.item, sourceType: node.type });
         }
         const modelSource = findUpstreamNode(node.id, 'model') || findUpstreamNode(node.id, 'sampler');
         if (modelSource) {
@@ -3471,6 +3490,17 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     });
     pendingRetryOfRef.current = null;
     cancelRequestedRef.current = false;
+    startedInRef.current = projectSerial();
+    const keptIds = new Set<string>();
+    keepResultRef.current = (nodeId, item) => {
+      if (keptIds.has(item.id)) return;
+      keptIds.add(item.id);
+      onAddGeneratedMedia?.(item);
+      setJobs((prev) => {
+        const current = prev.find((entry) => entry.id === jobId);
+        return current ? updateNodeJob(prev, jobId, { boxResults: { ...(current.boxResults || {}), [nodeId]: item.id } }) : prev;
+      });
+    };
     // Resume: what the earlier run already finished (and still has its picture or clip) is kept and not run, or paid for, again.
     const earlierJob = retrySource ? jobs.find((entry) => entry.id === retrySource) : undefined;
     const kept = earlierJob ? finishedSteps(earlierJob, (mediaId) => (mediaItems || []).some((item) => item.id === mediaId)) : null;
@@ -3503,9 +3533,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     emptyInputNotesRef.current.clear();
     const cache = new Map<string, EvaluatedOutput>();
     const inProgress = new Set<string>();
+    // A resume starts with every result the earlier run paid for, the shared middle ones too (audit F-0042).
+    for (const [nodeId, mediaId] of Object.entries(earlierJob?.boxResults || {})) {
+      const item = (mediaItems || []).find((entry) => entry.id === mediaId);
+      if (!item || (item.type !== 'image' && item.type !== 'video' && item.type !== 'audio')) continue;
+      cache.set(nodeId, { kind: item.type, item, sourceType: nodeMap.get(nodeId)?.type } as EvaluatedOutput);
+      keptIds.add(mediaId);
+      job.boxResults = { ...(job.boxResults || {}), [nodeId]: mediaId };
+    }
 
     for (const pipeline of validation.pipelines) {
-      if (cancelRequestedRef.current) {
+      if (runStopped()) {
+        cancelRequestedRef.current = true;
         setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Cancelled before submission.' } : entry));
         break;
       }
@@ -3580,6 +3619,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Pipeline failed.';
+        if (message === STOPPED_STEP) { cancelRequestedRef.current = true; setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' || entry.status === 'running' ? { ...entry, status: 'error', detail: STOPPED_STEP } : entry)); break; }
         failures.push(message);
         setRunTrace((prev) =>
           prev.map((entry) =>

@@ -4,19 +4,14 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 1 |
 | Removed | 0 |
-| Changed | 6 |
+| Changed | 0 |
 
 
-## Changed
+## New
 
-- `tool:project_creature_workshop`
-- `tool:project_generate_character_sheet`
-- `tool:project_generate_reference_angle`
-- `tool:project_generate_reference_image`
-- `tool:project_plan_outfits`
-- `tool:project_review_continuity`
+- `type:NodeJobRecord.boxResults`
 
 ## Counts
 
@@ -28,4 +23,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1439 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3275 |
+| Snapshot items | 3276 |

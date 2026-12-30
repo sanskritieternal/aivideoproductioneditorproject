@@ -2290,6 +2290,7 @@
   "type:NodeGraphViewport.x": "9c1ccffd4d2c",
   "type:NodeGraphViewport.y": "57b87a3b95ab",
   "type:NodeGraphViewport.zoom": "676d99bc7741",
+  "type:NodeJobRecord.boxResults": "2ba533af8699",
   "type:NodeJobRecord.completedAt": "9f12bde8efee",
   "type:NodeJobRecord.createdAt": "df6d3236d51d",
   "type:NodeJobRecord.error": "d704c291d735",

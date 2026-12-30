@@ -1805,6 +1805,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 
 | Field | Type | What it holds | Kind |
 |---|---|---|---|
+| `boxResults?` | Record<string, string> | The media id of every paid box result, by node id, so a resume does not pay for it again. | field |
 | `id` | string |  | field |
 | `graphFingerprint` | string |  | field |
 | `status` | NodeJobStatus |  | field |

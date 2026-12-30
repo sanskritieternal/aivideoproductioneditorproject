@@ -1266,6 +1266,7 @@ function App() {
     // A result that arrives after its project was closed goes into that project, not the open one (audit F-0011).
     /** Studio tools that stay open once visited (see `keepAlive` in the registry). */
     const keptToolsRef = useRef(new Set<string>());
+    const [nodesRunning, setNodesRunning] = useState(false);
     const lateRef = useRef<LateResults | null>(null);
     lateRef.current ??= createLateResults({
         writeSaved: (folder, changes) => writeLateResults(folder, changes, (shots) => reconcileShotTracking(normalizeShotPromptList(shots))),
@@ -10328,23 +10329,8 @@ Or add the new clips after the last one?`,
                     currentProjectPath={projectPath}
                 />
             );
-            case 'NODES': return (
-                <NodeWorkspace
-                    key={projectPath || 'unsaved-nodes'}
-                    nodeGraph={nodeGraph}
-                    onNodeGraphChange={setNodeGraph}
-                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
-                    apiKeyReady={apiKeyReady}
-                    mediaItems={mediaItems}
-                    references={references}
-                    shotPrompts={shotPrompts}
-                    onUpdateShotPrompts={setShotPrompts}
-                    recentProjects={recentProjects}
-                    currentProjectName={projectName || storyBible.title}
-                    currentProjectPath={projectPath}
-                />
-            );
+            // Rendered beside the page area (see keptToolsRef), where it stays while a run works.
+            case 'NODES': return null;
             case 'SET_DESIGN': return (
                 <SetDesignWorkspace
                     setDesign={setDesignState}
@@ -10987,6 +10973,29 @@ Or add the new clips after the last one?`,
                                 {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                             </Suspense>
                         </WorkspaceErrorBoundary>
+                        {/* A Nodes run keeps the page alive (audit F-0040): its progress and Stop are there on return. */}
+                        {(activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup)) || nodesRunning ? (
+                            <div style={{ display: activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup) ? 'contents' : 'none' }}>
+                                <Suspense fallback={null}>
+                                    <NodeWorkspace
+                    key={projectPath || 'unsaved-nodes'}
+                    nodeGraph={nodeGraph}
+                    onNodeGraphChange={setNodeGraph}
+                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onRunningChange={setNodesRunning}
+                    apiKeyReady={apiKeyReady}
+                    mediaItems={mediaItems}
+                    references={references}
+                    shotPrompts={shotPrompts}
+                    onUpdateShotPrompts={setShotPrompts}
+                    recentProjects={recentProjects}
+                    currentProjectName={projectName || storyBible.title}
+                    currentProjectPath={projectPath}
+                />
+                                </Suspense>
+                            </div>
+                        ) : null}
                         {(() => {
                             const shownToolId = (!showOnboarding && showSettings && !settingsPopup) ? null : activeWorkspace;
                             if (shownToolId && findStudioTool(shownToolId)?.keepAlive) keptToolsRef.current.add(shownToolId);

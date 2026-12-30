@@ -95,12 +95,13 @@ export const nodeRunFingerprint = (nodes: readonly RunNode[], edges: readonly Fi
   nodes: nodes.map((node) => {
     const { label, value, selected, params } = node.data;
     let runParams = params;
-    if (params && NODE_SHOT_PARAM in params) {
-      const { [NODE_SHOT_PARAM]: _link, ...rest } = params;
-      runParams = Object.keys(rest).length ? rest : undefined;
+    if (params) {
+      // A shot link, and the preview a run writes on a box, change nothing about what runs; neither does where the box sits (audit F-0039).
+      const { [NODE_SHOT_PARAM]: _link, previewUrl: _url, previewType: _type, ...rest } = params as Record<string, unknown>;
+      runParams = Object.keys(rest).length ? rest as typeof params : undefined;
     }
     const model = typeof selected === 'string' && NODE_TYPE_MODEL_KINDS[node.type ?? ''] ? nodeModelLabel(selected) : selected;
-    return { id: node.id, type: node.type, position: node.position, data: { label, value, selected: model, params: runParams } };
+    return { id: node.id, type: node.type, data: { label, value, selected: model, params: runParams } };
   }),
   edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
   executionMode,

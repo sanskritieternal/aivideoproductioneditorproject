@@ -2155,6 +2155,8 @@ export type NodeJobStep = {
 };
 
 export type NodeJobRecord = {
+  /** The media id of every paid box result, by node id, so a resume does not pay for it again. */
+  boxResults?: Record<string, string>;
   id: string;
   graphFingerprint: string;
   status: NodeJobStatus;

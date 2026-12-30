@@ -275,6 +275,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 
 | Field | Type | What it holds |
 |---|---|---|
+| `boxResults?` | Record<string, string> | The media id of every paid box result, by node id, so a resume does not pay for it again. |
 | `id` | string |  |
 | `graphFingerprint` | string |  |
 | `status` | NodeJobStatus |  |
