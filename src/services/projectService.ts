@@ -673,9 +673,12 @@ export const writeProjectBinaryFile = async (folderPath: string, relativePath: s
 export const collectMediaIntoProject = async ({ folderPath, item }: CollectProjectMediaInput): Promise<CollectProjectMediaResult> => {
   const api = ensureProjectApi();
   const resolvedFolderPath = resolveProjectFolderPath(folderPath);
-  const { buffer, mime } = await fetchAsset(item.url, api);
+  // A file on disk is copied by the main process, whatever its size (audit F-0036). Anything else is read here and written out.
+  const sourcePath = item.url.startsWith('file://') && api.copyProjectFile ? fileUrlToPath(item.url) : '';
+  const fetched = sourcePath ? null : await fetchAsset(item.url, api);
+  const mime = fetched ? fetched.mime : EXTENSION_MIME[getFileExtension(sourcePath) || ''] || '';
   const fallbackExt = item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png';
-  const ext = resolveExtension(item.name, mime, fallbackExt);
+  const ext = resolveExtension(item.name, mime, (sourcePath && getFileExtension(sourcePath)) || fallbackExt);
   const baseItem: MediaItem = {
     id: item.id,
     name: item.name,
@@ -688,7 +691,8 @@ export const collectMediaIntoProject = async ({ folderPath, item }: CollectProje
   };
   const fallbackPath = buildMediaPath(baseItem, ext, Date.now());
   const relativePath = await ensureUniqueProjectPath(api, resolvedFolderPath, fallbackPath);
-  await writeProjectBinaryFile(resolvedFolderPath, relativePath, new Uint8Array(buffer));
+  if (sourcePath) await api.copyProjectFile!({ folderPath: resolvedFolderPath, relativePath, sourcePath });
+  else await writeProjectBinaryFile(resolvedFolderPath, relativePath, new Uint8Array(fetched!.buffer));
   return {
     relativePath,
     url: toFileUrl(resolvedFolderPath, relativePath),

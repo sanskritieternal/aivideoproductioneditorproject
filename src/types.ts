@@ -2551,6 +2551,8 @@ export interface ElectronProjectApi {
   statProjectPath?: (payload: { folderPath: string; relativePath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | null>;
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
+  /** Copies a file on disk into the project without reading it into the page. */
+  copyProjectFile?: (payload: { folderPath: string; relativePath: string; sourcePath: string }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
   trashFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }>;
   statSummary?: (payload: { folderPath: string }) => Promise<{

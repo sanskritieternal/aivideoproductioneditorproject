@@ -65,6 +65,7 @@ contextBridge.exposeInMainWorld('electron', {
     statProject: (payload) => ipcRenderer.invoke('project:stat', payload),
     readProjectFile: (payload) => ipcRenderer.invoke('project:readProjectFile', payload),
     writeProjectFile: (payload) => ipcRenderer.invoke('project:writeProjectFile', payload),
+    copyProjectFile: (payload) => ipcRenderer.invoke('project:copyProjectFile', payload),
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
     trashFolder: (payload) => ipcRenderer.invoke('project:trashFolder', payload),
     statSummary: (payload) => ipcRenderer.invoke('project:statSummary', payload),

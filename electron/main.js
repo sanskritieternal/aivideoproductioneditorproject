@@ -646,6 +646,15 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
   return { ok: true };
 });
 
+// A file on disk is copied into the project here: a large video read into the page can't be turned into text (audit F-0036).
+ipcMain.handle('project:copyProjectFile', async (_event, { folderPath, relativePath, sourcePath }) => {
+  const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
+  await assertNotSensitivePath(sourcePath);
+  if (await copyProjectAsset(sourcePath, targetPath) === 'missing') throw new Error('The file to copy was not found.');
+  return { ok: true };
+});
+
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   await assertNotSensitivePath(targetPath);

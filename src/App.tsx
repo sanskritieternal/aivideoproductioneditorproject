@@ -5603,6 +5603,7 @@ It may have been moved or deleted.`);
             const needsCollection = !importedItem || importedItem.url === asset.url;
             if (needsCollection) {
                 try {
+                    if (mappedType === 'video') notify(`Copying ${asset.name || 'the video'} into the project…`, { tone: 'info', key: 'collect-media' });
                     const collected = await collectMediaIntoProject({
                         folderPath: projectPath,
                         item: {
@@ -5657,6 +5658,8 @@ It may have been moved or deleted.`);
                         url: prepared.previewUrl,
                         sourceUrl: prepared.sourceUrl,
                         proxyPreview: prepared.proxyPreview || undefined,
+                        // The true length, so the clip is not cut to the 5 second stand-in (audit F-0035).
+                        duration: prepared.durationSeconds || importedItem.duration,
                         originUrl: importedItem.originUrl || asset.url,
                     };
                     setMediaItems(prev => prev.map((item) => item.id === importedItem!.id ? importedItem! : item));
