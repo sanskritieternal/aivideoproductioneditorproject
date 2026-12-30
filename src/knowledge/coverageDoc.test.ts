@@ -34,7 +34,9 @@ test('no library file imports an image or other asset, so the registry runs in p
 
 test('the Project Hub paths that build a prompt read the camera, lens, shot-type and light words from one helper (L-18)', () => {
   const hub = readHubSource();
-  assert.ok((hub.match(/shotLookWords\(shot/g) || []).length >= 3, 'storyboard, filming and the persona/preview path all use shotLookWords');
+  // The storyboard preview and Generate are one path since audit F-0451 (prepareStoryboard), so filming is the second.
+  assert.ok((hub.match(/shotLookWords\(shot/g) || []).length >= 2, 'storyboard (with its preview) and filming use shotLookWords');
+  assert.match(hub, /const previewStoryboardText = [\s\S]{0,500}prepareStoryboard\(shot, /, 'the preview builds its words with the same helper as Generate');
   // Parts of the Project Hub live in project-hub/; a copy of the lookup there counts too.
   const parts = readdirSync(new URL('../workspaces/project-hub/', import.meta.url)).filter((file) => !hubLogicFileNames().includes(file)).map((file) => read(`src/workspaces/project-hub/${file}`));
   assert.equal(([hub, ...parts].join('\n').match(/SHOT_TYPE_PRESETS\.find\(/g) || []).length <= 2, true, 'no second copy of the shot-type lookup');

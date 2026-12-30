@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 40 |
+| Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 136 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1058 (listed at the end) |
+| Completed or closed tracker rows | 1062 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -38,6 +38,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
 | APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
 | APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
+| APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -69,6 +70,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
+| APP-1220 | App | Improvement | World "never" rules and shot type wording still change what is sent | On hold |  |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
@@ -317,7 +319,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1058 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1062 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -647,6 +649,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1210 | Completed | Series choices do not reach the episode: format, folder, Setup boxes, carried looks, stages, final video ending |
 | APP-1211 | Completed | Script Generator: AI fill replaces a chosen look; a revised film puts media on the wrong shots |
 | APP-1212 | Completed | Typing changed under your hands: spaces and commas eaten, letters lost in boxes |
+| APP-1216 | Completed | A sentence with "without", "never", "close-up" or "says" was taken as a keep-out list, a shape hint or a banner and moved or dropped |
+| APP-1217 | Completed | The Storyboard prompt preview was not what was sent; own style, shot type and lighting presets sent nothing on the Images page |
+| APP-1218 | Completed | A refused request was sent again without references, shape, length or sound |
+| APP-1219 | Completed | Midjourney sent a softer prompt without asking; a two-word AI answer replaced the shot action as the motion prompt |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
