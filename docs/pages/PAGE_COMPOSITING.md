@@ -18,6 +18,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - Depth Map is slow on video: with **Calculation: Every frame** it runs the model once for each frame, about 15 seconds each on the tested PC. For a long clip the Depth Map settings show how long that would take. Set **Calculation** to **Once (steady camera)**, or **Resolution** to 364, or use the **Gradient (no model)** method.
 - Ask Claude or Codex to build a 3D title over a shot with the MCP tools **fusion_3d_title** and **fusion_depth_estimate**.
 - In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
+- A render can take a long time. **Cancel**, next to the frame counter, stops it; nothing is added to the Media Bin.
 
 ## Steps
 1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**. A composition made from a video clip starts where the clip was trimmed and plays at the clip's speed.

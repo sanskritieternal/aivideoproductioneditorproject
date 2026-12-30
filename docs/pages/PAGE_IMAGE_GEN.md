@@ -12,6 +12,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 - **Director Mode**: turn a script or scene description into a shot list with **Auto-Direct Scene**.
 - Reuse library images as a reference, moodboard, relight source or check source.
 - Send a result to video with **Animate in Video Gen**.
+- With the model on **Auto**, the page says which model it would use and what it costs. Auto only uses models whose key you have added, and the picture is saved under the model that made it.
 
 ## Steps
 1. Open the **Generate** tab.
