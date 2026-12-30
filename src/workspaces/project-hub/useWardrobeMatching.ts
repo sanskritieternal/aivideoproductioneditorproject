@@ -5,7 +5,7 @@ import { ReferenceItem, ShotPrompt, CharacterOutfit, StoryBible } from '../../ty
 import { splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../../utils/directorScenes';
 import { pickReferenceImageForYaw } from '../../utils/environmentWorldModel';
 import { shotsBeforeInScreenOrder } from '../../utils/shotOrder';
-import { matchesRefName } from './conceptMatching';
+import { matchesRefName, refForName } from './conceptMatching';
 
 export type UseWardrobeMatchingInputs = {
     storyBible: StoryBible;
@@ -260,7 +260,7 @@ export function useWardrobeMatching({ storyBible, shotPrompts, formatShotLabel, 
             if (url && !items.some((item) => item.url === url)) items.push({ url, label, kind });
         };
         (alignedShot.characters || []).forEach((name) => {
-            const ref = references.find((r) => r.type === 'character' && r.imageUrl && matchesRefName(r.name, name));
+            const ref = refForName(references.filter((r) => r.type === 'character'), name);
             if (!ref) return;
             add(ref.characterSheetUrl || ref.imageUrl, ref.characterSheetUrl ? `${ref.name} reference sheet` : ref.name, 'character');
             const outfit = ref.outfits?.find((item) => item.id === outfitSelections?.[ref.id]);
@@ -279,11 +279,11 @@ export function useWardrobeMatching({ storyBible, shotPrompts, formatShotLabel, 
             });
         }
         if (alignedShot.environment) {
-            const env = references.find((r) => r.type === 'environment' && r.imageUrl && matchesRefName(r.name, alignedShot.environment || ''));
+            const env = refForName(references.filter((r) => r.type === 'environment'), alignedShot.environment);
             if (env) add(pickReferenceImageForYaw(env, shot.cameraYaw), env.name, 'environment');
         }
         (alignedShot.products || []).forEach((name) => {
-            const ref = references.find((r) => (r.type === 'product' || r.type === 'prop') && r.imageUrl && matchesRefName(r.name, name));
+            const ref = refForName(references.filter((r) => r.type === 'product' || r.type === 'prop'), name);
             if (ref) add(ref.imageUrl, ref.name, 'prop');
         });
         return items;

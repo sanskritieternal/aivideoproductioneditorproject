@@ -1,3 +1,4 @@
+import { screenOrder } from '../utils/shotOrder';
 import React, { useEffect, useRef, useState } from 'react';
 import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
@@ -158,7 +159,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return; }
     const state = context.getState();
     const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
-    const ordered = [...shots].sort((a, b) => a.shot - b.shot);
+    const ordered = screenOrder(shots);
     const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
       .filter((piece) => piece.video || piece.voice);
     if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }

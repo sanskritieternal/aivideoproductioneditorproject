@@ -59,3 +59,6 @@ export const rankReferencesForShot = <T extends RankableReference>(
   const kept = options.preferApproved && anyApproved ? scored.filter((entry) => entry.reference.approval !== 'draft') : scored;
   return kept.sort((a, b) => b.score - a.score || a.reference.name.localeCompare(b.reference.name)).slice(0, limit).map(({ reference, score, why }) => ({ reference, score, why }));
 };
+
+/** What to say when something would replace a locked picture. */
+export const lockedMessage = (reference: { name?: string }): string => `"${reference.name || 'This reference'}" is locked. Unlock it (Approval on its card) before making a new picture.`;

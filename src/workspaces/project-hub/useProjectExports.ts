@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the storyboard PDF and the Premiere / Resolve XML exports. Moved as written, no behaviour change.
+import { screenOrder } from '../../utils/shotOrder';
 import React from 'react';
 import { planStoryboardPdfDetailPages } from '../../services/storyboardPdfLayout';
 import { ShotPrompt, StoryBible, type SceneWallSceneCard } from '../../types';
@@ -80,7 +81,7 @@ export function useProjectExports({ storyboardVisibleShots, storyBible, storyboa
     };
 
     const buildStoryboardExportHtml = async () => {
-        const exportShots = [...storyboardVisibleShots].sort((a, b) => a.shot - b.shot);
+        const exportShots = screenOrder(storyboardVisibleShots);
         if (exportShots.length === 0) {
             throw new Error('No storyboard shots available to export.');
         }

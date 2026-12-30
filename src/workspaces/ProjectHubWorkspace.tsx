@@ -1,3 +1,4 @@
+import { usableRefinement } from '../services/refinedPrompt';
 import { shapeFor } from '../data/videoShape';
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
 import { projectSerial } from '../services/lateResults';
@@ -23,7 +24,7 @@ import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import AnimaticButton from './project-hub/AnimaticPlayer';
 import { takeSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
-import { isProtected } from '../services/referenceApproval';
+import { isProtected, lockedMessage } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
@@ -829,7 +830,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [geminiFilmingContextShotId, setGeminiFilmingContextShotId] = useState<number | null>(null);
     const [geminiContinuityReviewRunning, setGeminiContinuityReviewRunning] = useState(false);
     const [videoReviewRunningShots, setVideoReviewRunningShots] = useState<number[]>([]);
-    const [visualStyle, setVisualStyle] = useState(storyBible.selectedStyle || '');
+    const [visualStyle, setVisualStyleState] = useState(storyBible.selectedStyle || '');
+    // Every way of setting the style saves it on the project, so it is still there after another page (audit F-0062).
+    const setVisualStyle = (update: React.SetStateAction<string>) => setVisualStyleState(prev => {
+        const next = typeof update === 'function' ? update(prev) : update;
+        if (next !== prev) updateBible({ selectedStyle: next });
+        return next;
+    });
     const [directorPersona, setDirectorPersona] = useState(storyBible.directorPersona || 'none');
     const [directorPersonaPromptOverride, setDirectorPersonaPromptOverride] = useState(storyBible.directorPersonaPrompt || '');
     const [shotPersonaFilter, setShotPersonaFilter] = useState<string>('all');
@@ -1638,7 +1645,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     } = useTeamPhase({ projectPath, projectSync, setProjectSync, projectCollaboration, setProjectCollaboration, activeProfileName });
 
     useEffect(() => {
-        setVisualStyle((prev) => {
+        setVisualStyleState((prev) => {
             const next = storyBible.selectedStyle || '';
             return prev === next ? prev : next;
         });
@@ -1736,6 +1743,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [activeCharacter, activeCharacterSheetId]);
 
     const handleReferenceUpload = async (id: string, file: File) => {
+        const locked = references.find(ref => ref.id === id);
+        if (locked && isProtected(locked)) { setError(lockedMessage(locked)); return; }
         const base64 = await fileToBase64(file);
         const mime = file.type || 'image/png';
         const dataUrl = `data:${mime};base64,${base64}`;
@@ -2527,7 +2536,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             generatedBy,
         };
     };
-    const { libraryAssets, libraryPicker, libraryStatus, libraryError, librarySearch, setLibrarySearch, filteredLibraryAssets, openLibraryPicker, closeLibraryPicker, handleLibrarySelect } = useLibraryPicker({ setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects });
+    const { libraryAssets, libraryPicker, libraryStatus, libraryError, librarySearch, setLibrarySearch, filteredLibraryAssets, openLibraryPicker, closeLibraryPicker, handleLibrarySelect } = useLibraryPicker({ references, setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects });
     const buildShotVersionList = (shot: ShotPrompt) => buildVersionList(shot.imageVersions, shot.imageUrl);
     const openShotCompare = (shot: ShotPrompt) => {
         const versions = buildShotVersionList(shot);
@@ -3135,7 +3144,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const cleanPreset = preset.replace(/,/g, ';');
         setVisualStyle(prev => {
             const next = prev ? `${prev}; ${cleanPreset}` : cleanPreset;
-            updateBible({ selectedStyle: next });
             return next;
         });
     };
@@ -3325,7 +3333,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         if (isGeneratingExtraShot) return;
 
-        const orderedShots = [...shotPrompts].sort((a, b) => a.shot - b.shot);
+        const orderedShots = screenOrder(shotPrompts);
         const afterShot = orderedShots.find(s => s.shot === extraShotInsertAfter);
         const beforeShot = orderedShots.find(s => s.shot === extraShotInsertAfter + 1);
         const inferredSceneNumber = Number.isFinite(afterShot?.sceneNumber)
@@ -5329,7 +5337,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const { lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot);
         return [
             stylePrompt,
-            shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '',
+            usableRefinement(shot, [cameraPresetId, lensPresetId, referenceAspectRatio, storyBible.directorPersona, storyBible.selectedStyle]) || shot.prompt || shot.description || '',
             shotTypePrompt,
             lightingPrompt,
             shot.cameraAngle ? `camera angle: ${shot.cameraAngle}` : '',
@@ -5848,12 +5856,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         </div>
                         <div className="app-dialog__footer">
                             <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Keep current plan</button>
-                            <button type="button" className="app-button app-primary" onClick={() => {
-                                setShotPrompts(pendingDirectorApply.merged);
-                                if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
-                                setPendingDirectorApply(null);
-                                setActivePhase('storyboard');
-                            }}>Apply validated plan</button>
+                            {(pendingDirectorApply.mergedFromPlan ? ['keep', 'plan'] as const : ['keep'] as const).map((choice) => (
+                                <button key={choice} type="button" className={choice === 'keep' ? 'app-button app-primary' : 'edit-text-btn edit-text-btn--outline'} onClick={() => {
+                                    setShotPrompts(choice === 'plan' ? pendingDirectorApply.mergedFromPlan! : pendingDirectorApply.merged);
+                                    if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
+                                    setPendingDirectorApply(null);
+                                    setActivePhase('storyboard');
+                                }}>{!pendingDirectorApply.mergedFromPlan ? 'Apply validated plan' : choice === 'keep' ? 'Apply, keep my settings' : 'Apply, use the new plan'}</button>
+                            ))}
                         </div>
                     </div>
                 </div>

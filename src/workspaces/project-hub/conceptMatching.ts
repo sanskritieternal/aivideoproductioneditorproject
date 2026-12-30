@@ -9,6 +9,21 @@ export const matchesRefName = (a?: string, b?: string) => {
     if (!left || !right) return false;
     return left === right || left.includes(right) || right.includes(left);
 };
+const words = (value?: string) => ` ${normalizeRefName(value).replace(/['’]s\b/g, ' of').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+/**
+ * The one card a name on a shot means (audit F-0083): the card whose id the shot saved, then the exact name, then a card whose name
+ * holds it (or is held by it) as whole words, and only when there is a single such card.
+ */
+export const refForName = (pool: ReferenceItem[], name?: string, ids: readonly string[] = []): ReferenceItem | undefined => {
+    if (!normalizeRefName(name)) return undefined;
+    const saved = pool.filter(ref => ids.includes(ref.id) && matchesRefName(ref.name, name));
+    if (saved.length === 1) return saved[0];
+    const exact = pool.find(ref => normalizeRefName(ref.name) === normalizeRefName(name));
+    if (exact) return exact;
+    const wanted = words(name);
+    const close = pool.filter(ref => normalizeRefName(ref.name) && (words(ref.name).includes(wanted) || wanted.includes(words(ref.name))));
+    return close.length === 1 ? close[0] : undefined;
+};
 export const alignShotToConcept = (shot: ShotPrompt, refs: ReferenceItem[]) => {
     const shotText = [
         shot.description,
@@ -23,7 +38,7 @@ export const alignShotToConcept = (shot: ShotPrompt, refs: ReferenceItem[]) => {
         const matched: string[] = [];
         const seen = new Set<string>();
         for (const name of names) {
-            const ref = refs.find(r => (Array.isArray(type) ? type.includes(r.type) : r.type === type) && matchesRefName(r.name, name));
+            const ref = refForName(refs.filter(r => (Array.isArray(type) ? type.includes(r.type) : r.type === type)), name, [...(shot.characterIds || []), ...(shot.productIds || [])]);
             if (!ref?.name) continue;
             const key = normalizeRefName(ref.name);
             if (seen.has(key)) continue;
@@ -38,7 +53,7 @@ export const alignShotToConcept = (shot: ShotPrompt, refs: ReferenceItem[]) => {
     const textProducts = resolvedProducts.length > 0 ? [] : findTextMatches(['product', 'prop']).map(ref => ref.name.trim());
     let resolvedEnvironment: string | null = null;
     if (shot.environment) {
-        const env = refs.find(r => r.type === 'environment' && matchesRefName(r.name, shot.environment || ''));
+        const env = refForName(refs.filter(r => r.type === 'environment'), shot.environment, shot.environmentId ? [shot.environmentId] : []);
         resolvedEnvironment = env?.name?.trim() || null;
     }
     if (!resolvedEnvironment) {
@@ -95,20 +110,21 @@ export const buildContextReferencesFromConcept = (shot: ShotPrompt, refs: Refere
     // image to attach - without this, an empty `characters: []` shot fell back to fuzzy
     // text matching and could pick them up just for being named in the shot's description.
     const visualCharacterRefs = refs.filter(ref => ref.type === 'character' && !ref.voiceOnly);
-    const listedCharacterMatches = visualCharacterRefs.filter(ref => characterNames.some(name => matchesRefName(ref.name, name)));
+    const listed = (pool: ReferenceItem[], names: string[], ids: string[] = []) => Array.from(new Set(names.map(name => refForName(pool, name, ids)).filter((ref): ref is ReferenceItem => Boolean(ref))));
+    const listedCharacterMatches = listed(visualCharacterRefs, characterNames, shot.characterIds);
     // Only use text matching fallback if NO explicit characters are defined (trust the AI)
     const textCharacterMatches = characterNames.length === 0 ? visualCharacterRefs.filter(ref => matchesReferenceInText(shotText, ref)) : [];
     listedCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'listed'));
     textCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'text'));
 
-    const listedEnvironmentMatches = refs.filter(ref => ref.type === 'environment' && matchesRefName(ref.name, shot.environment || ''));
+    const listedEnvironmentMatches = listed(refs.filter(ref => ref.type === 'environment'), shot.environment ? [shot.environment] : [], shot.environmentId ? [shot.environmentId] : []);
     // Only use text matching fallback if NO explicit environment is set
     const textEnvironmentMatches = !shot.environment ? refs.filter(ref => ref.type === 'environment' && matchesReferenceInText(shotText, ref)) : [];
     listedEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'listed'));
     textEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'text'));
 
     const productNames = shot.products || [];
-    const listedProductMatches = refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name)));
+    const listedProductMatches = listed(refs.filter(ref => ref.type === 'product' || ref.type === 'prop'), productNames, shot.productIds);
     // Only use text matching fallback if NO explicit products are defined
     // A title or chapter card (exact words in quotes) is text over a place: a prop that is only named
     // in its free text must not be pulled into it.

@@ -1170,7 +1170,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                         height={236}
                                                                         className="w-full h-full"
                                                                         initialImage={shot.sketchUrl || shot.imageUrl}
-                                                                        onSave={(dataUrl) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: dataUrl, isSketching: false } : s))}
+                                                                        onSave={(dataUrl) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: dataUrl } : s))}
                                                                     />
                                                                     <button
                                                                         onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isSketching: false } : s))}
@@ -1178,6 +1178,14 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                     >
                                                                         Done
                                                                     </button>
+                                                                    {shot.sketchUrl && (
+                                                                        <button
+                                                                            onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: undefined, isSketching: false } : s))}
+                                                                            className="absolute top-2 left-2 text-xs bg-raised text-danger px-2 py-1 rounded"
+                                                                        >
+                                                                            Remove sketch
+                                                                        </button>
+                                                                    )}
                                                                 </div>
                                                             ) : (
                                                                 <>

@@ -45,7 +45,8 @@ import { previousInScreenOrder, establishingShotOf } from '../../utils/shotOrder
 import { formatCameraAngleHintFromAngles } from './anglePresets';
 import { resolveModelAspectRatio, buildAspectRatioPromptHint, applyCinemascopeCrop, type AspectRatioOption, type ModelAspectRatio } from './aspectRatio';
 import { type LensPreset, type CameraPreset } from './cameraPresets';
-import { alignShotToConcept, buildContextReferencesFromConcept, matchesRefName } from './conceptMatching';
+import { lookKey, usableRefinement } from '../../services/refinedPrompt';
+import { alignShotToConcept, buildContextReferencesFromConcept, matchesRefName, refForName } from './conceptMatching';
 import { STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
 import { createGeminiCreditsLatch, createStoryboardTimings, formatStoryboardTiming, GEMINI_CREDITS_DEPLETED_NOTICE, isGeminiCreditsDepletedError, storyboardBatchCreditsLatch, timeStep } from './storyboardBatchGuards';
 import { isLocalImageModel, STORYBOARD_FIRST_IMAGE_IS_BASE, REFERENCE_MODEL_OPTIONS, STORYBOARD_TEXT_ONLY_MODELS, ADDED_IMAGE_MODELS, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type FilmingVideoModel } from './modelCatalogs';
@@ -114,6 +115,7 @@ export type UseShotImageGenerationInputs = {
 };
 
 export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt }: UseShotImageGenerationInputs) {
+    const projectLook = [cameraPresetId, lensPresetId, referenceAspectRatio, storyBible.directorPersona, storyBible.selectedStyle];
     // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
     // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
     const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
@@ -218,7 +220,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             // We do NOT update setShotPrompts here to avoid populating the manual list automatically
             const activeRefs: ReferenceItem[] = [];
             const findRefByName = (type: ReferenceItem['type'], name: string) =>
-                references.find(r => r.imageUrl && r.type === type && matchesRefName(r.name, name));
+                refForName(references.filter((r) => r.type === type), name);
             const wardrobeLabels: string[] = [];
 
             // Match Characters
@@ -274,7 +276,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 contextPromptBits.push('One reference image is the establishing wide shot of this scene: keep where everyone stands, sits or kneels, their postures, the crowd and the light consistent with it, but frame this shot as described');
             }
             const shotEnvironmentRef = alignedShot.environment
-                ? references.find((r) => r.type === 'environment' && r.imageUrl && matchesRefName(r.name, alignedShot.environment || ''))
+                ? refForName(references.filter((r) => r.type === 'environment'), alignedShot.environment)
                 : undefined;
             // Image models follow the text over the image: say what the turned view shows.
             const locationViewText = shotEnvironmentRef ? describeLocationView(shotEnvironmentRef.name, pickReferenceAngleForYaw(shotEnvironmentRef, shot.cameraYaw)) : '';
@@ -369,7 +371,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
                 : '';
             // A title or chapter card is painted as an empty background; the app draws its words afterwards.
-            const basePrompt = framePromptForShot(shot, shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '');
+            const basePrompt = framePromptForShot(shot, usableRefinement(shot, projectLook) || shot.prompt || shot.description || '');
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image' : 'gemini-3.1-flash-image';
             // The style frame takes the second slot: the first identity image stays first (several models
             // rework or weight it most), and models with only a few slots still receive the frame.
@@ -680,6 +682,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                                 previousShotContextReason: previousShotReason,
                                 prompt: candidatePrompt,
                                 continuityRefinedPrompt: candidatePrompt !== (shot.prompt || shot.description || '') ? candidatePrompt : undefined,
+                                continuityRefinedFor: lookKey({ ...shot, prompt: candidatePrompt }, projectLook),
                                 imageUrl: candidateUrl,
                             }
                             : entry
@@ -707,7 +710,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 refinementSummary?: string;
             }> = [];
 
-            let promptText = shot.continuityRefinedPrompt?.trim() || buildStoryboardPrompt(basePrompt);
+            let promptText = usableRefinement(shot, projectLook) || buildStoryboardPrompt(basePrompt);
             let bestAttemptIndex = -1;
             // One id for this rendering run of the shot; each pass of the refine loop is an attempt of it (plan 98).
             const usageJobId = `shot-image:${shotNumber}:${Date.now().toString(36)}`;
@@ -761,7 +764,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // The review wants the reverse side of the location (180° rule): make sure that view
                 // exists, point the shot at it and re-render once this render has finished.
                 if (review.reverseAngle && alignedShot.environment && shot.cameraYaw !== review.reverseAngle.yaw) {
-                    const environmentRef = references.find((ref) => ref.type === 'environment' && matchesRefName(ref.name, alignedShot.environment || ''));
+                    const environmentRef = refForName(references.filter((ref) => ref.type === 'environment'), alignedShot.environment);
                     if (environmentRef?.imageUrl) {
                         const yaw = review.reverseAngle.yaw;
                         try {
@@ -853,7 +856,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         nextVersions.push(url);
                     }
                 });
-                const nextPrompt = bestAttempt.promptText !== originalStoryboardPrompt
+                // Only a prompt the refine step really changed is worth keeping (audit F-0058).
+                const nextPrompt = bestAttempt.promptText !== attemptResults[0]?.promptText
                     ? bestAttempt.promptText
                     : undefined;
                 const nextNotes = bestAttempt.review
@@ -872,6 +876,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     contextReferences,
                     cardPlate: usesAppTextCard(shot),
                     continuityRefinedPrompt: nextPrompt,
+                    continuityRefinedFor: nextPrompt ? lookKey(s, projectLook) : undefined,
                     continuityRefinementSummary: refinementSummary || undefined,
                     continuityRefinementPasses: attemptResults.length,
                     continuityReview: bestAttempt.review || undefined,

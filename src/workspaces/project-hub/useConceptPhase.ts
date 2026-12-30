@@ -35,6 +35,7 @@ import { DEFAULT_SHEET_MODEL, DEFAULT_CLAY_MODEL, type SheetPictureSpec } from '
 import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAGE_KEY, referenceModelName, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type MarketingImageModel } from './modelCatalogs';
 import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, endpointFallbackModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
 import { getGarmentCategoryLabel } from './referenceOptions';
+import { lockedMessage } from '../../services/referenceApproval';
 import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
@@ -221,7 +222,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
 
     const regenerateReferenceImageOnce = async (
         referenceId: string,
-        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean } | undefined,
+        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean; characterBase?: boolean } | undefined,
         run: ShotRun,
     ) => {
         const target = references.find((ref) => ref.id === referenceId);
@@ -229,14 +230,14 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
         }
         // A locked reference is the one the person signed off: it is not regenerated until it is unlocked.
-        if (target && isProtected(target)) {
-            throw new Error(`"${target.name || 'This reference'}" is locked. Unlock it (Approval on its card) before making a new picture.`);
-        }
+        if (target && isProtected(target)) throw new Error(lockedMessage(target));
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
         try {
-            const basePrompt = composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
+            const basePrompt = options?.characterBase && reference.type === 'character'
+                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options.includeCamera ?? isMultiAngleModel })
+                : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
             // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
             const imagePrompt = reference.type === 'prop' || reference.type === 'product'
@@ -275,7 +276,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
     // Every start of a reference picture goes through here, so Stop on its card (or in a batch) can end it (plan 99).
     const regenerateReferenceImage = async (
         referenceId: string,
-        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean }
+        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean; characterBase?: boolean }
     ) => {
         if (!options?.batch) forgetApproval(`reference:${referenceId}`);
         const run = beginShotRun(shotRunKey('image', referenceId));
@@ -739,12 +740,13 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
 
     /** Generates and stores angles for one reference; returns how many angles it now has. */
     const generateAndStoreReferenceAngles = async (reference: ReferenceItem) => {
+        if (isProtected(reference)) throw new Error(lockedMessage(reference));
         setReferences(prev => prev.map(ref => ref.id === reference.id ? { ...ref, isGeneratingAngles: true } : ref));
         try {
             const { finalImage, angleMeta } = await generateAnglesForReference(reference);
             setReferences(prev => prev.map(ref => ref.id === reference.id ? {
                 ...ref,
-                ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, angleModelLabel(resolveAngleModel()), angleMeta),
+                ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, angleModelLabel(resolveAngleModel()), angleMeta),
                 isGeneratingAngles: false
             } : ref));
             return angleMeta.length;
@@ -1687,6 +1689,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const character = references.find(ref => ref.id === characterId);
         if (!character) return;
         setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, isGeneratingAngles: true } : ref));
+        if (isProtected(character)) { setError(lockedMessage(character)); return; }
         try {
             const replaceIds = options?.replaceAngleIds?.filter(Boolean) || [];
             if (replaceIds.length > 0) {
@@ -1695,7 +1698,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
                     const { finalImage, angleMeta } = await generateAnglesForCharacter(character, options?.angles);
                     setReferences(prev => prev.map(ref => ref.id === characterId ? {
                         ...ref,
-                        ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                        ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                         isGeneratingAngles: false
                     } : ref));
                     return;
@@ -1741,7 +1744,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             const { finalImage, angleMeta } = await generateAnglesForCharacter(character, options?.angles);
             setReferences(prev => prev.map(ref => ref.id === characterId ? {
                 ...ref,
-                ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                 isGeneratingAngles: false
             } : ref));
         } catch (error) {
@@ -1842,7 +1845,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
                 reports.push({ name: character.name, asked: askedAngles, failed: failedAngles });
                 setReferences(prev => prev.map(ref => ref.id === character.id ? {
                     ...ref,
-                    ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                    ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                     isGeneratingAngles: false
                 } : ref));
             } catch (error) {

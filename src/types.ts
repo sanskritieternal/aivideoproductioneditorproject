@@ -2077,6 +2077,8 @@ export type ShotPrompt = {
   plannedTransition?: string;
   creativeDNAOverride?: CreativeDNAShotOverride;
   continuityRefinedPrompt?: string;
+  /** The settings the refined prompt was made with; another look and it is not used. */
+  continuityRefinedFor?: string;
   continuityRefinementSummary?: string;
   continuityRefinementPasses?: number;
   filmingContinuityRefinedPrompt?: string;

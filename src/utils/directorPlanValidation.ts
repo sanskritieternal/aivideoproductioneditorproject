@@ -111,7 +111,19 @@ const productionFields: Array<keyof ShotPrompt> = [
 ];
 
 /** Keep rendered media and downstream work when a validated plan retains a stable shot slot. */
-export const preserveShotProductionData = (existing: readonly ShotPrompt[], proposed: readonly ShotPrompt[]) => {
+/** What the person may have set by hand and a new plan also sets (audit F-0053): kept, or taken from the plan, as they choose. */
+const planFields: Array<keyof ShotPrompt> = ['motionPrompt', 'shotTypePresetId', 'lightingPresetId', 'cameraAngle', 'cameraYaw', 'cameraPitch', 'angleKeepEverything', 'voiceoverText'];
+
+/** Whether keeping and replacing would give different shots. */
+export const planReplacesSettings = (existing: readonly ShotPrompt[], proposed: readonly ShotPrompt[]): boolean => {
+  const byKey = new Map(existing.map((shot) => [stableShotKey(shot), shot]));
+  return proposed.some((shot) => {
+    const previous = byKey.get(stableShotKey(shot));
+    return Boolean(previous) && planFields.some((field) => previous![field] !== undefined && previous![field] !== '' && previous![field] !== shot[field]);
+  });
+};
+
+export const preserveShotProductionData = (existing: readonly ShotPrompt[], proposed: readonly ShotPrompt[], options: { takePlan?: boolean } = {}) => {
   const byKey = new Map(existing.map((shot) => [stableShotKey(shot), shot]));
   let preserved = 0;
   const shots = proposed.map((shot) => {
@@ -120,6 +132,7 @@ export const preserveShotProductionData = (existing: readonly ShotPrompt[], prop
     const next = { ...shot };
     let copied = false;
     for (const field of productionFields) {
+      if (options.takePlan && planFields.includes(field)) continue;
       if (previous[field] !== undefined) { (next as any)[field] = previous[field]; copied = true; }
     }
     if (copied) preserved += 1;

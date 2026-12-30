@@ -2,6 +2,7 @@
 // Narrator panel's "Record narrator" and "Assemble rough cut" buttons do, without the questions, and report a problem instead of
 // carrying on when something is missing, so the run can wait for the person.
 
+import { screenOrder } from '../utils/shotOrder.ts';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { characterLinesNote, isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
@@ -120,7 +121,7 @@ export const assembleRoughCutForRun = async (deps: FinishDeps): Promise<{ detail
   const { applyRoughCut, describeResult, makeTransparentTextMedia, musicMixOptions, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } = await import('./roughCut.ts');
   const state = context.getState();
   const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
-  const ordered = [...deps.shots].sort((a, b) => a.shot - b.shot);
+  const ordered = screenOrder(deps.shots);
   const pieces = ordered
     .map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, deps.clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
     .filter((piece) => piece.video || piece.voice);

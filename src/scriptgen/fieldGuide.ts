@@ -74,7 +74,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   shotManagerNote: S('set-in-app'), shotManagerCaption: S('set-in-app'),
   generatedBy: S('runtime'), isGenerating: S('runtime'), isEditing: S('runtime'), isSketching: S('runtime'), aiFeedback: S('runtime'), cinematographyCritique: S('runtime'),
   isFilming: S('runtime'), isAngleGenerating: S('runtime'), motionPromptIsGenerating: S('runtime'), openPoseIsGenerating: S('runtime'), voiceoverIsGenerating: S('runtime'),
-  qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinementSummary: S('runtime'),
+  qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinedFor: S('runtime'), continuityRefinementSummary: S('runtime'),
   continuityRefinementPasses: S('runtime'), filmingContinuityRefinedPrompt: S('runtime'), filmingContinuityRefinementSummary: S('runtime'),
   filmingContinuityRefinementPasses: S('runtime'), continuityReview: S('runtime'),
   videoReviews: S('runtime'), videoTakeComparison: S('runtime'),

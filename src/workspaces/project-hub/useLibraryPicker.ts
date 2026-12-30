@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { loadProjectFromFolder } from '../../services/projectService';
 import { ReferenceItem, AngleMetadata, ShotPrompt, type RecentProject } from '../../types';
 import { type LibraryTarget, type LibraryAsset } from './types';
+import { isProtected, lockedMessage } from '../../services/referenceApproval';
+import { notify } from '../../services/appDialogs';
 
 export type UseLibraryPickerInputs = {
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
@@ -10,9 +12,10 @@ export type UseLibraryPickerInputs = {
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     applyShotVersion: (shot: ShotPrompt, nextUrl: string, modelLabel?: string | null) => Pick<ShotPrompt, 'imageUrl' | 'imageVersions' | 'selectedVersionIndex' | 'generatedBy'>;
     recentProjects: RecentProject[];
+    references: ReferenceItem[];
 };
 
-export function useLibraryPicker({ setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects }: UseLibraryPickerInputs) {
+export function useLibraryPicker({ setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects, references }: UseLibraryPickerInputs) {
     const [libraryPicker, setLibraryPicker] = useState<{ isOpen: boolean; target: LibraryTarget | null }>({ isOpen: false, target: null });
     const [libraryAssets, setLibraryAssets] = useState<LibraryAsset[]>([]);
     const [libraryStatus, setLibraryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -33,8 +36,10 @@ export function useLibraryPicker({ setReferences, applyReferenceVersion, setShot
         const target = libraryPicker.target;
         if (!target) return;
         if (target.kind === 'reference') {
+            const locked = references.find(ref => ref.id === target.id);
+            if (locked && isProtected(locked)) notify(lockedMessage(locked), { tone: 'warning' });
             setReferences(prev => prev.map(ref => ref.id === target.id
-                ? { ...ref, ...applyReferenceVersion(ref, asset.url, [], null) }
+                ? isProtected(ref) ? ref : { ...ref, ...applyReferenceVersion(ref, asset.url, [], null) }
                 : ref
             ));
         } else {
