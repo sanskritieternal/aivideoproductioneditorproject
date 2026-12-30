@@ -3,6 +3,7 @@ import type { ShotPrompt, StoryBible } from '../types';
 import { withoutMarkers } from './parts.ts';
 import { buildEpisodeProject } from './sendEpisode.ts';
 import { findEpisode } from './series.ts';
+import { seriesShape } from './seriesShape.ts';
 import type { Series } from './types.ts';
 
 export type ShotMaker = (script: string, guidelines: string, style: string | undefined, aspectRatio: string) => Promise<ShotPrompt[]>;
@@ -15,7 +16,7 @@ export const shotInput = (series: Series, episodeId: string, now: string): { scr
   const script = withoutMarkers(found.episode.script).trim();
   if (!script) throw new Error(`Episode ${found.number} has no script to break into shots.`);
   const bible = buildEpisodeProject(series, episodeId, EMPTY, now).storyBible;
-  return { script, guidelines: bible.productionGuidelines || '', style: series.setup?.filmLook || series.style || undefined, aspectRatio: series.setup?.format || '9:16' };
+  return { script, guidelines: bible.productionGuidelines || '', style: series.setup?.filmLook || series.style || undefined, aspectRatio: seriesShape(series, found.episode).format };
 };
 
 /** The shot list, numbered from 1 in order. An empty answer is an error, never an empty project. */

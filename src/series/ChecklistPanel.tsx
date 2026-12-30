@@ -5,7 +5,7 @@ import { AiButton, useTextModel } from './seriesUi';
 
 const MARK: Record<CheckItem['state'], { text: string; className: string }> = { yes: { text: 'Found', className: 'text-success' }, no: { text: 'Not found', className: 'text-warn' }, unproven: { text: 'No proof', className: 'text-warn' } };
 
-export const ChecklistPanel: React.FC<{ script: string; seconds?: number; check: ScriptCheck | null; onCheck: (check: ScriptCheck) => void; title?: string }> = ({ script, seconds, check, onCheck, title = 'Peak-Moment Pacing Checklist' }) => {
+export const ChecklistPanel: React.FC<{ script: string; seconds?: number; format?: string; check: ScriptCheck | null; onCheck: (check: ScriptCheck) => void; title?: string }> = ({ script, seconds, format, check, onCheck, title = 'Peak-Moment Pacing Checklist' }) => {
   const { busy, run } = useTextModel();
   const fresh = checkIsFor(check, script);
   return (
@@ -25,7 +25,7 @@ export const ChecklistPanel: React.FC<{ script: string; seconds?: number; check:
         })}
       </ul>
       {check && !fresh && <p className="mb-2 text-xs text-warn">The script has changed since this check. Check it again.</p>}
-      <AiButton name="Check" busy={busy} disabled={!script.trim()} onClick={() => { void run('Check', async (ask) => onCheck(await checkScript(script, ask, seconds))); }} />
+      <AiButton name="Check" busy={busy} disabled={!script.trim()} onClick={() => { void run('Check', async (ask) => onCheck(await checkScript(script, ask, seconds, format))); }} />
     </section>
   );
 };

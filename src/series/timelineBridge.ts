@@ -48,6 +48,25 @@ export const packagedClips = (clips: TimelineClip[], media: MediaItem[], plan: P
   return { clips: next, media: wanted, added: next.filter((clip) => clip.id.startsWith('series-pack:')).length };
 };
 
+type EpisodeRef = { seriesId?: string; episodeId?: string; episodeSeconds?: number } | null | undefined;
+/** Where the series of an episode project is read. Tests give their own. */
+export const packSource = { get: async (id: string): Promise<Series | null | undefined> => (await import('./useSeries')).getSeriesStore().get(id) };
+export const packKey = (link: EpisodeRef): string => (link?.seriesId && link.episodeId ? `${link.seriesId}|${link.episodeId}` : '');
+/** True while the open project is an episode and its series has not been read yet: a video made now would have no intro and no end card. */
+export const packPending = (link: EpisodeRef, loadedKey: string): boolean => Boolean(packKey(link)) && packKey(link) !== loadedKey;
+
+/**
+ * How long the exported cut is: for an episode project the intro and end card are around the saved timeline, which does not hold them.
+ * Every place that makes an export job takes its length from here or from the Export page's own packaged clips (audit F-0080).
+ */
+export const exportLength = async (link: EpisodeRef, clips: TimelineClip[], media: MediaItem[]): Promise<number> => {
+  const end = (list: TimelineClip[]) => list.reduce((max, clip) => Math.max(max, Number(clip.end) || 0), 0);
+  if (!packKey(link)) return end(clips);
+  const series = await packSource.get(link!.seriesId!).catch(() => null);
+  const plan = planForEpisode(series, link!.episodeId, link!.episodeSeconds);
+  return end(plan ? packagedClips(clips, media, plan).clips : clips);
+};
+
 /** The plan for the project's episode: null when the series or the episode is not there (the project works without the series). */
 export const planForEpisode = (series: Series | null | undefined, episodeId: string | undefined, episodeSeconds?: number): PackagingPlan | null => {
   if (!series || !episodeId) return null;

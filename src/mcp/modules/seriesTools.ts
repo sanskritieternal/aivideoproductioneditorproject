@@ -180,7 +180,7 @@ export const SERIES_TOOL_MODULE: StudioToolModule = {
           await change(series, (entry) => changeEpisode(entry, episode.id, { script }));
           return { script };
         }
-        if (what === 'checklist') return { checks: (await checkScript(episode.script, ask, series.episodeSeconds)).items };
+        if (what === 'checklist') return { checks: (await checkScript(episode.script, ask, series.episodeSeconds, series.setup?.format)).items };
         const kind = oneOf<ReviewKind>(args.kind ?? 'script', ['script', 'storyboard', 'cut'], 'kind');
         needOpen(ctx, series, episode, kind);
         const problems = await askReview(kind, series, episode, shotsOf(ctx), ask);

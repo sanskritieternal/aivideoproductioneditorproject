@@ -61,6 +61,8 @@ interface ExportWorkspaceProps {
     projectTitle?: string | null;
     /** Optional Sound-workspace mix (project.soundMix); forwarded to the renderer's mixdown hook. */
     soundMix?: unknown;
+    /** The series intro and end card are still being read, so the clips here are not complete yet. Jobs are not added or rendered. */
+    packPending?: boolean;
 }
 
 const CANCELLED = 'Export cancelled.';
@@ -142,7 +144,7 @@ const useSourceInfo = (mediaItems: MediaItem[], timelineClips: TimelineClip[]): 
     return info;
 };
 
-const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips: allTimelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
+const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips: allTimelineClips, timelineTracks, projectPath, projectTitle, soundMix, packPending = false }) => {
     // Disabled clips (Edit page "D") are not exported; the sequence length still counts them.
     const timelineClips = useMemo(() => enabledClips(allTimelineClips), [allTimelineClips]);
     const state = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
@@ -191,11 +193,12 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const brandKit = useActiveBrandKit();
     const brandKitRef = useRef(brandKit);
     brandKitRef.current = brandKit;
-    const live = useRef({ mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo });
-    live.current = { mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo };
+    const live = useRef({ mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo, packPending });
+    live.current = { mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo, packPending };
 
     const dispatch: ExportDispatch = useCallback((id, args) => {
         const ctx = live.current;
+        if (ctx.packPending && id === 'export.queue.add') return;
         dispatchExportCommand(id, args, {
             timelineDuration: ctx.timelineDuration,
             stillTime: ctx.previewTime,
@@ -542,7 +545,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     };
 
     useEffect(() => {
-        if (runningRef.current) return;
+        if (runningRef.current || packPending) return;
         const job = nextRunnableJob(state);
         if (!job) {
             if ((state.runner.active || state.runner.cancelRequested) && !state.queue.some((entry) => entry.status === 'running')) {
@@ -565,17 +568,18 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         });
         // executeJob reads live refs; re-run only on queue/runner changes.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [state.queue, state.runner, runTick]);
+    }, [state.queue, state.runner, runTick, packPending]);
 
     // ─── MCP live commands (rendering needs this page) ──────────────────
-    useEffect(() => registerLiveCommands({
+    // Not registered while the series intro and end card are still being read: a caller waits until they are there (audit F-0080).
+    useEffect(() => (packPending ? undefined : registerLiveCommands({
         // An autonomous run asks the page to add its job so the length and clips are the page's own: the series intro and end card are in them (APP-1152).
         'export.queue.add': (args) => { dispatch('export.queue.add', { kinds: Array.isArray(args.kinds) ? (args.kinds as DestinationKind[]) : undefined }); return queueSummary(getExportState().queue); },
         'export.queue.renderAll': () => { dispatch('export.queue.renderAll', {}); return queueSummary(getExportState().queue); },
         'export.queue.renderJob': (args) => { dispatch('export.queue.renderJob', { jobId: String(args.jobId) }); return queueSummary(getExportState().queue); },
         'export.queue.cancel': () => { dispatch('export.queue.cancel', {}); return queueSummary(getExportState().queue); },
         'export.preview.seek': (args) => { seek(Number(args.seconds) || 0); return { seconds: live.current.previewTime }; },
-    }), [dispatch, seek]);
+    })), [dispatch, seek, packPending]);
 
     // ─── Pickers ────────────────────────────────────────────────────────
     const pickFolder = useCallback(async () => {
@@ -639,6 +643,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     };
     const relevantKinds = state.view === 'davinci' ? [state.davinciKind] : DESTINATION_KINDS.filter((kind) => state.enabledDestinations[kind]);
     const exportBlockReason = (() => {
+        if (packPending) return 'Reading the series intro and end card...';
         if (timelineClips.length === 0) return 'The timeline is empty.';
         const desktopKinds = relevantKinds.filter((kind) => needsDesktop(kind, settings));
         if (desktopKinds.length > 0 && !hasElectron) return 'FFmpeg export is available only in the desktop app. In the browser, use Fast (Browser), a PNG still, or interchange files.';

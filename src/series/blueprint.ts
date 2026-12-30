@@ -8,10 +8,11 @@ import type { ChangeCard } from '../auteurScript/changeCards.ts';
 import { parseAuteurScript } from '../auteurScript/grammarParser.ts';
 import { lintAuteurScript, type LintIssue } from '../auteurScript/linter.ts';
 import { phrasesOf, episodeLocks } from './continuityLocks.ts';
+import { castForEpisode } from './episodeCast.ts';
 import { parseParts, withoutMarkers } from './parts.ts';
 import { changeEpisode, findEpisode } from './series.ts';
 import type { Ask } from './scriptChecklist.ts';
-import { goneMembers, storySoFarText, withCarriedLooks } from './storyState.ts';
+import { goneMembers, storySoFarText } from './storyState.ts';
 import { asText, findQuote, matchName, readJson, textMark } from './textMatch.ts';
 import type { Series, SeriesEpisode } from './types.ts';
 
@@ -27,10 +28,9 @@ export const CONTINUITY_HEADER = '[CONTINUITY PROTOCOL]';
 
 /** A read-only block: the fixed words of every look of the episode, and the story so far. The app writes it; the model and the owner do not. */
 export const continuityProtocolBlock = (series: Series, episodeId: string): string => {
-  const found = findEpisode(series, episodeId);
-  if (!found) return '';
-  const episode = { ...found.episode, looks: withCarriedLooks(series, episodeId) };
-  const locks = episodeLocks(series.cast, episode).filter((lock) => phrasesOf(lock).length);
+  if (!findEpisode(series, episodeId)) return '';
+  const { cast, episode } = castForEpisode(series, episodeId);
+  const locks = episodeLocks(cast, episode).filter((lock) => phrasesOf(lock).length);
   const lines: string[] = locks.map((lock) => `LOCK ${lock.name} (${lock.state})${lock.fromScene > 1 ? ` from scene ${lock.fromScene}` : ''}: ${phrasesOf(lock).join('; ')}`);
   const story = storySoFarText(series, episodeId);
   if (!lines.length && !story) return '';

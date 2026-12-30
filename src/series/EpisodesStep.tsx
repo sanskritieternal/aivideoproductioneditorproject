@@ -74,7 +74,7 @@ export const EpisodesStep: React.FC<StepProps> = ({ series, change, episodeId, p
           </div>
         )}
       </Panel>
-      <ChecklistPanel key={`check-${episodeId}`} title="Hook, turn and cliffhanger" script={episode.script} seconds={series.episodeSeconds} check={checks.get(episodeId) ?? null} onCheck={(check) => { checks.set(episodeId, check); redraw((count) => count + 1); }} />
+      <ChecklistPanel key={`check-${episodeId}`} title="Hook, turn and cliffhanger" script={episode.script} seconds={series.episodeSeconds} format={series.setup?.format} check={checks.get(episodeId) ?? null} onCheck={(check) => { checks.set(episodeId, check); redraw((count) => count + 1); }} />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { characterLinesNote, isNarratorVoice, shotsToRecord, type NarratorVoice } from './narratorVoice.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
 import { placeSounds, shotSpans } from './cueTimeline.ts';
+import { exportLength } from '../series/timelineBridge.ts';
 import { exportTargetSize, type ExportTargetId } from './projectSetup.ts';
 import { dispatchExportCommand, getExportState } from '../workspaces/export-pro/exportStore.ts';
 import { projectChanged, projectStartPatch } from '../workspaces/export-pro/projectReset.ts';
@@ -201,12 +202,13 @@ export const renderFinalForRun = async (
   if (size) dispatchExportCommand('export.settings.patch', { section: 'video', patch: { width: size.width, height: size.height } });
   const before = new Set(getExportState().queue.map((job) => job.id));
   // The Export page adds the job with its own clips and length, which include the series intro and end card; the run's saved timeline does not (APP-1152).
-  // If the page cannot be opened or does not answer, the job is added here from the saved timeline as before.
+  // If the page cannot be opened or does not answer, the job is added here, as long as the saved timeline with the intro and end card around it.
   try {
     await invokeLiveCommand('export.queue.add', { kinds: ['media'] }, { openWorkspace: () => context.actions.setActiveWorkspace('EXPORT'), workspace: 'EXPORT', timeoutMs: options.pageTimeoutMs });
   } catch { /* fall back below */ }
   if (!getExportState().queue.some((entry) => !before.has(entry.id))) {
-    dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: timelineLength(context), stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
+    const length = await exportLength(deps.storyBible.seriesEpisode, context.getState().timelineClips, context.getState().mediaItems);
+    dispatchExportCommand('export.queue.add', { kinds: ['media'] }, { timelineDuration: length, stillTime: context.getState().playheadPosition, timelineName: timelineLabel(context) });
   }
   const job = getExportState().queue.find((entry) => !before.has(entry.id));
   if (!job) return { detail: 'not started', problem: 'The Export page has no file destination switched on. Switch on Media on the Export page, then press Resume.' };

@@ -5,6 +5,8 @@ import { castRefId, episodeLocks, lookOutfitId, phrasesOf } from './continuityLo
 import { usesCount, worldMark, worldSlice } from './worldbook.ts';
 import { resolveSetup, setupIsEmpty, setupToProject, type ProjectFromSetup } from './setupMap.ts';
 import { changeEpisode, findEpisode, looksInEpisode } from './series.ts';
+import { castForEpisode } from './episodeCast.ts';
+import { seriesShape } from './seriesShape.ts';
 import { partsForLink } from './parts.ts';
 import { storySoFarText } from './storyState.ts';
 import { textMark } from './textMatch.ts';
@@ -14,7 +16,9 @@ export const DRAFT_SIZE = '480p' as const;
 export const FINAL_SIZE = '1080p' as const;
 const REF_TYPE: Record<CastKind, ReferenceItem['type']> = { character: 'character', place: 'environment', prop: 'prop' };
 
-export const episodeReferences = (series: Series, episode: SeriesEpisode): ReferenceItem[] => series.cast.map((member) => {
+export const episodeReferences = (series: Series, episodeId: string): ReferenceItem[] => {
+  const { cast, episode } = castForEpisode(series, episodeId);
+  return cast.map((member) => {
   const looks = looksInEpisode(member, episode);
   const words = member.kind === 'character' ? '' : phrasesOf(looks[0]?.look ?? {}).join('; ');
   return {
@@ -29,20 +33,25 @@ export const episodeReferences = (series: Series, episode: SeriesEpisode): Refer
     ...(member.voice ?? {}),
     ...(member.kind === 'character' ? { outfits: [...new Map(looks.map(({ look }) => [look.id, { id: lookOutfitId(look.id), name: look.name, prompt: phrasesOf(look).join('; ') }])).values()] } : {}),
   } as ReferenceItem;
-});
+  });
+};
 
 /** Everything of the series that goes into this episode. When it changes, the project made from it is out of date. */
-export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => textMark(JSON.stringify([...[
+export const episodeFingerprint = (series: Series, episode: SeriesEpisode): string => {
+  const seen = castForEpisode(series, episode.id);
+  return textMark(JSON.stringify([...[
   episode.script, episode.goal, episode.hook, episode.turn, episode.payoff, episode.cliffhanger, episode.openSecrets,
   series.world, series.style ?? '', series.language, series.episodeSeconds,
-  series.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null, member.profile ? textMark(JSON.stringify(member.profile)) : null]),
-  episodeLocks(series.cast, episode),
+  seen.cast.map((member) => [member.name, member.description, member.imagePrompt ?? '', member.facts ?? '', member.imageUrl ? textMark(member.imageUrl) : '', member.voice ?? null, member.profile ? textMark(JSON.stringify(member.profile)) : null]),
+  episodeLocks(seen.cast, seen.episode),
 ], ...(worldMark(series, episode) ? [worldMark(series, episode)] : [])]));
+};
 
 export const episodeLink = (series: Series, episodeId: string, stage: EpisodeStage, now: string): SeriesEpisodeLink => {
   const found = findEpisode(series, episodeId);
   if (!found) throw new Error('This episode is not in the series any more.');
-  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(series.cast, found.episode),
+  const seen = castForEpisode(series, episodeId);
+  return { seriesId: series.id, seriesTitle: series.title, episodeId, episodeNumber: found.number, episodeSeconds: series.episodeSeconds, stage, sentAt: now, locks: episodeLocks(seen.cast, seen.episode),
     ...(usesCount(found.episode.uses) ? { worldSlice: worldSlice(series, found.episode) } : {}),
     ...(setupIsEmpty(resolveSetup(series, found.episode)) ? {} : { setup: resolveSetup(series, found.episode) }),
     ...(storySoFarText(series, episodeId).trim() ? { storySoFar: storySoFarText(series, episodeId) } : {}),
@@ -80,6 +89,19 @@ export const episodeFolderPath = (series: Series, episodeId: string): string => 
   return `${base}${base.includes('\\') || /^[A-Za-z]:/.test(base) ? '\\' : '/'}${episodeFolderName(series, episodeId)}`;
 };
 
+/**
+ * Where an episode project goes. A series with no folder asks for the series folder, which the caller saves, and the episode gets its own folder
+ * inside it (audit F-0074). `other` puts this one episode into a folder the owner picks. Null = the folder window was closed.
+ */
+export const chooseEpisodeFolder = async (series: Series, episodeId: string, pick: () => Promise<string | null | undefined>, options: { other?: boolean } = {}): Promise<{ folder: string; seriesFolder?: string } | null> => {
+  const planned = options.other ? '' : episodeFolderPath(series, episodeId);
+  if (planned) return { folder: planned };
+  const picked = (await pick())?.trim();
+  if (!picked) return null;
+  if (options.other) return { folder: picked };
+  return { folder: episodeFolderPath({ ...series, folder: picked }, episodeId) || picked, seriesFolder: picked };
+};
+
 const line = (label: string, text: string): string => (text.trim() ? `${label}: ${text.trim()}` : '');
 const beats = (episode: SeriesEpisode): string => [
   line('Goal', episode.goal), line('Hook', episode.hook), line('Turn', episode.turn), line('Payoff', episode.payoff), line('Cliffhanger', episode.cliffhanger),
@@ -112,6 +134,7 @@ export const buildEpisodeProject = (series: Series, episodeId: string, empty: St
   const { episode, number } = findEpisode(series, episodeId)!;
   const facts = series.cast.filter((member) => member.facts?.trim()).map((member) => `${member.name}: ${member.facts!.trim()}`);
   const setupFrom = setupToProject(resolveSetup(series, episode));
+  const shape = seriesShape(series, episode);
   return {
     storyBible: {
       ...empty,
@@ -119,17 +142,17 @@ export const buildEpisodeProject = (series: Series, episodeId: string, empty: St
       logline: episode.goal || series.idea,
       script: episode.script,
       plotBeats: [beats(episode), storySoFarText(series, episodeId).trim() ? `Story so far:\n${storySoFarText(series, episodeId).trim()}` : ''].filter(Boolean).join('\n\n'),
-      productionFormat: 'microdrama',
-      projectType: 'micro-drama',
+      // The Microdrama format is 9:16. Any other picture format gets no format preset, so nothing turns it upright (audit F-0073).
+      ...(shape.vertical ? { productionFormat: 'microdrama' as const, projectType: 'micro-drama' as const } : { productionFormat: undefined, projectType: series.episodeSeconds >= 2400 ? 'feature' as const : 'short' as const }),
       projectLanguage: series.language,
       videoResolution: DRAFT_SIZE,
       ...(series.style ? { selectedStyle: series.style } : {}),
-      productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". Vertical 9:16, about ${series.episodeSeconds} seconds. Film a 480p draft first.`].filter(Boolean).join('\n\n'),
+      productionGuidelines: [empty.productionGuidelines, `Episode ${number} of "${series.title}". ${shape.words}, about ${series.episodeSeconds} seconds. Film a 480p draft first.`, setupFrom.narratorRule].filter(Boolean).join('\n\n'),
       ...(empty.worldbuilding ? { worldbuilding: worldForProject(series, episode, empty.worldbuilding, facts) } : {}),
       ...setupFrom.bible,
       seriesEpisode: episodeLink(series, episodeId, 'draft', now),
     },
-    references: episodeReferences(series, episode),
+    references: episodeReferences(series, episodeId),
     shotPrompts: [],
     setup: setupFrom,
   };
@@ -158,7 +181,7 @@ export const refreshLocks = (bible: StoryBible, references: ReferenceItem[], ser
   const link = bible.seriesEpisode;
   const found = link && link.seriesId === series.id ? findEpisode(series, link.episodeId) : null;
   if (!link || !found) return { storyBible: bible, references };
-  const planned = episodeReferences(series, found.episode);
+  const planned = episodeReferences(series, link.episodeId);
   const known = new Set(references.map((reference) => reference.id));
   return {
     storyBible: { ...bible, seriesEpisode: episodeLink(series, link.episodeId, link.stage, link.sentAt) },
