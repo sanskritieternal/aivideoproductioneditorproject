@@ -111,3 +111,20 @@ test('an FFmpeg that stops early fails the frame instead of waiting for ever (au
   assert.equal(sent.ok, false);
 });
 
+
+test('a source copy is the full-size original from the clip\'s start, and is removed again (audit F-0033)', { skip: !ffmpegStatic || !fs.existsSync(ffmpegStatic) }, async () => {
+  const folderPath = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-fx-copy-'));
+  const original = path.join(folderPath, 'original.mov');
+  execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=1920x1080:rate=25:duration=4', '-c:v', 'prores_ks', '-profile:v', '0', original]);
+  const ipc = makeIpc();
+  registerFxBakeIpc(ipc, { getFfmpegPath: () => ffmpegStatic, resolveSourcePath: () => original });
+
+  const made = await ipc.invoke('fx:sourceCopy', { folderPath, name: 'c-src', media: {}, start: 1, duration: 1 });
+  assert.equal(made.ok, true, made.error);
+  const info = require('child_process').spawnSync(ffmpegStatic, ['-hide_banner', '-i', made.path], { encoding: 'utf8' }).stderr;
+  assert.match(info, /Video: h264.*1920x1080/);
+  assert.match(info, /Duration: 00:00:02\.0/);
+  await ipc.invoke('fx:removeSourceCopy', { folderPath, name: 'c-src' });
+  assert.equal(fs.existsSync(made.path), false);
+  fs.rmSync(folderPath, { recursive: true, force: true });
+});

@@ -211,6 +211,8 @@ export function buildRenderSegments(input: BuildSegmentsInput): RenderSegment[] 
             }),
             anySolo,
             extra: input.extraKey ?? '',
+            // Raised when the drawing code changes, so sections rendered by the old code are not reused (2: title sizes follow the picture height).
+            drawing: 2,
         });
         const cost = piece.layers.reduce((sum, clip) => sum + clipCost(clip), 0) + (piece.layers.length > 2 ? piece.layers.length - 2 : 0);
         return {

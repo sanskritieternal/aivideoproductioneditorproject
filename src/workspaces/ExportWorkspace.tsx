@@ -8,6 +8,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { bakeFxForExport, clipsNeedingBake } from '../fx/bake';
+import { bakeTitlesForExport } from '../fx/titleBake';
 import { canPlayVideo, mediaForRecording, previewOnlyWarning, type RecordingMedia } from '../utils/recordingOriginals';
 import { exportBakeKey } from '../fx/bakeKey';
 import { startTask, type TaskHandle } from '../services/taskCenter';
@@ -434,6 +435,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
 
         // A sound made in this session (voice_speak, the Voice page) is a blob: address the render cannot open: give it its file in the project (APP-950).
         let exportProject = await bindSessionMediaForExport(folder, { timelineClips: clips, timelineTracks: tracks, mediaItems: media }, collectMediaIntoProject);
+        const monitorProject = exportProject;
         if (job.kind !== 'audio') {
             const bakeKey = exportBakeKey(normalizedSettings.fps, exportProject, job.range);
             if (bakeCacheRef.current?.key === bakeKey) {
@@ -468,6 +470,37 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             }
         }
         if (cancelRef.current) throw new Error(CANCELLED);
+
+        // Titles are drawn here with the monitor's own code, so their motion, keyframes, blur and auto contrast are in the file.
+        if (job.kind !== 'audio') {
+            const fps = Math.max(1, normalizedSettings.fps || 24);
+            const from = job.kind === 'still' ? job.stillTime ?? job.range.start : job.range.start;
+            const titleAbort = new AbortController();
+            bakeAbortRef.current = titleAbort;
+            try {
+                exportProject = await bakeTitlesForExport(exportProject, {
+                    folderPath: folder,
+                    monitor: monitorProject,
+                    from,
+                    to: job.kind === 'still' ? from + 1 / fps : job.range.start + job.range.duration,
+                    fps,
+                    width: normalizedSettings.width,
+                    height: normalizedSettings.height,
+                    skipSubtitles: Boolean(normalizedSettings.delivery.captions.styleId),
+                    signal: titleAbort.signal,
+                    onProgress: (frame, frameCount) => {
+                        setProgress(Math.round((frame / Math.max(1, frameCount)) * 100));
+                        setRenderDetail(`Drawing titles · Frame ${frame}/${frameCount}`);
+                    },
+                });
+            } catch (error) {
+                if (titleAbort.signal.aborted) throw new Error(CANCELLED);
+                throw error;
+            } finally {
+                if (bakeAbortRef.current === titleAbort) bakeAbortRef.current = null;
+            }
+            setProgress(0);
+        }
 
         ipc.removeExportProgressListener?.();
         ipc.onExportProgress?.((p) => {

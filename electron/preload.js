@@ -94,6 +94,8 @@ contextBridge.exposeInMainWorld('electron', {
     bakeDir: (payload) => ipcRenderer.invoke('fx:bakeDir', payload),
     resolveSource: (payload) => ipcRenderer.invoke('fx:resolveSource', payload),
     bakeImage: (payload) => ipcRenderer.invoke('fx:bakeImage', payload),
+    sourceCopy: (payload) => ipcRenderer.invoke('fx:sourceCopy', payload),
+    removeSourceCopy: (payload) => ipcRenderer.invoke('fx:removeSourceCopy', payload),
     bakeVideoBegin: (payload) => ipcRenderer.invoke('fx:bakeVideoBegin', payload),
     bakeVideoFrame: (payload) => ipcRenderer.invoke('fx:bakeVideoFrame', payload),
     bakeVideoEnd: (payload) => ipcRenderer.invoke('fx:bakeVideoEnd', payload),
