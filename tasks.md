@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 134 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1031 (listed at the end) |
+| Completed or closed tracker rows | 1042 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -312,7 +312,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1031 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1042 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -612,7 +612,18 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1183 | Completed | Leaving ScriptFlow while it wrote or filmed lost the results |
 | APP-1184 | Completed | A running batch or generation kept going after you opened another project and wrote into that project's shots |
 | APP-1185 | Completed | An Autonomous run could carry on inside another project after it waited for you |
+| APP-1186 | Completed | The Voice page lost the typed script and running clips when another page was opened |
+| APP-1187 | Completed | A dub with one speaker was spoken as one clip and could not be placed |
+| APP-1188 | Completed | Record narrator and the Autonomous run read the characters own lines in the narrator voice |
+| APP-1189 | Completed | Leaving Explainer Videos stopped its run and lost what was being made |
 | APP-119 | Completed | More Genre chips and decade Era chips on the World page |
+| APP-1190 | Completed | Explainer deleted paid pictures, clips and voice with no question |
+| APP-1191 | Completed | Photo documents were never saved and closing the app dropped them |
+| APP-1192 | Completed | Closing a Photo tab threw the document away without asking |
+| APP-1193 | Completed | Ctrl+W on the Photo page could close the whole app |
+| APP-1194 | Completed | One click on a template or campaign design replaced the design with no question and no undo |
+| APP-1195 | Completed | Previs Frames to Storyboard replaced hand drawn sketches without asking |
+| APP-1196 | Completed | Installing a LUT plugin could delete picture histories and still say installed |
 | APP-120 | Completed | Character sheet: 32 expressions instead of 8 |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
