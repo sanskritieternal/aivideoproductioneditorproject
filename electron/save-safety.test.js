@@ -59,3 +59,19 @@ test('a damaged brand kit list costs no logos (F-0132)', () => {
   assert.equal(pruneFiles(root, kits), 0);
   assert.ok(fs.existsSync(path.join(root, 'kit-old')));
 });
+
+test('a rename that fails leaves the saved project as it was (F-0439)', async () => {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const { writeProjectJsonAtomic } = require('./project-file-recovery');
+  const folder = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'rename-fails-'));
+  await writeProjectJsonAtomic(folder, { name: 'first' });
+  const real = fs.rename;
+  fs.rename = async (from, to) => {
+    if (String(to).endsWith('project.json')) throw new Error('interrupted');
+    return real(from, to);
+  };
+  try { await assert.rejects(writeProjectJsonAtomic(folder, { name: 'second' })); } finally { fs.rename = real; }
+  assert.equal(JSON.parse(await fs.readFile(path.join(folder, 'project.json'), 'utf8')).name, 'first');
+  await fs.rm(folder, { recursive: true, force: true });
+});
