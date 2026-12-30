@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): drawing the storyboard picture of a shot (generate, new angle, all shots, lens for all, motion prompt). Moved as written, no behaviour change.
+import { sameShot } from '../../services/shotLinks';
 import React from 'react';
 import { type PresetOption } from '../../data/shotPresetIds';
 import { SHOT_TYPE_PRESETS } from '../../data/shotTypeData';
@@ -300,6 +301,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     };
 
     const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
 
@@ -315,7 +318,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         const frameStartedAt = Date.now();
         let timingNote = '';
 
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: true, isEditing: false } : s));
 
         try {
             // The shot before this one on screen (not the next-lower shot number).
@@ -356,7 +359,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             if (decision) {
                 usePreviousShotContext = decision.usePreviousShot;
                 previousShotReason = decision.reason;
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+                setShotPrompts(prev => prev.map(s => isShot(s) ? {
                     ...s,
                     usePreviousShotContext,
                     previousShotContextReason: previousShotReason
@@ -386,7 +389,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const prepared = prepareStoryboard(shot, effectiveShot, previousShot, usePreviousShotContext);
             const { activeRefs, alignedShot, outfitSelections, contextReferences, orderedReferenceUrls, cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt, effectiveAspectRatio, modelAspectRatio, aspectRatioHint, shotYaw, shotPitch, angleHint, resolvedLighting, buildStoryboardPrompt } = prepared;
             if (prepared.outfitSelectionResult.changed) {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+                setShotPrompts(prev => prev.map(s => isShot(s) ? {
                     ...s,
                     outfitSelections
                 } : s));
@@ -699,7 +702,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 if (!shouldAutoRefineStoryboardContinuity || creditsLatch.tripped) return null;
                 try {
                     const nextShots = shotPrompts.map((entry) => (
-                        entry.shot === shotNumber
+                        isShot(entry)
                             ? {
                                 ...entry,
                                 ...alignedShot,
@@ -753,7 +756,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: referenceImageModel });
                     if (!gate.ok) {
-                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
+                        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
                         break;
                     }
                     recordSpend({ provider: referenceImageModel });
@@ -798,7 +801,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                             const hasView = (environmentRef.multiAngleMeta || []).some((angle) => angle.url && typeof angle.yaw === 'number' && yawDistance(angle.yaw, yaw) <= 45);
                             run.throwIfStopped();
                             if (!hasView) await generateReferenceAngleForYaw(environmentRef, yaw, review.reverseAngle.reason);
-                            setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber ? { ...entry, cameraYaw: yaw } : entry)));
+                            setShotPrompts((prev) => prev.map((entry) => (isShot(entry) ? { ...entry, cameraYaw: yaw } : entry)));
                             pendingReverseRendersRef.current.add(shotNumber);
                             attemptResults[currentIndex].refinementSummary = `Reverse angle (${yaw}°) of ${environmentRef.name}${hasView ? '' : ' generated'}; re-rendering.`;
                             break;
@@ -924,9 +927,9 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         } catch (e) {
             // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
             if (run.isStopped()) return false;
-            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s)); return false; }
+            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s)); return false; }
             console.error(e);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
             recordError({ source: wasChangedByWordRules(`image:${shotNumber}`) ? 'Storyboard picture (words changed)' : 'Storyboard picture', reason: msg, project: storyBible.title, shot: String(shotNumber), model: referenceImageModel });
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
@@ -944,12 +947,14 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
 
     // Every start of a shot's picture goes through here, so Stop on the shot (card or batch) can end it (plan 99).
     const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean; unattended?: boolean }): Promise<boolean> => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         if (!runOptions?.batch) forgetApproval(`image:${shotNumber}`);
         const run = beginShotRun(shotRunKey('image', shotNumber));
         try {
             const outcome = await Promise.race([generateShotImageOnce(shotNumber, runOptions, run), run.whenStopped.then(() => 'stopped' as const)]);
             if (outcome === 'stopped') {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
+                setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s));
                 pushUiStatus(`Shot ${shotNumber} stopped. Pictures already made are kept.`);
                 return false;
             }
@@ -960,12 +965,14 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     };
 
     const handleRegenerateShotAngle = async (shotNumber: number) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot?.imageUrl) {
             setError('Generate or upload a storyboard frame before adjusting the angle.');
             return;
         }
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: true } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isAngleGenerating: true } : s));
         try {
             await takeHandSpend(referenceImageModel);
             const baseImage = await getBase64FromUrl(shot.imageUrl);
@@ -994,13 +1001,13 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 { provider: 'fal', kind: 'edit', unitLabel: 'request' },
             );
             const updated = await applyCinemascopeCrop(images[0], effectiveAspectRatio);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+            setShotPrompts(prev => prev.map(s => isShot(s) ? {
                 ...s,
                 ...applyShotVersion(s, updated.url, referenceModelLabel),
                 isAngleGenerating: false
             } : s));
         } catch (e) {
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isAngleGenerating: false } : s));
             handleError(e);
         }
     };
@@ -1112,9 +1119,11 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     // --- Filming Phase Logic ---
 
     const handleGenerateMotionPrompt = async (shotNumber: number) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: true } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, motionPromptIsGenerating: true } : s));
         try {
             const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
             // The writer is told the movement already chosen, so its text agrees with the preset line added below (APP-184).
@@ -1128,7 +1137,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             let finalPrompt = applyCameraMovementsToPrompt(motionPrompt.trim(), movementPreset?.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
             finalPrompt = applyCameraFeelToPrompt(finalPrompt, shot);
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+            setShotPrompts(prev => prev.map(s => isShot(s) ? {
                 ...s,
                 motionPrompt: finalPrompt,
                 motionPromptIsGenerating: false,
@@ -1138,7 +1147,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 continuityReview: undefined,
             } : s));
         } catch (e) {
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, motionPromptIsGenerating: false } : s));
             handleError(e);
         }
     };

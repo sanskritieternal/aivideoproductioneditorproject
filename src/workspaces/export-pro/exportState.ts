@@ -23,6 +23,8 @@ export type DavinciTab = 'video' | 'audio' | 'file';
 export type JobStatus = 'pending' | 'running' | 'done' | 'error' | 'cancelled';
 
 export type ExportJob = {
+    /** The project the job was queued in; it renders only while that one is open (audit F-0199). */
+    projectPath?: string;
     id: string;
     kind: DestinationKind;
     interchangeFormat?: InterchangeFormat;

@@ -22,7 +22,7 @@ import { resolveSourceEditTrack } from './workspaces/cut-pro/sourceEditTrack';
 import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
 import { sourceSeconds } from './services/clipLength';
 import { dragStepKey } from './services/dragStep';
-import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
+import { remapLinkedShotNumbers, remapReviewShotLinks, remapPrevisShotNumbers, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -106,7 +106,7 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
-import { createLateResults, hasPendingWork, type LateResults, type ProjectOwner } from './services/lateResults';
+import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
@@ -1288,6 +1288,10 @@ function App() {
     // The setters the project page gets, tied to the project it is drawn for.
     const liveSettersRef = useRef({ setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration });
     liveSettersRef.current = { setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration };
+    mediaKeeper.bind = () => {
+        const keep = late.bind(late.owner(), 'mediaItems', (value: unknown) => (liveSettersRef.current.setMediaItems as (next: unknown) => void)(value));
+        return (item) => keep((previous: unknown[]) => [...previous, item]);
+    };
     const ownedSetters = useMemo(() => {
         const bound = <K extends keyof typeof liveSettersRef.current>(name: K, field: string) => (
             late.bind(projectOwner, field, ((value: unknown) => (liveSettersRef.current[name] as (next: unknown) => void)(value))) as (typeof liveSettersRef.current)[K]
@@ -1337,6 +1341,7 @@ function App() {
         setSceneMapState((previous) => remapLinkedShotNumbers(previous, changes));
         setSetDesignState((previous) => remapLinkedShotNumbers(previous, changes));
         setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
+        setPrevisState((previous) => remapPrevisShotNumbers(previous, changes));
         amendStoryBible((previous) => {
             const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
             return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
@@ -4198,6 +4203,7 @@ It may have been moved or deleted.`);
         setRealtimeStatus('DISCONNECTED');
         setProjectHubActivePhase(null);
         setProjectHubRequestedPhase(null);
+        setSequenceMarkers([]);
         setProjectHubActiveShotNumber(null);
         setLatestAgentActivity(null);
         resetShotPrompts([]);
@@ -5291,6 +5297,7 @@ It may have been moved or deleted.`);
             throw new Error('Subtitle generation needs a video or audio clip.');
         }
 
+        const transcribedFor = projectSerial();
         const audio = await getBase64FromUrl(media.url);
         const timedTranscript = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: media.duration });
         const mediaDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || clip.sourceOut || clip.duration || 5);
@@ -5354,7 +5361,9 @@ It may have been moved or deleted.`);
         ));
 
         setMediaItems((prev) => [...prev, sharedMedia]);
-        setTimelineClips([...timelineClips, ...subtitleClips]);
+        // Edits made while the words were being written stay (audit F-0172).
+        if (projectSerial() !== transcribedFor) return;
+        setTimelineClips((previous) => [...previous, ...subtitleClips]);
         setActiveTrackId(track.id);
         setSelectedClipId(subtitleClips[0]?.id || null);
         setPlayheadPosition(clip.start);
@@ -6065,7 +6074,7 @@ It may have been moved or deleted.`);
     };
 
     const updateClipFilters = (clipId: string, filters: TimelineClip['filters']) => {
-        setTimelineClips(timelineClips.map(c => c.id === clipId ? { ...c, filters } : c));
+        setTimelineClips((previous) => previous.map(c => c.id === clipId ? { ...c, filters } : c));
     };
 
     const applyCssEffectToClip = (clipId: string, effect: EffectType) => {
@@ -10202,7 +10211,7 @@ Or add the new clips after the last one?`,
                     }}
                     onAddStockImage={(item) => setMediaItems((prev) => [...prev, item])}
                     onAddMedia={handleAddMedia}
-                    onAddGeneratedMedia={(item) => setMediaItems((prev) => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems((prev) => [...prev, item])}
                 />
             );
             case 'SHOT_MANAGER': return (
@@ -10261,7 +10270,7 @@ Or add the new clips after the last one?`,
                     mediaItems={mediaItems}
                     projectName={projectName || storyBible.title}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
                 />
             );
@@ -10276,7 +10285,7 @@ Or add the new clips after the last one?`,
                     setIsAssistantVisible={setIsAssistantVisible}
                     onGenerateVideoFromReference={() => { }}
                     onEditReferenceImage={() => { }}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onUpdateMediaItem={(item) => setMediaItems((prev) => prev.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry))}
                     onAddMediaItems={addMediaItems}
                     onAddClips={addTimelineClips}
@@ -10291,7 +10300,7 @@ Or add the new clips after the last one?`,
                     projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10310,7 +10319,7 @@ Or add the new clips after the last one?`,
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10332,7 +10341,7 @@ Or add the new clips after the last one?`,
                     soundMix={mcpExtras.soundMix}
                     onSoundMixChange={handleSoundMixChange}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10349,7 +10358,7 @@ Or add the new clips after the last one?`,
                     setDesign={setDesignState}
                     onChange={setSetDesignState}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10393,7 +10402,7 @@ Or add the new clips after the last one?`,
                 <WorldGenerationWorkspace
                     worldGen={worldGenState}
                     onChange={setWorldGenState}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onSendToSetDesign={handleSendWorldMeshToSetDesign}
                 />
             );
@@ -10401,19 +10410,19 @@ Or add the new clips after the last one?`,
             case 'UPSCALE': return null;
             case 'PHOTO': return (
                 <PhotoWorkspace
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     seedImageUrl={photoSeedImage}
                     onConsumeSeed={() => setPhotoSeedImage(null)}
                 />
             );
-            case 'AVATAR': return <AvatarWorkspace swapSeed={swapSeed} avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
+            case 'AVATAR': return <AvatarWorkspace swapSeed={swapSeed} avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])} />;
             case 'TRIM': return <TrimWorkspace {...commonProps} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'POST': return <PostWorkspace {...commonProps} onUpdateFilters={updateClipFilters} storyBible={storyBible} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'COMPOSITING': return (
                 <CompositingWorkspace
                     {...commonProps}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10547,7 +10556,7 @@ Or add the new clips after the last one?`,
                     campaigns={mcpExtras.brandCampaigns}
                     onCampaignsChange={handleCampaignsChange}
                     mediaItems={mediaItems}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
                     onOpenDesign={async (design) => {
                         const question = replaceQuestion(designCanvasState);
@@ -10608,7 +10617,7 @@ Or add the new clips after the last one?`,
                 <ScriptFlowWorkspace
                     shotPrompts={shotPrompts}
                     setShotPrompts={setShotPrompts}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     studioContext={mcpContextRef.current}
                     onOpenProject={() => setActiveWorkspace('PROJECT')}
                     onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
@@ -10627,7 +10636,7 @@ Or add the new clips after the last one?`,
             );
             case 'BULK_QUEUE': return (
                 <BulkQueueWorkspace
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     studioContext={mcpContextRef.current}
                     onOpenMedia={() => setActiveWorkspace('IMPORT')}
                     onOpenSettings={() => setShowSettings(true)}
@@ -10637,7 +10646,7 @@ Or add the new clips after the last one?`,
                 <VoiceStudioWorkspace
                     shotPrompts={shotPrompts}
                     setShotPrompts={setShotPrompts}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10670,7 +10679,7 @@ Or add the new clips after the last one?`,
                         <StudioToolHost
                             tool={studioTool}
                             studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
-                            onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                            onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
                             onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
@@ -11025,7 +11034,7 @@ Or add the new clips after the last one?`,
                                     <StudioToolHost
                                         tool={findStudioTool(id)!}
                                         studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
-                                        onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                                        onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                                         onOpenSettings={() => setShowSettings(true)}
                                         onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
                                         onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}

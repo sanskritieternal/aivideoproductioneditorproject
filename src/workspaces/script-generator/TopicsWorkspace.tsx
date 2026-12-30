@@ -82,9 +82,10 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
   const runLibrary: RunLibrary = { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules };
 
   // The settings are read again before every save: asking the model takes a while, and a channel (or another page) may have saved something meanwhile.
-  const saveList = async (next: TopicType[]) => {
+  const saveList = async (next: TopicType[] | ((saved: TopicType[]) => TopicType[])) => {
     const store = getScriptGenStore();
-    await store.saveSettings({ ...await store.getSettings(), topicTypes: next, topicSeedVersion: TOPIC_SEED_VERSION });
+    const settings = await store.getSettings();
+    await store.saveSettings({ ...settings, topicTypes: typeof next === 'function' ? next(topicTypesOf(settings)) : next, topicSeedVersion: TOPIC_SEED_VERSION });
     notifyLibraryChanged();
   };
   const saveSetup = async (next: NicheSetup | null) => {
@@ -145,12 +146,13 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
     setBusy(true); if (!quiet) setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/scriptWriterAsk');
-      let next = list;
+      // Added to the list as it is when the model has answered, not as it was at the click (audit F-0331).
+      const additions: Array<(saved: TopicType[]) => TopicType[]> = [];
       let count = 0;
       let searchedNote = '';
       if (how === 'ideas') {
         const ideas = await askForIdeas(askStructuredJson, nicheName(type.niche), type.name, forChannel ? [...new Set([...forChannel.usedTopics.slice(-20), ...type.topics])] : type.topics, forChannel ? channelForIdeas(forChannel) : '');
-        for (const topic of ideas) { next = addTopic(next, type.id, topic); count += 1; }
+        for (const topic of ideas) { additions.push((saved) => addTopic(saved, type.id, topic)); count += 1; }
       } else {
         const { searchTrends } = await import('../../services/trendRuntime');
         let searched = '';
@@ -161,10 +163,10 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
             return { ok: true, hits: merged.hits.map((hit) => ({ url: hit.url, title: hit.title, snippet: hit.snippet, from: merged.report.find((line) => line.id === hit.source)?.label })) };
           } catch (error) { return { ok: false, hits: [], error: error instanceof Error ? error.message : String(error) }; }
         }, nicheName(type.niche), type.name, how, type.topics);
-        for (const entry of topics) { next = addTopic(next, type.id, entry.topic, { kind: how, source: entry.source, note: entry.note }); count += 1; }
+        for (const entry of topics) { additions.push((saved) => addTopic(saved, type.id, entry.topic, { kind: how, source: entry.source, note: entry.note })); count += 1; }
         if (searched) searchedNote = ` Searched: ${searched}.`;
       }
-      await saveList(next);
+      await saveList((saved) => additions.reduce((all, add) => add(all), saved));
       setMessage({ tone: 'info', text: `Added ${count} ${how === 'ideas' ? '' : `${how} `}topic${count === 1 ? '' : 's'} to "${type.name}".${searchedNote}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

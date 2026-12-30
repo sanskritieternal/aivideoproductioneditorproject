@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { projectSerial } from '../services/lateResults';
 import type { ShotPrompt } from '../types.ts';
 import { ActionBar } from '../components/calm/CalmParts';
 import {
@@ -324,17 +325,21 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
   // --- AI cue generation ------------------------------------------------------------------------
 
+  const latestRef = useRef(safeState); latestRef.current = safeState;
   const handleGenerateWithAi = useCallback(async () => {
     if (!hasScript || aiBusy) return;
     setAiBusy(true);
     setAiMessage(null);
+    const startedIn = projectSerial();
     try {
       const result = await generateCuesFromScript(scriptText as string, safeState.cues, askStructuredJson);
       if (result.ok === false) {
         setAiMessage(result.error);
         return;
       }
-      onChange({ ...safeState, cues: [...safeState.cues, ...result.cues] });
+      if (projectSerial() !== startedIn) return;
+      // Onto the cues as they are now, not as they were at the click (audit F-0325).
+      onChange({ ...latestRef.current, cues: [...latestRef.current.cues, ...result.cues] });
       setAiMessage(`Added ${result.cues.length} cue${result.cues.length === 1 ? '' : 's'} from the AI. Set their real times below.`);
     } finally {
       setAiBusy(false);

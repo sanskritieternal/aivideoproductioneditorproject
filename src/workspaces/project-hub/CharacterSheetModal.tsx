@@ -2,7 +2,7 @@ import { formatDayTime } from '../../utils/formatDay';
 import { CreatureWorkshopTab, ReferenceSheetTab, type CreatureStep } from '../../components/CharacterSheetTabs';
 import { isCreatureReference } from '../../utils/characterSheet';
 import { hasHiggsfieldApiKey } from '../../services/higgsfieldService';
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import type { ReferenceItem, CharacterOutfit } from '../../types';
 import { EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS, type TurnaroundView } from '../../services/characterSheetPrompts';
 import { fileToBase64 } from '../../utils/helpers';
@@ -14,6 +14,15 @@ import { OutfitModelSelect, AngleModelSelect } from './ModelSelects';
 import { type AnglePreset, CHARACTER_ANGLE_PRESETS, DEFAULT_CHARACTER_ANGLE_IDS, getReferenceAngleMeta, getCameraViewLabel, formatCameraAngleHintFromAngles } from './anglePresets';
 import { CHARACTER_BACKGROUND_OPTIONS, CHARACTER_PERSPECTIVE_OPTIONS } from './referenceOptions';
 import { CameraAngleControl } from './CameraAngleControl';
+
+/** The entry with this label gets the new picture; a new label is added. */
+const withSheetEntry = <T extends { id: string; label: string; url?: string }>(list: T[] | undefined, label: string, url: string, newId: () => string): T[] => {
+    const next = [...(list || [])];
+    const at = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
+    if (at >= 0) next[at] = { ...next[at], url };
+    else next.push({ id: newId(), label, url } as T);
+    return next;
+};
 
 export const DEFAULT_SHEET_MODEL = 'seedream-v5-pro-fal-edit';
 export const DEFAULT_CLAY_MODEL = 'seedream-v5-pro-fal';
@@ -114,6 +123,8 @@ export const CharacterSheetModal: React.FC<{
         const poseSet = character.poseSet || [];
         const materialSwatches = character.materialSwatches || [];
         const imageVersions = (character.imageVersions || []).filter(Boolean);
+        // A sheet run takes minutes: each picture goes into the newest character, so uploads and new labels stay (audit F-0405).
+        const characterRef = useRef(character); characterRef.current = character;
         if (character.imageUrl && !imageVersions.includes(character.imageUrl)) {
             imageVersions.push(character.imageUrl);
         }
@@ -244,42 +255,29 @@ export const CharacterSheetModal: React.FC<{
             try { await job(); } catch (error) { setSheetError(error instanceof Error ? error.message : String(error)); setSheetErrorKey(busyKey); } finally { setSheetBusy(null); }
         };
         const makeTurnarounds = (views: TurnaroundView[]) => runSheetJob('turnaround', async () => {
-            const next = { ...turnaroundUrls };
             for (const view of views) {
-                next[view] = await onMakeSheetPicture(character.id, { kind: 'turnaround', view });
-                update({ turnaroundUrls: { ...next } });
+                const url = await onMakeSheetPicture(character.id, { kind: 'turnaround', view });
+                update({ turnaroundUrls: { ...characterRef.current.turnaroundUrls, [view]: url } });
             }
         });
         const makeExpressions = () => runSheetJob('expression', async () => {
-            const next = [...expressionSet];
             for (const label of pickedExpressions) {
                 const url = await onMakeSheetPicture(character.id, { kind: 'expression', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ expressionSet: [...next] });
+                update({ expressionSet: withSheetEntry(characterRef.current.expressionSet, label, url, buildSheetId) });
             }
         });
         const makePoses = () => runSheetJob('pose', async () => {
-            const next = [...poseSet];
             for (const label of pickedPoses) {
                 const url = await onMakeSheetPicture(character.id, { kind: 'pose', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ poseSet: [...next] });
+                update({ poseSet: withSheetEntry(characterRef.current.poseSet, label, url, buildSheetId) });
             }
         });
         const makeSwatches = () => runSheetJob('swatch', async () => {
             const wanted = (swatchInput.trim() ? swatchInput.split(',') : suggestedMaterials).map((item) => item.trim()).filter(Boolean).slice(0, 8);
             if (wanted.length === 0) throw new Error('Type the materials first, for example: leather, linen, brass.');
-            const next = [...materialSwatches];
             for (const label of wanted) {
                 const url = await onMakeSheetPicture(character.id, { kind: 'swatch', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ materialSwatches: [...next] });
+                update({ materialSwatches: withSheetEntry(characterRef.current.materialSwatches, label, url, buildSheetId) });
             }
         });
         const makeScaleReference = () => runSheetJob('scale', async () => {

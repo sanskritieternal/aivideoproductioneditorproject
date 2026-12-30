@@ -58,6 +58,19 @@ export const remapReviewShotLinks = (review: ReviewData, map: Map<number, number
   const annotations = review.shotAnnotations?.map((note) => (map.has(note.shotNumber) ? { ...note, shotNumber: map.get(note.shotNumber)! } : note));
   const tasksChanged = tasks?.some((task, index) => task !== review.shotTasks![index]);
   const notesChanged = annotations?.some((note, index) => note !== review.shotAnnotations![index]);
-  if (!tasksChanged && !notesChanged) return review;
-  return { ...review, ...(tasksChanged ? { shotTasks: tasks } : {}), ...(notesChanged ? { shotAnnotations: annotations } : {}) };
+  // The score and the note of a shot are filed under its number too (audit F-0312).
+  const feedback = review.directorFeedback?.map((entry) => (entry.scope === 'shot' && map.has(Number(entry.targetId)) ? { ...entry, targetId: String(map.get(Number(entry.targetId))) } : entry));
+  const feedbackChanged = feedback?.some((entry, index) => entry !== review.directorFeedback![index]);
+  if (!tasksChanged && !notesChanged && !feedbackChanged) return review;
+  return { ...review, ...(tasksChanged ? { shotTasks: tasks } : {}), ...(notesChanged ? { shotAnnotations: annotations } : {}), ...(feedbackChanged ? { directorFeedback: feedback } : {}) };
 };
+
+/** The 3D Previs shots name their storyboard shot by number (audit F-0255). Returns the same object when nothing changed. */
+export const remapPrevisShotNumbers = <T extends { scenes?: Array<{ shots: Array<{ shotNumber?: number }> }> } | null>(previs: T, map: Map<number, number>): T => {
+  if (map.size === 0 || !previs?.scenes?.some((scene) => scene.shots.some((shot) => map.has(shot.shotNumber!)))) return previs;
+  return { ...previs, scenes: previs.scenes.map((scene) => ({ ...scene, shots: scene.shots.map((shot) => (map.has(shot.shotNumber!) ? { ...shot, shotNumber: map.get(shot.shotNumber!) } : shot)) })) };
+};
+
+/** Picks the shot a job was started for, by its fixed id: its number moves when a shot is inserted meanwhile (audit F-0290). */
+export const sameShot = (target: Pick<ShotPrompt, 'shotId'> | undefined, shotNumber: number) => (shot: Pick<ShotPrompt, 'shot' | 'shotId'>): boolean =>
+  (target?.shotId ? shot.shotId === target.shotId : shot.shot === shotNumber);

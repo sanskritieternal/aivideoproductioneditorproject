@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mergeLate } from '../utils/mergeLate';
+import { projectSerial } from '../services/lateResults';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -1126,6 +1128,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
       const userMessage: AiDirectorMessage = { id: buildId(), role: 'user', text: prompt.trim() };
       setAiMessages(prev => [...prev, userMessage]);
       // 1. Serialize Scene
+      const directedFor = projectSerial();
       const currentState = sceneStateRef.current;
       const sceneSummary = {
         assets: currentState.assets.map(a => ({
@@ -1337,7 +1340,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
         }
       }
 
-      emitChange(nextState);
+      // Another film opened while the director was thinking: nothing of the old set goes into it (audit F-0371).
+      if (projectSerial() !== directedFor) return finalReply;
+      emitChange(mergeLate(currentState, nextState, sceneStateRef.current));
       setAiStatus(finalReply);
       setAiInput('');
       return finalReply;

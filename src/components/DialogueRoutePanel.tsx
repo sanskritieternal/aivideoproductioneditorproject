@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { projectSerial } from '../services/lateResults';
 import { takeSpend } from '../services/spendGuard';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -88,6 +89,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
     );
     if (!agreed) return;
     cancelRef.current = false;
+    const startedIn = projectSerial();
     let made = 0;
     let lastError = '';
     for (let index = 0; index < lines.length; index += 1) {
@@ -98,6 +100,8 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
         const resolved = resolveFor(line as ShotPrompt);
         if (resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine)) await takeSpend('voice', { runItems: made });
         const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
+        // Another film was opened while the line was recorded: its shots are not these shots (audit F-0499).
+        if (projectSerial() !== startedIn) break;
         const named = { ...item, name: `Shot ${line.shot} ${resolved.via === 'engine' && resolved.characterName ? `${resolved.characterName} ` : ''}Voiceover` };
         setMediaItems((previous) => [...previous, named]);
         setShotPrompts((previous) => previous.map((shot) => {

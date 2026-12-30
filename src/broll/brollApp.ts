@@ -1,4 +1,5 @@
 /** The real services behind the B-roll page. Every paid request passes the spending limits; the price stands beside the button. */
+import { mediaKeeper, projectSerial } from '../services/lateResults';
 import { planParts, joinParts, wordsOfPart } from '../clipping/transcriptParts';
 import { hearingRoute, textRoute } from '../clipping/clippingApp';
 import { localFileUrl } from '../clipping/clipTypes';
@@ -76,6 +77,8 @@ const deps: BrollDeps = {
     recordSpend({ items, provider });
   },
   startTask: (label) => startTask({ label, kind: 'video' }),
+  project: projectSerial,
+  keepMedia: () => mediaKeeper.bind?.(),
   now: () => new Date().toISOString(),
   newId: () => `${Date.now().toString(36)}-${(count += 1)}`,
 };

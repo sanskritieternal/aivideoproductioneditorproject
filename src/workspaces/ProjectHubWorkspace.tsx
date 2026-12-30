@@ -1757,7 +1757,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const generatedVideos: MediaItem[] = shotPrompts
         .filter(s => s.videoUrl)
         .map(s => ({
-            id: `video-shot-${s.shot}-${Date.now()}`,
+            id: `video-shot-${s.shot}-${Date.now()}${s.shotId ? `~${s.shotId}` : ''}`,
             name: `Shot ${s.shot}: ${s.description.slice(0, 30)}...`,
             type: 'video',
             url: s.videoUrl!,
@@ -4470,7 +4470,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const videos = await Promise.all(shotList
                 .filter(s => s.videoUrl)
                 .map(async s => ({
-                    id: `video-shot-${s.shot}-${Date.now()}`,
+                    id: `video-shot-${s.shot}-${Date.now()}${s.shotId ? `~${s.shotId}` : ''}`,
                     name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
                     type: 'video' as const,
                     url: s.videoUrl!,

@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): filming one shot into a video clip (Kling multi-frame panel, model settings, prompt shaping, the generate call). Moved as written, no behaviour change.
+import { sameShot } from '../../services/shotLinks';
 import React, { useCallback, useRef } from 'react';
 import { type BurstSave } from '../../components/BurstFrameShotModal';
 import { fitResolution, resolveWantedResolution } from '../../config/videoResolutions';
@@ -676,6 +677,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
     };
 
     const generateShotVideoOnce = async (shotNumber: number, run: ShotRun, options?: FilmShotOptions) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const baseShot = shotPrompts.find(s => s.shot === shotNumber);
         // A clip of a chained long shot films at its own length and, after the first, starts from the last picture of the clip before it.
         const shot = baseShot && options?.segment
@@ -696,7 +699,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         }
         if (burstFromReferences && !BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)) {
             const message = `Burst Frame for shot ${shot.shot} has no start frame: pick a model that films from references (Seedance 2.5 Omni, MiniMax H3 Reference, PixVerse C1 Reference).`;
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Burst Frame')), message] } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Burst Frame')), message] } : s));
             setError(message);
             return false;
         }
@@ -708,7 +711,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             return false;
         }
 
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: true } : s));
         const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
         const chain = shot.burstFrame?.prompt?.trim()
             ? { patch: unchainedPatch(chainStartShot), note: '' }
@@ -716,7 +719,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
         const noStartFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl), filmsFromReferences: burstFromReferences });
         if (noStartFrame) {
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: false } : s));
             setError(noStartFrame);
             return false;
         }
@@ -755,7 +758,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                     pushUiStatus(`Shot ${formatShotLabel(shot)}: the motion prompt could not be written (${(written.reason || '').slice(0, 140)}), so the clip is filmed from the shot prompt.`);
                 } else {
                     const autoMotionPrompt = motionPrompt;
-                    setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
+                    setShotPrompts((prev) => prev.map((s) => isShot(s) ? { ...s, motionPrompt: autoMotionPrompt } : s));
                 }
             }
             const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
@@ -811,7 +814,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot, { picturesSent });
             motionPrompt = shapeFilmingPrompt(shot, motionPrompt, { burstPrompt, anchorText: continuityAnchorText, hasReferences: Boolean(referenceImageUrl) });
             const originalMotionPrompt = motionPrompt;
-            if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
+            if (!burstPrompt) setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, motionPrompt } : s));
 
             const burstContextReferences: NonNullable<ShotPrompt["contextReferences"]> = burstReferences.map((ref) => ({ id: ref.id, name: ref.kind ? `${ref.name} (${ref.kind})` : ref.name, purpose: 'Burst Frame reference', imageUrl: ref.imageUrl }));
             // Models that take a start frame and reference pictures together always get the pictures of the people, the place and the props the shot names, so a clip does not draw a stranger (APP-1099). Others (Veo) take one or the other; their prompt already carries each cast member's looks.
@@ -962,7 +965,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (isKlingFalVideoModel) for (const [index, part] of klingMultiPrompt.entries()) klingParts.push({ ...part, prompt: await gatePrompt(part.prompt, { ...wordGate, key: `${wordGate.key}:part${index}`, label: `${wordGate.label}, part ${index + 1}` }) });
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
-                    setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+                    setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
                 }
                 if (activeVideoModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
                     return generateWithEndpoint(activeVideoModel, 'video', { ...endpointVideoInput(activeVideoModel, {
@@ -1367,7 +1370,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (!shouldReviewFilmingContinuity) return null;
                 try {
                     const nextShots = shotPrompts.map((entry) => (
-                        entry.shot === shotNumber
+                        isShot(entry)
                             ? {
                                 ...entry,
                                 motionPrompt: candidatePrompt,
@@ -1419,7 +1422,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: videoModel });
                     if (!gate.ok) {
-                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} clip${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best clip so far is kept.`] } : s));
+                        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} clip${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best clip so far is kept.`] } : s));
                         break;
                     }
                     recordSpend({ provider: videoModel });
@@ -1580,9 +1583,9 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         } catch (e) {
             // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
             if (run.isStopped()) return false;
-            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s)); return false; }
+            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: false } : s)); return false; }
             console.error(e);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
             recordError({ source: wasChangedByWordRules(`video:${shotNumber}`) ? 'Filming (words changed)' : 'Filming', reason: msg, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             if (!options?.errorSink) failedNoticeShotRef.current = shotNumber;
@@ -1613,10 +1616,12 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
      * shot's earlier clip back, so nothing half-made is left in its versions.
      */
     const filmChainedShot = async (shotNumber: number, run: ShotRun, plan: LongShotPlan, options?: FilmShotOptions): Promise<boolean> => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const earlier = chainShotsRef.current.find((entry) => entry.shot === shotNumber);
         const keep = { videoUrl: earlier?.videoUrl, videoVersions: [...(earlier?.videoVersions || [])], selectedVideoIndex: earlier?.selectedVideoIndex };
         const restore = () => {
-            const put = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, ...keep, isFilming: false } : entry);
+            const put = (entry: ShotPrompt): ShotPrompt => (isShot(entry) ? { ...entry, ...keep, isFilming: false } : entry);
             chainShotsRef.current = chainShotsRef.current.map(put);
             setShotPrompts((prev) => prev.map(put));
         };
@@ -1627,7 +1632,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         const partIds = source?.chainParts?.key === key ? [...source.chainParts.mediaIds] : [];
         const keptParts = partIds.map((id) => mediaItemsRef.current.find((item) => item.id === id)?.url);
         const noteParts = () => {
-            const put = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, chainParts: partIds.length ? { key, mediaIds: [...partIds] } : undefined } : entry);
+            const put = (entry: ShotPrompt): ShotPrompt => (isShot(entry) ? { ...entry, chainParts: partIds.length ? { key, mediaIds: [...partIds] } : undefined } : entry);
             chainShotsRef.current = chainShotsRef.current.map(put);
             setShotPrompts((prev) => prev.map(put));
         };
@@ -1658,7 +1663,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 partIds[index] = part.id;
                 noteParts();
                 // A piece is not a take of the shot: it lives in memory until the join, so a save made in the meantime writes no piece file to the project.
-                const hide = (entry: ShotPrompt): ShotPrompt => (entry.shot === shotNumber ? { ...entry, ...keep, isFilming: true } : entry);
+                const hide = (entry: ShotPrompt): ShotPrompt => (isShot(entry) ? { ...entry, ...keep, isFilming: true } : entry);
                 chainShotsRef.current = chainShotsRef.current.map(hide);
                 setShotPrompts((prev) => prev.map(hide));
                 if (index < plan.segments.length - 1) {
@@ -1693,7 +1698,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
         } catch (error) {
             restore();
             if (run.isStopped()) return false;
-            if (isShotStoppedError(error)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s)); return false; }
+            if (isShotStoppedError(error)) { setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: false } : s)); return false; }
             const message = error instanceof Error ? error.message : String(error);
             recordError({ source: 'Filming', reason: message, project: storyBible.title, shot: String(shotNumber), model: videoModel });
             if (options?.errorSink) options.errorSink.message = `Failed to film Shot ${shotNumber}: ${message}`;
@@ -1712,6 +1717,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
 
     // Every start of a shot's clip goes through here, so Stop on the shot (card or batch) can end it (plan 99).
     const handleGenerateShotVideo = async (shotNumber: number, options?: FilmShotOptions): Promise<boolean> => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         // A press of Generate asks again; a batch keeps what was ticked in its own window.
         if (!options?.errorSink) forgetApproval(`video:${shotNumber}`);
         const run = beginShotRun(shotRunKey('video', shotNumber));
@@ -1719,7 +1726,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
             const plan = options?.segment ? null : longShotPlanFor(shotNumber);
             const outcome = await Promise.race([plan ? filmChainedShot(shotNumber, run, plan, options) : generateShotVideoOnce(shotNumber, run, options), run.whenStopped.then(() => 'stopped' as const)]);
             if (outcome === 'stopped') {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+                setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isFilming: false } : s));
                 pushUiStatus(`Shot ${shotNumber} stopped. Clips already made are kept.`);
                 return false;
             }

@@ -1,3 +1,4 @@
+import { screenOrder } from '../utils/shotOrder.ts';
 // Upload details for the finished film (title, description, tags, thumbnail, pinned comment,
 // platform settings). Read from the script package's YouTube metadata file, edited on the Marketing
 // page, and copied out when publishing.
@@ -100,14 +101,14 @@ const clock = (seconds: number): string => {
 };
 
 export type ChapterInput = { name: string; sceneStart: number };
-export type ChapterShot = { shot: number; sceneNumber?: number; durationSeconds?: number };
+export type ChapterShot = { shot: number; sceneNumber?: number; sceneShotNumber?: number; durationSeconds?: number };
 
 /**
  * "00:00 Title" lines: each chapter starts where its first scene's first shot starts. A shot's length is
  * its own duration when known, otherwise `defaultSeconds` (the planned seconds per shot).
  */
 export const chapterTimestamps = (chapters: ChapterInput[], shots: ChapterShot[], defaultSeconds = 8): string[] => {
-  const ordered = [...shots].sort((a, b) => a.shot - b.shot);
+  const ordered = screenOrder(shots);
   let cursor = 0;
   const starts = new Map<number, number>();
   for (const shot of ordered) {

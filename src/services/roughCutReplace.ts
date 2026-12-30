@@ -10,6 +10,9 @@ export const roughCutShotOf = (mediaId: string): number | null => {
   return match ? Number(match[1]) : null;
 };
 
+/** The fixed id of the shot, which stays when shots are renumbered (audit F-0272). Exports of older versions have none. */
+const roughCutIdOf = (mediaId: string): string | null => /^video-shot-\d+-\d+~(.+)$/.exec(mediaId)?.[1] ?? null;
+
 /** The clip of each shot that an earlier export put on the Timeline (the first one, if an earlier bug left two). */
 export const earlierRoughCutClips = (clips: readonly TimelineClip[]): Map<number, TimelineClip> => {
   const found = new Map<number, TimelineClip>();
@@ -42,11 +45,22 @@ export const replaceRoughCutClips = (
   newMedia: readonly MediaItem[],
 ): RoughCutReplacement => {
   const earlier = earlierRoughCutClips(clips);
+  const byId = new Map<string, TimelineClip>();
+  for (const entry of [...clips].sort((a, b) => a.start - b.start)) {
+    const id = roughCutIdOf(entry.mediaId);
+    if (id && !byId.has(id)) byId.set(id, entry);
+  }
+  const taken = new Set<string>();
   const swaps: Array<{ clip: TimelineClip; media: MediaItem; delta: number; shot: number }> = [];
   const appended: Array<{ media: MediaItem; shot: number }> = [];
   for (const media of newMedia) {
     const shot = roughCutShotOf(media.id);
-    const clip = shot === null ? undefined : earlier.get(shot);
+    const id = roughCutIdOf(media.id);
+    // By the shot's fixed id first; the number only when one of the two clips carries no id.
+    const numbered = shot === null ? undefined : earlier.get(shot);
+    const found = (id ? byId.get(id) : undefined) ?? (numbered && (!id || !roughCutIdOf(numbered.mediaId)) ? numbered : undefined);
+    const clip = found && !taken.has(found.id) ? found : undefined;
+    if (clip) taken.add(clip.id);
     if (clip && shot !== null) {
       const duration = Math.max(0.1, media.duration || clip.duration);
       swaps.push({ clip, media, delta: duration - (clip.end - clip.start), shot });
@@ -79,7 +93,7 @@ export const replaceRoughCutClips = (
   const trackId = swaps[0]?.clip.trackId ?? earlier.values().next().value?.trackId;
   if (appended.length && trackId) {
     let cursor = next.filter((clip) => clip.trackId === trackId).reduce((end, clip) => Math.max(end, clip.end), 0);
-    appended.sort((a, b) => a.shot - b.shot);
+    // In the order they were given, which is the film's order (audit F-0267).
     for (const { media, shot } of appended) {
       const duration = Math.max(0.1, media.duration || 5);
       next.push({ id: `rough-cut-${shot}-${media.id}`, mediaId: media.id, trackId, start: cursor, end: cursor + duration, duration, speed: 1, sourceIn: 0, sourceOut: duration, effect: null });

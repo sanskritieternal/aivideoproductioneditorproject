@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1067 (listed at the end) |
+| Completed or closed tracker rows | 1071 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1067 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1071 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -660,7 +660,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1224 | Completed | Many paid buttons ignored the spending limit or did not count (Explainer, voice lines, ScriptFlow, Sound page, Create Images and Videos, re… |
 | APP-1225 | Completed | Agent tools could start paid work without asking (running Bulk queue, AutoCut fillers, concept pictures, online text models); Quick Scan up… |
 | APP-1226 | Completed | Cost lines were wrong or missing (poster and Gemini edits not recorded, campaign said no cost, limit stop shown as success, no note on larg… |
+| APP-1227 | Completed | Pictures, clips, sounds and pictures of a sheet made for one project could land in the project opened meanwhile |
+| APP-1228 | Completed | A slow AI answer replaced work done while it was running (Set Design, Previs, sound cues, colour look, character sheets, topics) |
+| APP-1229 | Completed | After shots were inserted, running jobs, exported clips, review scores, previs shots and chapter times used the old shot numbers |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
+| APP-1230 | Completed | An export job queued in one project could render with the other project's timeline |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |

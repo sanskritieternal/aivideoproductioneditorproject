@@ -577,6 +577,12 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         }
     };
 
+    // A new job remembers the project it was queued in.
+    useEffect(() => {
+        if (!state.queue.some((job) => job.projectPath === undefined)) return;
+        setExportState((current) => ({ ...current, queue: current.queue.map((job) => (job.projectPath === undefined ? { ...job, projectPath: live.current.projectPath || '' } : job)) }));
+    }, [state.queue]);
+
     useEffect(() => {
         if (runningRef.current || packPending) return;
         const job = nextRunnableJob(state);
@@ -585,6 +591,11 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 bakeCacheRef.current = null;
                 setExportState(finishRun);
             }
+            return;
+        }
+        if (job.projectPath !== undefined && job.projectPath !== (live.current.projectPath || '')) {
+            const name = job.projectPath.split(/[\\/]/).filter(Boolean).pop() || 'a project that was never saved';
+            patchJob(job.id, { status: 'error', detail: `Queued in ${name}. Open that project and press Retry.` });
             return;
         }
         runningRef.current = true;

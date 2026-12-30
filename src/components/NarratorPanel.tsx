@@ -139,6 +139,8 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
       try {
         if (paid) await takeSpend('voice', { runItems: made });
         const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
+        // Another film was opened while the line was recorded: its shots are not these shots (audit F-0499).
+        if (projectSerial() !== startedIn) break;
         const named = { ...item, name: `Shot ${line.shot} Narrator` };
         setMediaItems((previous) => [...previous, named]);
         setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, voiceoverUrl: named.url } : shot)));

@@ -24,6 +24,9 @@ let projectChanges = 0;
 /** Goes up each time another project is opened or this one closed. A loop that sends paid requests notes it and stops when it moves. */
 export const projectSerial = (): number => projectChanges;
 
+/** For work outside the project page: gives an "add to the Media Bin" tied to the project that is open now. */
+export const mediaKeeper: { bind?: () => (item: unknown) => void } = {};
+
 export const createLateResults = (deps: LateResultsDeps) => {
   let opened = 0;
   let current: ProjectOwner = { id: opened, path: null };
