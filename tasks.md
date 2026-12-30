@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 42 |
-| Owner list (O-, L-) | 138 |
+| Tracker rows (APP, GEN) | 44 |
+| Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1097 (listed at the end) |
+| Completed or closed tracker rows | 1101 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -39,6 +39,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
 | APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
 | APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
+| APP-1261 | App | Improvement | Script reading, shot size words and stage camera words still have separate copies | Pending |  |
+| APP-1262 | App | Bug | Trimming the start of a clip on the Sound page does not move its keyframes with it | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -212,6 +214,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | L-44 | Open | Keep jobs running in the background for a project you have left (step two of the project switching work) | Its own work package: batches and the Autonomous run carry on for the old project while you work in another. |
+| L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
@@ -321,7 +324,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1097 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1101 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -694,7 +697,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1254 | Completed | Models that make their own sound were treated as silent |
 | APP-1255 | Completed | Auto video in Filming planned 5 s and sent no cast pictures |
 | APP-1256 | Completed | Auto could pick a model with no key, showed the wrong price and saved the picture as made by Auto |
+| APP-1257 | Completed | Splitting or cutting a clip with keyframes changed its animation and level |
+| APP-1258 | Completed | The Sound page split copied all keyframes into both halves and left the linked picture uncut |
+| APP-1259 | Completed | Ripple Overwrite could make two sounds on one track overlap |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
+| APP-1260 | Completed | Start over, batches and the agent drew a character without the pose, framing and clothes Generate asks for |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
