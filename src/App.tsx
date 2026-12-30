@@ -6,7 +6,8 @@ import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
 import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
-import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
+import { photoEditor } from './workspaces/photo-pro/editorStore';
+import { photoDocs } from './workspaces/photo-pro/photoDocs';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import { isSvgPicture } from './services/convertToSvg';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
@@ -3596,7 +3597,7 @@ ${recoveredPath}`, {
                 setProjectOwner(late.moveTo(folderPath));
             }
             // Photo documents belong to the project that is being left.
-            if (folderPath !== projectPath) resetPhotoEditor();
+            if (folderPath !== projectPath) { await photoDocs.flush(); photoDocs.drop(); }
             setProjectRecovery(project.recovery || null);
             setProjectNewerVersion(project.schemaStatus?.state === 'newer' ? { fileVersion: project.schemaStatus.fileVersion, supported: project.schemaStatus.supported } : null);
             dismissNoticesByKey(REMOVED_NOTICE_KEY);
@@ -3794,6 +3795,7 @@ It may have been moved or deleted.`);
             if (projectPath && !projectNewerVersion) {
                 await saveProjectAt(undefined, { throwOnError: true });
             }
+            await photoDocs.flush();
             handleCloseProject();
             late.release();
             const trimmedName = name.trim() || 'Untitled Project';
@@ -4142,6 +4144,7 @@ It may have been moved or deleted.`);
                 });
                 if (!saved) return;
             }
+            await photoDocs.flush();
             handleCloseProject();
         } finally {
             late.release();
@@ -4154,6 +4157,7 @@ It may have been moved or deleted.`);
             autosaveTimerRef.current = null;
         }
         holdOpenRuns();
+        photoDocs.drop();
         setProjectOwner(late.moveTo(null));
         setProjectPath(null);
         const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
@@ -8375,8 +8379,10 @@ It may have been moved or deleted.`);
     const ensureProjectHubAutomationRef = useRef(ensureProjectHubAutomation);
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
     // Whether a project that was never saved holds anything, for the question asked when the window closes.
+    // Photo documents are saved in the project folder by themselves. A project written by a newer version is not touched.
+    useEffect(() => { void photoDocs.useFolder(projectNewerVersion ? null : projectPath); }, [projectPath, projectNewerVersion]);
     const hasUnsavedWorkRef = useRef<() => boolean>(() => false);
-    hasUnsavedWorkRef.current = () => hasAddedWork([
+    hasUnsavedWorkRef.current = () => photoEditor.getSnapshot().sessions.length > 0 || hasAddedWork([
         [storyBible, INITIAL_BIBLE], [references, []], [shotPrompts, []], [avatars, []], [mediaItems, []], [timelineClips, []],
         [nodeGraph, null], [designCanvasState, null], [setDesignState, null], [sceneMapState, null], [previsState, null],
         [sceneWallState, null], [worldGenState, null], [cueTimelineState, EMPTY_CUE_TIMELINE_STATE],
@@ -8475,6 +8481,7 @@ It may have been moved or deleted.`);
                     window.clearInterval(heartbeat);
                     closing = false;
                     if (outcome === 'close') await lateRef.current?.flush();
+                    if (outcome === 'close') await photoDocs.flush();
                     if (outcome === 'close') api.confirmReadyToClose();
                     else api.cancelClose?.();
                 }

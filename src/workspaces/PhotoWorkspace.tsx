@@ -38,7 +38,7 @@ import { photoEditor } from './photo-pro/editorStore.ts';
 import type { PhotoSession } from './photo-pro/editorStore.ts';
 import { cloneSampleLayers, cloneStrokeOffset } from './photo-pro/cloneStamp.ts';
 import { TONAL_RANGES, alphaBounds, borderSelectionAlpha, colourRange, combineAlpha, growSelectionAlpha, luminosityRange, magicWand, parseHexColour, shrinkSelectionAlpha, smoothSelectionAlpha } from './photo-pro/selectionOps.ts';
-import { ASSISTANT_UNSAVED_ID_KEY } from '../services/assistantConversations';
+import { confirmAction } from '../services/appDialogs';
 import { usePhotoAiLiveCommands } from './photo-pro/usePhotoAiLiveCommands';
 import ShotMatchPanel, { openShotMatchPanel, type ShotMatchHost } from './photo-pro/ShotMatchPanel.tsx';
 import {
@@ -157,14 +157,6 @@ const readDock = (): DockState => {
   }
 };
 
-/**
- * Changes when the project is closed or a new one is created. Opening another
- * saved project does not change it: that needs `resetPhotoEditor()` from the app.
- */
-const readProjectMark = (): string | null => {
-  try { return window.localStorage.getItem(ASSISTANT_UNSAVED_ID_KEY); } catch { return null; }
-};
-
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const sc = (keys: string) => keys.replace('Mod+', MOD).replace('Shift+', '⇧').replace('Alt+', '⌥');
 
@@ -204,8 +196,6 @@ type Interaction =
 const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, seedImageUrl, onConsumeSeed }) => {
   // ---------- Documents & history ----------
   // Documents and pixels live in photoEditor, so they survive leaving the page; another project closes them.
-  useState(() => photoEditor.syncProject(readProjectMark()));
-  useEffect(() => { photoEditor.syncProject(readProjectMark()); });
   const { sessions, activeId, views, busy, epoch } = useSyncExternalStore(photoEditor.subscribe, photoEditor.getSnapshot);
   const { pixels: store, setSessions, setActiveId, setViews, setBusy } = photoEditor;
   const session = sessions.find((s) => s.id === activeId) ?? null;
@@ -947,7 +937,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     openSession(createDoc(name, w, h, [makeRasterLayer(uid('L'), background === 'transparent' ? 'Layer 1' : 'Background', key, w, h)]));
   }, [openSession, store]);
 
-  const closeSession = useCallback((id: string) => {
+  const closeSession = useCallback(async (id: string) => {
+    if (photoEditor.hasUnexported(id) && !(await confirmAction('This document has changes that were not saved to Media or exported. Closing it removes it from the project.', { title: 'Close the document?', confirmLabel: 'Close' }))) return;
     setSessions((prev) => {
       const next = prev.filter((s) => s.id !== id);
       if (activeIdRef.current === id) setActiveId(next.length ? next[next.length - 1].id : null);
@@ -1652,6 +1643,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       generatedBy: 'Photo Editor',
     };
     if (onAddGeneratedMedia) onAddGeneratedMedia(item);
+    photoEditor.markKept(activeIdRef.current);
     say('Saved to Media Bin.');
     return item;
   };
@@ -2238,6 +2230,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (lower === 'n') { openNewDialog(); return true; }
       if (!d) return false;
       if (lower === 's') { void exportToMedia(); return true; }
+      if (lower === 'w') { if (activeIdRef.current) void closeSession(activeIdRef.current); return true; }
       if (lower === 'a') { selectAll(); return true; }
       if (lower === 'd' && e.shiftKey) { reselect(); return true; }
       if (lower === 'd') { deselect(); return true; }
@@ -2778,7 +2771,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         item('open', 'Open …', () => pickFile('open'), { shortcut: 'Mod+O' }),
         item('place', 'Place Embedded …', () => pickFile('place'), { disabled: !hasDoc }),
         sep,
-        item('close', 'Close', () => activeId && closeSession(activeId), { shortcut: 'Mod+W', disabled: !hasDoc }),
+        item('close', 'Close', () => activeId && void closeSession(activeId), { shortcut: 'Mod+W', disabled: !hasDoc }),
         sep,
         item('save-media', 'Save to Media Bin', () => void exportToMedia(), { shortcut: 'Mod+S', disabled: !hasDoc }),
         item('export', 'Export', undefined, { disabled: !hasDoc, submenu: [item('png', 'Quick Export as PNG', () => void downloadPng(), { disabled: !hasDoc })] }),
@@ -3057,7 +3050,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
               return (
                 <div key={s.id} className="psx-tab" role="tab" aria-selected={selected} data-automation-id={`photo.doc-tab.${s.id}`} onMouseDown={() => { if (!selected) { finishTextEdit(); setActiveId(s.id); setLiveDoc(null); } }}>
                   <span className="psx-tab__name" title={selected ? docTitle : d.name}>{selected ? docTitle : `${d.name}${v ? ` at ${formatZoom(v.zoom)}` : ''}`}</span>
-                  <button type="button" className="psx-tab__close" title="Close" onMouseDown={(e) => e.stopPropagation()} onClick={() => closeSession(s.id)} data-automation-id={`photo.doc-tab.${s.id}.close`}><X size={11} /></button>
+                  <button type="button" className="psx-tab__close" title="Close" onMouseDown={(e) => e.stopPropagation()} onClick={() => void closeSession(s.id)} data-automation-id={`photo.doc-tab.${s.id}.close`}><X size={11} /></button>
                 </div>
               );
             })}

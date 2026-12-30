@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage, Menu } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -208,6 +208,12 @@ function createWindow() {
     if (process.platform !== 'darwin') app.quit();
   });
   win.setMenuBarVisibility(false);
+  // The default menu keeps Ctrl+W (close the window) and Ctrl+R (reload) active while hidden, which drops work (audit F-0047).
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    { role: 'editMenu' },
+    { label: 'View', submenu: [{ role: 'toggleDevTools' }, { role: 'togglefullscreen' }] },
+  ]));
 
   // If the renderer process dies (crash, OOM-kill, etc.) Electron leaves the
   // BrowserWindow on screen with no content process feeding it frames, which
