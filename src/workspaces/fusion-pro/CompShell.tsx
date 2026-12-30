@@ -231,13 +231,18 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   const snappedTime = comp ? Math.round(time * comp.fps) / comp.fps : 0;
 
   // ------------------------------------------------------------ rendering
+  const renderStop = useRef<AbortController | null>(null);
   const renderToMedia = useCallback(
     async (target: CompositionExt | null = comp, range?: CompRange, addToTimeline = false) => {
       if (!target) throw new Error('No active composition.');
       setRendering({ frame: 0, frameCount: 1 });
       setStatus('Rendering …');
+      // A render can take many minutes, so it can be stopped (audit F-0158).
+      const stop = new AbortController();
+      renderStop.current = stop;
       try {
         const item = await renderCompToMedia(target, {
+          signal: stop.signal,
           mediaItems,
           projectPath: currentProjectPath,
           range: range ?? getRenderRange(target),
@@ -250,7 +255,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         setStatus(item.type === 'video' ? `Video "${item.name}" added to Media Bin.` : `Still "${item.name}" added to Media Bin${window.electron?.fx ? '' : ' (browser: PNG only)'}.`);
         return item;
       } catch (error) {
-        setStatus(`Render failed: ${error instanceof Error ? error.message : String(error)}`);
+        setStatus(stop.signal.aborted ? 'Render cancelled. Nothing was added.' : `Render failed: ${error instanceof Error ? error.message : String(error)}`);
         throw error;
       } finally {
         setRendering(null);
@@ -492,6 +497,11 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           <button type="button" className="fsh-btn fsh-btn--primary" onClick={() => void renderToMedia().catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Render the range as video (desktop) or PNG to the media pool" data-automation-id="fusion-render-to-media">
             {rendering ? `Rendering ${rendering.frame}/${rendering.frameCount}` : 'Render → Media'}
           </button>
+          {rendering && (
+            <button type="button" className="fsh-btn" onClick={() => renderStop.current?.abort()} title="Stop this render; nothing is added to the Media Bin" data-automation-id="fusion-render-cancel">
+              Cancel
+            </button>
+          )}
           <button type="button" className="fsh-btn" onClick={() => comp && void renderExr(comp, snappedTime).catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Write the current frame as OpenEXR (half, ZIP, scene-linear) into the media pool; values above 1 are kept" data-automation-id="fusion-write-exr">
             Write EXR
           </button>
