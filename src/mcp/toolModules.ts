@@ -13,6 +13,7 @@
  */
 import type { MediaItem, TimelineClip, TimelineTrack, Workspace } from '../types';
 import { gatePaidTool } from './paidApproval.ts';
+import { TOOL_MARKS } from './toolMarks.ts';
 
 export type JsonSchema = {
   type: 'object' | 'string' | 'number' | 'integer' | 'boolean' | 'array';
@@ -106,6 +107,8 @@ export function registerStudioToolModule(module: StudioToolModule): void {
   for (const tool of module.tools) {
     if (!/^[a-z][a-z0-9_]*$/.test(tool.name)) throw new Error(`Invalid MCP tool name "${tool.name}" (use snake_case).`);
   }
+  // The delete mark of toolMarks.ts reaches the description and the MCP page.
+  for (const tool of module.tools) if (TOOL_MARKS[tool.name]?.includes('delete')) tool.destructive = true;
   modules.set(module.id, module);
   listeners.forEach((listener) => listener());
 }

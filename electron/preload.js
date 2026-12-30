@@ -345,6 +345,8 @@ contextBridge.exposeInMainWorld('electron', {
   },
   studioTools: {
     register: (tools) => ipcRenderer.invoke('studioTools:register', tools),
+    /** Read or set whether agents get the small tool list. */
+    smallList: (value) => ipcRenderer.invoke('studioTools:smallList', value),
     onCall: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('studioTools:call', handler);

@@ -217,6 +217,54 @@ const BUILTIN_TOOLS = [
   },
 ];
 
+/**
+ * The small tool list (audit WP-41): an agent gets a few core tools and finds and runs the rest through two more, so it
+ * does not load about 900 descriptions. Off unless the user switches it on; every tool can still be called by name.
+ */
+const CORE_TOOLS = new Set([
+  'project_get_overview', 'project_open_phase', 'project_new', 'project_save', 'project_open', 'project_view_image',
+  'project_generate', 'project_generate_shot_images', 'project_generate_shot_videos', 'project_generate_reference_image',
+  'workspace_list', 'workspace_open',
+]);
+const FINDER_TOOLS = [
+  {
+    name: 'studio_find_tools',
+    description: 'Find the editor\'s other tools. Give words from what you want to do (for example "timeline cut", "voice", "export"). Returns their names, what they do and their arguments; run one with studio_run_tool. With no query it lists the areas.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 40 } } },
+  },
+  {
+    name: 'studio_run_tool',
+    description: 'Run an editor tool found with studio_find_tools. It may change or delete project work or spend credits, as its description says ([DELETES], [COSTS CREDITS]).',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' }, arguments: { type: 'object' } }, required: ['name'] },
+  },
+];
+
+const isSmallList = () => loadSettings().smallToolList === true;
+ipcMain.handle('studioTools:smallList', (_event, value) => {
+  if (typeof value === 'boolean') saveSettings({ ...loadSettings(), smallToolList: value });
+  return isSmallList();
+});
+
+const listedTools = () => (isSmallList()
+  ? [...tools.filter((tool) => CORE_TOOLS.has(tool.name)), ...FINDER_TOOLS, ...BUILTIN_TOOLS]
+  : [...tools, ...BUILTIN_TOOLS]);
+
+const findTools = ({ query, limit } = {}) => {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    const areas = {};
+    for (const tool of tools) { const area = tool.name.split('_')[0]; areas[area] = (areas[area] || 0) + 1; }
+    return { areas, hint: 'Search with words from an area or a task.' };
+  }
+  const scored = tools.map((tool) => {
+    const name = tool.name.toLowerCase();
+    const text = String(tool.description || '').toLowerCase();
+    return { tool, score: words.reduce((sum, word) => sum + (name.includes(word) ? 3 : 0) + (text.includes(word) ? 1 : 0), 0) };
+  }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score);
+  const most = Math.min(40, Math.max(1, Number(limit) || 15));
+  return { found: scored.length, tools: scored.slice(0, most).map(({ tool }) => ({ name: tool.name, description: tool.description, arguments: tool.inputSchema })) };
+};
+
 const editorWindow = () => {
   if (toolHost && !toolHost.isDestroyed()) {
     const owner = BrowserWindow.fromWebContents(toolHost);
@@ -418,9 +466,16 @@ const handleRpc = async (message, context = {}) => {
       return rpcResult(id, {});
     case 'tools/list':
       await waitForTools();
-      return rpcResult(id, { tools: [...tools, ...BUILTIN_TOOLS] });
+      return rpcResult(id, { tools: listedTools() });
     case 'tools/call': {
-      const name = params && params.name;
+      let name = params && params.name;
+      let args = params && params.arguments;
+      if (name === 'studio_find_tools') {
+        await waitForTools();
+        return rpcResult(id, { content: [{ type: 'text', text: textResult(findTools(args || {})) }], isError: false });
+      }
+      // Run through the same path as a direct call, so file checks, the activity list and the paid approval all apply.
+      if (name === 'studio_run_tool') { name = args && args.name; args = (args && args.arguments) || {}; }
       if (BUILTIN_TOOLS.some((tool) => tool.name === name)) {
         try {
           const result = await runBuiltinTool(name, params.arguments || {});
@@ -437,7 +492,7 @@ const handleRpc = async (message, context = {}) => {
       if (context.callerGone?.()) return null;
       try {
         const session = sessions.get(context.sessionId) || {};
-        const result = await callTool(name, params.arguments, 'mcp', session.name || null, session.contextId || context.contextId || null);
+        const result = await callTool(name, args, 'mcp', session.name || null, session.contextId || context.contextId || null);
         // Tools may return MCP content blocks directly (e.g. project_view_image returns an image).
         const content = result && Array.isArray(result.__mcpContent) ? result.__mcpContent : [{ type: 'text', text: textResult(result) }];
         return rpcResult(id, { content, isError: false });

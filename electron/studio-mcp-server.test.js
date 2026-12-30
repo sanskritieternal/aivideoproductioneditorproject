@@ -288,3 +288,24 @@ test('APP-864: the screenshot tool description says text is also found in folded
   const source = fs.readFileSync(path.join(__dirname, 'studio-mcp-server.js'), 'utf8');
   assert.match(source, /closed drawer or hidden tab/);
 });
+test('the small tool list is off until switched on, and then finds and runs the other tools', async () => {
+  const ran = [];
+  const sender = { id: 1, isDestroyed: () => false, send: (_channel, job) => { ran.push([job.name, job.args]); handlers.get('studioTools:result')({ sender }, { callId: job.callId, result: 'done' }); } };
+  handlers.get('studioTools:register')({ sender }, [{ name: 'demo_tool', description: 'A demo tool.' }]);
+  const ask = async (method, params) => { const now = server.getInfo(); return (await rpc(now.port || info.port, server.getToken(), method, params)).body.result; };
+  const names = async () => (await ask('tools/list')).tools.map((tool) => tool.name);
+  assert.ok((await names()).includes('demo_tool'));
+  await handlers.get('studioTools:smallList')({}, true);
+  try {
+    const small = await names();
+    assert.ok(!small.includes('demo_tool'));
+    assert.ok(small.includes('studio_find_tools') && small.includes('studio_run_tool'));
+    const found = JSON.parse((await ask('tools/call', { name: 'studio_find_tools', arguments: { query: 'demo' } })).content[0].text);
+    assert.equal(found.tools[0].name, 'demo_tool');
+    const run = await ask('tools/call', { name: 'studio_run_tool', arguments: { name: 'demo_tool', arguments: { a: 1 } } });
+    assert.equal(run.isError, false);
+    assert.deepEqual(ran, [['demo_tool', { a: 1 }]]);
+  } finally {
+    await handlers.get('studioTools:smallList')({}, false);
+  }
+});
