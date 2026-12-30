@@ -60,8 +60,9 @@ export const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 
     return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
 };
 
-export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string }) => {
-    const mode = resolveBaseReferenceMode(reference);
+/** `baseLayer: false` keeps the character dressed: it never asks for the underwear or swimsuit base layer, whatever the card says. */
+export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string; baseLayer?: boolean }) => {
+    const mode = opts?.baseLayer === false ? 'outfit' : resolveBaseReferenceMode(reference);
     const firstOutfit = reference.outfits?.[0];
     const outfitLine = firstOutfit
         ? `wearing their first outfit: ${[firstOutfit.name, firstOutfit.description || firstOutfit.prompt].filter(Boolean).join(' — ')}`

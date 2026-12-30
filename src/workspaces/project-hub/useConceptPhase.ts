@@ -235,8 +235,11 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
         try {
-            const basePrompt = options?.characterBase && reference.type === 'character'
-                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options.includeCamera ?? isMultiAngleModel })
+            // A character is drawn from one prompt however it is started: pose, framing, plain background and clothes (audit F-0407).
+            // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed while an age typed
+            // only in the Age field is not yet read (owner row L-43).
+            const basePrompt = reference.type === 'character'
+                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
                 : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
             // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
