@@ -23,6 +23,8 @@ Use this page to turn your timeline into finished files. It has the same name, E
 
 ## Good to know
 - FFmpeg rendering needs the desktop app. By default files go to the project's exports folder.
+- Titles in the exported file are drawn the same way as in the monitor: the same size on the frame, place, slide and fade, keyframes, scale, blur and **auto contrast**. Export draws them first (the job shows **Drawing titles**), so a film with many or moving titles takes a little longer. Auto contrast checks the picture under a title four times a second. Titles are laid over the finished picture, also over clips on a higher track.
+- A clip with effects on a video that plays from a smaller preview copy is rendered from your original. If the computer cannot play the original (for example a ProRes .mov), a full-size copy of the used part is made first.
 - A title or overlay with transparency (for example a lower third) keeps its see-through background in the export. The export uses the original file you imported when it sits next to the project copy. Baked effect frames are reused only when nothing in the film has changed since the last job in the same run.
 - In a browser you can use **Fast (browser)** (WebM without audio), a PNG still or interchange files.
 - Interchange formats include FCPXML 1.10, OpenTimelineIO, Nuke and Natron. Import into other tools is not verified for all of them, and FCPXML is not for Premiere Pro.

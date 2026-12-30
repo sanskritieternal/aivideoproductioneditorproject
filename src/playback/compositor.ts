@@ -15,6 +15,7 @@ import { applyColorKeyToImageData, isUsableColorKey } from '../utils/colorKey.ts
 import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mergeFilterChunk } from '../utils/effects.ts';
 import { applyFxStack } from '../fx/preview.ts';
 import { interpolateKeyframes } from '../fx/keyframes.ts';
+import { drawTitle, type TitleContrast } from './titleDraw.ts';
 import { slideFrame } from '../utils/slideTransitions.ts';
 import { getActiveFrameRate } from '../utils/timecode.ts';
 import { frameSeekTime } from '../utils/frameRate.ts';
@@ -44,61 +45,6 @@ export const appendStyleEffectFilters = (base: string, effects: ActiveClipEffect
         next = mergeFilterChunk(next, chunk);
     });
     return next;
-};
-
-export const fillRoundedRect = (
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    radius: number,
-) => {
-    const safeRadius = Math.max(0, Math.min(radius, width / 2, height / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + safeRadius, y);
-    ctx.lineTo(x + width - safeRadius, y);
-    ctx.quadraticCurveTo(x + width, y, x + width, y + safeRadius);
-    ctx.lineTo(x + width, y + height - safeRadius);
-    ctx.quadraticCurveTo(x + width, y + height, x + width - safeRadius, y + height);
-    ctx.lineTo(x + safeRadius, y + height);
-    ctx.quadraticCurveTo(x, y + height, x, y + height - safeRadius);
-    ctx.lineTo(x, y + safeRadius);
-    ctx.quadraticCurveTo(x, y, x + safeRadius, y);
-    ctx.closePath();
-    ctx.fill();
-};
-
-export const sampleCanvasLuminance = (
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-) => {
-    const sx = Math.max(0, Math.floor(x));
-    const sy = Math.max(0, Math.floor(y));
-    const sw = Math.max(1, Math.min(ctx.canvas.width - sx, Math.ceil(width)));
-    const sh = Math.max(1, Math.min(ctx.canvas.height - sy, Math.ceil(height)));
-    if (sw <= 0 || sh <= 0) return null;
-
-    try {
-        const imageData = ctx.getImageData(sx, sy, sw, sh);
-        let total = 0;
-        let pixels = 0;
-        for (let index = 0; index < imageData.data.length; index += 4) {
-            const alpha = imageData.data[index + 3] / 255;
-            if (alpha <= 0.01) continue;
-            const r = imageData.data[index] / 255;
-            const g = imageData.data[index + 1] / 255;
-            const b = imageData.data[index + 2] / 255;
-            total += (0.2126 * r + 0.7152 * g + 0.0722 * b) * alpha;
-            pixels += 1;
-        }
-        return pixels > 0 ? total / pixels : null;
-    } catch {
-        return null;
-    }
 };
 
 export const drawTitleSafeGuides = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
@@ -397,6 +343,8 @@ export type FrameEnv = {
      * rendered file: the sound is still live, the picture comes from the file.
      */
     skipPicture?: boolean;
+    /** Told what auto contrast picked for each title drawn (the export's title bake reads it). */
+    onTitleDrawn?: (clipId: string, contrast: TitleContrast) => void;
 };
 
 /** Draws one frame of the timeline onto `env.canvas`. */
@@ -822,116 +770,8 @@ export const drawFrame = (env: FrameEnv): void => {
             ctx.globalCompositeOperation = 'source-over';
             ctx.restore();
             ctx.save();
-
-            const { content, font, size, color, position, background, autoContrast } = clip.textConfig;
-            const lines = content.split('\n').map((line) => line.trim()).filter(Boolean);
-            if (lines.length > 0) {
-                const textTransform = clip.transform || { scale: 1, opacity: 1, position: { x: 50, y: 50 } };
-                const textScale = Math.max(0.1, getKeyframeValue(clip.keyframes, 'scale', keyframeTime, textTransform.scale));
-                const textX = getKeyframeValue(clip.keyframes, 'x', keyframeTime, textTransform.position.x);
-                const textY = getKeyframeValue(clip.keyframes, 'y', keyframeTime, textTransform.position.y);
-                const textOpacity = Math.max(0, Math.min(1, getKeyframeValue(clip.keyframes, 'opacity', keyframeTime, textTransform.opacity)));
-                const textBlur = Math.max(0, getKeyframeValue(clip.keyframes, 'textBlur', keyframeTime, 0));
-                const lineHeight = size * 1.12;
-                const totalHeight = Math.max(lineHeight, lines.length * lineHeight);
-                ctx.font = `${size}px ${font}`;
-                const maxLineWidth = lines.reduce((max, line) => Math.max(max, ctx.measureText(line).width), size * 0.7);
-                let baseBlockX = (canvas.width - maxLineWidth) / 2;
-                let baseBlockY = (canvas.height - totalHeight) / 2;
-
-                if (position.includes('left')) baseBlockX = canvas.width * 0.08;
-                if (position.includes('right')) baseBlockX = canvas.width * 0.92 - maxLineWidth;
-                if (position.includes('top')) baseBlockY = canvas.height * 0.08;
-                if (position.includes('bottom')) baseBlockY = canvas.height * 0.9 - totalHeight;
-
-                const samplePaddingX = (background?.paddingX ?? 16) + 8;
-                const samplePaddingY = (background?.paddingY ?? 10) + 6;
-                const sampleWidth = maxLineWidth + samplePaddingX * 2;
-                const sampleHeight = totalHeight + samplePaddingY * 2;
-                const sampledLuminance = autoContrast ? sampleCanvasLuminance(
-                    ctx,
-                    baseBlockX - samplePaddingX,
-                    baseBlockY - samplePaddingY,
-                    sampleWidth,
-                    sampleHeight,
-                ) : null;
-
-                const resolvedBackground = background ? { ...background } : undefined;
-                let resolvedTextColor = color;
-                let resolvedStroke = 'rgba(2, 6, 23, 0.92)';
-
-                if (sampledLuminance !== null) {
-                    if (sampledLuminance > 0.58) {
-                        resolvedTextColor = '#0f172a';
-                        resolvedStroke = 'rgba(248, 250, 252, 0.9)';
-                        if (resolvedBackground) {
-                            resolvedBackground.color = '#f8fafc';
-                            resolvedBackground.opacity = Math.max(0.78, resolvedBackground.opacity ?? 0.78);
-                        }
-                    } else {
-                        resolvedTextColor = '#f8fafc';
-                        resolvedStroke = 'rgba(2, 6, 23, 0.96)';
-                        if (resolvedBackground) {
-                            resolvedBackground.color = '#020617';
-                            resolvedBackground.opacity = Math.max(0.72, resolvedBackground.opacity ?? 0.72);
-                        }
-                    }
-                }
-
-                const baseCenterX = baseBlockX + maxLineWidth / 2 + ((textX - 50) * canvas.width) / 100;
-                const baseCenterY = baseBlockY + totalHeight / 2 + ((textY - 50) * canvas.height) / 100;
-                const localBlockX = -maxLineWidth / 2;
-                const localBlockY = -totalHeight / 2;
-                const textXLocal = position.includes('left')
-                    ? localBlockX
-                    : position.includes('right')
-                        ? localBlockX + maxLineWidth
-                        : 0;
-
-                ctx.save();
-                ctx.globalAlpha = textOpacity;
-                ctx.translate(baseCenterX, baseCenterY);
-                ctx.scale(textScale, textScale);
-                ctx.textAlign = position.includes('left') ? 'left' : position.includes('right') ? 'right' : 'center';
-                ctx.textBaseline = 'top';
-                ctx.lineWidth = size / 10;
-
-                if (resolvedBackground && resolvedBackground.enabled !== false) {
-                    const paddingX = resolvedBackground.paddingX ?? 16;
-                    const paddingY = resolvedBackground.paddingY ?? 10;
-                    const radius = resolvedBackground.radius ?? 16;
-                    const boxHeight = totalHeight + paddingY * 2;
-                    const boxWidth = maxLineWidth + paddingX * 2;
-                    let fillX = localBlockX - paddingX;
-                    let fillY = localBlockY - paddingY;
-                    let fillWidth = boxWidth;
-
-                    if (resolvedBackground.style === 'lower-third-bar') {
-                        fillWidth = Math.max(boxWidth, canvas.width * 0.42);
-                        fillX = position.includes('right')
-                            ? localBlockX + maxLineWidth - fillWidth + paddingX
-                            : position.includes('center')
-                                ? -fillWidth / 2
-                                : localBlockX - paddingX;
-                    }
-
-                    ctx.save();
-                    ctx.globalAlpha = Math.max(0, Math.min(1, resolvedBackground.opacity ?? 0.72));
-                    ctx.fillStyle = resolvedBackground.color || '#020617';
-                    fillRoundedRect(ctx, fillX, fillY, fillWidth, boxHeight, radius);
-                    ctx.restore();
-                }
-
-                ctx.strokeStyle = resolvedStroke;
-                ctx.fillStyle = resolvedTextColor;
-                ctx.filter = textBlur > 0.01 ? `blur(${textBlur.toFixed(2)}px)` : 'none';
-                lines.forEach((line, index) => {
-                    const lineY = localBlockY + index * lineHeight;
-                    ctx.strokeText(line, textXLocal, lineY);
-                    ctx.fillText(line, textXLocal, lineY);
-                });
-                ctx.restore();
-            }
+            const contrast = drawTitle(ctx, clip, keyframeTime, canvas.width, canvas.height);
+            env.onTitleDrawn?.(clip.id, contrast);
         }
 
         ctx.restore();
