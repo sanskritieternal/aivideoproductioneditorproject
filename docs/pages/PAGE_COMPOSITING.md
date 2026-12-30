@@ -20,7 +20,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
 
 ## Steps
-1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**.
+1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**. A composition made from a video clip starts where the clip was trimmed and plays at the clip's speed.
 2. Add your sources from the **From Media** list.
 3. Build the shot in the view you prefer.
 4. Check the picture in the viewer.
@@ -31,6 +31,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - To keep the page safe, the app allows WebAssembly (needed to run the model) and downloads from Hugging Face only. Nothing else was opened.
 - 3D results are 8-bit pictures. Float nodes after a 3D node still work, but the 3D part has no values above white.
 - **Pose & Replace** asks who is in the video before it changes a person. Without an answer nothing is sent.
+- A clip with a speed ramp is used at its average speed. The first and last pictures are right, the ones between can differ a little from the timeline.
 - Render → Media makes a video in the desktop app. In a browser it saves a PNG still.
 - EXR files that use B44, HTJ2K or deep data cannot be read. Save them as ZIP, PIZ or DWAA first.
 - AI tools need API keys from Settings and can cost credits. This includes Reframe (MiniMax H3 Max) and Kling O3.

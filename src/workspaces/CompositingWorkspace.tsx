@@ -28,6 +28,7 @@ import CompositingNodeStudioView from '../components/CompositingNodeStudioView';
 import { type CompositingWorkspaceView } from '../utils/compositingNodeStudio';
 import { useCompositingAiLiveCommands, type CompositingAiLiveProps } from './fusion-shared/useCompositingAiLiveCommands';
 import CompShell from './fusion-pro/CompShell';
+import { clipCompOptions } from './fusion-shared/compModelExt';
 import { registerLiveCommands } from '../mcp/liveCommands.ts';
 
 interface CompositingWorkspaceProps extends SharedSequenceProps {
@@ -1630,7 +1631,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         onAddGeneratedMedia={onAddGeneratedMedia}
         onAddToTimeline={onAddToTimeline}
         clipMedia={timelineMedia && timelineMedia.type !== 'audio' ? timelineMedia : null}
-        clipDuration={timelineClip ? Math.max(0.04, timelineClip.end - timelineClip.start) : null}
+        clipTiming={timelineClip ? clipCompOptions(timelineClip) : null}
         onOpenTools={() => setPageMode('tools')}
         extrasStore={props.compositionsExtra}
         onStoreChange={props.onCompositionsChange}

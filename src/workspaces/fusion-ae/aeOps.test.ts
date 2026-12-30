@@ -52,7 +52,6 @@ import {
   toggleStopwatch,
   trimLayerIn,
   trimLayerOut,
-  wrapResolver,
   AE_COMMANDS,
 } from './aeOps.ts';
 
@@ -164,7 +163,7 @@ test('move and trim layers; media keeps content in place', () => {
   assert.equal(aeLayers(comp)[0].outPoint, 4);
 });
 
-test('render prep: solo, transparency and source offsets', () => {
+test('render prep: solo, transparency', () => {
   let { comp, ids } = threeLayers();
   comp = setLayerSwitch(comp, ids[1], 'solo', true);
   const prepared = prepareForRender(comp, { transparent: true });
@@ -173,12 +172,7 @@ test('render prep: solo, transparency and source offsets', () => {
   assert.equal(prepared.background, 'rgba(0,0,0,0)');
   assert.equal(getNode(comp, ids[0])!.enabled, true);
 
-  const r = newMediaLayer(base(), { id: 'clip', name: 'Clip', type: 'video', duration: 6 });
-  const trimmed = trimLayerIn(r.comp, r.layerId, 2);
-  const media = prepareForRender(trimmed).nodes.find((n) => n.type === 'media')!;
-  const calls: [string, number][] = [];
-  wrapResolver((id, t) => calls.push([id, t]))(media.mediaId!, 0.5);
-  assert.deepEqual(calls, [['clip', 2.5]]);
+  // Source offsets are applied by renderComposition, not here: see mediaResolver.test.ts.
 });
 
 test('switches: eye, lock, fx', () => {

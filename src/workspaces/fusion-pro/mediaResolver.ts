@@ -1,7 +1,8 @@
 /**
  * Media access for the composition viewers and the render-to-media export.
  *
- * Interactive: `useMediaResolver` keeps one <img>/<video> per media item and
+ * Interactive: `useMediaResolver` keeps one <img>/<video> per media item (a video
+ * shown at two places at once gets one per place) and
  * seeks videos to the requested time; whenever a frame arrives (load,
  * seeked) the resolver function changes identity so viewers re-render.
  *
@@ -10,7 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem } from '../../types';
-import type { Composition } from '../fusion-shared/compModel';
+import { mediaStreamOf, mediaTimeAt, type CompNode, type Composition } from '../fusion-shared/compModel';
 import type { MediaResolver } from '../fusion-shared/renderComp';
 import { exrUrlOf, isExrMedia, loadExr } from '../../media/exr/exrLoader';
 
@@ -18,6 +19,9 @@ import { exrUrlOf, isExrMedia, loadExr } from '../../media/exr/exrLoader';
 type Entry = { url: string; el: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement; kind: 'image' | 'video' | 'exr'; failed?: boolean; ready?: boolean; loading?: Promise<void> };
 
 const mediaUrl = (item: MediaItem) => (isExrMedia(item) ? exrUrlOf(item) : item.url || item.sourceUrl || '');
+
+/** Stills need one element per file; a video one per stream. */
+const elementKey = (item: MediaItem, stream = 0) => (item.type === 'video' && stream ? `${item.id}#${stream}` : item.id);
 
 const createElement = (item: MediaItem, onFrame: () => void, onFail: () => void): Entry | null => {
   const url = mediaUrl(item);
@@ -86,22 +90,23 @@ export function useMediaResolver(mediaItems: MediaItem[], fps = 24): { resolveMe
   const byId = useMemo(() => new Map(mediaItems.map((item) => [item.id, item])), [mediaItems]);
 
   const resolveMedia = useCallback<MediaResolver>(
-    (mediaId, timeSeconds) => {
+    (mediaId, timeSeconds, stream) => {
       const item = byId.get(mediaId);
       if (!item) return null;
-      let entry = cache.current.get(mediaId);
+      const key = elementKey(item, stream);
+      let entry = cache.current.get(key);
       if (entry && entry.url !== mediaUrl(item)) {
         entry.el.removeAttribute('src');
         entry = undefined;
       }
       if (!entry) {
         const created = createElement(item, bump, () => {
-          const current = cache.current.get(mediaId);
+          const current = cache.current.get(key);
           if (current) current.failed = true;
           bump();
         });
         if (!created) return null;
-        cache.current.set(mediaId, created);
+        cache.current.set(key, created);
         entry = created;
       }
       if (entry.kind === 'video') {
@@ -154,15 +159,16 @@ export type ExportMedia = {
 export async function createExportMedia(comp: Composition, mediaItems: MediaItem[]): Promise<ExportMedia> {
   const byId = new Map(mediaItems.map((item) => [item.id, item]));
   const entries = new Map<string, Entry>();
-  const mediaNodes = comp.nodes.filter((node) => node.type === 'media' && node.mediaId);
-  for (const node of mediaNodes) {
-    const id = node.mediaId!;
-    if (entries.has(id)) continue;
-    const item = byId.get(id);
+  const mediaNodes: { node: CompNode; key: string }[] = [];
+  for (const node of comp.nodes) {
+    const item = node.type === 'media' && node.mediaId ? byId.get(node.mediaId) : undefined;
     if (!item) continue;
+    const key = elementKey(item, mediaStreamOf(comp, node));
+    mediaNodes.push({ node, key });
+    if (entries.has(key)) continue;
     const entry = createElement(item, () => undefined, () => undefined);
     if (!entry) continue;
-    entries.set(id, entry);
+    entries.set(key, entry);
     try {
       if (entry.kind === 'exr') await entry.loading;
       else if (entry.kind === 'image') {
@@ -174,11 +180,13 @@ export async function createExportMedia(comp: Composition, mediaItems: MediaItem
   }
   return {
     async prepare(t) {
-      for (const node of mediaNodes) {
-        const entry = entries.get(node.mediaId!);
+      // Only the nodes on screen at `t`: the same test as renderComp's.
+      for (const { node, key } of mediaNodes) {
+        if (!node.enabled || (node.inPoint !== undefined && t < node.inPoint) || (node.outPoint !== undefined && t >= node.outPoint)) continue;
+        const entry = entries.get(key);
         if (!entry || entry.kind !== 'video' || entry.failed) continue;
         const video = entry.el as HTMLVideoElement;
-        const local = Math.max(0, t - (node.inPoint ?? 0));
+        const local = Math.max(0, mediaTimeAt(node, t));
         const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
         const target = duration ? Math.min(duration - 0.001, local) : local;
         if (Math.abs(video.currentTime - target) < 1e-3 && video.readyState >= 2) continue;
@@ -187,8 +195,9 @@ export async function createExportMedia(comp: Composition, mediaItems: MediaItem
         await seeked.catch(() => undefined);
       }
     },
-    resolve: (mediaId) => {
-      const entry = entries.get(mediaId);
+    resolve: (mediaId, _timeSeconds, stream) => {
+      const item = byId.get(mediaId);
+      const entry = item ? entries.get(elementKey(item, stream)) : undefined;
       return entry && isReady(entry) ? entry.el : null;
     },
     dispose() {

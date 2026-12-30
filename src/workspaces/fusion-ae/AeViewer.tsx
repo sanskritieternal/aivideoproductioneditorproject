@@ -6,12 +6,12 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Composition } from '../fusion-shared/compModel.ts';
-import { getNode, paramsAt } from '../fusion-shared/compModel.ts';
+import { getNode, mediaStreamOf, mediaTimeAt, paramsAt } from '../fusion-shared/compModel.ts';
 import type { MediaResolver } from '../fusion-shared/renderComp.ts';
 import { renderComposition } from '../fusion-shared/renderComp.ts';
 import { onCompInvalidate } from '../fusion-shared/compAsync.ts';
 import type { AeLayer, AeUiState, MaskRect } from './aeOps.ts';
-import { ensureTransform, formatTimecode, layerCorners, P_OFFSET, panBehind, prepareForRender, propValueAt, setPropValue, wrapResolver } from './aeOps.ts';
+import { ensureTransform, formatTimecode, layerCorners, panBehind, prepareForRender, propValueAt, setPropValue } from './aeOps.ts';
 
 export type GestureApi = {
   /** Starts an undoable drag; returns the comp snapshot to derive from. */
@@ -85,8 +85,6 @@ export default function AeViewer(props: Props) {
   const [textEdit, setTextEdit] = useState<{ layerId: string; x: number; y: number; value: string } | null>(null);
   const drag = useRef<null | { kind: string; start: { x: number; y: number }; client: { x: number; y: number }; snapshot?: Composition; data?: unknown }>(null);
 
-  const resolver = useMemo(() => wrapResolver(props.resolveMedia), [props.resolveMedia]);
-
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -123,7 +121,7 @@ export default function AeViewer(props: Props) {
       const t0 = performance.now();
       try {
         const prepared = prepareForRender(comp, { transparent: ui.transparency });
-        const out = renderComposition(prepared, time, resolver, { width: rw, height: rh });
+        const out = renderComposition(prepared, time, props.resolveMedia, { width: rw, height: rh });
         if (canvas.width !== rw) canvas.width = rw;
         if (canvas.height !== rh) canvas.height = rh;
         const ctx = canvas.getContext('2d');
@@ -139,7 +137,7 @@ export default function AeViewer(props: Props) {
     });
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [comp, time, rw, rh, ui.transparency, resolver, tick]);
+  }, [comp, time, rw, rh, ui.transparency, props.resolveMedia, tick]);
 
   const toComp = useCallback(
     (clientX: number, clientY: number) => {
@@ -158,7 +156,7 @@ export default function AeViewer(props: Props) {
       if (src.type === 'media' && src.mediaId) {
         let size: { width: number; height: number } | null = null;
         try {
-          size = sourceSize(props.resolveMedia(src.mediaId, Math.max(0, time - layer.inPoint + Number(src.params[P_OFFSET] ?? 0))));
+          size = sourceSize(props.resolveMedia(src.mediaId, Math.max(0, mediaTimeAt({ ...src, inPoint: layer.inPoint }, time)), mediaStreamOf(comp, src)));
         } catch {
           size = null;
         }
