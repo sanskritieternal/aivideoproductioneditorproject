@@ -79,7 +79,7 @@ const runEdit = (ctx: StudioToolContext, edit: () => EditResult<TimelineClip>, a
     ctx.actions.selectClip(result.selectId);
     if (typeof result.playhead === 'number') ctx.actions.setPlayhead(result.playhead);
     const clip = result.clips.find((entry) => entry.id === result.selectId) || null;
-    return { clipId: result.selectId, trackId: result.trackId ?? null, addedTrackId, clip, playhead: result.playhead ?? null, clipCount: result.clips.length };
+    return { clipId: result.selectId, trackId: result.trackId ?? null, addedTrackId, clip, playhead: result.playhead ?? null, clipCount: result.clips.length, ...(result.note ? { note: result.note } : {}) };
 };
 
 const at = (ctx: StudioToolContext, args: Record<string, unknown>, key = 'at') =>

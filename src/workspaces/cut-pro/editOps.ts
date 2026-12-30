@@ -11,6 +11,8 @@
  * `onBatchUpdateClips` and to the MCP tools.
  */
 
+import { sliceKeyframes } from '../../fx/keyframes.ts';
+
 export type CutClip = {
     id: string;
     mediaId: string;
@@ -40,7 +42,8 @@ export type EditFailure = {
     message: string;
     needsTrack?: 'video' | 'audio';
 };
-export type EditSuccess<T> = { ok: true; clips: T[]; selectId: string | null; playhead?: number; trackId?: string };
+/** `note` says when the edit did something other than the plain thing, so the page and the agent can tell the user. */
+export type EditSuccess<T> = { ok: true; clips: T[]; selectId: string | null; playhead?: number; trackId?: string; note?: string };
 export type EditResult<T> = EditSuccess<T> | EditFailure;
 
 /** Type guard (works without strictNullChecks, where `!result.ok` does not narrow). */
@@ -190,7 +193,9 @@ export function createClip<T extends CutClip>(source: EditSource, trackId: strin
 
 const shiftKeyframes = <T extends CutClip>(clip: T, sourceOffset: number): T => {
     if (!clip.keyframes || Math.abs(sourceOffset) < EPS) return clip;
-    return { ...clip, keyframes: clip.keyframes.map((frame) => ({ ...frame, time: frame.time - sourceOffset })).filter((frame) => frame.time >= -EPS) };
+    // A head that is pulled back out (a negative offset) only moves the keyframes later.
+    if (sourceOffset < 0) return { ...clip, keyframes: clip.keyframes.map((frame) => ({ ...frame, time: frame.time - sourceOffset })) };
+    return { ...clip, keyframes: sliceKeyframes(clip.keyframes, sourceOffset) };
 };
 
 /** Splits a clip at sequence time `at`. Null when `at` is not strictly inside. Keyframes follow their half. */
@@ -205,8 +210,8 @@ export function splitClip<T extends CutClip>(clip: T, at: number, rightId: strin
     const right: T = { ...clip, id: rightId, start: at, sourceIn: sourceAt, sourceOut: sOut, duration: sOut - sourceAt };
     delete (left as CutClip).transitionOut;
     if (clip.keyframes) {
-        left.keyframes = clip.keyframes.filter((frame) => frame.time <= offset + EPS);
-        right.keyframes = clip.keyframes.filter((frame) => frame.time >= offset - EPS).map((frame) => ({ ...frame, id: `${frame.id}-r`, time: Math.max(0, frame.time - offset) }));
+        left.keyframes = sliceKeyframes(clip.keyframes, 0, offset);
+        right.keyframes = sliceKeyframes(clip.keyframes, offset).map((frame) => ({ ...frame, id: `${frame.id}-r` }));
     }
     return [left, right];
 }
@@ -309,11 +314,26 @@ export function rippleOverwrite<T extends CutClip>(clips: T[], tracks: CutTrack[
     const unlocked = unlockedIds(tracks);
     const oldEnd = target.end;
     const clip = createClip<T>(source, track.id, target.start, makeId());
-    const rest = clips.filter((entry) => entry.id !== target.id).map((entry) => {
-        if (!unlocked.has(entry.trackId) || entry.start < oldEnd - 1e-3) return entry;
-        return { ...entry, start: entry.start + delta, end: entry.end + delta };
+    const others = clips.filter((entry) => entry.id !== target.id);
+    const moves = (entry: T) => unlocked.has(entry.trackId) && entry.start >= oldEnd - 1e-3;
+    // When the sequence gets shorter, a track moves left only as far as it has room: a long clip that stays where it is is never
+    // covered by the clips coming after it (audit F-0477).
+    const shiftOf = new Map<string, number>();
+    let held = false;
+    for (const trackOf of new Set(others.filter(moves).map((entry) => entry.trackId))) {
+        const onTrack = others.filter((entry) => entry.trackId === trackOf);
+        const first = Math.min(...onTrack.filter(moves).map((entry) => entry.start));
+        const stays = Math.max(-Infinity, ...onTrack.filter((entry) => !moves(entry) && entry.start < first).map((entry) => entry.end), trackOf === track.id ? clip.start + length : -Infinity);
+        const shift = delta < 0 ? Math.min(0, Math.max(delta, stays - first)) : delta;
+        if (shift !== delta) held = true;
+        shiftOf.set(trackOf, shift);
+    }
+    const rest = others.map((entry) => {
+        if (!moves(entry)) return entry;
+        const shift = shiftOf.get(entry.trackId) ?? delta;
+        return { ...entry, start: entry.start + shift, end: entry.end + shift };
     });
-    return { ok: true, clips: [...rest, clip], selectId: clip.id, playhead: target.start + length, trackId: track.id };
+    return { ok: true, clips: [...rest, clip], selectId: clip.id, playhead: target.start + length, trackId: track.id, ...(held ? { note: 'Clips on another track were moved only up to the end of the clip before them, so nothing overlaps. Check their sync.' } : {}) };
 }
 
 /**

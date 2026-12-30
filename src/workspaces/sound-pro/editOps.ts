@@ -13,6 +13,7 @@
  */
 
 import type { EditMode } from './model.ts';
+import { splitClipAt as cutClip } from '../edit-pro/editOps.ts';
 
 export type EditClip = {
   id: string;
@@ -133,14 +134,11 @@ export const trimClip = <T extends EditClip>(
 export const splitClipAt = <T extends EditClip>(clips: T[], clipId: string, time: number, newId: string): T[] => {
   const clip = clips.find((c) => c.id === clipId);
   if (!clip || !(time > clip.start + MIN_CLIP_SEC / 2) || !(time < clip.end - MIN_CLIP_SEC / 2)) return clips;
-  const speed = Math.max(0.05, clip.speed || 1);
-  const sourceIn = clip.sourceIn ?? 0;
-  const sourceOut = clip.sourceOut ?? sourceIn + clip.duration;
-  const splitSource = sourceIn + (time - clip.start) * speed;
-  const first = { ...clip, end: time, sourceOut: splitSource, duration: splitSource - sourceIn };
-  const second = { ...clip, id: newId, start: time, sourceIn: splitSource, sourceOut, duration: sourceOut - splitSource };
+  // The cut itself is the Edit page's, so keyframes and source times are shared out the same way (audit F-0384).
+  const parts = cutClip({ ...clip, sourceOut: clip.sourceOut ?? (clip.sourceIn ?? 0) + clip.duration }, time, newId);
+  if (!parts) return clips;
   const index = clips.findIndex((c) => c.id === clipId);
-  return [...clips.slice(0, index), first, second, ...clips.slice(index + 1)];
+  return [...clips.slice(0, index), ...parts, ...clips.slice(index + 1)] as T[];
 };
 
 export const deleteClips = <T extends EditClip>(clips: T[], clipIds: string[], mode: EditMode): T[] => {

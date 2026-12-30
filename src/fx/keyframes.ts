@@ -108,3 +108,38 @@ export function shiftKeyframeTimes<T extends TimedValue>(points: readonly T[], s
 export function sortKeyframes<T extends TimedValue>(points: readonly T[]): T[] {
   return byTime(points);
 }
+
+type CutFrame = { id: string; time: number; value?: number; easing?: string; property?: string; targetEffectId?: string };
+
+/**
+ * The keyframes of the part [from, to] of a clip (clip-relative times), rebased to start at 0. Where the cut falls inside a change,
+ * each side gets a keyframe with the value at the cut, so picture and sound stay as they were (audit F-0182, F-0384).
+ * The one rule for every editor that cuts a clip.
+ */
+export function sliceKeyframes<T extends CutFrame>(frames: readonly T[], from: number, to = Infinity): T[] {
+  const near = 1e-6;
+  const out: T[] = frames.filter((frame) => frame.time >= from - near && frame.time <= to + near)
+    .map((frame) => ({ ...frame, time: Math.max(0, frame.time - from) }));
+  const groups = new Map<string, T[]>();
+  for (const frame of frames) {
+    if (typeof frame.value !== 'number') continue;
+    const key = `${frame.property ?? ''}|${frame.targetEffectId ?? ''}`;
+    groups.set(key, [...(groups.get(key) ?? []), frame]);
+  }
+  for (const group of groups.values()) {
+    const sorted = byTime(group as Array<T & TimedValue>);
+    const valueAt = (time: number) => interpolateKeyframes(sorted, time, sorted[0].value);
+    const has = (time: number) => sorted.some((frame) => Math.abs(frame.time - time) <= near);
+    const boundary = (like: T, at: number, easing: string): T => ({ ...like, id: `${like.id}-cut`, time: at - from, value: valueAt(at), easing });
+    // The start of this part: something before it was dropped.
+    const before = sorted.filter((frame) => frame.time < from - near).pop();
+    if (before && !has(from)) out.push(boundary(before, from, before.easing === 'hold' ? 'hold' : 'linear'));
+    // The end of this part: the change goes on after it.
+    const after = sorted.find((frame) => frame.time > to + near);
+    if (after && !has(to)) {
+      const previous = sorted.filter((frame) => frame.time < to - near).pop();
+      out.push(boundary(after, to, previous?.easing === 'hold' ? 'hold' : after.easing ?? 'linear'));
+    }
+  }
+  return out.sort((a, b) => a.time - b.time);
+}

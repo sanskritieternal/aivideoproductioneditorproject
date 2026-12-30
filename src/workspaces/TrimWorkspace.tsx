@@ -143,7 +143,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         onBatchUpdateClips(result.clips);
         onSelectClip(result.selectId);
         if (typeof result.playhead === 'number') onPlayheadUpdate(result.playhead);
-        say(label);
+        say(result.note ? `${label}. ${result.note}` : label);
         return true;
     }, [onBatchUpdateClips, onSelectClip, onPlayheadUpdate, say]);
 
