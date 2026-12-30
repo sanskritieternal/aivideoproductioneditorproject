@@ -2173,7 +2173,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
                 ...(plain ? [] : midjourneyStyleRefs()),
             ];
-            const images = await generateImagesWithMidjourney(prompt, { aspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams });
+            const images = await generateImagesWithMidjourney(prompt, { aspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams, unattended: opts?.unattended });
             if (!images.length) throw new Error('Midjourney returned no images.');
             image = images[0];
         } else if (isHiggsfieldImageModel(selectedReferenceModel)) {

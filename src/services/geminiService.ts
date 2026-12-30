@@ -1,3 +1,4 @@
+import { usablePrompt } from './aiAnswer.ts';
 import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration } from "@google/genai";
 import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
 import { interactionMedia, nanoBanana3Request, omniVideoRequest, speechRequest, speechWavBytes } from './geminiInteractions.ts';
@@ -3775,7 +3776,7 @@ export const generateMotionPromptForShot = async (
     const content = buildMotionPromptRequest(script, shotNumber, shotDescription, stylePrompt, aspectRatioGuidance);
 
     if (shouldUseReplicateForGoogleModels()) {
-        return generateTextWithGemini3ProReplicate(content);
+        return usablePrompt(await generateTextWithGemini3ProReplicate(content), 'motion prompt');
     }
 
     const ai = getAiClient();
@@ -3783,7 +3784,7 @@ export const generateMotionPromptForShot = async (
         model: GEMINI_TEXT_MODEL_PRO,
         contents: content,
     }));
-    return response.text;
+    return usablePrompt(response.text, 'motion prompt');
 };
 
 export const getAudioSuggestions = async (timelineClips: any[], mediaItems: MediaItem[]): Promise<string> => {

@@ -19,3 +19,12 @@ test('the storyboard preview and Generate build the words in one place (audit F-
   assert.match(read('../workspaces/project-hub/StoryboardPhase.tsx'), /final=\{\{ later: preview\.later \}\}/);
   assert.doesNotMatch(read('../workspaces/ProjectHubWorkspace.tsx'), /const previewStoryboardPrompt/);
 });
+
+test('a softer Midjourney prompt is sent only on a yes, and a reply too short to be a prompt is refused', async () => {
+  const service = read('./midjourneyAgentService.ts');
+  assert.match(service, /if \(options\.unattended\) throw error;/);
+  assert.match(service, /if \(!send\) throw error;/);
+  const { usablePrompt } = await import('./aiAnswer.ts');
+  assert.throws(() => usablePrompt('ok.', 'motion prompt'), /no usable motion prompt/);
+  assert.equal(usablePrompt('She turns slowly toward the door.', 'motion prompt'), 'She turns slowly toward the door.');
+});

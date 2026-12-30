@@ -1,6 +1,7 @@
 import { MediaItem } from '../types';
 import { getBase64FromUrl } from '../utils/helpers';
 import { isModerationError, softenPromptForModeration } from './promptModeration';
+import { confirmAction } from './appDialogs';
 
 /**
  * Renderer-side face of "Jeff", the Midjourney browser agent that lives in the
@@ -168,7 +169,7 @@ const nextPromptAfterModeration = async (prompt: string, attempt: number, reason
 
 /**
  * Run one Midjourney job and return its four images as MediaItems.
- * A moderated prompt is softened and resubmitted automatically (up to three
+ * A moderated prompt is softened and, on the person's yes, sent again (up to three
  * attempts); the returned items carry the prompt that finally went through.
  * The first item carries all four urls in `imageVersions` so callers that only
  * take a single image still keep the whole grid.
@@ -184,6 +185,8 @@ export const generateImagesWithMidjourney = async (
     styleWeight?: number;
     /** Overrides the agent's built-in defaults ("--v 8.2 --style raw"). */
     defaultParams?: string;
+    /** No one is there to answer: a blocked prompt stops instead of being rewritten. */
+    unattended?: boolean;
   } = {},
 ): Promise<MediaItem[]> => {
   const bridge = api();
@@ -217,7 +220,10 @@ export const generateImagesWithMidjourney = async (
       const reason = error instanceof Error ? error.message : String(error);
       const softened = await nextPromptAfterModeration(currentPrompt, attempt, reason);
       if (softened.trim() === currentPrompt.trim()) throw error;
-      console.info(`[midjourney] prompt blocked (attempt ${attempt}); retrying with a softened prompt.`);
+      // The new wording is shown and sent only on a yes: it can drop whole sentences.
+      if (options.unattended) throw error;
+      const send = await confirmAction(`Midjourney blocked this prompt.\n\nYour words:\n${prompt}\n\nSofter words:\n${softened}\n\nSend the softer words?`, { title: 'Blocked by Midjourney', confirmLabel: 'Send softer words', cancelLabel: 'Do not send' });
+      if (!send) throw error;
       currentPrompt = softened;
     }
   }

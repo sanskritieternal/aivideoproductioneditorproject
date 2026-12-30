@@ -496,7 +496,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     });
                     mjRefs.push(...midjourneyStyleRefs());
                     if (compositionData) mjRefs.unshift({ url: `data:${compositionData.mimeType};base64,${compositionData.base64}`, name: 'composition.png', role: 'image' });
-                    const images = await generateImagesWithMidjourney(fullPrompt, { aspectRatio: effectiveAspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams });
+                    const images = await generateImagesWithMidjourney(fullPrompt, { aspectRatio: effectiveAspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams, unattended: runOptions?.unattended });
                     if (!images.length) throw new Error('Midjourney returned no images.');
                     imageMedia = images[0];
                 } else if (activeReferenceModel === 'qwen-2512') {
