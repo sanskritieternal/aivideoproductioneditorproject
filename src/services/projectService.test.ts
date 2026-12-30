@@ -229,16 +229,16 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
     } as any, 'Test project');
 
     const record = savedProject.references[0];
-    assert.match(record.turnaroundUrls.front, /^media\/images\/references\/sheet\/.+\/turnaround_front\.jpg$/);
-    assert.match(record.turnaroundUrls.back, /turnaround_back\.jpg$/);
-    assert.match(record.turnaroundUrls.frontLeft, /turnaround_frontleft\.jpg$/, 'the 3/4 view is saved as its own file');
-    assert.match(record.turnaroundUrls.sideRight, /turnaround_sideright\.jpg$/, 'the right side is saved as its own file');
+    assert.match(record.turnaroundUrls.front, /^media\/images\/references\/sheet\/.+\/turnaround_front_[0-9a-f]{10}\.jpg$/);
+    assert.match(record.turnaroundUrls.back, /turnaround_back_[0-9a-f]{10}\.jpg$/);
+    assert.match(record.turnaroundUrls.frontLeft, /turnaround_frontleft_[0-9a-f]{10}\.jpg$/, 'the 3/4 view is saved as its own file');
+    assert.match(record.turnaroundUrls.sideRight, /turnaround_sideright_[0-9a-f]{10}\.jpg$/, 'the right side is saved as its own file');
     assert.equal('side' in record.turnaroundUrls, false);
-    assert.match(record.expressionSet[0].url, /expression_e1\.jpg$/);
+    assert.match(record.expressionSet[0].url, /expression_e1_[0-9a-f]{10}\.jpg$/);
     assert.equal(record.expressionSet[0].label, 'Happy');
     assert.equal(record.expressionSet[1].url, '', 'an expression with no picture stays empty');
-    assert.match(record.materialSwatches[0].url, /swatch_s1\.jpg$/);
-    assert.match(record.scaleReferenceUrl, /scale_reference\.jpg$/);
+    assert.match(record.materialSwatches[0].url, /swatch_s1_[0-9a-f]{10}\.jpg$/);
+    assert.match(record.scaleReferenceUrl, /scale_reference_[0-9a-f]{10}\.jpg$/);
     assert.ok(JSON.stringify(savedProject).length < 20_000, 'no picture is left inline in project.json');
     for (const path of [record.turnaroundUrls.front, record.turnaroundUrls.back, record.expressionSet[0].url, record.materialSwatches[0].url, record.scaleReferenceUrl]) {
       assert.ok(savedAssets.some((asset) => asset.relativePath === path), `${path} is written as a file`);
@@ -253,7 +253,7 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
     assert.match(String(back.turnaroundUrls?.sideRight), /^file:/);
     assert.equal('frontRight' in (back.turnaroundUrls || {}), false, 'a view that was never made stays absent');
     assert.equal(back.turnaroundUrls?.side, 'data:image/png;base64,AQID');
-    assert.match(String(back.expressionSet?.[0].url), /^file:.*expression_e1\.jpg$/);
+    assert.match(String(back.expressionSet?.[0].url), /^file:.*expression_e1_[0-9a-f]{10}\.jpg$/);
     assert.equal(back.expressionSet?.[1].url, '');
     assert.match(String(back.materialSwatches?.[0].url), /^file:/);
     assert.match(String(back.scaleReferenceUrl), /^file:/);
@@ -479,7 +479,7 @@ test('earlier takes filmed in this session are saved, once; a take that can no l
     else delete (globalThis as { window?: unknown }).window;
   }
   const shot = saves[0].project.projectHub.shotPrompts[0];
-  assert.deepEqual(shot.videoVersionPaths, ['media/videos/storyboards/shot_01_video_v1.mp4', 'media/videos/storyboards/shot_01_video_v2.mp4']);
+  assert.match(shot.videoVersionPaths.join(' '), /^media\/videos\/storyboards\/shot_01_video_v1_[0-9a-f]{10}\.mp4 media\/videos\/storyboards\/shot_01_video_v2_[0-9a-f]{10}\.mp4$/);
   assert.equal(shot.videoPath, shot.videoVersionPaths[1]);
   assert.equal(shot.selectedVideoIndex, 1);
   const written = (save: any) => (save.assets || []).filter((asset: any) => asset.relativePath.includes('videos')).map((asset: any) => asset.data.byteLength);

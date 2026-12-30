@@ -67,6 +67,8 @@ type RunnerRefs = {
   getState: AutonomousDeps['getState'];
 };
 
+const STOP_NOTICE = 'Stopping: nothing more is sent. A picture or clip already sent to the provider may still be finished and charged.';
+
 export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const [snapshot, setSnapshot] = useState<AutonomousQueueSnapshot | null>(null);
   const queueRef = useRef<AutonomousQueue | null>(null);
@@ -144,6 +146,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
             getState,
             scriptFolderFor: (projectPath) => readLinks()[projectPath] || null,
             checkpoint: () => checkpoint(path),
+            isCancelled: () => stopRef.current || stoppedProjectsRef.current.has(path),
             // Project Setup's "Pause for my OK": the choice saved for this project decides whether the run waits here.
             beforeStep: (step) => {
               const mode = readProjectHubUiPrefs(path.trim().toLowerCase()).setup?.pauseMode ?? 'step';
@@ -192,9 +195,16 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
 
   const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
   const resume = useCallback(() => { holdRef.current = false; setHoldReason(null); queueRef.current?.resume(); }, []);
-  const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; setHoldReason(null); queueRef.current?.stop(); }, []);
+  const stop = useCallback(() => {
+    if (['running', 'pausing'].includes(queueRef.current?.snapshot().status ?? '')) notify(STOP_NOTICE, { tone: 'info' });
+    stopRef.current = true; holdRef.current = false; setHoldReason(null); queueRef.current?.stop(); }, []);
   const retryProject = useCallback((path: string) => { stoppedProjectsRef.current.delete(path); queueRef.current?.retryProject(path); }, []);
-  const stopProject = useCallback((path: string) => queueRef.current?.stopProject(path) ?? false, []);
+  const stopProject = useCallback((path: string) => {
+    const working = queueRef.current?.snapshot().projects.find((item) => item.path === path)?.status === 'running';
+    const stopped = queueRef.current?.stopProject(path) ?? false;
+    if (stopped && working) notify(STOP_NOTICE, { tone: 'info' });
+    return stopped;
+  }, []);
   const holdProject = useCallback((path: string) => queueRef.current?.holdProject(path) ?? false, []);
   const releaseProject = useCallback((path: string) => queueRef.current?.releaseProject(path) ?? false, []);
   const relinkScriptFolder = useCallback(async (path: string) => {

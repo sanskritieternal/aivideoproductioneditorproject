@@ -12,7 +12,7 @@ import { SparklesIcon, TrashIcon, DownloadIcon, LandscapeIcon } from './icons';
 
 interface ExtraAssetsSectionProps {
     extraAssets: ExtraAssetsState | null;
-    onChange: (next: ExtraAssetsState) => void;
+    onChange: (update: (latest: ExtraAssetsState) => ExtraAssetsState) => void;
     references?: ReferenceItem[];
     shotPrompts?: ShotPrompt[];
     storyTitle?: string;
@@ -40,9 +40,10 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
     const updateAssets = useCallback(
         (update: (prev: ExtraAsset[]) => ExtraAsset[]) => {
-            onChange({ ...state, assets: update(state.assets) });
+            // The newest list, not the one of the click: two pictures can be in the making at once (F-0051).
+            onChange((latest) => ({ ...latest, assets: update(latest?.assets || []) }));
         },
-        [state, onChange]
+        [onChange]
     );
 
     const addAsset = useCallback(

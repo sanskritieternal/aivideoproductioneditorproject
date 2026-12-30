@@ -210,3 +210,27 @@ test('a project path written with other slashes, case or a closing slash is the 
   assert.equal(samePath('F:\\Films\\QA Realm\\', 'f:/films/qa realm'), true);
   assert.equal(samePath('F:\\films\\a', 'F:\\films\\b'), false);
 });
+
+test('Stop sends no further shot from the group that is running (audit F-0082)', async () => {
+  const { deps, state, wasExported } = makeDeps();
+  let stopped = false;
+  const sent: number[] = [];
+  state.shotPrompts.forEach((shot) => { shot.imageUrl = 'f'; });
+  state.references = [];
+  deps.chunkSize = 8;
+  // The editor's shot loop asks before every shot whether to go on, as project_generate_shot_videos does.
+  deps.tools.project_generate_shot_videos = async ({ shots, __isCancelled }: { shots: number[]; __isCancelled?: () => boolean }) => {
+    for (const shot of shots) {
+      if (__isCancelled?.()) break;
+      sent.push(shot);
+      stopped = true;
+    }
+    return { results: [] };
+  };
+  deps.isCancelled = () => stopped;
+  deps.checkpoint = async () => { if (stopped) throw new Error('Stopped'); };
+  const result = await runAutonomousProject('/p', deps) as { ok: boolean };
+  assert.equal(result.ok, false);
+  assert.deepEqual(sent, [1]);
+  assert.equal(wasExported(), false);
+});

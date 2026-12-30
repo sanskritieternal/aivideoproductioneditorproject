@@ -476,7 +476,7 @@ export type ConceptPhaseProps = {
   handleGenerateAllCharacterOutfits: () => Promise<void>;
   handleGenerateAllPrompts: () => Promise<void>;
   handleGenerateAllReferenceAngles: (referenceType: ReferenceItem["type"]) => Promise<void>;
-  handleGenerateCharacterOutfits: (characterId: string, options?: { count?: number; }) => Promise<void>;
+  handleGenerateCharacterOutfits: (characterId: string, options?: { count?: number; }) => Promise<unknown>;
   handleGenerateCharacterProfile: (characterId: string) => Promise<void>;
   handleGenerateCharacterSwimsuitBase: (characterId: string) => Promise<void>;
   handleGenerateEnvironmentWorld: (referenceId: string) => Promise<void>;
@@ -710,12 +710,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </>
                                         )}
                                         <button
-                                            onClick={() => {
-                                                if (canGenerateStoryboard) {
-                                                    void handleGenerateStoryboard();
-                                                }
-                                                setActivePhase('storyboard');
-                                            }}
+                                            onClick={() => setActivePhase('storyboard')}
                                             className={`app-button ${references.every((ref) => ref.imageUrl || ref.voiceOnly) && references.length > 0 ? 'app-primary' : 'app-secondary'} phase-next`}
                                         >
                                             Next: Storyboard <span aria-hidden="true">→</span>

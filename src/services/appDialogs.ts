@@ -31,6 +31,8 @@ export type AppConfirmation = {
   title?: string;
   message: string;
   confirmLabel: string;
+  /** A second yes, between Cancel and the confirm button. */
+  extraLabel?: string;
   cancelLabel: string;
   danger: boolean;
   /** Present for a text question (promptText): the box shows one text field. */
@@ -163,6 +165,32 @@ export const confirmAction = (
   confirmations = [...confirmations, confirmation];
   return new Promise<boolean>((resolve) => {
     resolvers.set(confirmation.id, resolve);
+    emit();
+  });
+};
+
+/**
+ * A question with a second way to say yes ("Add" beside "Replace"). Resolves 'confirm', 'extra' or 'cancel'.
+ * It starts on Cancel when one of the answers removes something.
+ */
+export const chooseAction = (
+  message: unknown,
+  options: { title?: string; confirmLabel: string; extraLabel: string; cancelLabel?: string; danger?: boolean },
+): Promise<'confirm' | 'extra' | 'cancel'> => {
+  if (listeners.size === 0) return Promise.resolve('cancel');
+  const confirmation: AppConfirmation = {
+    id: nextId('choose'),
+    title: options.title,
+    message: String(message ?? '').trim(),
+    confirmLabel: options.confirmLabel,
+    extraLabel: options.extraLabel,
+    cancelLabel: options.cancelLabel || 'Cancel',
+    danger: Boolean(options.danger),
+    createdAt: Date.now(),
+  };
+  confirmations = [...confirmations, confirmation];
+  return new Promise((resolve) => {
+    resolvers.set(confirmation.id, (value, answer) => resolve(!value ? 'cancel' : answer === 'extra' ? 'extra' : 'confirm'));
     emit();
   });
 };

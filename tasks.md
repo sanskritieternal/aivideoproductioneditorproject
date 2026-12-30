@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 38 |
-| Owner list (O-, L-) | 131 |
+| Owner list (O-, L-) | 132 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 994 (listed at the end) |
+| Completed or closed tracker rows | 1028 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -209,6 +209,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
+| O-350 | Open | Talk through how running jobs behave when you switch project (audit F-0009, F-0011) | You asked on 2026-12-30 to discuss this in depth after the rest of the audit work is done. My suggestion was two steps:… |
 
 ## 3. Plans in future-improvements/
 
@@ -310,7 +311,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>994 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1028 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -573,9 +574,40 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-1150 | Completed | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project nee… |
 | APP-1151 | Completed | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me-… |
+| APP-1153 | Completed | Inserting or renumbering shots, then saving twice, overwrote one shot's pictures, clips, frames or voice with another's |
+| APP-1154 | Completed | One media file that had been deleted or moved made every save of the project fail |
+| APP-1155 | Completed | Removing a photo from a numbered list (outfit photos, angles, takes), then saving twice, destroyed a different photo |
+| APP-1156 | Completed | Removed or archived pictures, clips, sketches and voice came back after the project was reopened |
+| APP-1157 | Completed | After a reopen, narration recordings could not be matched to their shots |
+| APP-1158 | Completed | One web picture on the Moodboard made the project impossible to save |
+| APP-1159 | Completed | Deleting a copy of an uploaded Moodboard picture, or undoing a delete, broke the picture and every later save |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
+| APP-1160 | Completed | After a model import or camera recording in Set Design Classic, leaving the page made every save fail |
+| APP-1161 | Completed | After Mixdown as WAV on Windows the project could not be saved |
+| APP-1162 | Completed | Some Replicate pictures were kept only as a link that expires after about an hour, which later broke saving |
+| APP-1163 | Completed | Arrows between Moodboard items were never saved |
+| APP-1164 | Completed | A finished 3D or world job wrote the old set back over newer work, or into another project |
+| APP-1165 | Completed | Choose Project Folder, then Not now, overwrote the other project in that folder |
+| APP-1166 | Completed | Choose Project Folder cleared nodes, set design, scene map and more from a project that was never saved |
+| APP-1167 | Completed | Closing the window threw work away when the save failed or the project was never saved |
+| APP-1168 | Completed | The Projects page kept only eight films and dropped older ones without a word |
+| APP-1169 | Completed | Stop on an Autonomous run let the rest of the current group (up to 8 shots) keep generating and billing |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
+| APP-1170 | Completed | Next: Storyboard on the Concept step wrote a new shot list over the present one |
+| APP-1171 | Completed | PDF to Moodboard replaced the script without asking |
+| APP-1172 | Completed | Running Analyze Script again deleted existing place and character cards with their pictures |
+| APP-1173 | Completed | A new shot list for one scene undid work done in other scenes while it ran |
+| APP-1174 | Completed | An inpainted picture was lost on reopen, and a second inpaint threw away the first |
+| APP-1175 | Completed | Generate Outfits replaced all outfits of a character without asking |
+| APP-1176 | Completed | Running script analysis again replaced Scene Wall notes and hand-made shot cards |
+| APP-1177 | Completed | Two marketing pictures at once lost the first and left its button blocked |
+| APP-1178 | Completed | A new export deleted the earlier file of the same name before it started |
+| APP-1179 | Completed | Export with effects hung forever when a clip's sound was shorter than its picture or FFmpeg stopped early |
 | APP-118 | Completed | More camera movements: 34 new ones from the camera motion library |
+| APP-1180 | Completed | An agent's reply was lost when you left the chat or switched conversation while it worked |
+| APP-1181 | Completed | Leaving the Images page threw away the prompt, references and moodboard |
+| APP-1182 | Completed | Everything in Reel Maker was lost on opening another page |
+| APP-1183 | Completed | Leaving ScriptFlow while it wrote or filmed lost the results |
 | APP-119 | Completed | More Genre chips and decade Era chips on the World page |
 | APP-120 | Completed | Character sheet: 32 expressions instead of 8 |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |
@@ -1308,5 +1340,8 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-087 | Completed | The Wizard could save an out-of-date copy of the film over newer work: when the film folder finished writing (a few seconds after a step wa… |
 | GEN-088 | Completed | Channel presets: what stays the same from film to film, and the next topics |
 | GEN-089 | Completed | Restoring a backup did not bring back own topics, types and default setups |
+| GEN-090 | Completed | Changing the number of growing chapters deleted written chapters at once |
+| GEN-091 | Completed | An AI answer in the wizard threw away what was typed while it was working |
+| GEN-092 | Completed | Leaving the wizard during Run all could throw away the finished steps |
 
 </details>

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { isAgentReplyRecorded, recordAgentReply } from '../services/agentReplyRecorder';
 import { ChatMessage } from '../types';
 import { runChat, analyzeImage } from '../services/geminiService';
 import { MagicWandIcon, UploadIcon } from './icons';
@@ -398,12 +399,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       if (event.contextId && event.contextId !== assistantContextId) return;
       if (event.type === 'update') {
         const update = event.update as any;
-        if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') appendToStream(update.content.text);
+        // A turn sent from here is written into its conversation by the recorder; the panel only shows it.
+        const recorded = isAgentReplyRecorded(assistantContextId);
+        if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') { if (!recorded) appendToStream(update.content.text); }
         else if (update.sessionUpdate === 'agent_thought_chunk') setAgentActivity('Thinking…');
         else if (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') {
           const status = update.status === 'completed' ? '✓' : update.status === 'failed' ? '✗' : '▸';
           const title = update.title || update.kind || 'tool';
-          rewriteToolLine(update.toolCallId, `${status} ${title}`);
+          if (!recorded) rewriteToolLine(update.toolCallId, `${status} ${title}`);
           setAgentActivity(update.status === 'completed' || update.status === 'failed' ? null : `Running ${title}`);
         }
       } else if (event.type === 'permission') {
@@ -439,11 +442,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setAgentActivity('Starting…');
     const outgoing = composeMessageWithDocuments(text, attached);
     agentTurnOwnedRef.current = true;
+    const recorder = recordAgentReply({ agent: agentChoice, projectId, threadId: activeThreadId, contextId: assistantContextId, storage: localStorage }, onLocalAgentEvent);
     try {
       await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${outgoing}\n\n<studio_context>\n${context}\n</studio_context>` : outgoing, contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
-      appendAssistantMessage(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
+      recorder.say(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
+      recorder.stop();
       agentTurnOwnedRef.current = false;
       setIsLoading(false);
       setAgentActivity(null);

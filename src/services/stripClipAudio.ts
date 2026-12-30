@@ -3,6 +3,7 @@
 
 import { encodeFilePath } from '../utils/fileUrl.ts';
 import { registeredBlob } from '../utils/blobRegistry.ts';
+import { savedPathFor } from './embeddedAssetLedger.ts';
 
 /**
  * Where a shot's clip is saved in the project folder. Right after filming, the shot's address is still the video
@@ -41,16 +42,21 @@ export const clipVersionsOf = (shot: { videoUrl?: string | null; videoVersions?:
 };
 
 /** The saved clip as a file address, so the exporter can find a clip that is still a data address in memory. */
-export const savedClipFileUrl = (projectPath: string | null | undefined, shotNumber: number, versions?: ClipVersions): string | undefined => {
+export const savedClipFileUrl = (projectPath: string | null | undefined, shotNumber: number, versions?: ClipVersions, url?: string | null): string | undefined => {
   if (!projectPath) return undefined;
   const root = String(projectPath).replace(/\\/g, '/').replace(/\/+$/, '').replace(/^\/+/, '');
-  return `file:///${encodeFilePath(`${root}/${savedClipPathForShot(shotNumber, versions)}`)}`;
+  return `file:///${encodeFilePath(`${root}/${clipPathInProject(projectPath, shotNumber, versions, url)}`)}`;
 };
+
+/** The file the last save wrote this clip to; the numbered name is what builds before the fingerprinted names wrote. */
+const clipPathInProject = (projectPath: string, shotNumber: number, versions?: ClipVersions, url?: string | null): string => (
+  (url ? savedPathFor(projectPath, url, (path) => path.startsWith('media/videos/storyboards/')) : undefined) ?? savedClipPathForShot(shotNumber, versions)
+);
 
 /** "file:///F:/p/media/videos/shot_06_video.mp4?x=1" inside "F:\p" → "media/videos/shot_06_video.mp4". null when it is not inside. */
 export const relativeClipPath = (projectPath: string | null | undefined, videoUrl: string | null | undefined, shotNumber?: number, versions?: ClipVersions): string | null => {
   if (!projectPath || !videoUrl) return null;
-  if (/^data:video\//i.test(String(videoUrl)) && Number.isFinite(shotNumber)) return savedClipPathForShot(Number(shotNumber), versions);
+  if (/^data:video\//i.test(String(videoUrl)) && Number.isFinite(shotNumber)) return clipPathInProject(projectPath, Number(shotNumber), versions, String(videoUrl));
   // In an address ? and # end the file name (new URL drops them below); in a plain path # is a letter like any other.
   let path = String(videoUrl).split('?')[0];
   if (/^file:\/\//i.test(path)) {

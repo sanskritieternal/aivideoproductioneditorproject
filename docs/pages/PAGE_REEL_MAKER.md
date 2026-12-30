@@ -50,3 +50,4 @@ Use this part to test which opening line, format and presenter works best for on
 - The presenter is charged by the second of speech, and the app asks before spending. It is not added to batches or versions.
 - Use website pictures only if you have the right to.
 - The preview shows the picture only. Captions and sound are added in the final video.
+- Your draft stays when you open another page, for each project. The text and choices also stay after a restart; the recorded voice, pictures and music stay only until you close the app. Leaving the page stops a video that is being rendered.

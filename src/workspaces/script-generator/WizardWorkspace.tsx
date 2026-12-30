@@ -32,7 +32,7 @@ import RulesCard from './RulesCard';
 import ResearchModeCard from './ResearchModeCard';
 import FromDescriptionCard from './FromDescriptionCard';
 import { useFilmFolder } from './useFilmFolder';
-import { applyRunChange, type RunChange } from './runUpdate';
+import { mergeDrafted, persistRun, applyRunChange, type RunChange } from './runUpdate';
 import RunAllPanel from './RunAllPanel';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
@@ -73,15 +73,22 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
 
   // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
   useEffect(() => {
-    if (saved && (!draft || draft.id !== saved.id)) { latest.current = saved; setDraft(saved); setMessage(null); setViewStep(openingStep(saved.approved, saved.step)); }
+    if (saved && (!draft || draft.id !== saved.id)) { latest.current = saved; base.current = saved; setDraft(saved); setMessage(null); setViewStep(openingStep(saved.approved, saved.step)); }
+    // A job that runs on its own (Run all) saved this film: take its copy, unless an edit of this page is still waiting to be saved.
+    else if (saved && draft && saved.updatedAt > draft.updatedAt && !pending.current) { latest.current = saved; base.current = saved; setDraft(saved); }
     if (!runId) { latest.current = null; setDraft(null); }
   }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** The stored copy this page last read or wrote: a save that finds another one there merges instead of writing over it. */
+  const base = useRef<Run | null>(null);
   const flush = async () => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     const toSave = pending.current;
     pending.current = null;
-    if (toSave) await getScriptGenStore().runs.put(toSave);
+    if (!toSave) return;
+    const written = await persistRun(getScriptGenStore().runs, base.current, toSave);
+    base.current = written;
+    if (written !== toSave && !pending.current && latest.current?.id === written.id) { latest.current = written; setDraft(written); }
   };
   useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -146,7 +153,13 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
       const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
       const result = await fillBriefWithAi(askStructuredJson, draft.brief, draft.defaulted, draft.styleId, draft.variationId, mode,
         { niche, structure, styles: library.styles, variations: library.settings.variations, topicType: draft.topicType }, { styles: library.styles, variations: library.settings.variations });
-      commit(withBrief(draft, { brief: result.brief, defaulted: result.defaulted, styleId: result.styleId, variationId: result.variationId }, runLibrary), true);
+      // The answer took a while: only the fields it filled go onto the newest run (audit F-0069).
+      commit((current) => withBrief(current, {
+        brief: mergeDrafted(draft.brief, result.brief, current.brief),
+        defaulted: mergeDrafted(draft.defaulted, result.defaulted, current.defaulted),
+        styleId: mergeDrafted(draft.styleId, result.styleId, current.styleId),
+        variationId: mergeDrafted(draft.variationId, result.variationId, current.variationId),
+      }, runLibrary), true);
       setMessage({ tone: 'info', text: `Filled ${result.applied.length} field(s): ${result.applied.join(', ')}.${result.ignored.length ? ` Ignored: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -278,7 +291,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
           );
         })}
       </ol>
-      {draft.approvalMode === 'run-all' && <RunAllPanel run={draft} library={library} commit={commit} onShowStep={setViewStep} />}
+      {draft.approvalMode === 'run-all' && <RunAllPanel run={draft} library={library} onShowStep={setViewStep} />}
       {viewStep === 1 && agent.notice}
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} channel={channelsOf(library.settings).find((entry) => entry.id === draft.channel?.id) ?? null} aliases={library.settings.presetAliases} extras={library.extras} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} project={project} /> : (

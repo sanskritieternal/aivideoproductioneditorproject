@@ -76,9 +76,9 @@ test('a long shot is filmed as chained clips only when the project asks for it, 
 test('the Autonomous run has pause-on-problem and the finishing tools, wired through the hub', () => {
   const tools = read('src/services/projectAgentTools.ts');
   for (const name of ['project_record_narration', 'project_build_soundtrack', 'project_assemble_rough_cut']) assert.match(tools, new RegExp(`name: '${name}'`));
-  assert.match(hub, /recordNarration: async \(\{ check \}\)/);
+  assert.match(hub, /recordNarration: async \(\{ check, isCancelled \}\)/);
   assert.match(hub, /assembleRoughCut: async \(\{ check \}\)/);
-  assert.match(hub, /buildSoundtrack: async \(\{ check \}\)/);
+  assert.match(hub, /buildSoundtrack: async \(\{ check, isCancelled \}\)/);
   assert.match(read('src/hooks/useAutonomousRun.ts'), /onProblem: async \(problem\)/);
   assert.match(hub, /stopOnRateLimit: setupPrefs\.limitHitMode === 'stop'/);
 });

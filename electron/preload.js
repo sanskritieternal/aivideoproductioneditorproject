@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('app:beforeClose', handler);
     },
     confirmReadyToClose: () => ipcRenderer.send('app:readyToClose'),
+    stillClosing: () => ipcRenderer.send('app:stillClosing'),
+    cancelClose: () => ipcRenderer.send('app:closeCancelled'),
+    askClose: (payload) => ipcRenderer.invoke('app:askClose', payload),
   },
   media: {
     stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
@@ -48,6 +51,7 @@ contextBridge.exposeInMainWorld('electron', {
     probeFolder: (payload) => ipcRenderer.invoke('project:probe', payload),
     initFolder: (payload) => ipcRenderer.invoke('project:init', payload),
     saveProject: (payload) => ipcRenderer.invoke('project:save', payload),
+    downloadPicture: (payload) => ipcRenderer.invoke('project:downloadPicture', payload),
     loadProject: (payload) => ipcRenderer.invoke('project:load', payload),
     listProjectHistory: (payload) => ipcRenderer.invoke('project:historyList', payload),
     mediaScan: (payload) => ipcRenderer.invoke('project:mediaScan', payload),

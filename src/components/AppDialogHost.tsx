@@ -133,6 +133,11 @@ const AppDialogHost: React.FC = () => {
               <button ref={cancelButtonRef} type="button" className="app-button app-secondary" onClick={() => answerConfirmation(current.id, false)}>
                 {current.cancelLabel}
               </button>
+              {current.extraLabel && (
+                <button type="button" className="app-button app-secondary" onClick={() => answerConfirmation(current.id, true, 'extra')}>
+                  {current.extraLabel}
+                </button>
+              )}
               <button
                 ref={confirmButtonRef}
                 type="button"

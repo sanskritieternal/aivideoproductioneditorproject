@@ -1,5 +1,6 @@
 
 import { formatDayTime } from './utils/formatDay';
+import { draftProjectKey, setDraftProject } from './services/pageDrafts';
 import { runState } from './services/runStatus';
 import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
@@ -101,6 +102,7 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
+import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
@@ -197,6 +199,7 @@ import {
     probeProjectFolder,
     initializeProjectFolder,
     saveProjectToFolder,
+    describeMissingFiles,
     loadProjectFromFolder,
     snapshotProjectNow,
     openProjectFolder,
@@ -1131,6 +1134,8 @@ function App() {
         setIsAssistantVisible(true);
     }, []);
     const [projectPath, setProjectPath] = useState<string | null>(null);
+    // What is typed on a page is kept for the project it was typed in.
+    useEffect(() => { setDraftProject(draftProjectKey(projectPath, 'unsaved')); }, [projectPath]);
     const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
     // A picture run belongs to the project it was started in.
@@ -1162,6 +1167,7 @@ function App() {
     // Mirrors isAutoSaving for use inside async functions (saveProjectAt's wait loop below),
     // where a closed-over state value would be stale across awaits.
     const isAutoSavingRef = useRef(false);
+    const reportedMissingRef = useRef('');
     const [isProjectLoading, setIsProjectLoading] = useState(false);
     const [projectRecovery, setProjectRecovery] = useState<{
         source: string;
@@ -3355,7 +3361,7 @@ ${recoveredPath}`, {
                 ...entry,
                 lastSavedAt: entry.lastSavedAt ?? existing?.lastSavedAt ?? null,
             };
-            const next = [merged, ...prev.filter(item => item.path !== entry.path)].slice(0, 8);
+            const next = withRecentProject(prev, merged);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
@@ -3396,7 +3402,7 @@ ${recoveredPath}`, {
         setRecentProjects(prev => {
             const source = prev.find(item => item.path === path);
             const entry: RecentProject = { path: copy.path, name: copy.name, lastOpened: now, lastSavedAt: source?.lastSavedAt ?? null, projectGroup: source?.projectGroup, projectSubgroup: source?.projectSubgroup };
-            const next = [entry, ...prev.filter(item => item.path !== copy.path)].slice(0, 8);
+            const next = withRecentProject(prev, entry);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
@@ -3666,46 +3672,17 @@ ${recoveredPath}`, {
             const folderPath = await selectProjectFolder();
             if (!folderPath) return;
             const probe = await probeProjectFolder(folderPath);
-            if (probe.exists) {
-                const shouldLoad = await confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' });
-                if (shouldLoad) {
-                    await handleLoadProject(folderPath);
-                    return;
-                }
-            }
-            await initializeProjectFolder(folderPath);
-            if (!projectPath) {
-                // Chats started before the project had a folder belong to it from now on.
-                const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
-                const assistantStore = loadAssistantConversationStore(localStorage);
-                if (assistantStore.projects[assistantProjectId] && !assistantStore.projects[targetAssistantProjectId]) {
-                    const movedStore = transferAssistantProject(assistantStore, assistantProjectId, targetAssistantProjectId, storyBible.title || 'Untitled Project', 'move');
-                    const sourceThreads = assistantStore.projects[assistantProjectId]?.threads || [];
-                    const targetThreads = movedStore.projects[targetAssistantProjectId]?.threads || [];
-                    const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
-                    transferStudioAgentHandoffs(localStorage, assistantProjectId, targetAssistantProjectId, threadIdMap, 'move');
-                    saveAssistantConversationStore(localStorage, movedStore);
-                }
-            }
-            setProjectFileWritten(false);
-            setProjectPath(folderPath);
-            setProjectName(storyBible.title || 'Untitled Project');
-            setLastAgentApplyBatch(null);
-            setProjectCollaboration(DEFAULT_PROJECT_COLLABORATION);
-            setProjectSync(DEFAULT_PROJECT_SYNC);
-            setProjectSyncStatus({ state: 'idle' });
-            setUsageLedger(INITIAL_USAGE_LEDGER);
-            setCostSettings(DEFAULT_COST_SETTINGS);
-            setNodeGraph(null);
-            setSetDesignState(null);
-            setSceneMapState(null);
-            setPrevisState(null);
-            setSceneWallState(null);
-            setWorldGenState(null);
-            setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
-            setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
-            setAuteurScriptState(EMPTY_AUTEUR_SCRIPT_STATE);
-            setVideoGenSeed(null);
+            await applyFolderChoice({
+                folder: folderPath,
+                holdsProject: probe.exists,
+                openFolder: projectPath,
+                readOnly: Boolean(projectNewerVersion),
+                confirmLoad: () => confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' }),
+                load: (folder) => handleLoadProject(folder),
+                firstSave: (folder) => saveProjectAt(folder),
+                saveOpen: () => saveProjectAt(),
+                saveAs: (folder) => saveProjectAt(folder, { asNew: true }),
+            });
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             notify(`Project folder setup failed: ${msg}`);
@@ -3982,7 +3959,7 @@ It may have been moved or deleted.`);
             setIsProjectSaving(true);
             const collaborationForSave = buildCollaborationForSave();
             const savedName = opts?.name || projectName || storyBible.title || 'Untitled Project';
-            const { savedAt } = await saveProjectToFolder(
+            const { savedAt, missing } = await saveProjectToFolder(
                 folderPath,
                 {
                     storyBible,
@@ -4015,6 +3992,8 @@ It may have been moved or deleted.`);
                 savedName,
                 opts?.asNew ? projectPath || undefined : undefined,
             );
+            reportedMissingRef.current = missing.join('\n');
+            if (missing.length) notify(describeMissingFiles(missing));
             const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
             if (targetAssistantProjectId !== sourceAssistantProjectId) {
                 const currentAssistantStore = loadAssistantConversationStore(localStorage);
@@ -4181,7 +4160,7 @@ It may have been moved or deleted.`);
         isAutoSavingRef.current = true;
         try {
             const collaborationForSave = buildCollaborationForSave();
-            const { savedAt } = await saveProjectToFolder(
+            const { savedAt, missing } = await saveProjectToFolder(
                 projectPath,
                 {
                     storyBible,
@@ -4214,6 +4193,9 @@ It may have been moved or deleted.`);
                 projectName || storyBible.title || 'Untitled Project',
             );
             lastAutoSaveRef.current = Date.now();
+            // Auto-save says it once; it says it again only when the list changes.
+            if (missing.length && missing.join('\n') !== reportedMissingRef.current) notify(describeMissingFiles(missing));
+            reportedMissingRef.current = missing.join('\n');
             setLastAutoSavedAt(savedAt);
             setProjectFileWritten(true);
             suppressAutosaveRef.current = true;
@@ -8321,6 +8303,14 @@ It may have been moved or deleted.`);
     aiToolExecutorRef.current = scopedAiToolExecutor;
     const ensureProjectHubAutomationRef = useRef(ensureProjectHubAutomation);
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
+    // Whether a project that was never saved holds anything, for the question asked when the window closes.
+    const hasUnsavedWorkRef = useRef<() => boolean>(() => false);
+    hasUnsavedWorkRef.current = () => hasAddedWork([
+        [storyBible, INITIAL_BIBLE], [references, []], [shotPrompts, []], [avatars, []], [mediaItems, []], [timelineClips, []],
+        [nodeGraph, null], [designCanvasState, null], [setDesignState, null], [sceneMapState, null], [previsState, null],
+        [sceneWallState, null], [worldGenState, null], [cueTimelineState, EMPTY_CUE_TIMELINE_STATE],
+        [choreographyState, EMPTY_CHOREOGRAPHY_STATE], [auteurScriptState, EMPTY_AUTEUR_SCRIPT_STATE], [mcpExtras, {}],
+    ]);
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
     const projectPathRef = useRef(projectPath);
@@ -8381,15 +8371,39 @@ It may have been moved or deleted.`);
         // this file and merges with — hence the cast, same workaround used elsewhere in this
         // file for the same pre-existing conflict.
         const api = (window as any).electron?.app as
-            | { onBeforeClose: (cb: () => void) => () => void; confirmReadyToClose: () => void }
+            | {
+                onBeforeClose: (cb: () => void) => () => void;
+                confirmReadyToClose: () => void;
+                stillClosing?: () => void;
+                cancelClose?: () => void;
+                askClose?: (payload: { message: string; detail: string }) => Promise<CloseAnswer>;
+            }
             | undefined;
         if (!api) return;
+        let closing = false;
         return api.onBeforeClose(() => {
+            if (closing) return;
+            closing = true;
+            // The desktop app closes by itself after a few seconds of silence; a long save and the question below are not silence.
+            api.stillClosing?.();
+            const heartbeat = window.setInterval(() => api.stillClosing?.(), 2000);
             void (async () => {
+                let outcome: 'close' | 'stay' = 'close';
                 try {
-                    if (projectPathRef.current) await saveProjectAtRef.current(undefined, { throwOnError: false });
+                    outcome = await decideClose({
+                        folder: projectPathRef.current,
+                        readOnly: Boolean(projectNewerVersionRef.current),
+                        hasWork: () => hasUnsavedWorkRef.current(),
+                        save: async () => Boolean(await saveProjectAtRef.current(undefined, { throwOnError: false })),
+                        ask: async (reason) => (await api.askClose?.(reason === 'save-failed'
+                            ? { message: 'The project could not be saved.', detail: 'Closing now loses the changes since the last save.' }
+                            : { message: 'This project has not been saved.', detail: 'Closing now loses everything in it.' })) ?? 'close',
+                    });
                 } finally {
-                    api.confirmReadyToClose();
+                    window.clearInterval(heartbeat);
+                    closing = false;
+                    if (outcome === 'close') api.confirmReadyToClose();
+                    else api.cancelClose?.();
                 }
             })();
         });

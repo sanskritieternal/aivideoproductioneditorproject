@@ -204,6 +204,7 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { keepReplacedCopy } from '../services/keepWork';
 import { writesRules } from '../services/wordRules';
 import { forgetApproval, gatePrompt, reviewBatch } from '../services/wordRulesGate';
 import { setFilmWordMode, withWritingRules } from '../services/wordRulesStore';
@@ -3068,7 +3069,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const { runScriptBreakdown } = useScriptBreakdown({ storyBible, updateBible, getReferenceKey, onChangeSceneWallState, sceneWallState, references, setReferences, shotPrompts, setShotPrompts, setIsLoading });
-    const { showMoodboard, setShowMoodboard, moodboardLinkSummary, moodboardLinkProgress, moodboardLinkReport, handleMoodboardUpload, handleMoodboardRemove, handleMoodboardClear, handleApproveMoodboardLink, handleRejectMoodboardLink, autoLinkMoodboardToConcept, handlePdfMoodboardExtract } = useMoodboard({ setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled });
+    const { showMoodboard, setShowMoodboard, moodboardLinkSummary, moodboardLinkProgress, moodboardLinkReport, handleMoodboardUpload, handleMoodboardRemove, handleMoodboardClear, handleApproveMoodboardLink, handleRejectMoodboardLink, autoLinkMoodboardToConcept, handlePdfMoodboardExtract } = useMoodboard({ projectPath, setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled });
     const handleAnalyzeScript = async () => {
         if (!storyBible.script) return setError("No script to analyze.");
         setIsLoading("Analyzing Script for Breakdown...");
@@ -3132,7 +3133,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // --- Concept Phase Logic ---
     const generateAllConceptsInternal = async (
         sourceReferences?: ReferenceItem[],
-        options?: { allowModelFallback?: boolean }
+        options?: { allowModelFallback?: boolean; isCancelled?: () => boolean }
     ) => {
         // A voice-only character (narrator or similar, heard but never shown) has nothing to
         // generate a base-ref image for - without this, "Generate All" gave them a generated
@@ -3165,7 +3166,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             work: async (ref) => {
                 // The person can work while this runs: take the reference as it is now, and leave out one that got a picture or is being made.
                 const latest = latestReferencesRef.current.find((r) => r.id === ref.id) || ref;
-                if (latest.imageUrl || latest.isGenerating) return;
+                if (latest.imageUrl || latest.isGenerating || options?.isCancelled?.()) return;
                 let currentRef = latest;
                 if (!currentRef.prompt) {
                     const { prompt, tags } = await generateReferenceDetails(
@@ -3227,7 +3228,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateAllConcepts = async () => generateAllConceptsInternal();
 
-    const runGenerateProjectConcepts = useCallback(async (payload?: { limit?: number }) => {
+    const runGenerateProjectConcepts = useCallback(async (payload?: { limit?: number; isCancelled?: () => boolean }) => {
         const scriptText = (storyBible.script || '').trim();
         if (!scriptText) {
             throw new Error('Write or generate a script first.');
@@ -3248,7 +3249,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? Math.max(1, Math.floor(payload.limit))
             : null;
         const scopedReferences = limit ? sourceReferences.slice(0, limit) : sourceReferences;
-        const result = await generateAllConceptsInternal(scopedReferences, { allowModelFallback: true });
+        const result = await generateAllConceptsInternal(scopedReferences, { allowModelFallback: true, isCancelled: payload?.isCancelled });
         if (result.alreadyComplete) {
             const reusedCount = result.reusedCount || scopedReferences.length;
             return {
@@ -3256,7 +3257,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 generatedCount: reusedCount,
             };
         }
-        if (!result.generatedCount) {
+        if (!result.generatedCount && !payload?.isCancelled?.()) {
             throw new Error(result.error || 'No concept images were generated.');
         }
         const fallbackCount = result.fallbackCount || 0;
@@ -3298,7 +3299,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setIsLoading(false);
     };
 
-    const { updateCharacterOutfit, updateCharacterReference, updateReferenceItem, AGE_PRESETS, addAgeVariant, removeAgeVariant, generateAgeVariant, generateAllAgeVariants, ensureReferencePrompt, updateReferenceFields, regenerateReferenceImage, buildEnvironment3d, handleBuildEnvironment3d, askAgentToBuildEnvironment, handleGenerateEnvironmentWorld, normalizeCoverageZoneLabel, toggleEnvironmentCoverageZone, addCustomEnvironmentCoverageZone, generateAndStoreReferenceAngles, handleGenerateReferenceAngles, handleGenerateAllReferenceAngles, fileToDataUrl, appendOutfitReferenceFiles, removeOutfitReference, upsertOutfitGarmentPiece, appendGarmentPieceReferenceFiles, removeGarmentPieceReference, setGarmentPieceSelectedReference, buildOutfitRenderPrompt, outfitImageModel, setOutfitImageModel, resolveOutfitModel, angleImageModel, setAngleImageModel, resolveAngleModel, angleSameLabel, environment3dEngine, setEnvironment3dEngine, sameAsImageModelLabel, renderQwenImage21, renderAddedImageModel, renderMachgenImage, generateWithLocalImageModel, editAngleImages, generateMarketingImage, handleGenerateOutfitGarmentPiece, generateOutfitImage, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateCharacterOutfits, handleRegenerateOutfitImage, sheetImageModel, setSheetImageModel, clayImageModel, setClayImageModel, renderCharacterSheet, handleGenerateCharacterSheet, runCreatureStep, handleCreatureStep, handleGenerateCharacterAngles, handleMakeSheetPicture, handleGenerateOutfitAngles, handleGenerateSceneWallOutfits, handleGenerateAllCharacterAngles, charactersMissingBase, charactersMissingOutfits, missingAgeCount, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllCharacterAges } = useConceptPhase({ setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal });
+    const { updateCharacterOutfit, updateCharacterReference, updateReferenceItem, AGE_PRESETS, addAgeVariant, removeAgeVariant, generateAgeVariant, generateAllAgeVariants, ensureReferencePrompt, updateReferenceFields, regenerateReferenceImage, buildEnvironment3d, handleBuildEnvironment3d, askAgentToBuildEnvironment, handleGenerateEnvironmentWorld, normalizeCoverageZoneLabel, toggleEnvironmentCoverageZone, addCustomEnvironmentCoverageZone, generateAndStoreReferenceAngles, handleGenerateReferenceAngles, handleGenerateAllReferenceAngles, fileToDataUrl, appendOutfitReferenceFiles, removeOutfitReference, upsertOutfitGarmentPiece, appendGarmentPieceReferenceFiles, removeGarmentPieceReference, setGarmentPieceSelectedReference, buildOutfitRenderPrompt, outfitImageModel, setOutfitImageModel, resolveOutfitModel, angleImageModel, setAngleImageModel, resolveAngleModel, angleSameLabel, environment3dEngine, setEnvironment3dEngine, sameAsImageModelLabel, renderQwenImage21, renderAddedImageModel, renderMachgenImage, generateWithLocalImageModel, editAngleImages, generateMarketingImage, handleGenerateOutfitGarmentPiece, generateOutfitImage, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateCharacterOutfits, handleRegenerateOutfitImage, sheetImageModel, setSheetImageModel, clayImageModel, setClayImageModel, renderCharacterSheet, handleGenerateCharacterSheet, runCreatureStep, handleCreatureStep, handleGenerateCharacterAngles, handleMakeSheetPicture, handleGenerateOutfitAngles, handleGenerateSceneWallOutfits, handleGenerateAllCharacterAngles, charactersMissingBase, charactersMissingOutfits, missingAgeCount, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllCharacterAges } = useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal });
     // --- Storyboard Phase Logic ---
     const handleGenerateExtraShot = async () => {
         if (!storyBible.script) {
@@ -3434,11 +3435,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return;
         }
 
-        if (!scopedForFeature && shotPrompts.some((shot) => shot.imageUrl || shot.videoUrl)) {
-            const question = 'Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.';
+        const replaced = scopedForFeature
+            ? shotPrompts.filter((shot) => directorSceneScope.selectedSceneNumbers.includes(shot.sceneNumber ?? 1))
+            : shotPrompts;
+        if (replaced.length > 0) {
+            const question = scopedForFeature
+                ? `Replace the ${replaced.length} shot${replaced.length === 1 ? '' : 's'} of ${directorSceneScope.summary}? Their frames, videos and text are dropped from the list. A copy of the old list is kept in the project folder.`
+                : 'Regenerate the whole shot list? Existing shots, frames and videos will be dropped from the list. A copy of the old list is kept in the project folder. Select a scene in the strip first to redo only that scene.';
             // A second click while the question is open must not queue a second regeneration.
             if (getPendingConfirmations().some((pending) => pending.message === question)) return;
-            if (!(await confirmAction(question, { confirmLabel: 'Regenerate shot list', danger: true }))) return;
+            if (!(await confirmAction(question, { confirmLabel: 'Replace shot list', danger: true }))) return;
+            try {
+                await keepReplacedCopy(projectPath, 'shot-list', shotPrompts);
+            } catch (error) {
+                setError(`The old shot list could not be copied, so nothing was replaced: ${error instanceof Error ? error.message : String(error)}`);
+                return;
+            }
         }
         const shotListRun = ++shotListRunRef.current;
         setIsLoading(scopedForFeature
@@ -3563,7 +3575,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     voiceoverIsGenerating: false,
                 };
             });
-            setShotPrompts(scopedForFeature ? mergeShotsIntoScenes(shotPrompts, nextShotPrompts, directorSceneScope.selectedSceneNumbers) : nextShotPrompts);
+            // The run takes a while and the person works on: merge into the list as it is now, not as it was at the click (F-0061).
+            setShotPrompts(scopedForFeature ? (latest) => mergeShotsIntoScenes(latest, nextShotPrompts, directorSceneScope.selectedSceneNumbers) : nextShotPrompts);
             if (canUseSceneWall && sceneWallEnabled && onChangeSceneWallState) {
                 const nextSceneWall = buildSceneWallFromProjectContext({
                     scriptText: storyBible.script || '',
@@ -4438,7 +4451,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     type: 'video' as const,
                     url: s.videoUrl!,
                     // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
-                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s)) } : {}),
+                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s), s.videoUrl) } : {}),
                     source: 'generated' as const,
                     ...(s.aiChange ? { aiChange: s.aiChange } : {}),
                     duration: await getVideoDuration(s.videoUrl!)
@@ -4840,7 +4853,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts: (update) => setShotPrompts(update), setMediaItems: (update) => setMediaItems(update), setStoryBible: (update) => setStoryBible(update),
         context: studioContext,
         exportTarget: setupPrefs.exportTarget,
-        clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined),
+        clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot), shot.videoUrl) : undefined),
     };
     /** Run a hub action and turn the error it would only show in the UI into a thrown error. */
     const runReportingErrors = async (action: () => Promise<unknown>) => {
@@ -4988,8 +5001,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { detail: `${outfit.name} rendered from ${character.name}'s base reference with ${outfitModelLabel(handlers.resolveOutfitModel())}.` };
             },
             planOutfits: async ({ characterId, count }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateCharacterOutfits(characterId, { count }));
-                return { detail: 'Outfits planned from the script and rendered.' };
+                let outcome: unknown;
+                await runReportingErrors(async () => { outcome = await agentHandlersRef.current.handleGenerateCharacterOutfits(characterId, { count }); });
+                return { detail: outcome === 'cancelled' ? 'Nothing changed: the user kept the outfits that are there.' : 'Outfits planned from the script and rendered.' };
             },
             generateReferenceImage: async ({ referenceId, instruction }) => {
                 await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, { promptSuffix: instruction || undefined, unattended: true }));
@@ -5088,10 +5102,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     generatedCount: result.generatedCount,
                 };
             },
-            recordNarration: async ({ check }) => {
+            recordNarration: async ({ check, isCancelled }) => {
                 const deps = finishLiveRef.current!;
                 if (check) return narrationStatus(deps);
-                const done = await recordNarrationForRun(deps);
+                const done = await recordNarrationForRun(deps, isCancelled);
                 return { pending: done.problem ? narrationStatus(deps).pending : 0, ...done };
             },
             renderFinalVideo: async ({ check }) => {
@@ -5106,7 +5120,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const done = await assembleRoughCutForRun(deps);
                 return { pending: 0, ...done };
             },
-            buildSoundtrack: async ({ check }) => {
+            buildSoundtrack: async ({ check, isCancelled }) => {
                 const live = batchLiveRef.current;
                 const shots = live.shotPrompts as ShotPrompt[];
                 const sources = getProjectMusicSources();
@@ -5122,10 +5136,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     if (missingClips()) return { pending: wanted.length, problem: 'The filmed clips are not on the Timeline yet, so the soundtrack was not built. Put them there (Filming, Assemble rough cut), then press Resume.' };
                 }
                 soundtrackCancelRef.current = false;
-                await buildSoundtrackFromCues({
-                    shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
-                    makeSound: makeCueSound,
-                });
+                const watchStop = window.setInterval(() => { if (isCancelled?.()) soundtrackCancelRef.current = true; }, 200);
+                try {
+                    await buildSoundtrackFromCues({
+                        shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
+                        makeSound: makeCueSound,
+                    });
+                } finally {
+                    window.clearInterval(watchStop);
+                }
                 return { pending: 0, detail: `${wanted.length} shot${wanted.length === 1 ? '' : 's'} built from their cues` };
             },
             generateStoryboardVideos: async (payload) => {
@@ -5825,7 +5844,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             <ShotInpaintModal
                 shot={activeInpaintShot}
                 onClose={() => setActiveInpaintShotId(null)}
-                onApply={(url, shotId) => setShotPrompts(prev => prev.map(s => s.shot === shotId ? { ...s, imageUrl: url } : s))}
+                onApply={(url, shotId) => setShotPrompts(prev => prev.map(s => s.shot === shotId ? { ...s, ...applyShotVersion(s, url, null) } : s))}
             />
             {activeRelight && (
                 <RelightModal

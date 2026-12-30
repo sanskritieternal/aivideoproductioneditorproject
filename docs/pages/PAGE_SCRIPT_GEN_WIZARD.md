@@ -39,3 +39,6 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 - Writing files as a folder and creating a new project folder need the desktop app.
 - Import brings in text and plans. Reference pictures and shot frames that do not exist yet are made later in the project.
 - The steps bar, the brief form and the Check panel use the same look as the other pages. Nothing was removed; each step still opens only after the one before is approved.
+- **Run all** goes on when you open another page. When you come back it still shows as running, and the same film cannot be run twice at once.
+- What you type while the AI is writing is kept: its answer replaces only the part you asked it to draft.
+- **Chapters in the growing beat** is applied when you press Enter or leave the box. Before it removes a chapter with something written in it, the app names it and asks.

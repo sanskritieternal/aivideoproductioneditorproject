@@ -29,3 +29,4 @@ Use this page to plan your work by chat and let the assistant carry out tasks in
 - Generating images, video or sound through the assistant can cost credits.
 - Chats are grouped by project. **Clear chat** empties the messages in view.
 - AI answers can be wrong, so check important results.
+- An agent's reply is saved into its own conversation even if you look at another one or close the panel while it works.

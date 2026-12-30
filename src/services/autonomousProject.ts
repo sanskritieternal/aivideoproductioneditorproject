@@ -33,6 +33,8 @@ export type AutonomousDeps = {
   onProblem?: (problem: AutonomousProblem) => Promise<'retry' | 'stop'>;
   /** Shots per generation call; a failure then costs at most one chunk of progress. */
   chunkSize?: number;
+  /** True once the person pressed Stop: a batch that is running sends nothing more (audit F-0082). */
+  isCancelled?: () => boolean;
   onProgress?: (message: string) => void;
 };
 
@@ -104,7 +106,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       if (!gated) { await gate(id, label, paid); gated = true; }
       say(label);
       // wait: true so the editor answers with the result, not with a background job (the long tools run as jobs by default).
-      const result = (await call({ wait: true })) as { problem?: string; detail?: string } | undefined;
+      const result = (await call({ wait: true, __isCancelled: deps.isCancelled })) as { problem?: string; detail?: string } | undefined;
       await tools.project_save?.({});
       if (result?.detail) say(`${label}: ${result.detail}`);
       return result?.problem || null;
@@ -141,7 +143,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       const stuck = await settle('concept', 'Concept: reference pictures', async () => {
         if (!getState().references.some(needsPicture)) return null;
         say('Generating reference images');
-        await tools.project_generate({ task: 'concepts', wait: true });
+        await tools.project_generate({ task: 'concepts', wait: true, __isCancelled: deps.isCancelled });
         await tools.project_save({});
         const missing = getState().references.filter(needsPicture);
         return missing.length ? `${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).` : null;
@@ -158,7 +160,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
         for (const group of chunks(getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
           await checkpoint();
           say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_images({ shots: group, wait: true });
+          const result = await tools.project_generate_shot_images({ shots: group, wait: true, __isCancelled: deps.isCancelled });
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
@@ -178,7 +180,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
         for (const group of chunks(getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
           await checkpoint();
           say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_videos({ shots: group, wait: true });
+          const result = await tools.project_generate_shot_videos({ shots: group, wait: true, __isCancelled: deps.isCancelled });
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);

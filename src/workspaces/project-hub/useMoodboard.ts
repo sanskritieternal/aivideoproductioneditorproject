@@ -4,13 +4,15 @@ import { matchMoodboardImageToConcept } from '../../services/geminiService';
 import { parsePdfScript, extractPdfPageImages } from '../../services/pdfParsingService';
 import { ReferenceItem, StoryBible, ShotPrompt, AngleMetadata } from '../../types';
 import { fileToBase64, getBase64FromUrl } from '../../utils/helpers';
-import { notifyRemoved } from '../../services/appDialogs';
+import { confirmAction, notifyRemoved } from '../../services/appDialogs';
+import { keepReplacedCopy } from '../../services/keepWork';
 import { putAllBack, takeOut } from '../../utils/removed';
 import { alignShotToConcept, buildContextReferencesFromConcept } from './conceptMatching';
 import { type ProductionPhase } from './phases';
 import { type MoodboardLinkReportEntry, type MoodboardImage, type MoodboardLinkRollback } from './types';
 
 export type UseMoodboardInputs = {
+    projectPath?: string | null;
     setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
     shotPrompts: ShotPrompt[];
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
@@ -33,7 +35,7 @@ export type UseMoodboardInputs = {
     sceneWallEnabled: boolean;
 };
 
-export function useMoodboard({ setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled }: UseMoodboardInputs) {
+export function useMoodboard({ projectPath, setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled }: UseMoodboardInputs) {
     const [showMoodboard, setShowMoodboard] = useState(false);
     const [moodboardLinkSummary, setMoodboardLinkSummary] = useState<string | null>(null);
     const [moodboardLinkProgress, setMoodboardLinkProgress] = useState<{ phase: 'analyzing' | 'mapping'; processed: number; total: number } | null>(null);
@@ -391,7 +393,18 @@ export function useMoodboard({ setStoryBible, shotPrompts, setShotPrompts, setRe
                 }),
             ]);
 
-            const cleanedScript = scriptContent?.trim() || '';
+            let cleanedScript = scriptContent?.trim() || '';
+            const oldScript = (storyBible.script || '').trim();
+            if (cleanedScript && oldScript && oldScript !== cleanedScript) {
+                // The pictures are taken either way; the script is only replaced when the person says so (F-0056).
+                const replace = await confirmAction('This project already has a script. Replace it with the text of this PDF? The old script is kept as a version.', { confirmLabel: 'Replace script', cancelLabel: 'Keep my script', danger: true });
+                if (replace) {
+                    await keepReplacedCopy(projectPath, 'script', { script: storyBible.script });
+                    updateBible({ scriptRevisions: [...(storyBible.scriptRevisions ?? []), { id: `rev-${Date.now()}-pdf`, label: 'Before PDF to Moodboard', createdAt: new Date().toISOString(), script: storyBible.script }] });
+                } else {
+                    cleanedScript = '';
+                }
+            }
             if (cleanedScript) {
                 updateBible({
                     script: cleanedScript,

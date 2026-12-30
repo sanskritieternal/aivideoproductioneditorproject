@@ -5,7 +5,7 @@ const fs = require('fs/promises');
 const path = require('path');
 
 const FILE_NAME = 'recent-projects.json';
-const MAX_ENTRIES = 50;
+const MAX_ENTRIES = 500;
 
 /** Keeps only well-formed entries: a path and a name that are text. Anything else in the file is dropped. */
 const sanitize = (value) => {

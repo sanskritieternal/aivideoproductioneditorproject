@@ -248,18 +248,8 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     const deleteItems = useCallback((ids: string[]) => {
         if (ids.length === 0) return;
         const idSet = new Set(ids);
-        // Uploaded images live on blob: URLs for the session; dropping the item without revoking
-        // its URL leaks that blob for the rest of the renderer's lifetime. Revoked outside the
-        // updateBoard updater (which must stay a pure prev->next function) using board.items,
-        // which already reflects this render's data.
-        for (const item of board.items) {
-            if (!idSet.has(item.id)) continue;
-            for (const url of [item.url, item.thumbnailUrl, item.sourceUrl]) {
-                if (url?.startsWith('blob:')) {
-                    try { URL.revokeObjectURL(url); } catch { /* already revoked or invalid */ }
-                }
-            }
-        }
+        // An uploaded picture's temporary address is not released here: a copy of the item may use it, and Undo
+        // brings the item back. A released address left an empty picture and nothing for the save to read (F-0002).
         updateBoard((prev) => ({
             ...prev,
             items: prev.items.filter((item) => !idSet.has(item.id)),

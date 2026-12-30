@@ -106,3 +106,16 @@ test('nothing to save: requestClose still defers once, but confirmReady right aw
   coordinator.confirmReady();
   assert.deepEqual(events, ['save', 'close']);
 });
+
+test('a long save or an open question holds the close; cancel keeps the window (audit F-0090)', () => {
+  const clock = fakeClock();
+  let closed = 0;
+  const coordinator = createQuitCoordinator({ requestSave: () => {}, performClose: () => { closed += 1; }, setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn });
+  coordinator.requestClose();
+  coordinator.keepWaiting();
+  assert.equal(clock.pendingCount(), 1, 'one timeout, started again');
+  coordinator.cancel();
+  clock.advance(8000);
+  assert.equal(closed, 0);
+  assert.equal(coordinator.requestClose(), false, 'the next close asks again');
+});

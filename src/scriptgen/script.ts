@@ -45,8 +45,8 @@ export const defaultGrowth = (run: Pick<Run, 'brief' | 'snapshots'>): number => 
   return Math.min(6, Math.max(0, Math.floor(narrated / 12) - beats.length));
 };
 
-/** Fits the chapter list to the structure and the number of growing chapters, keeping the chapters you already wrote (by their place in the beat). */
-export const withChapters = (script: Script, run: Pick<Run, 'brief' | 'snapshots'>, growing: number = script.growingChapters): Script => {
+/** The chapter list for this many growing chapters, and which old chapter each new one is (-1 for a new one). */
+const chapterPlan = (script: Script, run: Pick<Run, 'brief' | 'snapshots'>, growing: number) => {
   const beats = beatsOf(run);
   const slots = chapterBeatIndexes(beats, growing);
   const old = script.chapters.map((chapter, index) => ({ chapter, index }));
@@ -59,8 +59,32 @@ export const withChapters = (script: Script, run: Pick<Run, 'brief' | 'snapshots
     if (match) { used.add(match.index); chapters.push(match.chapter); oldIndexFor.push(match.index); }
     else { chapters.push({ title: '', beat: beatName, summary: '', preview: '' }); oldIndexFor.push(-1); }
   });
+  return { chapters, oldIndexFor };
+};
+
+/** Fits the chapter list to the structure and the number of growing chapters, keeping the chapters you already wrote (by their place in the beat). */
+export const withChapters = (script: Script, run: Pick<Run, 'brief' | 'snapshots'>, growing: number = script.growingChapters): Script => {
+  const { chapters, oldIndexFor } = chapterPlan(script, run, growing);
   const scenes = script.scenes.map((scene) => ({ scene, to: oldIndexFor.indexOf(scene.chapter) })).filter((entry) => entry.to >= 0).map((entry) => ({ ...entry.scene, chapter: entry.to }));
   return { ...script, chapters, scenes, growingChapters: growing, approved: false };
+};
+
+/** The chapters with something written that this number would remove, as the person knows them. */
+export const chaptersLost = (script: Script, run: Pick<Run, 'brief' | 'snapshots'>, growing: number): string[] => {
+  const kept = new Set(chapterPlan(script, run, growing).oldIndexFor);
+  return script.chapters.flatMap((chapter, index) => {
+    const scenes = script.scenes.filter((scene) => scene.chapter === index).length;
+    if (kept.has(index) || (!scenes && !chapter.title && !chapter.summary && !chapter.preview)) return [];
+    return [`chapter ${index + 1}${chapter.title ? ` "${chapter.title}"` : ''}${scenes ? ` (${scenes} scene${scenes === 1 ? '' : 's'})` : ''}`];
+  });
+};
+
+/** Where each old scene goes when the chapters are refitted, so written shots stay with their own scene. */
+export const remapForGrowth = (script: Script, run: Pick<Run, 'brief' | 'snapshots'>, growing: number) => {
+  const kept = new Set(chapterPlan(script, run, growing).oldIndexFor);
+  const to = new Map<number, number>();
+  script.scenes.forEach((scene, index) => { if (kept.has(scene.chapter)) to.set(index, to.size); });
+  return (index: number): number | null => to.get(index) ?? null;
 };
 
 /** The script of a run, made from its structure the first time. */

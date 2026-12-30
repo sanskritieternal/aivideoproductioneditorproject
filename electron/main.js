@@ -61,6 +61,7 @@ const logProcessMetrics = (tag) => {
 const { pathToFileURL } = require('url');
 const { watchPageLoad } = require('./page-load-watch');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
+const { downloadWebPicture } = require('./web-picture');
 const { copyProjectAsset } = require('./project-asset-copy');
 const {
   PROJECT_FILE_NAME,
@@ -183,6 +184,19 @@ function createWindow() {
   });
   ipcMain.removeAllListeners('app:readyToClose');
   ipcMain.on('app:readyToClose', () => quitCoordinator.confirmReady());
+  // A long save, or a question to the user, holds the timeout: see quitCoordinator.js.
+  ipcMain.removeAllListeners('app:stillClosing');
+  ipcMain.on('app:stillClosing', () => quitCoordinator.keepWaiting());
+  ipcMain.removeAllListeners('app:closeCancelled');
+  ipcMain.on('app:closeCancelled', () => quitCoordinator.cancel());
+  ipcMain.removeHandler('app:askClose');
+  ipcMain.handle('app:askClose', async (_event, { message, detail }) => {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Save', 'Close anyway', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true,
+      message: String(message || ''), detail: String(detail || ''),
+    });
+    return ['save', 'close', 'cancel'][response] || 'cancel';
+  });
   win.on('close', (event) => {
     if (!quitCoordinator.requestClose()) event.preventDefault();
   });
@@ -425,7 +439,7 @@ ipcMain.handle('project:init', async (_event, { folderPath }) => {
   return { ok: true };
 });
 
-ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) => {
+ipcMain.handle('project:save', async (_event, { folderPath, project, assets, expect }) => {
   localAgents.noteProjectFolder(folderPath);
   await ensureProjectFolders(folderPath);
 
@@ -443,7 +457,17 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   }
 
   await writeProjectJsonAtomic(folderPath, project);
-  return { ok: true };
+  // Files the project points at that this save did not write: say which are no longer there.
+  const missing = [];
+  for (const relativePath of Array.isArray(expect) ? expect : []) {
+    try { await fs.access(resolveProjectPath(folderPath, relativePath)); } catch { missing.push(relativePath); }
+  }
+  return { ok: true, missing };
+});
+
+ipcMain.handle('project:downloadPicture', async (_event, { url }) => {
+  const { bytes, mime } = await downloadWebPicture(String(url || ''));
+  return { data: bytes, mime };
 });
 
 // API keys and cloud tokens, encrypted with the OS credential store (see secret-store.js). The page loads them once at start.

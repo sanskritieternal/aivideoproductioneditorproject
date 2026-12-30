@@ -39,3 +39,4 @@ Use this page to turn your timeline into finished files. It has the same name, E
 - A picture that cannot be read (a damaged file) stops the export before it renders, and the message names the file. Replace the picture and export again.
 - Rendering does not use AI credits.
 - In the **Premiere** layout the preview is first: it is the large part on the left, with Range, Scaling, In and Out, the summary and the preflight list under it. **Destinations** and the **Settings** of the chosen destination sit on the right, one above the other. In a narrow window they stack under the preview. The **DaVinci** layout keeps its three columns.
+- An export never writes over an earlier file. If the name is taken it gets a number (`name-2.mp4`; a picture sequence gets a new folder). A failed or cancelled export leaves what was there.

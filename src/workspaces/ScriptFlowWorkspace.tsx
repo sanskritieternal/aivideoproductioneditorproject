@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKept, useKeptRef } from '../services/pageDrafts';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
@@ -86,20 +87,21 @@ const statusChip: Record<string, string> = {
 
 const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings }) => {
   const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
-  const [script, setScript] = useState(draft.script || '');
+  const [script, setScript] = useKept('scriptflow', 'script', draft.script || '', true);
   // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
-  const [pendingImport, setPendingImport] = useState<ImportedScript | null>(null);
-  const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
+  const [pendingImport, setPendingImport] = useKept<ImportedScript | null>('scriptflow', 'pendingImport', null);
+  // After a restart nothing is running, so "writing" and "filming" go back to idle. While the app is open they stay as they are.
+  const [scenes, setScenes] = useKept<ScriptFlowScene[]>('scriptflow', 'scenes', () => (draft.scenes || []).map((scene) => ({
     ...scene, status: scene.status === 'writing' ? 'idle' : scene.status, videoStatus: scene.videoStatus === 'filming' ? 'idle' : scene.videoStatus,
-  })));
-  const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, ...(draft.settings || {}) });
+  })), true);
+  const [settings, setSettings] = useKept<Settings>('scriptflow', 'settings', { ...DEFAULT_SETTINGS, ...(draft.settings || {}) }, true);
   const [customTemplates, setCustomTemplates] = useState<PromptTemplate[]>(() => loadJson<PromptTemplate[]>(TEMPLATES_KEY, []));
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useKept<string | null>('scriptflow', 'busy', null);
   const [assemble, setAssemble] = useState<AssembleSettings>(() => ({ ...DEFAULT_ASSEMBLE, ...loadJson<Partial<AssembleSettings>>(ASSEMBLE_KEY, {}) }));
   const [showAssemble, setShowAssemble] = useState(false);
   const [showRewrite, setShowRewrite] = useState(false);
-  const cancelRef = useRef(false);
+  const cancelRef = useKeptRef('scriptflow', 'cancel', false);
   const fileRef = useRef<HTMLInputElement>(null);
   const templateFileRef = useRef<HTMLInputElement>(null);
 

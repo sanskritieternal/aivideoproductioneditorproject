@@ -74,7 +74,8 @@ function registerFxBakeIpc(ipcMain, { getFfmpegPath, resolveSourcePath }) {
       if (audioPath) {
         args.push('-ss', String(Math.max(0, Number(audioStart) || 0)));
         if (Number(audioDuration) > 0) args.push('-t', String(Number(audioDuration)));
-        args.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0?', '-c:a', 'pcm_s16le');
+        // apad: sound that ends before the picture is filled with silence, so it never cuts the picture short (audit F-0032).
+        args.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0?', '-af', 'apad', '-c:a', 'pcm_s16le');
       }
       // The frames are RGB: convert with the HD formula and say so in the file. ffmpeg's default is the
       // standard-definition one with no label, and the export then read the colours wrongly (APP-722). The
@@ -99,6 +100,22 @@ function registerFxBakeIpc(ipcMain, { getFfmpegPath, resolveSourcePath }) {
     }
   });
 
+  /** Waits until FFmpeg takes more frames. False when it stopped instead: then 'drain' would never come. */
+  const drained = ({ child }) => new Promise((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) { resolve(false); return; }
+    const done = (value) => {
+      child.stdin.off('drain', onDrain);
+      child.stdin.off('error', onStop);
+      child.off('close', onStop);
+      resolve(value);
+    };
+    const onDrain = () => done(true);
+    const onStop = () => done(false);
+    child.stdin.once('drain', onDrain);
+    child.stdin.once('error', onStop);
+    child.once('close', onStop);
+  });
+
   ipcMain.handle('fx:bakeVideoFrame', async (_event, { sessionId, pixels }) => {
     const session = sessions.get(sessionId);
     if (!session) return { ok: false, error: 'Unknown bake session.' };
@@ -106,7 +123,10 @@ function registerFxBakeIpc(ipcMain, { getFfmpegPath, resolveSourcePath }) {
       const buffer = toBuffer(pixels);
       if (buffer.length !== session.frameBytes) throw new Error(`Frame has ${buffer.length} bytes, expected ${session.frameBytes}.`);
       const accepted = session.child.stdin.write(buffer);
-      if (!accepted) await new Promise((resolve) => session.child.stdin.once('drain', resolve));
+      if (!accepted && !(await drained(session))) {
+        await session.exited;
+        throw new Error(`ffmpeg stopped before the last frame. ${session.getStderr()}`.trim());
+      }
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };

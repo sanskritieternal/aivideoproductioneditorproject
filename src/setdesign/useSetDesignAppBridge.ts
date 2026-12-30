@@ -42,6 +42,7 @@ export const useSetDesignAppBridge = (options: Options) => {
   useEffect(() => setDesignBus.attachHost({
     getScene: () => ref.current.scene,
     setScene: (next) => ref.current.setScene(next),
+    getProjectKey: () => ref.current.projectKey,
   }), []);
 
   useEffect(() => { setDesignBus.reset(); }, [options.projectKey]);

@@ -306,8 +306,9 @@ const ensureDisplayableFileUrl = async (url: string, opts?: { forceDownload?: bo
     return registerBlobUrl(blob);
 };
 
-const ensureDisplayableImageUrl = async (url: string, opts?: { forceDownload?: boolean }): Promise<string> => {
-    return ensureDisplayableFileUrl(url, opts);
+// Replicate deletes a result about an hour after it was made, so a picture is always downloaded at once (F-0095).
+const ensureDisplayableImageUrl = async (url: string): Promise<string> => {
+    return ensureDisplayableFileUrl(url, { forceDownload: true });
 };
 
 const parseAspectRatio = (aspectRatio: string) => {
@@ -747,7 +748,7 @@ export const generateImageWithRunwayGen4Turbo = async (
         try {
             const output = await runReplicate(MODELS.RUNWAY_GEN4_TURBO, payload);
             const rawUrl = pickBestImageUrl(output);
-            const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+            const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
                 id: `gen4-turbo-${Date.now()}`,
                 name: `gen4_turbo_${prompt.slice(0, 15)}.png`,
@@ -1360,7 +1361,7 @@ export const generateImageWithZTurbo = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-turbo-${Date.now()}`,
@@ -1417,7 +1418,7 @@ export const generateImageWithZImage = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-image-${Date.now()}`,
@@ -1474,7 +1475,7 @@ export const generateImageWithZTurboImg2Img = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-turbo-img2img-${Date.now()}`,
@@ -1555,7 +1556,7 @@ export const generateImageWithGptImage15 = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gpt-image-1.5-${Date.now()}`,
@@ -1671,7 +1672,7 @@ export const generateImageWithGemini3ProReplicate = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gemini-3-pro-${Date.now()}`,
@@ -1739,7 +1740,7 @@ export const generateImageWithNanoBananaPro = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `nano-banana-${Date.now()}`,
@@ -1819,7 +1820,7 @@ export const generateImageWithGemini3ProReplicateOnly = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gemini-3-pro-${Date.now()}`,
@@ -1867,7 +1868,7 @@ export const generateImageWithQwenImage = async (
 
     const output = await runReplicate(MODELS.QWEN_IMAGE_2512, inputPayload);
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `qwen-2512-${Date.now()}`,
@@ -2007,7 +2008,7 @@ export const generateImageWithWan27ImagePro = async (
 
     const output = await runReplicate(MODELS.WAN_2_7_IMAGE_PRO, input);
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `wan27-image-pro-${Date.now()}`,
@@ -2109,7 +2110,7 @@ export const inpaintWithZTurboInpaint = async (
         output_format: 'png',
     });
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `z-turbo-inpaint-${Date.now()}`,
         name: `z_turbo_inpaint_${prompt.slice(0, 15)}.png`,
@@ -2205,7 +2206,7 @@ export const upscaleImage = async (
         id: `upscale-${Date.now()}`,
         name: `upscaled_image.png`,
         type: 'image',
-        url: output, // Replicate URL
+        url: await ensureDisplayableImageUrl(output),
         source: 'generated'
     };
     recordUsage({
@@ -2248,7 +2249,7 @@ export const upscaleImageWithCrystal = async (
         throw lastError || new Error('Crystal upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `crystal-upscale-${Date.now()}`,
         name: `crystal_upscaled.png`,
@@ -2296,7 +2297,7 @@ export const upscaleImageWithClarity = async (
         throw lastError || new Error('Clarity upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `clarity-upscale-${Date.now()}`,
         name: `clarity_upscaled.png`,
@@ -2347,7 +2348,7 @@ export const upscaleImageWithTopaz = async (
         throw lastError || new Error('Topaz upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `topaz-upscale-${Date.now()}`,
         name: `topaz_upscaled.png`,
@@ -2540,8 +2541,7 @@ export const editImageWithFlux = async (prompt: string, image: { base64: string,
 
     const output = await runReplicate(MODELS.FLUX_FILL, inputPayload);
 
-    let imageUrl = output;
-    if (Array.isArray(output)) imageUrl = output[0];
+    const imageUrl = await ensureDisplayableImageUrl(Array.isArray(output) ? output[0] : output);
 
     const item: MediaItem = {
         id: `flux-edit-${Date.now()}`,
@@ -2591,7 +2591,7 @@ export const editImageWithQwen = async (
     });
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `qwen-edit-${Date.now()}`,
@@ -2649,7 +2649,7 @@ export const editImageWithFireRed = async (
     });
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `firered-edit-${Date.now()}`,
@@ -2715,7 +2715,7 @@ export const editImageWithQwenMultiAngle = async (
 
     const uniqueUrls = Array.from(new Set(urls));
     const displayUrls = await Promise.all(
-        uniqueUrls.map((url) => ensureDisplayableImageUrl(url, { forceDownload: true }))
+        uniqueUrls.map((url) => ensureDisplayableImageUrl(url))
     );
 
     recordUsage({

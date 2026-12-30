@@ -89,6 +89,7 @@ export const shortError = (error: unknown, max = 400) => {
 };
 
 const asString = (value: unknown) => (typeof value === 'string' ? value : undefined);
+const asCancelCheck = (value: unknown) => (typeof value === 'function' ? value as () => boolean : undefined);
 const asStringArray = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 
@@ -1409,7 +1410,7 @@ export type ProjectAgentState = {
 export type ProjectAgentAutomation = {
   writeProjectScript: (payload: { prompt: string; length?: any; mode?: 'fast' | 'slow' }) => Promise<{ detail: string }>;
   improveProjectScript: (payload?: { instruction?: string }) => Promise<{ detail: string }>;
-  generateProjectConcepts: (payload?: { limit?: number }) => Promise<{ detail: string }>;
+  generateProjectConcepts: (payload?: { limit?: number; isCancelled?: () => boolean }) => Promise<{ detail: string }>;
   generateEnvironmentAngles: (payload?: { environmentName?: string }) => Promise<{ detail: string }>;
   runDirectorPass: () => Promise<{ detail: string }>;
   applyDirectorTreatment: () => Promise<{ detail: string }>;
@@ -1424,8 +1425,8 @@ export type ProjectAgentAutomation = {
   generateShotImage: (payload: { shot: number }) => Promise<{ detail: string }>;
   generateShotVideo: (payload: { shot: number }) => Promise<{ detail: string }>;
   /** The finishing steps of an Autonomous run (autonomousFinish.ts). `check` only reports what is waiting. */
-  recordNarration?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
-  buildSoundtrack?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  recordNarration?: (payload: { check?: boolean; isCancelled?: () => boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  buildSoundtrack?: (payload: { check?: boolean; isCancelled?: () => boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   assembleRoughCut?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   renderFinalVideo?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   generateReferenceImage: (payload: { referenceId: string; instruction?: string }) => Promise<{ detail: string }>;
@@ -2532,12 +2533,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_record_narration: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
       if (!bindings.recordNarration) throw new Error('This editor cannot record the narration from here.');
-      return bindings.recordNarration({ check: args.check === true });
+      return bindings.recordNarration({ check: args.check === true, isCancelled: asCancelCheck(args.__isCancelled) });
     },
     project_build_soundtrack: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
       if (!bindings.buildSoundtrack) throw new Error('This editor cannot build the soundtrack from here.');
-      return bindings.buildSoundtrack({ check: args.check === true });
+      return bindings.buildSoundtrack({ check: args.check === true, isCancelled: asCancelCheck(args.__isCancelled) });
     },
     project_render_final_video: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
@@ -2630,7 +2631,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (!task || !phaseFor[task]) throw new Error(`task must be one of ${Object.keys(phaseFor).join(', ')}.`);
       const bindings = await ctx.automation(phaseFor[task]);
       switch (task) {
-        case 'concepts': return bindings.generateProjectConcepts({ limit });
+        case 'concepts': return bindings.generateProjectConcepts({ limit, isCancelled: asCancelCheck(args.__isCancelled) });
         case 'environment_angles': return bindings.generateEnvironmentAngles({ environmentName: asString(args.environmentName) });
         case 'director_pass': return bindings.runDirectorPass();
         case 'apply_director_treatment': return bindings.applyDirectorTreatment();

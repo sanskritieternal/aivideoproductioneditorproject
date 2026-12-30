@@ -1,4 +1,5 @@
 import { FileButton } from '../components/FileButton';
+import { useChanged, useKept, useKeptRef } from '../services/pageDrafts';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
@@ -62,79 +63,79 @@ const composeMusic = async (prompt: string) => (await import('../services/replic
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
-  const [mode, setMode] = useState<'topic' | 'script' | 'site' | 'catalogue'>('topic');
-  const [topic, setTopic] = useState('');
-  const [scriptText, setScriptText] = useState('');
-  const [language, setLanguage] = useState<ReelLanguageId>('en');
-  const [lengthSec, setLengthSec] = useState<number>(30);
-  const [cta, setCta] = useState('');
-  const [feedText, setFeedText] = useState('');
-  const [products, setProducts] = useState<Array<Product & { selected: boolean }>>([]);
-  const [feedNote, setFeedNote] = useState('');
-  const [batch, setBatch] = useState<Record<string, ProductResult>>({});
-  const [batchFolder, setBatchFolder] = useState('');
-  const stopRef = useRef(false);
-  const [presenterFile, setPresenterFile] = useState<{ name: string; base64: string; mimeType: string; url: string } | null>(null);
-  const [presenterMode, setPresenterMode] = useState<PresenterMode>(DEFAULT_PRESENTER_MODE);
-  const [presenterSize, setPresenterSize] = useState<PresenterSize>('medium');
-  const [presenterCorner, setPresenterCorner] = useState<PresenterCorner>('top-right');
-  const [presenterShape, setPresenterShape] = useState<PresenterShape>('circle');
-  const [presenterOn, setPresenterOn] = useState(true);
-  const [presenterVideo, setPresenterVideo] = useState<{ bytes: Uint8Array; seconds: number } | null>(null);
-  const [presenterConfirm, setPresenterConfirm] = useState(false);
-  const [presenterStatus, setPresenterStatus] = useState('');
-  const [vCount, setVCount] = useState<VariantCount>(3);
-  const [variants, setVariants] = useState<ScriptVariant[]>([]);
-  const [vSelected, setVSelected] = useState<Record<number, boolean>>({});
-  const [vNote, setVNote] = useState('');
-  const [vResults, setVResults] = useState<Record<number, VariantResult>>({});
-  const [vFolder, setVFolder] = useState('');
-  const [vConfirm, setVConfirm] = useState(false);
-  const vStopRef = useRef(false);
-  const [siteUrl, setSiteUrl] = useState('');
-  const [site, setSite] = useState<SiteRead | null>(null);
-  const [facts, setFacts] = useState<SiteFact[]>([]);
-  const [productName, setProductName] = useState('');
-  const [audience, setAudience] = useState('');
-  const [offer, setOffer] = useState('');
-  const [look, setLook] = useState<ReelLookId>('paper-notes');
-  const [animation, setAnimation] = useState<ReelAnimation>('synced');
-  const [pictures, setPictures] = useState<ReelPicture[]>([]);
-  const [wordCards, setWordCards] = useState(false);
-  const [cueOverrides, setCueOverrides] = useState<Record<string, CueOverride>>({});
-  const [images, setImages] = useState<Record<string, HTMLImageElement>>({});
-  const [format, setFormat] = useState<ReelFormatId>('9:16');
-  const [brand, setBrand] = useState('');
-  const [lines, setLines] = useState<ReelScriptLine[]>([]);
-  const [linesText, setLinesText] = useState('');
+  const [mode, setMode] = useKept<'topic' | 'script' | 'site' | 'catalogue'>('reel', 'mode', 'topic', true);
+  const [topic, setTopic] = useKept('reel', 'topic', '', true);
+  const [scriptText, setScriptText] = useKept('reel', 'scriptText', '', true);
+  const [language, setLanguage] = useKept<ReelLanguageId>('reel', 'language', 'en', true);
+  const [lengthSec, setLengthSec] = useKept<number>('reel', 'lengthSec', 30, true);
+  const [cta, setCta] = useKept('reel', 'cta', '', true);
+  const [feedText, setFeedText] = useKept('reel', 'feedText', '', true);
+  const [products, setProducts] = useKept<Array<Product & { selected: boolean }>>('reel', 'products', []);
+  const [feedNote, setFeedNote] = useKept('reel', 'feedNote', '');
+  const [batch, setBatch] = useKept<Record<string, ProductResult>>('reel', 'batch', {});
+  const [batchFolder, setBatchFolder] = useKept('reel', 'batchFolder', '');
+  const stopRef = useKeptRef('reel', 'stopRef', false);
+  const [presenterFile, setPresenterFile] = useKept<{ name: string; base64: string; mimeType: string; url: string } | null>('reel', 'presenterFile', null);
+  const [presenterMode, setPresenterMode] = useKept<PresenterMode>('reel', 'presenterMode', DEFAULT_PRESENTER_MODE, true);
+  const [presenterSize, setPresenterSize] = useKept<PresenterSize>('reel', 'presenterSize', 'medium', true);
+  const [presenterCorner, setPresenterCorner] = useKept<PresenterCorner>('reel', 'presenterCorner', 'top-right', true);
+  const [presenterShape, setPresenterShape] = useKept<PresenterShape>('reel', 'presenterShape', 'circle', true);
+  const [presenterOn, setPresenterOn] = useKept('reel', 'presenterOn', true);
+  const [presenterVideo, setPresenterVideo] = useKept<{ bytes: Uint8Array; seconds: number } | null>('reel', 'presenterVideo', null);
+  const [presenterConfirm, setPresenterConfirm] = useKept('reel', 'presenterConfirm', false);
+  const [presenterStatus, setPresenterStatus] = useKept('reel', 'presenterStatus', '');
+  const [vCount, setVCount] = useKept<VariantCount>('reel', 'vCount', 3, true);
+  const [variants, setVariants] = useKept<ScriptVariant[]>('reel', 'variants', [], true);
+  const [vSelected, setVSelected] = useKept<Record<number, boolean>>('reel', 'vSelected', {}, true);
+  const [vNote, setVNote] = useKept('reel', 'vNote', '');
+  const [vResults, setVResults] = useKept<Record<number, VariantResult>>('reel', 'vResults', {});
+  const [vFolder, setVFolder] = useKept('reel', 'vFolder', '');
+  const [vConfirm, setVConfirm] = useKept('reel', 'vConfirm', false);
+  const vStopRef = useKeptRef('reel', 'vStopRef', false);
+  const [siteUrl, setSiteUrl] = useKept('reel', 'siteUrl', '', true);
+  const [site, setSite] = useKept<SiteRead | null>('reel', 'site', null);
+  const [facts, setFacts] = useKept<SiteFact[]>('reel', 'facts', [], true);
+  const [productName, setProductName] = useKept('reel', 'productName', '', true);
+  const [audience, setAudience] = useKept('reel', 'audience', '', true);
+  const [offer, setOffer] = useKept('reel', 'offer', '', true);
+  const [look, setLook] = useKept<ReelLookId>('reel', 'look', 'paper-notes', true);
+  const [animation, setAnimation] = useKept<ReelAnimation>('reel', 'animation', 'synced', true);
+  const [pictures, setPictures] = useKept<ReelPicture[]>('reel', 'pictures', []);
+  const [wordCards, setWordCards] = useKept('reel', 'wordCards', false, true);
+  const [cueOverrides, setCueOverrides] = useKept<Record<string, CueOverride>>('reel', 'cueOverrides', {}, true);
+  const [images, setImages] = useKept<Record<string, HTMLImageElement>>('reel', 'images', {});
+  const [format, setFormat] = useKept<ReelFormatId>('reel', 'format', '9:16', true);
+  const [brand, setBrand] = useKept('reel', 'brand', '', true);
+  const [lines, setLines] = useKept<ReelScriptLine[]>('reel', 'lines', [], true);
+  const [linesText, setLinesText] = useKept('reel', 'linesText', '', true);
   const [voices, setVoices] = useState<EdgeVoice[]>([]);
-  const [voiceName, setVoiceName] = useState('');
+  const [voiceName, setVoiceName] = useKept('reel', 'voiceName', '', true);
   // The narration is the free Edge voice or the user's voice endpoint (APP-463); the page redraws when that choice changes.
   const [, bumpVoiceSource] = useState(0);
   const voiceReady = pageVoiceReady(voiceName);
-  const [voiceNote, setVoiceNote] = useState('');
-  const [captionsOn, setCaptionsOn] = useState(true);
-  const [captionStyleId, setCaptionStyleId] = useState<string>(DEFAULT_CAPTION_STYLE['paper-notes']);
-  const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
-  const [musicLevel, setMusicLevel] = useState(0.32);
-  const [musicBrief, setMusicBrief] = useState<MusicBrief>({ prompt: '', mood: '' });
-  const [musicBusy, setMusicBusy] = useState<null | 'brief' | 'music'>(null);
-  const [musicNote, setMusicNote] = useState('');
-  const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
-  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions' | 'presenter'>(null);
-  const [progress, setProgress] = useState(0);
-  const [renderStarted, setRenderStarted] = useState(false);
-  const [error, setError] = useState('');
-  const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
-  const [previewT, setPreviewT] = useState(1);
-  const jobRef = useRef('');
-  const [channel, setChannel] = useState<Channel | null>(null);
+  const [voiceNote, setVoiceNote] = useKept('reel', 'voiceNote', '');
+  const [captionsOn, setCaptionsOn] = useKept('reel', 'captionsOn', true, true);
+  const [captionStyleId, setCaptionStyleId] = useKept<string>('reel', 'captionStyleId', DEFAULT_CAPTION_STYLE['paper-notes'], true);
+  const [music, setMusic] = useKept<{ name: string; bytes: Uint8Array; mime: string } | null>('reel', 'music', null);
+  const [musicLevel, setMusicLevel] = useKept('reel', 'musicLevel', 0.32, true);
+  const [musicBrief, setMusicBrief] = useKept<MusicBrief>('reel', 'musicBrief', { prompt: '', mood: '' }, true);
+  const [musicBusy, setMusicBusy] = useKept<null | 'brief' | 'music'>('reel', 'musicBusy', null);
+  const [musicNote, setMusicNote] = useKept('reel', 'musicNote', '');
+  const [track, setTrack] = useKept<(ReelVoiceTrack & { items: MediaItem[] }) | null>('reel', 'track', null);
+  const [busy, setBusy] = useKept<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions' | 'presenter'>('reel', 'busy', null);
+  const [progress, setProgress] = useKept('reel', 'progress', 0);
+  const [renderStarted, setRenderStarted] = useKept('reel', 'renderStarted', false);
+  const [error, setError] = useKept('reel', 'error', '');
+  const [result, setResult] = useKept<{ path: string; seconds: number; added: boolean } | null>('reel', 'result', null);
+  const [previewT, setPreviewT] = useKept('reel', 'previewT', 1, true);
+  const jobRef = useKeptRef('reel', 'jobRef', '');
+  const [channel, setChannel] = useKept<Channel | null>('reel', 'channel', null, true);
   const [channelRefresh, setChannelRefresh] = useState(0);
   /** The channel's voice, kept until the voice list has loaded, and its caption look, kept when the look changes. */
-  const channelVoice = useRef('');
-  const channelCaption = useRef('');
+  const channelVoice = useKeptRef('reel', 'channelVoice', '');
+  const channelCaption = useKeptRef('reel', 'channelCaption', '');
   /** The topic the script on the page was written from. */
-  const writtenTopic = useRef('');
+  const writtenTopic = useKeptRef('reel', 'writtenTopic', '');
   const rtl = getReelLanguage(language).rtl;
 
   useEffect(() => {
@@ -146,9 +147,15 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const languageVoices = useMemo(() => voices.filter((voice) => voice.locale.toLowerCase().startsWith(`${language}-`)), [voices, language]);
   useEffect(() => {
     if (channelVoice.current && languageVoices.some((voice) => voice.name === channelVoice.current)) { setVoiceName(channelVoice.current); channelVoice.current = ''; return; }
+    // Before the voice list has arrived there is nothing to choose from: keep the chosen voice.
+    if (!voices.length) return;
     if (!languageVoices.some((voice) => voice.name === voiceName)) setVoiceName((languageVoices.find((voice) => voice.gender === 'Female') ?? languageVoices[0])?.name ?? '');
-  }, [languageVoices, voiceName]);
-  useEffect(() => setCaptionStyleId(channelCaption.current || DEFAULT_CAPTION_STYLE[look]), [look]);
+  }, [voices.length, languageVoices, voiceName]);
+  // These react to a change, not to the page being opened again.
+  const lookChanged = useChanged('reel', 'look');
+  const presenterChanged = useChanged('reel', 'presenter');
+  const linesChanged = useChanged('reel', 'lines');
+  useEffect(() => { if (lookChanged([look])) setCaptionStyleId(channelCaption.current || DEFAULT_CAPTION_STYLE[look]); }, [look]);
   useEffect(() => () => { if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); }, []);
 
   // The timeline everything is placed on: the recorded voice, or an estimate of it until there is one. In Synced mode every word shows on its own time.
@@ -171,7 +178,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   useEffect(() => { setPreviewT((t) => Math.min(t, Math.max(0, preview.totalSeconds - 0.1))); }, [preview.totalSeconds]);
 
   // A presenter video belongs to the voice, picture and provider it was made for: changing any of them clears it.
-  useEffect(() => { setPresenterVideo(null); setPresenterConfirm(false); setPresenterStatus(''); }, [track, presenterFile, presenterMode]);
+  useEffect(() => { if (!presenterChanged([track, presenterFile, presenterMode])) return; setPresenterVideo(null); setPresenterConfirm(false); setPresenterStatus(''); }, [track, presenterFile, presenterMode]);
   const presenterCheck = useMemo(() => checkPresenter({ track, hasImage: !!presenterFile, mode: presenterMode }), [track, presenterFile, presenterMode]);
 
   const pickPresenterPicture = async (file: File | undefined) => {
@@ -274,7 +281,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const stopBatch = () => { stopRef.current = true; if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); };
 
   // The other versions belong to the script they were written for: editing the script clears them.
-  useEffect(() => { setVariants([]); setVResults({}); setVNote(''); setVConfirm(false); }, [lines]);
+  useEffect(() => { if (!linesChanged([lines])) return; setVariants([]); setVResults({}); setVNote(''); setVConfirm(false); }, [lines]);
   const variantAllowed = useMemo(() => [...lines.map((line) => line.text), topic, scriptText, cta, ...(mode === 'site' ? [...factsForPrompt(facts), offer, productName, audience] : [])], [lines, topic, scriptText, cta, mode, facts, offer, productName, audience]);
   const variantFlags = useMemo(() => Object.fromEntries(variants.map((variant) => [variant.number, variantClaims(variant, variantAllowed, language)])), [variants, variantAllowed, language]);
   // A version the claim check flags is shown with the reason and is never made.
@@ -339,7 +346,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   // Checked live against the current lines, so editing a flagged line (or ticking the fact) clears the warning.
   const claims = useMemo(() => (mode === 'site' ? unsupportedClaims(lines, [...factsForPrompt(facts), offer, productName, audience, cta], language) : []), [mode, lines, facts, offer, productName, audience, cta, language]);
   const thinNote = useMemo(() => (mode === 'site' ? thinFactsNote(factsForPrompt(facts), offer, lengthSec, language) : null), [mode, facts, offer, lengthSec, language]);
-  const [ownText, setOwnText] = useState('');
+  const [ownText, setOwnText] = useKept('reel', 'ownText', '', true);
   const addOwnFact = () => { const made = ownFact(ownText); if (!made) return; setFacts((all) => [...all, made]); setOwnText(''); };
 
   const writeAd = async () => {

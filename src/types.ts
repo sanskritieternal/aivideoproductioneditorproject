@@ -2524,7 +2524,9 @@ export interface ElectronProjectApi {
   selectFile: () => Promise<string | null>;
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
-  saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
+  /** A picture from any public https site, fetched by the main process so it can be kept in the project. */
+  downloadPicture?: (payload: { url: string }) => Promise<{ data: Uint8Array; mime: string }>;
+  saveProject: (payload: { folderPath: string; project: any; assets?: any[]; expect?: string[] }) => Promise<{ ok: boolean; missing?: string[] }>;
   mediaScan?: (payload: { folderPath: string }) => Promise<ProjectMediaReport>;
   mediaCleanup?: (payload: { folderPath: string; paths: string[] }) => Promise<{ stamp: string | null; moved: string[]; skipped: Array<{ path: string; reason: string }> }>;
   mediaTrashList?: (payload: { folderPath: string }) => Promise<Array<{ stamp: string; movedAt: string; files: string[] }>>;

@@ -16,6 +16,7 @@ import { NicheRulesCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
+import { mergeDrafted } from './runUpdate.ts';
 
 type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 type Tab = 'world' | 'direction' | 'places' | 'characters' | 'props';
@@ -79,8 +80,8 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
       const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const niche = run.snapshots.niche ?? null;
       const result = await draftBibleSection(askStructuredJson, section, run, { niche, structure: run.snapshots.structure });
-      // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
-      commit((current) => withBible(current, result.bible), true);
+      // The answer took a while: only the part it drafted goes onto the newest run (GEN-087, audit F-0069).
+      commit((current) => withBible(current, mergeDrafted(bible, result.bible, bibleOf(current))), true);
       setMessage({ tone: 'info', text: `Drafted ${section === 'world' ? 'the world and the direction' : section}. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -95,7 +96,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await redoBibleCharacter(askStructuredJson, run, { niche: run.snapshots.niche ?? null, structure: run.snapshots.structure }, id);
-      commit((current) => withBible(current, result.bible), true);
+      commit((current) => withBible(current, mergeDrafted(bible, result.bible, bibleOf(current))), true);
       setMessage({ tone: 'info', text: `Drafted ${name} again. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.slice(0, 4).join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

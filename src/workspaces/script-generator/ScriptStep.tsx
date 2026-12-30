@@ -4,7 +4,7 @@ import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { bibleOf } from '../../scriptgen/bible.ts';
 import {
-  approveScript, budgetFor, chapterOpeningCard, draftChapterWithAi, draftPlanWithAi, frameApplies, reopenScript, sceneCards, scriptIssues, scriptOf, scriptToText, startScript, withChapters, withScript,
+  approveScript, budgetFor, chapterOpeningCard, draftChapterWithAi, draftPlanWithAi, frameApplies, reopenScript, sceneCards, scriptIssues, scriptOf, scriptToText, startScript, withChapters, chaptersLost, remapForGrowth, withScript,
 } from '../../scriptgen/script.ts';
 import type { Run, Script, ScriptLine, ScriptScene } from '../../scriptgen/types.ts';
 import { remapForChapterReplace, remapForInsert, remapForRemove, remapForSwap, remapSceneDrafts, shotsOf, withShots } from '../../scriptgen/shots.ts';
@@ -13,6 +13,7 @@ import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
+import { mergeDrafted } from './runUpdate.ts';
 
 type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
@@ -50,6 +51,17 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     [scenes[index], scenes[target]] = [scenes[target], scenes[index]];
     update({ ...script, scenes }, remapForSwap(index, target));
   };
+  // The number is applied when it is finished (Enter or leaving the box), and written chapters go only after a yes (audit F-0005).
+  const [growingText, setGrowingText] = useState<string | null>(null);
+  const applyGrowing = async () => {
+    if (growingText === null) return;
+    const growing = Math.max(0, Math.min(8, Number(growingText) || 0));
+    if (growingText.trim() === '' || growing === script.growingChapters) { setGrowingText(null); return; }
+    const lost = chaptersLost(script, run, growing);
+    if (lost.length && !await confirmAction(`This removes ${lost.join(', ')}, with everything written in ${lost.length === 1 ? 'it' : 'them'}.`, { title: 'Remove chapters', confirmLabel: 'Remove', danger: true })) { setGrowingText(null); return; }
+    setGrowingText(null);
+    update(withChapters(script, run, growing), remapForGrowth(script, run, growing));
+  };
   const addScene = (chapter: number) => {
     const last = script.scenes.map((s, i) => ({ s, i })).filter((entry) => entry.s.chapter === chapter).pop();
     const scene: ScriptScene = { chapter, slugline: 'EXT. LOCATION - DAY', action: '', environment: bible.places[0]?.id ?? '', characters: [], facts: [], shots: 1, lines: [{ speaker: 'NARRATOR (V.O.)', text: '' }] };
@@ -68,8 +80,11 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
       // The chapter's scenes are new; the scenes of other chapters keep their written shots even if their numbers shifted.
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
       commit((current) => {
-        const redrafted = withScript(current, result.script);
-        return kind === 'plan' ? redrafted : withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(script.scenes, result.script.scenes, kind)));
+        const now = scriptOf(current);
+        if (kind === 'plan') return withScript(current, mergeDrafted(script, result.script, now));
+        const scenes = [...now.scenes.filter((s) => s.chapter < kind), ...result.script.scenes.filter((s) => s.chapter === kind), ...now.scenes.filter((s) => s.chapter > kind)];
+        const redrafted = withScript(current, { ...now, scenes, approved: false });
+        return withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(now.scenes, scenes, kind)));
       }, true);
       setMessage({ tone: 'info', text: `${kind === 'plan' ? 'Drafted the chapter plan.' : `Drafted chapter ${kind + 1}.`} Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
@@ -101,7 +116,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
             </div>
             {growable && (
               <label className="sg-field"><span className="sg-field__label">Chapters in the growing beat</span>
-                <input className="sg-input sg-num" type="number" min={0} max={8} disabled={locked} value={script.growingChapters} onChange={(event) => update(withChapters(script, run, Math.max(0, Math.min(8, Number(event.target.value) || 0))))} />
+                <input className="sg-input sg-num" type="number" min={0} max={8} disabled={locked} value={growingText ?? script.growingChapters} onChange={(event) => setGrowingText(event.target.value)} onBlur={() => { void applyGrowing(); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void applyGrowing(); } }} />
                 <span className="sg-hint">The structure lets one beat run over several chapters, one for each part of a longer film.</span></label>
             )}
             {framed && run.brief.cardNarration !== 'off' && (

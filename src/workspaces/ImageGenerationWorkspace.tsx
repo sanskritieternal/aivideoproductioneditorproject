@@ -1,4 +1,5 @@
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
+import { useChanged, useKept, useKeptRef } from '../services/pageDrafts';
 import { notifyRemoved } from '../services/appDialogs';
 import { putAllBack } from '../utils/removed';
 import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
@@ -998,35 +999,40 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   );
   const storedUiPrefs = useMemo(() => readImageWorkspaceUiPrefs(uiPrefsScope), [uiPrefsScope]);
   const lastSavedPrefsScope = useRef(uiPrefsScope);
-  const [activeTab, setActiveTab] = useState<'generate' | 'moodboard' | 'relight' | 'photoreal' | 'director'>('generate');
+  const [activeTab, setActiveTab] = useKept<'generate' | 'moodboard' | 'relight' | 'photoreal' | 'director'>('images', 'activeTab', 'generate', true);
   // Director Mode State
-  const [directorScript, setDirectorScript] = useState('');
-  const [directorTreatment, setDirectorTreatment] = useState<DirectorTreatment | null>(null);
-  const [directorStatus, setDirectorStatus] = useState<string | null>(null);
-  const [isDirecting, setIsDirecting] = useState(false);
-  const [prompt, setPrompt] = useState('');
-  const [smartPromptStructure, setSmartPromptStructure] = useState(true);
-  const [customStyle, setCustomStyle] = useState('');
-  const [negativePrompt, setNegativePrompt] = useState('');
-  const [selectedStyleId, setSelectedStyleId] = useState<string>('');
-  const [selectedShotTypeId, setSelectedShotTypeId] = useState<string | null>(null);
-  const [selectedLightingId, setSelectedLightingId] = useState<string | null>(null);
-  const [aspectRatio, setAspectRatio] = useState<(typeof ASPECT_RATIOS)[number]>('16:9');
+  const [directorScript, setDirectorScript] = useKept('images', 'directorScript', '', true);
+  const [directorTreatment, setDirectorTreatment] = useKept<DirectorTreatment | null>('images', 'directorTreatment', null, true);
+  const [directorStatus, setDirectorStatus] = useKept<string | null>('images', 'directorStatus', null);
+  const [isDirecting, setIsDirecting] = useKept('images', 'isDirecting', false);
+  const [prompt, setPrompt] = useKept('images', 'prompt', '', true);
+  const [smartPromptStructure, setSmartPromptStructure] = useKept('images', 'smartPromptStructure', true, true);
+  const [customStyle, setCustomStyle] = useKept('images', 'customStyle', '', true);
+  const [negativePrompt, setNegativePrompt] = useKept('images', 'negativePrompt', '', true);
+  const [selectedStyleId, setSelectedStyleId] = useKept<string>('images', 'selectedStyleId', '', true);
+  const [selectedShotTypeId, setSelectedShotTypeId] = useKept<string | null>('images', 'selectedShotTypeId', null, true);
+  const [selectedLightingId, setSelectedLightingId] = useKept<string | null>('images', 'selectedLightingId', null, true);
+  const [aspectRatio, setAspectRatio] = useKept<(typeof ASPECT_RATIOS)[number]>('images', 'aspectRatio', '16:9', true);
+  const formatChanged = useChanged('images', 'format');
+  const formatSeen = useKeptRef('images', 'formatSeen', false);
   useEffect(() => {
-    if (!productionFormatId) return;
+    // The project's format sets the shape the first time and when it changes, not each time the page opens.
+    const changed = formatChanged([productionFormatId]);
+    if (!productionFormatId || (formatSeen.current && !changed)) return;
+    formatSeen.current = true;
     const target = getProductionFormat(productionFormatId).aspectRatio;
     if ((ASPECT_RATIOS as readonly string[]).includes(target)) setAspectRatio(target as (typeof ASPECT_RATIOS)[number]);
   }, [productionFormatId]);
-  const [imageSize, setImageSize] = useState<(typeof IMAGE_SIZES)[number]>('2K');
+  const [imageSize, setImageSize] = useKept<(typeof IMAGE_SIZES)[number]>('images', 'imageSize', '2K', true);
   const [modelId, setModelId] = useState<ImageModelId>(() => {
     if (storedUiPrefs.modelId) return storedUiPrefs.modelId;
     const preferred = getPreferredImageModel();
     return preferred && isImageModelId(preferred) ? preferred : getDefaultImageModel();
   });
-  const [smartRouterGoal, setSmartRouterGoal] = useState('');
-  const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
-  const [cameraPresetId, setCameraPresetId] = useState('auto');
-  const [lensPresetId, setLensPresetId] = useState('auto');
+  const [smartRouterGoal, setSmartRouterGoal] = useKept('images', 'smartRouterGoal', '', true);
+  const [appliedSmartRoute, setAppliedSmartRoute] = useKept<SmartModelRoute<ImageModelId> | null>('images', 'appliedSmartRoute', null);
+  const [cameraPresetId, setCameraPresetId] = useKept('images', 'cameraPresetId', 'auto', true);
+  const [lensPresetId, setLensPresetId] = useKept('images', 'lensPresetId', 'auto', true);
   const [useProjectFilmLook, setUseProjectFilmLook] = useState(() => loadUseProjectFilmLook());
   // The lenses saved as "My lenses" (APP-201), shared with the storyboard through the same saved list.
   const [customLensList, setCustomLensList] = useState(() => loadCustomLenses());
@@ -1040,34 +1046,34 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     window.addEventListener('storage', reload);
     return () => window.removeEventListener('storage', reload);
   }, []);
-  const [customCameraNote, setCustomCameraNote] = useState('');
-  const [customLensNote, setCustomLensNote] = useState('');
-  const [loraUrl, setLoraUrl] = useState('');
-  const [loraScale, setLoraScale] = useState(0.75);
-  const [trainerDestination, setTrainerDestination] = useState('');
-  const [trainerInputImagesUrl, setTrainerInputImagesUrl] = useState('');
-  const [trainerTriggerWord, setTrainerTriggerWord] = useState('TOK');
-  const [trainerType, setTrainerType] = useState<'subject' | 'style'>('subject');
-  const [trainerId, setTrainerId] = useState('');
-  const [trainerStatus, setTrainerStatus] = useState<string | null>(null);
-  const [trainerIsRunning, setTrainerIsRunning] = useState(false);
-  const [relightSourceUrl, setRelightSourceUrl] = useState('');
-  const [relightModel, setRelightModel] = useState<'gemini' | 'replicate'>('gemini');
-  const [relightPresetId, setRelightPresetId] = useState(RELIGHT_PRESETS[0]?.id || 'neutral');
-  const [relightDirectionId, setRelightDirectionId] = useState(RELIGHT_DIRECTIONS[0]?.id || 'front');
-  const [relightIntensity, setRelightIntensity] = useState(0.7);
-  const [relightSoftness, setRelightSoftness] = useState(0.6);
-  const [relightColor, setRelightColor] = useState('#ffffff');
-  const [relightEnvironment, setRelightEnvironment] = useState('');
-  const [relightNotes, setRelightNotes] = useState('');
-  const [relightStatus, setRelightStatus] = useState<string | null>(null);
-  const [relightIsRunning, setRelightIsRunning] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [generated, setGenerated] = useState<MediaItem[]>([]);
+  const [customCameraNote, setCustomCameraNote] = useKept('images', 'customCameraNote', '', true);
+  const [customLensNote, setCustomLensNote] = useKept('images', 'customLensNote', '', true);
+  const [loraUrl, setLoraUrl] = useKept('images', 'loraUrl', '', true);
+  const [loraScale, setLoraScale] = useKept('images', 'loraScale', 0.75, true);
+  const [trainerDestination, setTrainerDestination] = useKept('images', 'trainerDestination', '', true);
+  const [trainerInputImagesUrl, setTrainerInputImagesUrl] = useKept('images', 'trainerInputImagesUrl', '', true);
+  const [trainerTriggerWord, setTrainerTriggerWord] = useKept('images', 'trainerTriggerWord', 'TOK', true);
+  const [trainerType, setTrainerType] = useKept<'subject' | 'style'>('images', 'trainerType', 'subject', true);
+  const [trainerId, setTrainerId] = useKept('images', 'trainerId', '', true);
+  const [trainerStatus, setTrainerStatus] = useKept<string | null>('images', 'trainerStatus', null);
+  const [trainerIsRunning, setTrainerIsRunning] = useKept('images', 'trainerIsRunning', false);
+  const [relightSourceUrl, setRelightSourceUrl] = useKept('images', 'relightSourceUrl', '', true);
+  const [relightModel, setRelightModel] = useKept<'gemini' | 'replicate'>('images', 'relightModel', 'gemini', true);
+  const [relightPresetId, setRelightPresetId] = useKept('images', 'relightPresetId', RELIGHT_PRESETS[0]?.id || 'neutral', true);
+  const [relightDirectionId, setRelightDirectionId] = useKept('images', 'relightDirectionId', RELIGHT_DIRECTIONS[0]?.id || 'front', true);
+  const [relightIntensity, setRelightIntensity] = useKept('images', 'relightIntensity', 0.7, true);
+  const [relightSoftness, setRelightSoftness] = useKept('images', 'relightSoftness', 0.6, true);
+  const [relightColor, setRelightColor] = useKept('images', 'relightColor', '#ffffff', true);
+  const [relightEnvironment, setRelightEnvironment] = useKept('images', 'relightEnvironment', '', true);
+  const [relightNotes, setRelightNotes] = useKept('images', 'relightNotes', '', true);
+  const [relightStatus, setRelightStatus] = useKept<string | null>('images', 'relightStatus', null);
+  const [relightIsRunning, setRelightIsRunning] = useKept('images', 'relightIsRunning', false);
+  const [status, setStatus] = useKept<string | null>('images', 'status', null);
+  const [generated, setGenerated] = useKept<MediaItem[]>('images', 'generated', []);
   const [generationHistory, setGenerationHistory] = useState<GenerationHistoryEntry[]>([]);
-  const [activeJobs, setActiveJobs] = useState<GenerationJob[]>([]);
-  const [moodboard, setMoodboard] = useState<MoodboardImage[]>([]);
-  const [contextReferences, setContextReferences] = useState<ContextReferenceImage[]>([]);
+  const [activeJobs, setActiveJobs] = useKept<GenerationJob[]>('images', 'activeJobs', []);
+  const [moodboard, setMoodboard] = useKept<MoodboardImage[]>('images', 'moodboard', []);
+  const [contextReferences, setContextReferences] = useKept<ContextReferenceImage[]>('images', 'contextReferences', []);
   const moodboardRef = useRef<MoodboardImage[]>([]);
   const contextRef = useRef<ContextReferenceImage[]>([]);
   const historySkipSaveRef = useRef(false);
@@ -1075,10 +1081,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [librarySearch, setLibrarySearch] = useState('');
   const [assetPreview, setAssetPreview] = useState<{ url: string; kind: 'image' | 'video'; title?: string } | null>(null);
   const [svgSource, setSvgSource] = useState<MediaItem | null>(null);
-  const [photorealSourceUrl, setPhotorealSourceUrl] = useState('');
-  const [photorealResult, setPhotorealResult] = useState('');
-  const [photorealStatus, setPhotorealStatus] = useState<string | null>(null);
-  const [isPhotorealChecking, setIsPhotorealChecking] = useState(false);
+  const [photorealSourceUrl, setPhotorealSourceUrl] = useKept('images', 'photorealSourceUrl', '', true);
+  const [photorealResult, setPhotorealResult] = useKept('images', 'photorealResult', '', true);
+  const [photorealStatus, setPhotorealStatus] = useKept<string | null>('images', 'photorealStatus', null);
+  const [isPhotorealChecking, setIsPhotorealChecking] = useKept('images', 'isPhotorealChecking', false);
   const [comfyUrl, setComfyUrl] = useState('http://127.0.0.1:8188');
   const [comfyStatus, setComfyStatus] = useState<string | null>(null);
   const [comfyModels, setComfyModels] = useState<{ checkpoints: string[]; vae: string[]; loras: string[]; clips: string[] }>({
@@ -1700,20 +1706,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   }, [moodboard]);
 
   useEffect(() => {
-    return () => {
-      moodboardRef.current.forEach((item) => URL.revokeObjectURL(item.url));
-    };
-  }, []);
-
-  useEffect(() => {
     contextRef.current = contextReferences;
   }, [contextReferences]);
-
-  useEffect(() => {
-    return () => {
-      contextRef.current.forEach((item) => URL.revokeObjectURL(item.url));
-    };
-  }, []);
 
   useEffect(() => {
     if (!isComfyUi) return;

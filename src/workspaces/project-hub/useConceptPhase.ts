@@ -1,5 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the state and handlers of the Concept step (references, age variants, environments and worlds, outfits, character sheets, angles, image models). Moved as written, no behaviour change.
 import { forgetApproval } from '../../services/wordRulesGate';
+import { keepReplacedCopy } from '../../services/keepWork';
+import { chooseAction } from '../../services/appDialogs';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { type CreatureStep } from '../../components/CharacterSheetTabs';
 import { notify } from '../../services/appDialogs';
@@ -38,6 +40,7 @@ import { useMarketingImages } from './useMarketingImages';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 
 export type UseConceptPhaseInputs = {
+    projectPath?: string | null;
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     references: ReferenceItem[];
     setError: (value: string | null) => void;
@@ -76,7 +79,7 @@ export type UseConceptPhaseInputs = {
     generateAllConceptsInternal: (sourceReferences?: ReferenceItem[], options?: { allowModelFallback?: boolean; }) => Promise<{ generatedCount: number; error: string; reusedCount?: undefined; alreadyComplete?: undefined; fallbackCount?: undefined; } | { generatedCount: number; reusedCount: number; alreadyComplete: boolean; error?: undefined; fallbackCount?: undefined; } | { generatedCount: number; fallbackCount: number; error: string; reusedCount?: undefined; alreadyComplete?: undefined; }>;
 };
 
-export function useConceptPhase({ setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
+export function useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
     const updateCharacterOutfit = (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => {
         setReferences(prev => prev.map(ref => {
             if (ref.id !== characterId) return ref;
@@ -1387,6 +1390,18 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const desiredCount = inferredCount
             ? Math.max(1, Math.min(Math.min(requestedCount, inferredCount), 8))
             : requestedCount;
+        // Outfits that are there hold paid pictures and uploaded photos: never swap them without a word (F-0089).
+        const oldOutfits = character.outfits ?? [];
+        let addToExisting = false;
+        if (oldOutfits.length > 0) {
+            const answer = await chooseAction(
+                `${character.name || 'This character'} already has ${oldOutfits.length} outfit${oldOutfits.length === 1 ? '' : 's'}. Add the new ones, or replace the old ones? A replaced list is copied into the project folder.`,
+                { confirmLabel: 'Replace', extraLabel: 'Add', danger: true },
+            );
+            if (answer === 'cancel') return 'cancelled' as const;
+            addToExisting = answer === 'extra';
+            if (!addToExisting) await keepReplacedCopy(projectPath, 'outfits', { character: character.name, outfits: oldOutfits });
+        }
         setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, isGeneratingOutfits: true } : ref));
         try {
             const basePrompt = composeReferencePrompt({ ...character, characterPerspective: 'full_body' }, { includeCamera: false });
@@ -1413,7 +1428,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 isGeneratingAngles: false
             }));
 
-            setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, outfits } : ref));
+            setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, outfits: addToExisting ? [...(ref.outfits ?? []), ...outfits] : outfits } : ref));
 
             for (const outfit of outfits) {
                 try {
@@ -1789,9 +1804,16 @@ export function useConceptPhase({ setReferences, references, setError, reference
 
     const handleGenerateSceneWallOutfits = async () => {
         const characters = references.filter((ref) => ref.type === 'character');
-        const withBaseImages = characters.filter((ref) => Boolean(ref.imageUrl));
-        if (withBaseImages.length === 0) {
+        // Like Generate All Outfits: a character that has outfits is left as it is.
+        const ready = characters.filter((ref) => Boolean(ref.imageUrl));
+        const withBaseImages = ready.filter((ref) => !ref.outfits?.length);
+        if (ready.length === 0) {
             setError('Generate at least one character base image before running outfit generation.');
+            return;
+        }
+        if (withBaseImages.length === 0) {
+            notify('Every character with a base picture already has outfits. Use Generate Outfits on a character to add or replace them.');
+            onBuildSceneWallFromContext?.();
             return;
         }
         setIsLoading(`Generating outfits for ${withBaseImages.length} character(s)...`);

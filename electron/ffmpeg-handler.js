@@ -8,6 +8,7 @@ const { captionFontsDir } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const ffmpegStatic = require('ffmpeg-static');
 const path = require('path');
+const { reserveOutputFile, reserveOutputFolder } = require('./export-output');
 const os = require('os');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -2022,7 +2023,16 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         container: outputSettings.container,
         audioCodec: options.audio.codec,
     });
+    // Never over a file that is there: a numbered name, written beside it and renamed when finished (audit F-0031).
+    const sequenceFolder = options.outputKind === 'sequence' ? reserveOutputFolder(target.directory) : null;
+    if (sequenceFolder) {
+        target.directory = sequenceFolder.folder;
+        target.resultPath = sequenceFolder.folder;
+        target.outputPath = path.join(sequenceFolder.folder, path.basename(target.outputPath));
+    }
     await fs.promises.mkdir(target.directory, { recursive: true });
+    const output = sequenceFolder ? null : reserveOutputFile(target.outputPath);
+    if (output) target.outputPath = output.temp;
     const sentinelPath = options.jobId && folderPath
         ? path.join(folderPath, 'exports', delivery.cancelSentinelName(options.jobId))
         : null;
@@ -2107,9 +2117,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
             await runPass(encoderConfig);
         }
     } catch (error) {
-        if (error instanceof Error && error.message === delivery.CANCELLED_MESSAGE && !target.outputPath.includes('%')) {
-            await safeUnlink(target.outputPath);
-        }
+        await output?.discard();
+        sequenceFolder?.release();
         throw error;
     } finally {
         if (sentinelPath) await safeUnlink(sentinelPath);
@@ -2119,7 +2128,16 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     // The finished file is read back before it is called saved (E-011).
     const expectAudio = options.audio.enabled && Boolean(soundMixEntry || deliveryJob.audioEntries.length
         || deliveryJob.visualEntries.some((entry) => entry.hasAudio) || deliveryJob.bumpers.some((bumper) => bumper.hasAudio));
-    const warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
+    let warnings;
+    try {
+        warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: output ? output.temp : target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
+        if (output) target.resultPath = await output.publish();
+    } catch (error) {
+        await output?.discard();
+        throw error;
+    } finally {
+        sequenceFolder?.release();
+    }
     if (warnings.length && onProgress) onProgress({ stage: 'check', percent: 100, warnings, note: warnings.join(' '), jobId: options.jobId });
 
     // What the person should know about the finished file: the video encoder that really ran, and a duck setting the Sound mix ignored.
@@ -2227,15 +2245,15 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
         String(settings?.filename || `export.${outputSettings.container}`),
         outputSettings.container,
     );
-    const outputPath = path.join(folderPath, 'exports', filename);
-    const tempStyledSourcePath = path.join(folderPath, 'exports', `.tmp-base-${Date.now()}-${filename}`);
-    const renderTargetPath = styleFilter ? tempStyledSourcePath : outputPath;
-
-    const exportDir = path.dirname(outputPath);
+    const wantedPath = path.join(folderPath, 'exports', filename);
+    const exportDir = path.dirname(wantedPath);
     if (!fs.existsSync(exportDir)) {
         fs.mkdirSync(exportDir, { recursive: true });
     }
     require('./export-temp-sweep').sweepStaleExportTemps(exportDir);
+    const output = reserveOutputFile(wantedPath);
+    const tempStyledSourcePath = path.join(folderPath, 'exports', `.tmp-base-${Date.now()}-${filename}`);
+    const renderTargetPath = styleFilter ? tempStyledSourcePath : output.temp;
 
     let encoderConfig = await getEncoderPreference(
         settings?.gpuAcceleration || 'auto',
@@ -2291,21 +2309,23 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
             if (onProgress) {
                 onProgress({ stage: 'fallback', percent: 0, encoder: encoderConfig.label, note: encoderConfig.fallbackReason });
             }
-            await runBasePass(encoderConfig);
+            await runBasePass(encoderConfig).catch(async (again) => { await output.discard(); await safeUnlink(renderTargetPath); throw again; });
         } else {
+            await output.discard();
+            await safeUnlink(renderTargetPath);
             throw error;
         }
     }
 
     if (!styleFilter) {
-        return outputPath;
+        return output.publish();
     }
 
     const runStylePass = async (activeEncoder) => {
-        await safeUnlink(outputPath);
+        await safeUnlink(output.temp);
         const styleCmd = buildStyleCommand({
             sourcePath: renderTargetPath,
-            outputPath,
+            outputPath: output.temp,
             styleFilter,
             fps,
             encoderConfig: activeEncoder,
@@ -2327,15 +2347,16 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
             if (onProgress) {
                 onProgress({ stage: 'fallback', percent: 65, encoder: cpuEncoder.label, note: cpuEncoder.fallbackReason });
             }
-            await runStylePass(cpuEncoder);
+            await runStylePass(cpuEncoder).catch(async (again) => { await output.discard(); throw again; });
         } else {
+            await output.discard();
             throw error;
         }
     } finally {
         await safeUnlink(renderTargetPath);
     }
 
-    return outputPath;
+    return output.publish();
 };
 
 module.exports = {
