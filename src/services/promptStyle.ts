@@ -110,16 +110,35 @@ const RX = {
   style: /\b(style|cinematic|film(?:ic| stock| grain)?|grain|photoreal(?:istic)?|realistic|illustration|anime|watercolor|oil painting|render(?:ed)?|3d|octane|unreal|kodak|fuji|portra|35mm film|analog|documentary|editorial|noir|look|aesthetic|palette|color grade|graded|mood|atmosphere|vibe|tone)\b/i,
 };
 
+/**
+ * Whether a piece is only a list of things to keep out ("no text, no watermark"). A sentence that tells the story
+ * ("No one notices the boy as he slips away.") is not: it would be cut out and sent as something to avoid (audit F-0447).
+ */
+const isNegativeList = (chunk: string): boolean => {
+  const text = chunk.trim();
+  const lead = /^(?:please\s+)?(?:and\s+|or\s+)?(?:no(?! one\b)|without|avoid|never|do not|don't|exclude|free of)\b/i;
+  if (/["“]/.test(text) || !lead.test(text)) return false;
+  if (/\b(?:he|she|they|his|her|their|him|them|is|are|was|were|has|have|had)\b/i.test(text)) return false;
+  // "no shadows, no violence, no text except the title card" is a list however long its parts are.
+  const clauses = stripTerminal(text).split(/\s*[,;]\s*/).filter(Boolean);
+  if (clauses.length > 1 && clauses.every((clause) => lead.test(clause))) return true;
+  return negativeTerms([text]).every((term) => term.split(/\s+/).length <= 5);
+};
+
+const FRAMING_WORDS = /^(?:aspect|ratio|widescreen|vertical|portrait|landscape|format|orientation|cinema|cinemascope|letterbox|render|container|safe|zone|headroom|x-axis|mobile|screen|frame|framed|framing|compose|composed|composition|keep|leave|use|with|for|a|an|the|in|of|and|or|to|on|at|is|it|as|ample|enough|clear|good|proper|space|area|edges|top|bottom|centre|center|centred|centered|subject|subjects|captions|text|ui|\d[\d.:]*)$/i;
+/** Only about the shape of the frame, so it can be left out when the app sets the shape itself (audit F-0449). */
+const isFramingOnly = (clause: string): boolean => stripTerminal(clause).split(/[^\p{L}\p{N}.:-]+/u).filter((word) => word && !FRAMING_WORDS.test(stripTerminal(word))).length <= 2;
+
 export const classifyChunk = (chunk: string): PromptSlot => {
   const text = chunk.trim();
   if (!text) return 'subject';
-  if (RX.negative.test(text)) return 'negative';
+  if (isNegativeList(text)) return 'negative';
   if (RX.reference.test(text)) return 'reference';
   if (RX.continuity.test(text)) return 'continuity';
   if (/\bsays:\s*["“]/.test(text)) return 'audio';
   if (RX.text.test(text) && /["“']/.test(text)) return 'text';
   if (RX.audio.test(text)) return 'audio';
-  if (RX.aspect.test(text)) return 'aspect';
+  if (RX.aspect.test(text) && stripTerminal(text).split(/\s*[,;]\s*/).filter((clause) => RX.aspect.test(clause)).some(isFramingOnly)) return 'aspect';
   // Camera beats lighting beats style when a sentence mixes them; subject sentences rarely contain these terms alone.
   const words = text.split(/\s+/).length;
   if (RX.camera.test(text) && words <= 28) return 'camera';
@@ -154,7 +173,8 @@ const BANNER_NEGATIVES = ['any other text', 'extra words', 'chapter numbers', 's
 
 /** The exact words of a banner / title card: `the words "Living in Rhythm"`, `title reads "OPEN"`. */
 const findBannerWords = (prompt: string): string | null => {
-  const m = prompt.match(/\b(?:words?|reads?|says?|title|caption|banner|headline|lettering|text)\b[^"“\n]{0,40}["“]([^"”\n]{1,60})["”]/i);
+  // "Ravi says: …" is speech, not lettering to paint (audit F-0448); a sign or a card that says something is.
+  const m = prompt.match(/\b(?:words?|reads?|(?:sign|board|banner|poster|card|screen|label)\s+says?|title|caption|banner|headline|lettering|text)\b[^"“\n]{0,40}["“]([^"”\n]{1,60})["”]/i);
   return m ? m[1].trim() : null;
 };
 
@@ -168,8 +188,8 @@ const NEGATIVE_LEAD =/^\s*(no|without|avoid|never|do not|don't|exclude|free of)\
 const splitMixedNegative = (chunk: string): { negative: string; rest: string } | null => {
   if (NEGATIVE_LEAD.test(chunk) || /["“]/.test(chunk)) return null;
   const clauses = stripTerminal(chunk).split(/\s*[,;]\s*/).filter(Boolean);
-  const negative = clauses.filter((clause) => RX.negative.test(clause));
-  const rest = clauses.filter((clause) => !RX.negative.test(clause));
+  const negative = clauses.filter(isNegativeList);
+  const rest = clauses.filter((clause) => !negative.includes(clause));
   if (!negative.length || !rest.length) return null;
   return { negative: negative.join(', '), rest: rest.join(', ') };
 };
@@ -188,8 +208,8 @@ const bucket = (prompt: string): Bucketed => {
     // "Portrait of a woman …, grey uniform, vertical 9:16 framing" is a subject sentence with an aspect clause:
     // only the aspect clauses go to the aspect bucket; the rest is classified on its own instead of being dropped.
     const clauses = stripTerminal(chunk).split(/\s*[,;]\s*/).filter(Boolean);
-    const aspectClauses = clauses.filter((clause) => RX.aspect.test(clause));
-    const rest = clauses.filter((clause) => !RX.aspect.test(clause)).join(', ');
+    const aspectClauses = clauses.filter((clause) => RX.aspect.test(clause) && isFramingOnly(clause));
+    const rest = clauses.filter((clause) => !aspectClauses.includes(clause)).join(', ');
     buckets.aspect.push(aspectClauses.join(', ') || chunk);
     if (rest.split(/\s+/).length >= 3) buckets[classifyChunk(rest)].push(rest);
   }
