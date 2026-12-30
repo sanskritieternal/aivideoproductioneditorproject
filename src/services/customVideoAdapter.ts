@@ -1,4 +1,6 @@
 import type { MediaItem } from '../types';
+import { forgetJob } from './providerJobLedger.ts';
+import { keepJob } from './paidJobs.ts';
 import { generateVeoStudioVideo } from './veoStudioVideo.ts';
 import { localHttp, type LocalHttpResult } from './localLlmService.ts';
 import { DEFAULT_CUSTOM_VIDEO_REQUEST_TIMEOUT_SEC, customVideoRequestTimeoutMs, normalizeCustomVideoBaseUrl, readCustomVideoField, resolveCustomVideoUrl, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
@@ -248,13 +250,20 @@ const generateWithCustomVideoAdapterInner = async (
   }
   // A server may refuse at once: say its reason, instead of going on to download a video that was never made.
   if (state.status === 'failed') throw new Error(state.message || 'The custom video server reported that the job failed.');
+  let keptKey = '';
   if (state.status === 'pending') {
+    const kept = state.id ? keepJob({ provider: 'custom-video', id: state.id, model: config.model || 'custom video', media: 'video', label: input.prompt, statusUrl: resolveCustomVideoUrl(config.baseUrl, renderTemplate(config.statusPath!, { ...values, jobId: encodeURIComponent(state.id) })) }) : null;
+    keptKey = kept ? `custom-video:${state.id}` : '';
+    try {
     state = await waitForCustomVideoJob(state, async (id) => {
       const pollUrl = resolveCustomVideoUrl(config.baseUrl, renderTemplate(config.statusPath!, { ...values, jobId: encodeURIComponent(id) }));
       const response = await http(pollUrl, { headers, timeoutMs: customVideoRequestTimeoutMs(config) });
       if (response.base64 && !response.ok) throw new Error(`Custom video server returned HTTP ${response.status}.`);
       return response.base64 ? { status: 'complete', id, videoBase64: response.base64 } : withDownloadPath(parseState(parseJson(response), config, id));
     }, { maxPolls: config.maxPolls, intervalMs: config.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress, isCancelled: options.isCancelled });
+    } finally {
+      kept?.stop();
+    }
   }
   let base64: string;
   let mimeType = 'video/mp4';
@@ -283,6 +292,7 @@ const generateWithCustomVideoAdapterInner = async (
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
   const extension = mimeType === 'video/webm' ? 'webm' : mimeType === 'video/quicktime' ? 'mov' : 'mp4';
+  if (keptKey) forgetJob(keptKey);
   return {
     id: `custom-video-${Date.now()}`,
     name: `custom_video_${Date.now()}.${extension}`,

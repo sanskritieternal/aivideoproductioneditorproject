@@ -10820,7 +10820,7 @@ Or add the new clips after the last one?`,
                 auxiliaryContent={(
                     <div className="app-activity-grid">
                         <div className="app-activity-grid__full">
-                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} />
+                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} onFetched={(item) => setMediaItems((prev) => (prev.some((entry) => entry.id === item.id) ? prev : [...prev, item]))} />
                         </div>
                         <PresenceBar
                             presence={realtimePresence}

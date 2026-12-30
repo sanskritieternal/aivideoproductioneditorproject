@@ -4,7 +4,7 @@ import { getCustomVideoAdapterConfig, type CustomVideoAdapterConfig } from './cu
 import { localAiBridge, localHttp } from './localLlmService.ts';
 import { resolveCustomVideoUrl } from './customVideoEndpoint.ts';
 
-type ImageInput = { prompt: string; aspectRatio?: string; quality?: 'original' | '2k' | '4k'; images?: Array<{ base64: string; mimeType: string }> };
+type ImageInput = { resumeJobId?: string; prompt: string; aspectRatio?: string; quality?: 'original' | '2k' | '4k'; images?: Array<{ base64: string; mimeType: string }> };
 type Download = (url: string) => Promise<{ ok: boolean; base64?: string; contentType?: string; error?: string }>;
 
 /** Read-only queue diagnostics; omit prompts, credentials and download URLs. */
@@ -55,7 +55,8 @@ export async function generateVeoStudioImage(input: ImageInput, options: {
     }
     try { return JSON.parse(response.text); } catch { throw new Error('VEO Studio returned invalid JSON.'); }
   };
-  let job = await json(images.length ? 'image/image' : 'image/text', {
+  if (input.resumeJobId && !/^job_[A-Za-z0-9_-]+$/.test(input.resumeJobId)) throw new Error('Enter a valid VEO Studio job ID.');
+  let job = input.resumeJobId ? { job_id: input.resumeJobId, ...await json(`jobs/${encodeURIComponent(input.resumeJobId)}`) } : await json(images.length ? 'image/image' : 'image/text', {
     prompt: input.prompt, model: 'Nano Banana Pro', aspect_ratio: input.aspectRatio || '16:9', quality: input.quality || 'original',
     ...(images.length ? { images: images.map(image => `data:${image.mimeType};base64,${image.base64}`) } : {}),
   });

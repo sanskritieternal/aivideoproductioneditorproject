@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1062 (listed at the end) |
+| Completed or closed tracker rows | 1064 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1062 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1064 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -655,6 +655,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1218 | Completed | A refused request was sent again without references, shape, length or sound |
 | APP-1219 | Completed | Midjourney sent a softer prompt without asking; a two-word AI answer replaced the shot action as the motion prompt |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
+| APP-1222 | Completed | One failed status check or a time limit lost a paid job (VEO Studio, Sonilo, Sonauto, BytePlus, custom endpoints, MachGen, Higgsfield, LTX,… |
+| APP-1223 | Completed | A clip arriving after Stop waiting, a presenter video and finished character-swap parts were thrown away |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |

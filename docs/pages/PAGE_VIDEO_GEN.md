@@ -42,3 +42,4 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - With a VEO Studio endpoint, you can enter an old job ID to fetch a result without generating again.
 - The camera choices are remembered for the page. They are added to your prompt when you generate, and the **Prompt for ...** box under the prompt shows the result. A movement can carry a note (for example "may not work") from tests with video models. The notes are only advice. Burst Frame sends its own prompt unchanged, so the camera box is hidden there.
 - The film look switch needs an open project.
+- **Unfinished paid jobs**: if the app stops waiting for a job (the connection drops, it takes too long, or the app is closed), the job is listed under **Activity**. Press **Fetch** there to bring the result into the Media Bin. Jobs stay listed for a day.
