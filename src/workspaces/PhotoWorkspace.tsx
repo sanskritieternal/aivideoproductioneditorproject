@@ -11,6 +11,7 @@
  * neural looks, crop, text layers, mask painting (quick mask) and Save to
  * Media Bin.
  */
+import { isControl } from '../utils/isControl';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FilePlus, FolderOpen, History as HistoryIcon, Palette, SlidersHorizontal, Sparkles, WandSparkles, X } from 'lucide-react';
 import { MediaItem } from '../types';
@@ -2211,6 +2212,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const keyHandlerRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
   keyHandlerRef.current = (e: KeyboardEvent): boolean => {
     if (dialog) return false;
+    // Space and Enter press a focused button; the page takes them only elsewhere (audit F-0250).
+    if ((e.key === ' ' || e.key === 'Enter') && isControl(e.target)) return false;
     const typing = isTypingTarget(e.target);
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key;

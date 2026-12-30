@@ -107,3 +107,5 @@ This is where you build one film or series. The step panel on the left follows t
 - **Unfinished paid jobs**: if the app stops waiting for a job (the connection drops, it takes too long, or the app is closed), the job is listed under **Activity**. Press **Fetch** there to bring the result into the Media Bin. Jobs stay listed for a day.
 
 Restore Earlier Version saves the open project first, so the copy kept of it has your latest changes.
+
+Ctrl+S saves the project from any page. A button that leads to a page your mode hides says which mode has it, and you stay where you are.

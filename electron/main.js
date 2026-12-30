@@ -318,17 +318,15 @@ function createWindow() {
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   win.webContents.on('zoom-changed', resetZoom);
 
+  // Ctrl +, - and 0 are left to the pages, which have their own zoom with them (audit F-0427): the application menu has
+  // no zoom items, so the window itself does not zoom. A pinch is still stopped.
   win.webContents.on('before-input-event', (event, input) => {
-    const isZoomShortcut =
-      (input.control || input.meta) &&
-      !input.alt &&
-      (input.key === '+' || input.key === '=' || input.key === '-' || input.key === '0');
     const isPinchGesture =
       input.type === 'gesturePinchBegin' ||
       input.type === 'gesturePinchUpdate' ||
       input.type === 'gesturePinchEnd';
 
-    if (isZoomShortcut || isPinchGesture) {
+    if (isPinchGesture) {
       event.preventDefault();
       resetZoom();
     }

@@ -929,10 +929,16 @@ function App() {
     // Every change is logged as a console warning, which the main process copies to diagnostics.log, with the cause when the caller names one.
     const workspaceCauseRef = useRef<{ cause: string; at: number } | null>(null);
     const previousWorkspaceRef = useRef<Workspace>('DASHBOARD');
+    const hiddenPageReasonRef = useRef<(workspace: Workspace) => string | null>(() => null);
     const setActiveWorkspace = useCallback((next: Workspace | ((previous: Workspace) => Workspace), cause?: unknown) => {
         // Local AI has no page of its own any more: every way in (the sidebar, the Activity drawer, an agent tool) opens Settings, On this computer.
         if (next === 'LOCAL_AI') { openSettingsAt('local'); return; }
         if (typeof cause === 'string' && cause) workspaceCauseRef.current = { cause, at: Date.now() };
+        // A page the mode hides is not opened and then left again: say which mode has it (audit F-0469).
+        if (typeof next === 'string') {
+            const reason = hiddenPageReasonRef.current(next);
+            if (reason) { notify(reason, { tone: 'warning', key: 'page-hidden' }); return; }
+        }
         setActiveWorkspaceState(next);
     }, [openSettingsAt]);
     useEffect(() => {
@@ -1400,6 +1406,13 @@ function App() {
         (workspace: Workspace) => allowedWorkspaceSet.has(workspace),
         [allowedWorkspaceSet],
     );
+    hiddenPageReasonRef.current = (workspace) => {
+        if (canAccessWorkspace(workspace)) return null;
+        const mode = (['advanced', 'pro'] as UIMode[]).find((entry) => getAllowedWorkspacesForMode(entry).includes(workspace));
+        return mode && !getAllowedWorkspacesForMode(uiMode).includes(workspace)
+            ? `That page is part of ${UI_MODE_META[mode].label} mode. Change the mode to open it.`
+            : null;
+    };
     const getPreferredHistoryDomain = useCallback((direction: 'undo' | 'redo'): AppHistoryDomain | null => {
         return selectAppHistoryDomain({
             activeWorkspace,
@@ -3374,6 +3387,17 @@ ${recoveredPath}`, {
             setActiveProfileId(profiles[0].id);
         }
     }, [activeProfileId, profiles]);
+
+    useEffect(() => {
+        // Ctrl+S saves the project from any page; the Photo page takes it first for its own export (audit F-0441).
+        const onSaveKey = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 's') return;
+            event.preventDefault();
+            if (!event.repeat) void saveProjectAtRef.current();
+        };
+        window.addEventListener('keydown', onSaveKey);
+        return () => window.removeEventListener('keydown', onSaveKey);
+    }, []);
 
     useEffect(() => {
         if (canAccessWorkspace(activeWorkspace)) return;

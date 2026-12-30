@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1083 (listed at the end) |
+| Completed or closed tracker rows | 1089 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1083 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1089 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -678,6 +678,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1240 | Completed | The Azure speech key, own voice server key and Hugging Face token were stored as plain text |
 | APP-1241 | Completed | VITE_ values, keys included, were built into the app and the website |
 | APP-1242 | Completed | The assistant could approve its own paid Studio Agent step |
+| APP-1243 | Completed | Buttons and keys that lead to a page the UI mode hides threw you back to Project work |
+| APP-1244 | Completed | Ctrl+S was shown in the menu and did nothing |
+| APP-1245 | Completed | Ctrl +, - and 0 never reached the pages in the desktop app |
+| APP-1246 | Completed | Small text was 11.4 to 12.2 px, under the 13 px floor |
+| APP-1247 | Completed | The Cut page showed tool keys that did nothing and had no way to delete a clip |
+| APP-1248 | Completed | Space and Enter did not press a focused button on the Import and Photo pages |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |

@@ -96,6 +96,7 @@ Use the rem-based scale tokens in `index.css` (`--fs-2xs` … `--fs-2xl`, ratio 
 - Body: `--fs-sm` / regular / line-height `--lh-body` (1.45)
 - Meta / helper copy: `--fs-xs` / medium
 - Micro labels: `--fs-2xs` (13px) / semibold / 0.08em tracking — **this is the floor; never go smaller**, in CSS too (`designTokens.test.ts`)
+- The window's root size is 14 to 16px, so a rem size under 0.93rem is written `max(13px, …rem)`; `--fs-2xs`, `--fs-xs` and `--fs-sm` are written that way.
 - Sizes: 13, 14, 15, 18, 20, 24px (`--fs-2xs` to `--fs-2xl`)
 - A selected chip or row on a see-through accent fill is a light tint with accent or page text; a solid fill takes white text
 - Timecodes and numbers: IBM Plex Mono with tabular figures

@@ -1,4 +1,5 @@
 import { platformKeys } from '../../utils/platformKeys';
+import { isControl } from '../../utils/isControl';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowUp, Clock, Download, Film, Folder, FolderOpen, HardDrive, House, Image as ImageIcon, LayoutGrid, Library,
@@ -616,6 +617,8 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
     /* Keyboard: arrows move focus, Space toggles, Enter imports */
     const gridRef = useRef<HTMLDivElement>(null);
     const handleKeyDown = (event: React.KeyboardEvent) => {
+        // A focused button, tab or link gets Space and Enter itself (audit F-0219).
+        if ((event.key === ' ' || event.key === 'Enter') && isControl(event.target)) return;
         if (isTypingTarget(event.target)) return;
         const navKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'];
         if (navKeys.includes(event.key)) {
