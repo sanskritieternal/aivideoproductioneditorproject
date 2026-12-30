@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { DraftTextarea } from '../../components/DraftBoxes';
+import { cleanLines, linesText } from './ui';
 import { EXTRA_CHECKS, EXTRA_KINDS, DEFAULT_OPTIONS_COUNT, checksFor, limitText, withKind } from '../../scriptgen/extraBuilder.ts';
 import type { ExtraCheck, ExtraKind, ExtraSection } from '../../scriptgen/types.ts';
 
@@ -75,8 +77,8 @@ export const ExtraSectionEditor: React.FC<Props> = ({ section, index, total, onC
       )}
       {kind === 'choice' && (
         <label className="sg-field"><span className="sg-field__label">Answers (one per line; empty means yes and no)</span>
-          <textarea className="sg-input sg-textarea" rows={3} aria-label={`Section ${index + 1} answers`} value={(section.choices ?? []).join('\n')}
-            onChange={(event) => onChange({ ...section, choices: event.target.value.split('\n').map((line) => line.trim()).filter(Boolean) })} /></label>
+          <DraftTextarea className="sg-input sg-textarea" rows={3} aria-label={`Section ${index + 1} answers`} value={section.choices ?? []} format={linesText} parse={cleanLines}
+            onChange={(choices) => onChange({ ...section, choices })} /></label>
       )}
       <label className="sg-field"><span className="sg-field__label">Rules (what the writer, human or model, must follow)</span>
         <textarea className="sg-input sg-textarea" rows={3} aria-label={`Section ${index + 1} rules`} value={section.rules} onChange={(event) => onChange({ ...section, rules: event.target.value })} /></label>

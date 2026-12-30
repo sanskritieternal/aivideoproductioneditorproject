@@ -9,6 +9,11 @@ export const Field: React.FC<{ label: string; hint?: string; children: React.Rea
   </label>
 );
 
+export const cleanLines = (text: string): string[] => text.split('\n').map((line) => line.trim()).filter(Boolean);
+export const cleanCommas = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+export const linesText = (list: string[]): string => list.join('\n');
+export const commasText = (list: string[]): string => list.join(', ');
+
 /** A text box that holds one item per line. The text is kept while typing; the parent gets the cleaned list. With `addLabel` a button starts a new line and puts the cursor on it. */
 export const LinesBox: React.FC<{ label: string; hint?: string; value: string[]; onChange: (next: string[]) => void; rows?: number; addLabel?: string }> = ({ label, hint, value, onChange, rows = 4, addLabel }) => {
   const [text, setText] = useState(() => value.join('\n'));
@@ -19,7 +24,7 @@ export const LinesBox: React.FC<{ label: string; hint?: string; value: string[];
   };
   useEffect(() => {
     // Keep the typed text unless the list was changed from outside (another item opened, or a reset).
-    setText((current) => (current.split('\n').map((line) => line.trim()).filter(Boolean).join('\n') === value.join('\n') ? current : value.join('\n')));
+    setText((current) => (cleanLines(current).join('\n') === value.join('\n') ? current : value.join('\n')));
   }, [value]);
   return (
     <Field label={label} hint={hint} wide>
@@ -28,7 +33,8 @@ export const LinesBox: React.FC<{ label: string; hint?: string; value: string[];
         className="sg-input sg-textarea"
         rows={Math.max(rows, Math.min(14, text.split('\n').length + 1))}
         value={text}
-        onChange={(event) => { setText(event.target.value); onChange(event.target.value.split('\n').map((line) => line.trim()).filter(Boolean)); }}
+        onChange={(event) => { setText(event.target.value); onChange(cleanLines(event.target.value)); }}
+        onBlur={() => setText((current) => cleanLines(current).join('\n'))}
       />
       {addLabel && <button type="button" className="app-button app-secondary sg-add-rule" onClick={addLine}>+ {addLabel}</button>}
     </Field>

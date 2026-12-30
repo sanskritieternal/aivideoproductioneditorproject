@@ -431,9 +431,9 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
 
         let currentValue = 0;
         if (property === 'scale') currentValue = selectedClip.transform?.scale || 1;
-        if (property === 'opacity') currentValue = selectedClip.transform?.opacity || 1;
-        if (property === 'x') currentValue = selectedClip.transform?.position.x || 50;
-        if (property === 'y') currentValue = selectedClip.transform?.position.y || 50;
+        if (property === 'opacity') currentValue = selectedClip.transform?.opacity ?? 1;
+        if (property === 'x') currentValue = selectedClip.transform?.position.x ?? 50;
+        if (property === 'y') currentValue = selectedClip.transform?.position.y ?? 50;
         if (property === 'volume') currentValue = selectedClip.volume !== undefined ? selectedClip.volume : 1;
         if (property === 'effectIntensity') {
             const effectLayer = getEffectLayers(selectedClip).find((entry) => entry.id === targetEffectId);

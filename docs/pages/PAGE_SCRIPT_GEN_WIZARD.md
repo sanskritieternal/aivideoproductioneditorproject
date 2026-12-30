@@ -29,6 +29,8 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 7. At step 7, choose the target and import. When the film has its own folder, step 7 starts on "Create a new project" in that folder, named after the film, so you are not asked for a folder again. A project with unsaved work starts on "Update the open project".
 
 ## Good to know
+
+- In step 6 you can type tags, hashtags and lists with spaces, commas and new lines. The list is tidied when you leave the box.
 - The run name and **Back to Runs** are in the bar at the top. The steps and their approve buttons are unchanged.
 - Each step opens only after the earlier one is approved. "Reopen it" lets you change an approved step.
 - AI buttons need a working text model, or the MCP agent route set in Generator settings.

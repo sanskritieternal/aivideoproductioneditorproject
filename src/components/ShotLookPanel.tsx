@@ -1,4 +1,5 @@
 import React from 'react';
+import { NumberBox } from './DraftBoxes';
 import type { ShotPrompt } from '../types';
 import { knowledgeConflicts, listKnowledge, type KnowledgeKind } from '../knowledge/registry';
 
@@ -17,18 +18,10 @@ const KindSelect: React.FC<{ kind: KnowledgeKind; label: string; value?: string;
   </div>
 );
 
-const NumberField: React.FC<{ label: string; value?: number; min: number; max: number; step: number; placeholder: string; onChange: (value: number | undefined) => void; automationId: string }> = ({ label, value, min, max, step, placeholder, onChange, automationId }) => (
+const NumberField: React.FC<{ boxKey: number; label: string; value?: number; min: number; max: number; step: number; placeholder: string; onChange: (value: number | undefined) => void; automationId: string }> = ({ boxKey, label, value, min, max, step, placeholder, onChange, automationId }) => (
   <div>
     <label className={labelClass}>{label}</label>
-    <input
-      type="number" aria-label={label} data-automation-id={automationId} className={selectClass} min={min} max={max} step={step} placeholder={placeholder}
-      value={value ?? ''}
-      onChange={(event) => {
-        if (event.target.value === '') { onChange(undefined); return; }
-        const number = Number(event.target.value);
-        if (Number.isFinite(number)) onChange(Math.max(min, Math.min(max, number)));
-      }}
-    />
+    <NumberBox key={boxKey} allowEmpty aria-label={label} data-automation-id={automationId} className={selectClass} min={min} max={max} step={step} placeholder={placeholder} value={value} onChange={onChange} />
   </div>
 );
 
@@ -50,9 +43,9 @@ const ShotLookPanel: React.FC<{ shot: ShotPrompt; onChange: (patch: Patch) => vo
         <KindSelect kind="weather" label="Weather" value={shot.weatherPresetId} onChange={(value) => onChange({ weatherPresetId: value })} automationId={id('weather')} />
         <KindSelect kind="eyeline" label="Eyeline" value={shot.eyelinePresetId} onChange={(value) => onChange({ eyelinePresetId: value })} automationId={id('eyeline')} />
         <KindSelect kind="screenSide" label="Screen side" value={shot.screenSideId} onChange={(value) => onChange({ screenSideId: value })} automationId={id('screenSide')} />
-        <NumberField label="Focal length (mm)" value={shot.focalLengthMm} min={8} max={800} step={1} placeholder="from the lens" onChange={(value) => onChange({ focalLengthMm: value })} automationId={id('focal')} />
-        <NumberField label="Aperture (f-stop)" value={shot.apertureStop} min={0.95} max={32} step={0.1} placeholder="e.g. 2.8" onChange={(value) => onChange({ apertureStop: value })} automationId={id('aperture')} />
-        <NumberField label="Focus distance (m)" value={shot.focusDistanceM} min={0.1} max={1000} step={0.1} placeholder="e.g. 2" onChange={(value) => onChange({ focusDistanceM: value })} automationId={id('focus')} />
+        <NumberField boxKey={shot.shot} label="Focal length (mm)" value={shot.focalLengthMm} min={8} max={800} step={1} placeholder="from the lens" onChange={(value) => onChange({ focalLengthMm: value })} automationId={id('focal')} />
+        <NumberField boxKey={shot.shot} label="Aperture (f-stop)" value={shot.apertureStop} min={0.95} max={32} step={0.1} placeholder="e.g. 2.8" onChange={(value) => onChange({ apertureStop: value })} automationId={id('aperture')} />
+        <NumberField boxKey={shot.shot} label="Focus distance (m)" value={shot.focusDistanceM} min={0.1} max={1000} step={0.1} placeholder="e.g. 2" onChange={(value) => onChange({ focusDistanceM: value })} automationId={id('focus')} />
       </div>
       {conflicts.length > 0 ? (
         <ul className="space-y-1" data-automation-id={id('conflicts')}>

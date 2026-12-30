@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { DraftTextarea } from './DraftBoxes';
 import type { ShotPrompt, StoryBible } from '../types';
 import { chapterTimestamps, emptyPublishDetails, publishDetailsAsText, withChapters, type PublishDetails } from '../services/publishDetails';
 import { notify } from '../services/appDialogs';
@@ -29,15 +30,15 @@ export const PublishPanel: React.FC<Props> = ({ storyBible, setStoryBible, shots
   const chosen = details.chosenTitle ?? details.titles[0] ?? '';
   const lines = useMemo(() => chapterTimestamps(chapters, shots.map((shot) => ({ shot: shot.shot, sceneNumber: shot.sceneNumber })), 8), [chapters, shots]);
 
-  const field = (label: string, value: string, onChange: (next: string) => void, rows = 1, copyAs?: string) => (
+  const field = (label: string, value: string, onChange: (next: string) => void, rows = 1, copyAs?: string, box?: React.ReactNode) => (
     <div style={{ display: 'grid', gap: 4 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <label className="text-[10px] uppercase tracking-wide text-fg-subtle">{label}</label>
         <button type="button" className="app-button app-secondary text-xs" onClick={() => { void copy(value, copyAs || label); }} disabled={!value.trim()}>Copy</button>
       </div>
-      {rows > 1
+      {box ?? (rows > 1
         ? <textarea className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label={label} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} />
-        : <input className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />}
+        : <input className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />)}
     </div>
   );
 
@@ -79,7 +80,7 @@ export const PublishPanel: React.FC<Props> = ({ storyBible, setStoryBible, shots
           </button>
           {lines.length === 0 && <span className="text-xs text-fg-subtle">No chapters found on the Scene Wall.</span>}
         </div>
-        {field('Tags (comma separated)', details.tags.join(', '), (next) => update({ tags: next.split(',').map((tag) => tag.trim()).filter(Boolean) }), 2, 'Tags')}
+        {field('Tags (comma separated)', details.tags.join(', '), () => {}, 2, 'Tags', <DraftTextarea className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent" aria-label="Tags (comma separated)" rows={2} value={details.tags} format={(tags) => tags.join(', ')} parse={(text) => text.split(',').map((tag) => tag.trim()).filter(Boolean)} onChange={(tags) => update({ tags })} />)}
         {details.tags.join(', ').length > 500 && <p className="text-xs" role="alert">Tags are {details.tags.join(', ').length} characters; YouTube allows 500.</p>}
         {field('Thumbnail text', details.thumbnailText || '', (next) => update({ thumbnailText: next }), 1, 'Thumbnail text')}
         {field('Thumbnail prompt', details.thumbnailPrompt || '', (next) => update({ thumbnailPrompt: next }), 3, 'Thumbnail prompt')}
