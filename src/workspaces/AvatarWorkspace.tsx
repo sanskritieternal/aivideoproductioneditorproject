@@ -6,7 +6,7 @@ import LipSyncTab from './avatar/LipSyncTab';
 import SwapTab, { type SwapSeed } from './avatar/SwapTab';
 import LikenessConsentCard from '../components/LikenessConsentCard';
 import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore , useRef } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { isTalkingPictureModel } from '../data/talkingPictures';
