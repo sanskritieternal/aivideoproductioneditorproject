@@ -206,8 +206,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-342 | Open | Check plan 107 with your own keys on the installed app: choose a hosted model for Pipeline text and for Picture checks in Settings, AI providers, Models, press Test or run one script step and one Che… | Stage 6 of future-improvements/107-more-text-and-picture-check-models.md; no real provider call was made while building… |
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
+| L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
-| O-348 | Open | Delete the second test series Lantern Quay (10 episodes: 9 filmed with final videos, Episode 10 has a script only) in the installed app, and its folder F:\claude\tmp\qa-series-4019 (about 1 GB of cli… | See APP-1149 to APP-1151 Owner chose on 2026-12-29 to keep the series for now; Season 3 episode 4 (The Quiet Tide) is n… |
 
 ## 3. Plans in future-improvements/
 
