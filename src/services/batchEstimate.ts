@@ -33,6 +33,8 @@ export const DISK_MARGIN_BYTES = 500_000_000;
 
 const timeKey = (page: string) => `studio_batch_seconds_v1:${page}`;
 const priceKey = (provider: string) => `studio_batch_price_v1:${provider.trim().toLowerCase()}`;
+/** The same key for a model's shown name and its id ("Veo 3.1 HQ", "veo-3.1-hq"), so a typed price is found by either (audit F-0010). */
+const plainKey = (provider: string) => priceKey(provider.toLowerCase().replace(/[^a-z0-9]+/g, ''));
 
 const readNumber = (store: EstimateStore | null, key: string): number | null => {
   try {
@@ -56,13 +58,14 @@ export const recordedItemSeconds = (page: string, store: EstimateStore | null = 
 export const setPricePerItem = (provider: string, price: number | null, store: EstimateStore | null = defaultStore()) => {
   if (!store || !provider.trim()) return;
   try {
-    if (price === null || !Number.isFinite(price) || price < 0) store.setItem(priceKey(provider), '');
-    else store.setItem(priceKey(provider), String(price));
+    const text = price === null || !Number.isFinite(price) || price < 0 ? '' : String(price);
+    store.setItem(priceKey(provider), text);
+    store.setItem(plainKey(provider), text);
   } catch { /* storage full or blocked */ }
 };
 export const pricePerItem = (provider: string | undefined, store: EstimateStore | null = defaultStore()): number | null => {
   if (!provider || !provider.trim()) return null;
-  const raw = store?.getItem(priceKey(provider));
+  const raw = store?.getItem(priceKey(provider)) ?? store?.getItem(plainKey(provider));
   if (raw === null || raw === undefined || raw === '') return null;
   const value = Number(raw);
   return Number.isFinite(value) && value >= 0 ? value : null;

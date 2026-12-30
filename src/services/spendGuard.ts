@@ -9,14 +9,15 @@
  *   maxItemsPerSession  everything since the editor was opened
  *   maxCost             session total in the user's price unit; counts only items from providers with a typed price
  */
-import { pricePerItem, type EstimateStore } from './batchEstimate.ts';
+import { listedPricePerItem, pricePerItem, type EstimateStore } from './batchEstimate.ts';
+import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from '../data/defaultCostRates.ts';
 
 export type SpendSettings = { maxItemsPerRun: number; maxItemsPerSession: number; maxCost: number };
 export const NO_LIMIT: SpendSettings = { maxItemsPerRun: 0, maxItemsPerSession: 0, maxCost: 0 };
 export const SPEND_SETTINGS_KEY = 'spend_guard_v1';
 
 // One shape (not a union): the project builds without strictNullChecks, where a union of literals does not narrow.
-export type SpendDecision = { ok: boolean; reason?: string; limit?: 'run' | 'session' | 'cost' };
+export type SpendDecision = { ok: boolean; reason?: string; limit?: 'run' | 'session' | 'cost' | 'price' };
 
 type Store = EstimateStore;
 const defaultStore = (): Store | null => {
@@ -47,9 +48,25 @@ export const setSpendSettings = (patch: Partial<SpendSettings>, store: Store | n
 
 /** Running totals since the editor opened. */
 const session = { items: 0, cost: 0 };
+/** Models with no known price that the person allowed to run under a money limit, until the editor is closed. */
+const allowedUnpriced = new Set<string>();
+
+/** Runs on this computer or a free service: nothing to count. */
+const FREE = new Set(['edge', 'windows', 'local', 'comfyui', 'drawthings', 'kokoro', 'whisper']);
+
+/** The price of one item: the one the person typed, else the app's price list. Null when neither knows the model. */
+export const spendPrice = (provider: string | undefined, store: Store | null = defaultStore()): number | null => {
+  if (!provider?.trim()) return null;
+  if (FREE.has(provider.trim().toLowerCase())) return 0;
+  const typed = pricePerItem(provider, store);
+  if (typed !== null) return typed;
+  const rates = [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES];
+  return listedPricePerItem(provider, 'image', rates) ?? listedPricePerItem(provider, 'video', rates);
+};
 
 export const getSessionSpend = () => ({ ...session });
-export const resetSessionSpend = () => { session.items = 0; session.cost = 0; };
+export const resetSessionSpend = () => { session.items = 0; session.cost = 0; allowedUnpriced.clear(); };
+export const allowUnpriced = (provider: string | undefined) => { allowedUnpriced.add(String(provider ?? '')); };
 
 type Request = {
   /** How many paid items this step would start. */
@@ -73,9 +90,12 @@ export const checkSpend = (request: Request = {}, store: Store | null = defaultS
     return { ok: false, limit: 'session', reason: `Stopped: ${session.items} paid items have already been started this session, and the limit is ${settings.maxItemsPerSession}. Raise the limit to continue.` };
   }
   if (settings.maxCost > 0) {
-    const price = pricePerItem(request.provider, store);
+    const price = spendPrice(request.provider, store);
+    if (price === null && !allowedUnpriced.has(String(request.provider ?? ''))) {
+      return { ok: false, limit: 'price', reason: `Stopped: a spending limit is set, and the price of ${request.provider || 'this model'} is not known. Type its price per item (Set price per item), or allow it for this session.` };
+    }
     if (price !== null && session.cost + price * items > settings.maxCost) {
-      return { ok: false, limit: 'cost', reason: `Stopped: this would take the session to ${money(session.cost + price * items)}, over the limit of ${money(settings.maxCost)} (using the price you entered per item).` };
+      return { ok: false, limit: 'cost', reason: `Stopped: this would take the session to ${money(session.cost + price * items)}, over the limit of ${money(settings.maxCost)} (using your price per item, else the app's price list).` };
     }
   }
   return { ok: true };
@@ -85,13 +105,26 @@ export const checkSpend = (request: Request = {}, store: Store | null = defaultS
 export const recordSpend = (request: Pick<Request, 'items' | 'provider'> = {}, store: Store | null = defaultStore()): void => {
   const items = Math.max(1, Math.floor(request.items ?? 1));
   session.items += items;
-  const price = pricePerItem(request.provider, store);
+  const price = spendPrice(request.provider, store);
   if (price !== null) session.cost += price * items;
 };
 
 export const describeSpendStatus = (store: Store | null = defaultStore()) => {
   const settings = getSpendSettings(store);
   return { settings, session: getSessionSpend(), limitsOn: settings.maxItemsPerRun > 0 || settings.maxItemsPerSession > 0 || settings.maxCost > 0 };
+};
+
+/**
+ * checkSpend for a place that can ask: when only the price is missing, the person is asked once whether this model may run.
+ * `ask` answers true for yes. A no leaves the refusal as it is.
+ */
+export const ensureSpend = async (request: Request, ask: (question: string) => Promise<boolean>, store: Store | null = defaultStore()): Promise<SpendDecision> => {
+  const decision = checkSpend(request, store);
+  if (decision.limit !== 'price') return decision;
+  const yes = await ask(`A spending limit is set, and the price of ${request.provider || 'this model'} is not known, so it cannot be counted. Run it anyway until the editor is closed?`);
+  if (!yes) return decision;
+  allowUnpriced(request.provider);
+  return checkSpend(request, store);
 };
 
 /** Task kinds whose items cost provider credits. Analysis, uploads and exports do not. */

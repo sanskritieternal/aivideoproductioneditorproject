@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpend, describeSpendStatus, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
+import { checkSpend, describeSpendStatus, ensureSpend, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
 import { setPricePerItem } from './batchEstimate.ts';
 
 const makeStore = () => {
@@ -38,7 +38,7 @@ test('the session limit counts everything since the editor opened, across runs',
   assert.equal(checkSpend({}, store).ok, true);
 });
 
-test('the cost limit uses the price the user typed per item, and ignores providers with no price', () => {
+test('the cost limit uses the price the user typed per item', () => {
   resetSessionSpend();
   const store = makeStore();
   setPricePerItem('fal', 0.5, store);
@@ -49,7 +49,7 @@ test('the cost limit uses the price the user typed per item, and ignores provide
   const blocked = checkSpend({ provider: 'fal' }, store);
   assert.equal(blocked.ok, false);
   assert.match((blocked as { reason: string }).reason, /over the limit of 1/);
-  assert.equal(checkSpend({ provider: 'unpriced' }, store).ok, true, 'no price known: only item limits can apply');
+  assert.equal(checkSpend({ provider: 'unpriced' }, store).limit, 'price', 'no price known under a money limit: it stops');
 });
 
 test('several items at once are checked together', () => {
@@ -66,4 +66,26 @@ test('settings are cleaned: negatives, text and decimals do not turn into odd li
   assert.deepEqual(next, { maxItemsPerRun: 0, maxItemsPerSession: 7, maxCost: 0 });
   store.setItem('spend_guard_v1', '{broken');
   assert.deepEqual(getSpendSettings(store), { maxItemsPerRun: 0, maxItemsPerSession: 0, maxCost: 0 });
+});
+
+test('a limit stops a run at the listed price with nothing typed, under the name or the id (audit F-0010)', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setSpendSettings({ maxCost: 25 }, store);
+  let made = 0;
+  while (made < 500 && checkSpend({ provider: 'Veo 3.1 HQ' }, store).ok) { recordSpend({ provider: 'Veo 3.1 HQ' }, store); made += 1; }
+  assert.ok(made > 0 && made < 500, `stopped after ${made}`);
+  resetSessionSpend();
+  setPricePerItem('Veo 3.1 HQ', 30, store);
+  assert.equal(checkSpend({ provider: 'veo-3.1-hq' }, store).limit, 'cost');
+});
+
+test('an unknown price asks once, and a no keeps the run stopped', async () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setSpendSettings({ maxCost: 5 }, store);
+  assert.equal((await ensureSpend({ provider: 'mystery' }, async () => false, store)).ok, false);
+  assert.equal((await ensureSpend({ provider: 'mystery' }, async () => true, store)).ok, true);
+  assert.equal(checkSpend({ provider: 'mystery' }, store).ok, true);
+  assert.equal(checkSpend({ provider: 'edge' }, store).ok, true, 'free');
 });
