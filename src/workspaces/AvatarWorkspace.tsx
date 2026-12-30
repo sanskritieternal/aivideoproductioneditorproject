@@ -1,6 +1,7 @@
 import { formatDay } from '../utils/formatDay';
 import { PriceLine } from '../components/PriceLine';
 import type { PriceAsk } from '../services/priceLine';
+import { voiceoverKey } from '../services/keepYours';
 import LipSyncTab from './avatar/LipSyncTab';
 import SwapTab, { type SwapSeed } from './avatar/SwapTab';
 import LikenessConsentCard from '../components/LikenessConsentCard';
@@ -109,6 +110,8 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
   const [voiceText, setVoiceText] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  /** What the voiceover in audioUrl was made from (audit F-0016). */
+  const audioFrom = useRef('');
   const [voiceOptions, setVoiceOptions] = useState<ElevenLabsVoice[]>([]);
   const [voiceStatus, setVoiceStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -258,6 +261,8 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
       outputFormat: voiceOutputFormat || undefined,
     }));
 
+  const voiceKeyNow = () => voiceoverKey(voiceText, voiceModelId, selectedVoiceId || '', voiceOutputFormat);
+
   const handleGenerateVoiceover = async () => {
     if (!voiceText.trim()) {
       notify('Please enter voiceover text.');
@@ -266,7 +271,9 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
     setIsGeneratingAudio(true);
     setStatus('Generating voiceover audio...');
     try {
+      const made = voiceKeyNow();
       const audioItem = await speakVoiceText(voiceText.trim());
+      audioFrom.current = made;
       setAudioUrl(audioItem.url);
       setAudioFile(null);
       setStatus('Voiceover ready.');
@@ -314,10 +321,13 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
       const avatarPayload = await urlToImagePayload(selectedAvatar.imageUrl);
       const resolveAudioPayload = async () => {
         if (audioFile) return fileToPayload(audioFile);
-        if (audioUrl) return urlToAudioPayload(audioUrl);
+        // The recording is reused only while the words and the voice are the ones it was made from.
+        if (audioUrl && (!voiceText.trim() || audioFrom.current === voiceKeyNow())) return urlToAudioPayload(audioUrl);
         if (voiceText.trim()) {
           setStatus('Generating voiceover audio...');
+          const made = voiceKeyNow();
           const audioItem = await speakVoiceText(voiceText.trim());
+          audioFrom.current = made;
           setAudioUrl(audioItem.url);
           return urlToAudioPayload(audioItem.url);
         }

@@ -12,7 +12,8 @@ import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentContro
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
 import { getGoogleModelProvider, setGoogleModelProvider, GoogleModelProvider } from '../services/googleModelProvider';
-import { MUSIC_KEY_PROVIDER, getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
+import { MUSIC_KEY_PROVIDER, getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, subscribeAiProviderDefaults, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
+import { keepYours } from '../services/keepYours';
 import { getAppWideProviderPreference, PREFERRED_WORKFLOWS, resolveAppWideProvider, setAppWideProviderPreference, type AppWideProviderPreference, type PreferredWorkflow } from '../services/appWidePreferredProvider';
 import { ModelsPanel } from './ModelsPanel';
 import { ModelPicker } from './ModelPicker';
@@ -144,6 +145,19 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
     const [aiModels, setAiModels] = useState<AiModelDefaults>(() => getAiModelDefaults());
     const [preferredProvider, setPreferredProvider] = useState<AppWideProviderPreference>(() => getAppWideProviderPreference());
+    // The endpoint form and "Newer version" save defaults themselves; this page's copy must not undo them (audit F-0099).
+    const defaultsRead = useRef({ defaults: aiDefaults, models: aiModels });
+    const takeSavedDefaults = () => {
+        const saved = { defaults: { ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }, models: getAiModelDefaults() };
+        const next = { defaults: keepYours(aiDefaults, defaultsRead.current.defaults, saved.defaults), models: keepYours(aiModels, defaultsRead.current.models, saved.models) };
+        defaultsRead.current = saved;
+        setAiDefaults(next.defaults);
+        setAiModels(next.models);
+        return next;
+    };
+    const takeSavedRef = useRef(takeSavedDefaults);
+    takeSavedRef.current = takeSavedDefaults;
+    useEffect(() => subscribeAiProviderDefaults(() => { takeSavedRef.current(); }), []);
     const [transcriptionProvider, setTranscriptionProviderState] = useState<TranscriptionProvider>(() => getTranscriptionProvider());
     // The model choices are made on the Models tab; this page re-reads them when they change (plan 107).
     useSyncExternalStore(subscribeModelChoice, modelChoiceVersion, modelChoiceVersion);
@@ -289,8 +303,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
         setGoogleModelProvider(googleProvider);
         setAppWideProviderPreference(preferredProvider);
-        setAiProviderDefaults(aiDefaults);
-        setAiModelDefaults(aiModels);
+        const merged = takeSavedDefaults();
+        setAiProviderDefaults(merged.defaults);
+        setAiModelDefaults(merged.models);
         setTranscriptionProvider(transcriptionProvider);
 
         setVideoProviderPreference(videoProvider);
