@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 38 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 131 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 994 (listed at the end) |
+| Completed or closed tracker rows | 995 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,7 +35,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
-| APP-1152 | App | Bug | The final video of an autonomous run has no series intro and end card: the Series Recap step sets an intro (2 s) and an end card (3 s), the Export page adds th… | Pending | Built in 4.0.21; unit-tested, not yet checked live |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -310,7 +309,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>994 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>995 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -573,6 +572,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
 | APP-1150 | Completed | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project nee… |
 | APP-1151 | Completed | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me-… |
+| APP-1152 | Completed | The final video of an autonomous run has no series intro and end card: the Series Recap step sets an intro (2 s) and an end card (3 s), the… |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
 | APP-118 | Completed | More camera movements: 34 new ones from the camera motion library |
