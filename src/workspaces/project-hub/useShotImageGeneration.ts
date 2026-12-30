@@ -118,99 +118,13 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     const projectLook = [cameraPresetId, lensPresetId, referenceAspectRatio, storyBible.directorPersona, storyBible.selectedStyle];
     // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
     // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
-    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
-        const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return false;
-
-        const creditsLatch = runOptions?.batch ? storyboardBatchCreditsLatch : createGeminiCreditsLatch();
-        // One notice per batch: only the call that trips the latch shows it.
-        const noteGeminiCreditsDepleted = (error: unknown): boolean => {
-            if (!isGeminiCreditsDepletedError(error)) return false;
-            if (creditsLatch.trip()) notify(GEMINI_CREDITS_DEPLETED_NOTICE, { tone: 'warning', key: 'storyboard-gemini-credits-depleted' });
-            return true;
-        };
-        // Where the time of this frame goes, written to the log when the frame is done (APP-926).
-        const timings = createStoryboardTimings();
-        const frameStartedAt = Date.now();
-        let timingNote = '';
-
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
-
-        try {
-            // The shot before this one on screen (not the next-lower shot number).
-            const previousShot = previousInScreenOrder(shotPrompts, shotNumber) || undefined;
-            let usePreviousShotContext = shot.usePreviousShotContext;
-            let previousShotReason = shot.previousShotContextReason;
-
-            // The previous-shot check and Gemini Context Memory do not depend on each other, so they run side by side (APP-926).
-            // Once the credits are known to be depleted neither is called (APP-930); the frame is then drawn without them.
-            const wantsPreviousShotCheck = Boolean(previousShot?.imageUrl) && usePreviousShotContext === undefined;
-            const wantsContextMemory = useGeminiContextMemory && isGeminiEmbedding2Configured();
-            if (creditsLatch.tripped && (wantsPreviousShotCheck || wantsContextMemory)) timingNote = 'Gemini credits depleted, checks skipped';
-            const previousShotCheck = wantsPreviousShotCheck && !creditsLatch.tripped && previousShot
-                ? shouldUsePreviousShotContext({
-                    script: storyBible.script,
-                    previousShot: {
-                        description: previousShot.description,
-                        prompt: previousShot.prompt,
-                        environment: previousShot.environment
-                    },
-                    currentShot: {
-                        description: shot.description,
-                        prompt: shot.prompt,
-                        environment: shot.environment
-                    }
-                }).catch((error) => {
-                    if (!noteGeminiCreditsDepleted(error)) console.warn('Continuity check failed, skipping previous shot context.', error);
-                    return null;
-                })
-                : Promise.resolve(null);
-            const contextMemoryCheck = wantsContextMemory && !creditsLatch.tripped
-                ? handleSuggestGeminiContextForShot(shotNumber).catch((contextError) => {
-                    if (!noteGeminiCreditsDepleted(contextError)) console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
-                    return null;
-                })
-                : Promise.resolve(null);
-            const [decision, contextResult] = await timeStep(timings, 'check', () => Promise.all([previousShotCheck, contextMemoryCheck]));
-            if (decision) {
-                usePreviousShotContext = decision.usePreviousShot;
-                previousShotReason = decision.reason;
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
-                    ...s,
-                    usePreviousShotContext,
-                    previousShotContextReason: previousShotReason
-                } : s));
-            }
-
-            // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
-            // shot's film look differs (its own setting, or the scene sentence), the previous picture would pull the old look into it, so it is
-            // not used as a reference for this render, unless the person forced it on (APP-150).
-            if (previousShot && shot.usePreviousShotContext !== true && usePreviousShotContext !== false) {
-                const filmLookOf = (candidate: ShotPrompt) => buildShotFilmLookPrompt(storyBible.filmLook, candidate.filmLookOverride, candidate);
-                if (filmLookOf(previousShot) !== filmLookOf(shot)) {
-                    usePreviousShotContext = false;
-                    previousShotReason = 'The film look of this shot differs from the shot before it, so the previous picture is not used as a reference (it carries the old look).';
-                }
-            }
-
-            const geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = contextResult?.suggestions || [];
-
-            const effectiveShot = {
-                ...shot,
-                usePreviousShotContext,
-                previousShotContextReason: previousShotReason,
-                contextReferences: mergeShotContextReferences(shot.contextReferences, geminiContextReferences),
-            };
-
+    // Everything the storyboard picture's words are built from, without loading a picture: the send and the inspector preview both
+    // use it, so what you read is what is sent (audit F-0451).
+    const prepareStoryboard = (shot: ShotPrompt, effectiveShot: ShotPrompt, previousShot: ShotPrompt | undefined, usePreviousShotContext: boolean | undefined) => {
+        const shotNumber = shot.shot;
             const alignedShot = alignShotToConcept(effectiveShot, references);
             const outfitSelectionResult = resolveOutfitSelectionsForShot(shot, alignedShot);
             const outfitSelections = outfitSelectionResult.selections;
-            if (outfitSelectionResult.changed) {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
-                    ...s,
-                    outfitSelections
-                } : s));
-            }
             const autoContextReferences = buildContextReferencesFromConcept(alignedShot, references);
 
             // What was added by hand, then what the app works out now. Entries the app saved on the shot earlier
@@ -312,14 +226,6 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     pushReferenceUrl(references.find(r => r.imageUrl && matchesRefName(r.name, ref.name))?.imageUrl);
                 }
             }
-            const contextImages = (await timeStep(timings, 'refs', () => Promise.all(orderedReferenceUrls.map(async (url) => {
-                try {
-                    return await getBase64FromUrl(url);
-                } catch {
-                    return null;
-                }
-            })))).filter(Boolean) as { base64: string; mimeType: string }[];
-
             const tagOrder: Array<'lighting' | 'wardrobe' | 'props' | 'other'> = ['lighting', 'wardrobe', 'props', 'other'];
             const tagLabels: Record<'lighting' | 'wardrobe' | 'props' | 'other', string> = {
                 lighting: 'Lighting references',
@@ -341,19 +247,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const shotLeaveOut = leaveOutLine(shot.leaveOut);
             if (shotLeaveOut) contextPromptBits.push(shotLeaveOut);
 
-            let poseData: { base64: string; mimeType: string } | undefined;
-            if (shot.openPoseReferenceUrl) {
-                poseData = await getBase64FromUrl(shot.openPoseReferenceUrl);
-                contextPromptBits.push('Match the pose from the provided OpenPose map for body position and limb angles.');
-            }
-
-            let sketchData: { base64: string; mimeType: string } | undefined;
-            if (shot.sketchUrl) {
-                const res = await fetch(shot.sketchUrl);
-                const blob = await res.blob();
-                const base64 = await fileToBase64(new File([blob], 'sketch.png', { type: 'image/png' }));
-                sketchData = { base64, mimeType: 'image/png' };
-            }
+        if (shot.openPoseReferenceUrl) contextPromptBits.push('Match the pose from the provided OpenPose map for body position and limb angles.');
 
             // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
             const { cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot, { omitCameraBody: Boolean(styleLock) });
@@ -370,6 +264,154 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
                 : '';
+            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
+            const knowledgePromptBits = shotKnowledgePrompt(shot);
+            const buildStoryboardPrompt = (promptCore: string) => [
+                stylePromptForShot(shot),
+                promptCore,
+                shotTypePrompt,
+                lightingPrompt,
+                ...knowledgePromptBits,
+                directorAngleHint,
+                cameraLensPrompt,
+                aspectRatioHint,
+                angleHint,
+                visualTriggerHint,
+                ...contextPromptBits,
+            ].filter(Boolean).join('. ');
+        return { activeRefs, alignedShot, outfitSelectionResult, outfitSelections, contextReferences, orderedReferenceUrls, contextPromptBits, shotEnvironmentRef, wardrobeLabels, cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt, effectiveAspectRatio, modelAspectRatio, aspectRatioHint, shotYaw, shotPitch, angleHint, resolvedLighting, directorAngleHint, visualTriggerHint, knowledgePromptBits, buildStoryboardPrompt };
+    };
+
+    /** The words Generate would send for this shot now. `later` lists what is only known while generating. */
+    const previewStoryboardText = (shot: ShotPrompt): { prompt: string; later: string[] } => {
+        const core = usableRefinement(shot, projectLook) || shot.prompt || shot.description || '';
+        const previousShot = previousInScreenOrder(shotPrompts, shot.shot) || undefined;
+        const prepared = prepareStoryboard(shot, shot, previousShot, shot.usePreviousShotContext);
+        const raw = prepared.buildStoryboardPrompt(framePromptForShot(shot, core));
+        const model = referenceImageModel;
+        const sendsStyleFrame = Boolean(styleFrameUrl) && !STORYBOARD_TEXT_ONLY_MODELS.has(model) && !isHiggsfieldImageModel(model) && !isLocalImageModel(model) && !STORYBOARD_FIRST_IMAGE_IS_BASE.has(model);
+        const prompt = withSeriesLocks(adaptPromptForModel(model, withoutSeriesLocks(raw), { kind: 'image', aspectRatio: prepared.effectiveAspectRatio, hasReferences: prepared.orderedReferenceUrls.length > 0 || Boolean(shot.sketchUrl || shot.openPoseReferenceUrl), styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame }), shot, storyBible);
+        const later = [
+            useGeminiContextMemory ? 'a line about matching references, when any are found' : '',
+            previousShot?.imageUrl && shot.usePreviousShotContext === undefined ? 'a continuity line, if the previous picture is used' : '',
+            model === 'auto' ? 'changes for the model that Auto picks' : '',
+        ].filter(Boolean);
+        return { prompt: core ? prompt : '', later };
+    };
+
+    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
+        const shot = shotPrompts.find(s => s.shot === shotNumber);
+        if (!shot) return false;
+
+        const creditsLatch = runOptions?.batch ? storyboardBatchCreditsLatch : createGeminiCreditsLatch();
+        // One notice per batch: only the call that trips the latch shows it.
+        const noteGeminiCreditsDepleted = (error: unknown): boolean => {
+            if (!isGeminiCreditsDepletedError(error)) return false;
+            if (creditsLatch.trip()) notify(GEMINI_CREDITS_DEPLETED_NOTICE, { tone: 'warning', key: 'storyboard-gemini-credits-depleted' });
+            return true;
+        };
+        // Where the time of this frame goes, written to the log when the frame is done (APP-926).
+        const timings = createStoryboardTimings();
+        const frameStartedAt = Date.now();
+        let timingNote = '';
+
+        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
+
+        try {
+            // The shot before this one on screen (not the next-lower shot number).
+            const previousShot = previousInScreenOrder(shotPrompts, shotNumber) || undefined;
+            let usePreviousShotContext = shot.usePreviousShotContext;
+            let previousShotReason = shot.previousShotContextReason;
+
+            // The previous-shot check and Gemini Context Memory do not depend on each other, so they run side by side (APP-926).
+            // Once the credits are known to be depleted neither is called (APP-930); the frame is then drawn without them.
+            const wantsPreviousShotCheck = Boolean(previousShot?.imageUrl) && usePreviousShotContext === undefined;
+            const wantsContextMemory = useGeminiContextMemory && isGeminiEmbedding2Configured();
+            if (creditsLatch.tripped && (wantsPreviousShotCheck || wantsContextMemory)) timingNote = 'Gemini credits depleted, checks skipped';
+            const previousShotCheck = wantsPreviousShotCheck && !creditsLatch.tripped && previousShot
+                ? shouldUsePreviousShotContext({
+                    script: storyBible.script,
+                    previousShot: {
+                        description: previousShot.description,
+                        prompt: previousShot.prompt,
+                        environment: previousShot.environment
+                    },
+                    currentShot: {
+                        description: shot.description,
+                        prompt: shot.prompt,
+                        environment: shot.environment
+                    }
+                }).catch((error) => {
+                    if (!noteGeminiCreditsDepleted(error)) console.warn('Continuity check failed, skipping previous shot context.', error);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const contextMemoryCheck = wantsContextMemory && !creditsLatch.tripped
+                ? handleSuggestGeminiContextForShot(shotNumber).catch((contextError) => {
+                    if (!noteGeminiCreditsDepleted(contextError)) console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const [decision, contextResult] = await timeStep(timings, 'check', () => Promise.all([previousShotCheck, contextMemoryCheck]));
+            if (decision) {
+                usePreviousShotContext = decision.usePreviousShot;
+                previousShotReason = decision.reason;
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+                    ...s,
+                    usePreviousShotContext,
+                    previousShotContextReason: previousShotReason
+                } : s));
+            }
+
+            // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
+            // shot's film look differs (its own setting, or the scene sentence), the previous picture would pull the old look into it, so it is
+            // not used as a reference for this render, unless the person forced it on (APP-150).
+            if (previousShot && shot.usePreviousShotContext !== true && usePreviousShotContext !== false) {
+                const filmLookOf = (candidate: ShotPrompt) => buildShotFilmLookPrompt(storyBible.filmLook, candidate.filmLookOverride, candidate);
+                if (filmLookOf(previousShot) !== filmLookOf(shot)) {
+                    usePreviousShotContext = false;
+                    previousShotReason = 'The film look of this shot differs from the shot before it, so the previous picture is not used as a reference (it carries the old look).';
+                }
+            }
+
+            const geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = contextResult?.suggestions || [];
+
+            const effectiveShot = {
+                ...shot,
+                usePreviousShotContext,
+                previousShotContextReason: previousShotReason,
+                contextReferences: mergeShotContextReferences(shot.contextReferences, geminiContextReferences),
+            };
+
+            const prepared = prepareStoryboard(shot, effectiveShot, previousShot, usePreviousShotContext);
+            const { activeRefs, alignedShot, outfitSelections, contextReferences, orderedReferenceUrls, cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt, effectiveAspectRatio, modelAspectRatio, aspectRatioHint, shotYaw, shotPitch, angleHint, resolvedLighting, buildStoryboardPrompt } = prepared;
+            if (prepared.outfitSelectionResult.changed) {
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+                    ...s,
+                    outfitSelections
+                } : s));
+            }
+            const contextImages = (await timeStep(timings, 'refs', () => Promise.all(orderedReferenceUrls.map(async (url) => {
+                try {
+                    return await getBase64FromUrl(url);
+                } catch {
+                    return null;
+                }
+            })))).filter(Boolean) as { base64: string; mimeType: string }[];
+
+            let poseData: { base64: string; mimeType: string } | undefined;
+            if (shot.openPoseReferenceUrl) {
+                poseData = await getBase64FromUrl(shot.openPoseReferenceUrl);
+            }
+
+            let sketchData: { base64: string; mimeType: string } | undefined;
+            if (shot.sketchUrl) {
+                const res = await fetch(shot.sketchUrl);
+                const blob = await res.blob();
+                const base64 = await fileToBase64(new File([blob], 'sketch.png', { type: 'image/png' }));
+                sketchData = { base64, mimeType: 'image/png' };
+            }
+
             // A title or chapter card is painted as an empty background; the app draws its words afterwards.
             const basePrompt = framePromptForShot(shot, usableRefinement(shot, projectLook) || shot.prompt || shot.description || '');
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image' : 'gemini-3.1-flash-image';
@@ -397,21 +439,6 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 && useGeminiContextMemory
                 && isGeminiEmbedding2Configured();
 
-            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
-            const knowledgePromptBits = shotKnowledgePrompt(shot);
-            const buildStoryboardPrompt = (promptCore: string) => [
-                stylePromptForShot(shot),
-                promptCore,
-                shotTypePrompt,
-                lightingPrompt,
-                ...knowledgePromptBits,
-                directorAngleHint,
-                cameraLensPrompt,
-                aspectRatioHint,
-                angleHint,
-                visualTriggerHint,
-                ...contextPromptBits,
-            ].filter(Boolean).join('. ');
             const originalStoryboardPrompt = buildStoryboardPrompt(shot.prompt || shot.description || '');
 
             // The engine the current pass really runs, set as soon as it is chosen (on Auto the choice is made inside the pass), so a failed
@@ -1115,5 +1142,5 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         }
     };
 
-    return { handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt };
+    return { previewStoryboardText, handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt };
 }

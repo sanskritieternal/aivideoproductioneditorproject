@@ -1,3 +1,4 @@
+import { customPresetPrompt } from '../services/presetService';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import { useChanged, useKept, useKeptRef } from '../services/pageDrafts';
 import { notifyRemoved } from '../services/appDialogs';
@@ -1172,18 +1173,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const stylePrompt = useMemo(() => {
     const preset = STYLE_PRESETS.find((p) => p.id === selectedStyleId) ?? findLibraryStylePreset(selectedStyleId);
     const custom = customStyle.trim();
-    return [preset?.prompt, custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
+    return [preset?.prompt || customPresetPrompt('STYLE', selectedStyleId), custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
   }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook, libraryStylePresets]);
 
   // A picked Library style's "Keep out of the picture" line is added to what the picture must avoid (APP-246). The text typed in the field stays as typed.
   const effectiveNegative = useMemo(() => mergeAvoid(negativePrompt, findLibraryStylePreset(selectedStyleId)?.avoid), [negativePrompt, selectedStyleId, libraryStylePresets]);
 
   const shotTypePrompt = useMemo(() => {
-    return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || '';
+    return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || customPresetPrompt('SHOT_TYPE', selectedShotTypeId);
   }, [selectedShotTypeId]);
 
   const lightingPrompt = useMemo(() => {
-    return LIGHTING_PRESETS.find((l) => l.id === selectedLightingId)?.prompt || '';
+    return LIGHTING_PRESETS.find((l) => l.id === selectedLightingId)?.prompt || customPresetPrompt('LIGHTING', selectedLightingId);
   }, [selectedLightingId]);
 
   const styleReferenceHint = useMemo(() => {

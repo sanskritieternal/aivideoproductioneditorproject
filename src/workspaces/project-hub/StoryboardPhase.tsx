@@ -498,7 +498,7 @@ export type StoryboardPhaseProps = {
   openLibraryPicker: (target: LibraryTarget) => void;
   openRelightForShot: (shotNumber: number) => void;
   openShotCompare: (shot: ShotPrompt) => void;
-  previewStoryboardPrompt: (shot: ShotPrompt) => string;
+  previewStoryboardText: (shot: ShotPrompt) => { prompt: string; later: string[] };
   previousShotMap: Map<number, ShotPrompt>;
   projectPath: string;
   pushUiStatus: (message: string) => void;
@@ -614,7 +614,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
   openLibraryPicker,
   openRelightForShot,
   openShotCompare,
-  previewStoryboardPrompt,
+  previewStoryboardText,
   previousShotMap,
   projectPath,
   pushUiStatus,
@@ -1544,7 +1544,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                             />
                                                                         </div>
                                                                     </div>
-                                                                    <PromptPreview modelId={referenceImageModel} modelLabel={referenceModelName(referenceImageModel)} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
+                                                                    {(() => { const preview = previewStoryboardText(shot); return <PromptPreview modelId={referenceImageModel} modelLabel={referenceModelName(referenceImageModel)} prompt={preview.prompt} kind="image" final={{ later: preview.later }} />; })()}
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
                                                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle flex items-center gap-1">
