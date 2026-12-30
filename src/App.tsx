@@ -1267,6 +1267,7 @@ function App() {
     /** Studio tools that stay open once visited (see `keepAlive` in the registry). */
     const keptToolsRef = useRef(new Set<string>());
     const [nodesRunning, setNodesRunning] = useState(false);
+    const [upscaleHasWork, setUpscaleHasWork] = useState(false);
     const lateRef = useRef<LateResults | null>(null);
     lateRef.current ??= createLateResults({
         writeSaved: (folder, changes) => writeLateResults(folder, changes, (shots) => reconcileShotTracking(normalizeShotPromptList(shots))),
@@ -10385,21 +10386,8 @@ Or add the new clips after the last one?`,
                     onSendToSetDesign={handleSendWorldMeshToSetDesign}
                 />
             );
-            case 'UPSCALE': return (
-                <UpscaleWorkspace
-                    seed={upscaleSeed}
-                    onConsumeSeed={() => setUpscaleSeed(null)}
-                    apiKeyReady={apiKeyReady}
-                    costRates={effectiveCostRates}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
-                    mediaItems={mediaItems}
-                    references={references}
-                    shotPrompts={shotPrompts}
-                    recentProjects={recentProjects}
-                    currentProjectName={projectName || storyBible.title}
-                    currentProjectPath={projectPath}
-                />
-            );
+            // Rendered beside the page area (see keptToolsRef), where it keeps its queue.
+            case 'UPSCALE': return null;
             case 'PHOTO': return (
                 <PhotoWorkspace
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
@@ -10974,6 +10962,27 @@ Or add the new clips after the last one?`,
                                 {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                             </Suspense>
                         </WorkspaceErrorBoundary>
+                        {/* The Upscale page keeps its queue and results while another page is shown (audit F-0102). */}
+                        {(activeWorkspace === 'UPSCALE' && !(!showOnboarding && showSettings && !settingsPopup)) || upscaleHasWork ? (
+                            <div style={{ display: activeWorkspace === 'UPSCALE' && !(!showOnboarding && showSettings && !settingsPopup) ? 'contents' : 'none' }}>
+                                <Suspense fallback={null}>
+                                    <UpscaleWorkspace
+                    seed={upscaleSeed}
+                    onConsumeSeed={() => setUpscaleSeed(null)}
+                    apiKeyReady={apiKeyReady}
+                    costRates={effectiveCostRates}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onHasWorkChange={setUpscaleHasWork}
+                    mediaItems={mediaItems}
+                    references={references}
+                    shotPrompts={shotPrompts}
+                    recentProjects={recentProjects}
+                    currentProjectName={projectName || storyBible.title}
+                    currentProjectPath={projectPath}
+                />
+                                </Suspense>
+                            </div>
+                        ) : null}
                         {/* A Nodes run keeps the page alive (audit F-0040): its progress and Stop are there on return. */}
                         {(activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup)) || nodesRunning ? (
                             <div style={{ display: activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup) ? 'contents' : 'none' }}>

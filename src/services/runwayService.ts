@@ -194,6 +194,6 @@ export const convertVideoToHdrWithRunwayRuby = (input: RunwayRubyInput): Promise
         task.update({ message });
         input.onStatus?.(message);
       },
-      isCancelled: () => cancelled,
+      isCancelled: () => cancelled || Boolean(input.isCancelled?.()),
     }));
 };

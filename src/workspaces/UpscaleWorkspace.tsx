@@ -70,6 +70,8 @@ interface UpscaleWorkspaceProps {
   recentProjects?: RecentProject[];
   currentProjectName?: string | null;
   currentProjectPath?: string | null;
+  /** True while the page holds inputs or jobs, so the app keeps it when another page is shown. */
+  onHasWorkChange?: (has: boolean) => void;
   costRates?: CostRate[];
 }
 
@@ -112,7 +114,7 @@ const kindFromFile = (file: File): 'image' | 'video' | null => {
 const isFullRange = (range: Range, duration: number, fps: number) =>
   range.start <= 0.5 / fps && range.end >= duration - 0.5 / fps;
 
-type JobContext = { input: QueueInput; settings: UpscaleSettings; plan: PipelinePlan; frameTime?: number };
+type JobContext = { addToBin?: (item: MediaItem) => void; input: QueueInput; settings: UpscaleSettings; plan: PipelinePlan; frameTime?: number };
 
 const SVG_UPSCALE_NOTICE = 'An SVG picture is already drawn as lines and shapes, so it cannot be upscaled. Use a PNG, JPEG or WebP picture.';
 
@@ -120,6 +122,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   seed,
   onConsumeSeed,
   onAddGeneratedMedia,
+  onHasWorkChange,
   apiKeyReady,
   mediaItems = [],
   references = [],
@@ -410,7 +413,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       range: frameTime !== undefined ? { start: frameTime, end: frameTime + 1 / (input.fps || 24) } : range,
       status: 'queued', progress: 0, stepLabel: 'Waiting', createdAt: Date.now(), estimatedUsd: estimate, mock,
     };
-    jobContextRef.current.set(id, { input, settings: s, plan, frameTime });
+    jobContextRef.current.set(id, { input, settings: s, plan, frameTime, addToBin: onAddGeneratedMedia });
     dispatch({ type: 'add', job });
     return job;
   }, [planFor, stepCost, previewEstimate, previewLength, mock]);
@@ -448,7 +451,10 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     tasksRef.current.get(id)?.cancel();
     tasksRef.current.delete(id);
     dispatch({ type: 'cancel', id, at: Date.now() });
+    setNotice('Cancelled. A step already sent to a provider may still be charged; anything it finished is kept in the Media Bin.');
   }, []);
+
+  useEffect(() => { onHasWorkChange?.(inputs.length > 0 || jobs.length > 0); }, [inputs.length, jobs.length, onHasWorkChange]);
 
   const showResult = useCallback((job: UpscaleJob, item: MediaItem, outputSize?: { width: number; height: number } | null) => {
     if (/\.zip$/i.test(item.name)) { setNotice('EXR archive saved in the Media Bin; browser preview is unavailable.'); return; }
@@ -502,6 +508,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const task = startTask({ label: `Upscale · ${job.name}`, kind: job.kind, provider: job.mock ? 'test' : 'replicate', message: 'Starting…', progress: 0, cancel: () => { cancelledRef.current.add(job.id); dispatch({ type: 'cancel', id: job.id, at: Date.now() }); } });
     tasksRef.current.set(job.id, task);
     const isCancelled = () => cancelledRef.current.has(job.id);
+    // The bin of the project that queued the job, also when another one is open by now.
+    const toBin = context.addToBin ?? onAddGeneratedMedia;
     runUpscaleJob({
       job,
       input: context.input,
@@ -518,19 +526,23 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       },
     })
       .then(({ item, savedPath, notes, outputSize }) => {
-        if (isCancelled()) return;
+        if (isCancelled()) { toBin(item); return; }
         jobResultsRef.current.set(job.id, item);
         jobSizesRef.current.set(job.id, outputSize);
         dispatch({ type: 'done', id: job.id, resultUrl: item.url, resultMediaId: job.purpose === 'export' ? item.id : undefined, savedPath, at: Date.now() });
         task.complete(notes.join(' ') || 'Done');
         if (job.purpose === 'export') {
-          onAddGeneratedMedia(item);
+          toBin(item);
           setInBin((prev) => new Set(prev).add(job.id));
         }
         showResult(job, item, outputSize);
         if (notes.length) setNotice(notes.join(' '));
       })
       .catch((error) => {
+        if (error?.partial) {
+          toBin(error.partial);
+          setNotice('A paid step had finished, so its result is in the Media Bin.');
+        }
         if (isCancelled() || isCancelledError(error)) return;
         const message = error instanceof Error ? error.message : String(error);
         dispatch({ type: 'fail', id: job.id, error: message, at: Date.now() });

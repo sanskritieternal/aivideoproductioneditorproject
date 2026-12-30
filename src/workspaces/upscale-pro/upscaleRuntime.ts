@@ -8,6 +8,10 @@
  * `avpe.upscalePro.mock = "1"`) replaces every paid call with a local
  * stand-in, so the page can be exercised without spending credits.
  */
+import { hasReplicateAccess } from '../../services/replicateService';
+import { hasLtxApiKey } from '../../services/ltxService';
+import { getRunwayApiKeyOptional } from '../../services/runwayService';
+import { shouldUseByokProxy } from '../../services/byokProxyClient';
 import type { MediaItem } from '../../types';
 import {
   interpolateVideoWithRife,
@@ -304,6 +308,7 @@ const finalizeImage = async (
   const sy = img.naturalHeight / sourceSize.height;
   const crop: Rect = { x: target.crop.x * sx, y: target.crop.y * sy, width: target.crop.width * sx, height: target.crop.height * sy };
   const enhance = limits ? computeTargetSize(sourceSize, settings.output, limits) : target;
+  if (img.naturalWidth * 1.02 < enhance.width) notes.push(`The model returned ${img.naturalWidth}×${img.naturalHeight}, so the rest up to ${enhance.width}×${enhance.height} was only stretched.`);
   const canvas = renderPost(img, crop, { width: enhance.width, height: enhance.height }, settings.post, notes);
   const mime = MIME[settings.export.imageFormat];
   const blob = await canvasToBlob(canvas, mime, mime === 'image/png' ? undefined : QUALITY[settings.export.quality]);
@@ -364,7 +369,18 @@ const saveToFolder = async (folder: string, fileName: string, url: string): Prom
 
 const IMAGE_FALLBACK_FOR_VIDEO: Record<string, EnhanceModelId> = { 'topaz-video': 'topaz', 'crystal-video': 'crystal', 'bria-video': 'topaz' };
 
-const runEnhance = async (modelId: EnhanceModelId, payload: Payload, opts: { scale: number; resolution?: string }): Promise<MediaItem> => {
+/** Every paid step needs its key before the first one is paid (audit F-0101). */
+const assertKeys = (steps: PipelineStep[], settings: UpscaleSettings): void => {
+  for (const step of steps) {
+    if ((step.id === 'enhance' || step.id === 'interpolate') && !hasReplicateAccess()) throw new Error('A Replicate key is missing, so nothing was sent. Add it in Settings.');
+    if (step.id !== 'hdr') continue;
+    if (settings.hdr.engine === 'runway-ruby' ? !getRunwayApiKeyOptional() : !hasLtxApiKey() && !shouldUseByokProxy('ltx')) {
+      throw new Error(`The ${settings.hdr.engine === 'runway-ruby' ? 'Runway' : 'LTX'} key for SDR to HDR is missing, so nothing was sent. Add it in Settings or turn HDR off.`);
+    }
+  }
+};
+
+const runEnhance = async (modelId: EnhanceModelId, payload: Payload, opts: { scale: number; resolution?: string; isCancelled?: () => boolean }): Promise<MediaItem> => {
   switch (modelId) {
     case 'real-esrgan': return upscaleImage(payload, opts);
     case 'crystal': return upscaleImageWithCrystal(payload, opts);
@@ -434,6 +450,10 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
     sourceSize = frame.size;
   }
 
+  if (!mock) assertKeys(steps, settings);
+  // The last result a provider was paid for; a later failure or Cancel hands it on (audit F-0101).
+  let paidItem: MediaItem | null = null;
+  try {
   for (let index = 0; index < steps.length; index += 1) {
     if (req.isCancelled()) throw new CancelledError();
     const step = steps[index];
@@ -459,7 +479,8 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
           await sleep(1200);
           resultItem = { id: `mock-upscale-${Date.now()}`, name: `mock_${model.id}`, type: currentKind, url: currentUrl, source: 'generated' };
         } else {
-          resultItem = await runEnhance(modelId, await ensurePayload(), opts);
+          resultItem = await runEnhance(modelId, await ensurePayload(), { ...opts, isCancelled: req.isCancelled });
+          paidItem = resultItem;
         }
         outputSize = { width: target.width, height: target.height };
         usedLimits = model.limits;
@@ -470,7 +491,8 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
           await sleep(900);
           resultItem = { id: `mock-rife-${Date.now()}`, name: 'mock_rife', type: 'video', url: currentUrl, source: 'generated' };
         } else {
-          resultItem = await interpolateVideoWithRife(await ensurePayload());
+          resultItem = await interpolateVideoWithRife(await ensurePayload(), { isCancelled: req.isCancelled });
+          paidItem = resultItem;
         }
         currentUrl = resultItem.url;
         currentPayload = null;
@@ -510,6 +532,11 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
 
   if (!resultItem) throw new Error('No result was produced.');
   if (req.isCancelled()) throw new CancelledError();
+  } catch (error) {
+    if (paidItem && error instanceof Error) Object.assign(error, { partial: paidItem });
+    throw error;
+  }
+  if (!resultItem) throw new Error('No result was produced.');
 
   const base = safeName(input.name.replace(/\.[^.]+$/, ''));
   const sizeTag = outputSize ? `_${outputSize.width}x${outputSize.height}` : '';

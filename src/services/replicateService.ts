@@ -494,7 +494,10 @@ const replicateTaskKind = (model: string): TaskKind => WAIT_BY_MODEL.get(model)?
 /** A model that is not in the list (a person's own model) may be anything, so it gets the video wait. */
 const replicateMaxChecks = (model: string): number => WAIT_BY_MODEL.get(model)?.[1] ?? VIDEO_CHECKS;
 
-const runReplicate = async (model: string, input: any): Promise<any> => {
+/** Whether this person can call Replicate at all, checked before a paid chain starts. */
+export const hasReplicateAccess = () => Boolean(getReplicateKeyOptional()) || shouldUseByokProxy('replicate');
+
+const runReplicate = async (model: string, input: any, stopRequested?: () => boolean): Promise<any> => {
     const kind = replicateTaskKind(model);
     let cancelled = false;
     let cancelPrediction: (() => void) | undefined;
@@ -509,6 +512,8 @@ const runReplicate = async (model: string, input: any): Promise<any> => {
         // kept running (and billing) to completion in the background.
         cancel: () => { cancelled = true; cancelPrediction?.(); },
     });
+    // The page's own Cancel reaches the provider too (audit F-0103).
+    const watch = stopRequested ? setInterval(() => { if (!cancelled && stopRequested()) { cancelled = true; cancelPrediction?.(); } }, 500) : undefined;
     try {
         const output = await runReplicateInner(model, input, () => cancelled, (cancel) => { cancelPrediction = cancel; if (cancelled) cancel(); });
         task.complete();
@@ -516,6 +521,8 @@ const runReplicate = async (model: string, input: any): Promise<any> => {
     } catch (error) {
         task.fail(error);
         throw error;
+    } finally {
+        if (watch) clearInterval(watch);
     }
 };
 
@@ -938,7 +945,7 @@ export const restoreFaceWithRestoreFormer = async (
 
 export const interpolateVideoWithRife = async (
     video: { base64: string; mimeType: string },
-    opts?: { usage?: UsageTag }
+    opts?: { usage?: UsageTag; isCancelled?: () => boolean }
 ): Promise<MediaItem> => {
     const dataUri = `data:${video.mimeType};base64,${video.base64}`;
     const payloads = [
@@ -949,7 +956,7 @@ export const interpolateVideoWithRife = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.RIFE, payload);
+            const output = await runReplicate(MODELS.RIFE, payload, opts?.isCancelled);
             const rawUrl = pickBestImageUrl(output);
             const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
             const item: MediaItem = {
@@ -2131,12 +2138,14 @@ export const inpaintWithZTurboInpaint = async (
 };
 
 type UpscaleImageOptions = {
+    isCancelled?: () => boolean;
     scale?: number;
     resolution?: string;
     usage?: UsageTag;
 };
 
 type UpscaleVideoOptions = {
+    isCancelled?: () => boolean;
     scale?: number;
     resolution?: string;
     usage?: UsageTag;
@@ -2159,6 +2168,11 @@ const buildUpscalePayloads = (basePayloads: any[], opts?: UpscaleImageOptions | 
     // Most specific payloads first: the caller stops at the first one the model accepts,
     // so trying the bare base payload first would silently drop the requested size.
     basePayloads.forEach((base) => {
+        // The upscalers publish different field names; the first request carries them all, and unknown ones are ignored (audit F-0100).
+        if (scaleValue !== undefined) {
+            const upscale_factor = scaleValue > 4 ? '6x' : scaleValue > 2 ? '4x' : '2x';
+            push({ ...base, scale: scaleValue, scale_factor: scaleValue, upscale_factor, ...(resolutionValue ? { resolution: resolutionValue, target_resolution: resolutionValue } : {}) });
+        }
         if (scaleValue !== undefined && resolutionValue) {
             push({ ...base, scale: scaleValue, resolution: resolutionValue });
             push({ ...base, upscale: scaleValue, target_resolution: resolutionValue });
@@ -2192,7 +2206,7 @@ export const upscaleImage = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.REAL_ESRGAN, payload);
+            output = await runReplicate(MODELS.REAL_ESRGAN, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2239,7 +2253,7 @@ export const upscaleImageWithCrystal = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CRYSTAL_UPSCALER, payload);
+            output = await runReplicate(MODELS.CRYSTAL_UPSCALER, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2287,7 +2301,7 @@ export const upscaleImageWithClarity = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CLARITY_UPSCALER, payload);
+            output = await runReplicate(MODELS.CLARITY_UPSCALER, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2338,7 +2352,7 @@ export const upscaleImageWithTopaz = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.TOPAZ_UPSCALER, payload);
+            output = await runReplicate(MODELS.TOPAZ_UPSCALER, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2386,7 +2400,7 @@ export const upscaleVideoWithCrystal = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CRYSTAL_VIDEO_UPSCALER, payload);
+            output = await runReplicate(MODELS.CRYSTAL_VIDEO_UPSCALER, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2434,7 +2448,7 @@ export const upscaleVideoWithBria = async (
         desired_increase: briaScaleFactor(opts?.scale),
         output_container_and_codec: 'mp4_h264',
         preserve_audio: true,
-    });
+    }, opts?.isCancelled);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 
@@ -2483,7 +2497,7 @@ export const upscaleVideoWithTopaz = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.TOPAZ_VIDEO_UPSCALER, payload);
+            output = await runReplicate(MODELS.TOPAZ_VIDEO_UPSCALER, payload, opts?.isCancelled);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
