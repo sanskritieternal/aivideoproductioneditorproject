@@ -20,12 +20,20 @@ export type PendingJob = {
   statusUrl?: string;
   responseUrl?: string;
   cancelUrl?: string;
+  /** What the person asked for, to show in the list of unfinished jobs. */
+  label?: string;
+  media?: 'video' | 'audio' | 'image' | 'world';
   submittedAt: number;
 };
 
+/** Jobs this window is waiting for now: they are not unfinished business yet. */
+const watched = new Set<string>();
+export const watchJob = (key: string): (() => void) => { watched.add(key); return () => { watched.delete(key); }; };
+export const isWatchedJob = (key: string): boolean => watched.has(key);
+
 export const JOB_LEDGER_KEY = 'provider_jobs_v1';
 /** Providers keep results for a limited time; an older job is not worth polling again. */
-export const MAX_JOB_AGE_MS = 6 * 60 * 60 * 1000;
+export const MAX_JOB_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 200;
 
 const defaultStore = (): LedgerStore | null => {

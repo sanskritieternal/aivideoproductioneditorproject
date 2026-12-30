@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import { providerFetch } from './providerAbort.ts';
 import type { MediaItem } from '../types.ts';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
@@ -76,6 +77,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const runMachgenTask = async (input: Record<string, unknown>, label: string, kind: 'image' | 'video'): Promise<MachgenTaskStatus> => {
   let cancelled = false;
   const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
+  let release = () => {};
   try {
     const submit = await providerFetch(`${BASE_URL}/api/v0/generate`, {
       method: 'POST',
@@ -85,18 +87,22 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
     if (!submit.ok) throw new Error(`MachGen (${submit.status}): ${await readError(submit)}`);
     const { task_id: taskId } = (await submit.json()) as { task_id?: string };
     if (!taskId) throw new Error('MachGen returned no task id.');
+    const kept = keepJob({ provider: 'machgen', id: taskId, model: String(input.model || label), media: kind, label, statusUrl: `${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}` });
+    release = kept.stop;
     const started = Date.now();
     const timeoutMs = kind === 'video' ? 30 * 60 * 1000 : 5 * 60 * 1000;
     for (;;) {
       if (cancelled) throw new Error('Cancelled.');
       await sleep(kind === 'video' ? 2500 : 1200);
-      const poll = await providerFetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() });
+      const poll = await retryCheck(() => providerFetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() }));
       if (!poll.ok) throw new Error(`MachGen status (${poll.status}): ${await readError(poll)}`);
       const state = (await poll.json()) as MachgenTaskStatus;
       if (state.status === 'COMPLETED') {
         task.complete();
+        kept.done();
         return state;
       }
+      if (state.status === 'FAILED') kept.done();
       if (state.status === 'FAILED') throw new Error(`MachGen failed: ${state.error_msg || 'unknown error'}`);
       task.update({ message: state.status === 'RUNNING' ? 'Rendering…' : 'Waiting in queue…' });
       if (Date.now() - started > timeoutMs) throw new Error('MachGen took too long; the task keeps running on their side.');
@@ -104,6 +110,8 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
   } catch (error) {
     task.fail(error instanceof Error ? error.message : String(error));
     throw error;
+  } finally {
+    release();
   }
 };
 

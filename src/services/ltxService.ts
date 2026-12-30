@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import type { MediaItem, UsageEntry } from '../types';
 import { usageFields, type UsageTag } from '../utils/usageTracker.ts';
 
@@ -257,17 +258,23 @@ export const createLtxVideoToVideoHdrClient = (deps: LtxClientDeps = {}) => {
     const timeoutMs = Math.max(pollIntervalMs, opts?.timeoutMs ?? 10 * 60 * 1000);
     const startedAt = now();
 
+    const kept = keepJob({ provider: 'ltx', id, model: LTX_VIDEO_TO_VIDEO_HDR_MODEL, media: 'video', label: 'LTX HDR', statusUrl: `${LTX_API_BASE_URL}${buildJobStatusPath(id)}` });
+    try {
     while (true) {
       if (opts?.isCancelled?.()) throw new Error('Cancelled.');
-      const job = await getJobStatus(id);
-      if (job.status === 'completed') return job;
+      const job = await retryCheck(() => getJobStatus(id), { sleep });
+      if (job.status === 'completed') { kept.done(); return job; }
       if (job.status === 'failed') {
+        kept.done();
         throw new Error(stringifyErrorValue(job.error || job.message) || 'LTX HDR job failed.');
       }
       if (now() - startedAt >= timeoutMs) {
         throw new Error(`LTX HDR job timed out after ${Math.round(timeoutMs / 1000)}s.`);
       }
       await sleep(pollIntervalMs);
+    }
+    } finally {
+      kept.stop();
     }
   };
 

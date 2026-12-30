@@ -1,9 +1,10 @@
+import { retryCheck } from './paidJobs.ts';
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
 import { assertModelRuns } from '../data/modelLifecycle.ts';
 import { h3LipSyncResolution } from '../data/talkingPictures.ts';
-import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger.ts';
+import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey, watchJob } from './providerJobLedger.ts';
 import { checkSpend } from './spendGuard.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers.ts';
@@ -363,8 +364,10 @@ const runFalQueueInner = async (
     }
     if (!resumed) {
         // Counting happens where work is started (batch, bulk queue, agent tools); here a limit already reached stops a direct call too.
-        rememberJob({ key: jobKey, provider: 'fal', model, requestId, statusUrl: start.status_url, responseUrl: start.response_url, cancelUrl: start.cancel_url });
+        rememberJob({ key: jobKey, provider: 'fal', model, requestId, statusUrl: start.status_url, responseUrl: start.response_url, cancelUrl: start.cancel_url, label: typeof input.prompt === 'string' ? input.prompt.slice(0, 80) : undefined });
     }
+    const release = watchJob(jobKey);
+    try {
     control?.onQueued?.(start.cancel_url || (token ? `https://queue.fal.run/${model}/requests/${requestId}/cancel` : null));
 
     let status = (start.status || '').toUpperCase();
@@ -392,11 +395,11 @@ const runFalQueueInner = async (
 
         const statusBody = token
             ? (await (async () => {
-                const statusResponse = await providerFetch(proxyFalUrl(statusUrl), {
+                const statusResponse = await retryCheck(() => providerFetch(proxyFalUrl(statusUrl), {
                     headers: {
                         'Authorization': `Key ${token}`,
                     },
-                });
+                }), { sleep });
                 if (!statusResponse.ok) {
                     const errorText = await statusResponse.text().catch(() => '');
                     if (isDeadJobStatus(statusResponse.status)) forgetJob(jobKey);
@@ -472,6 +475,9 @@ const runFalQueueInner = async (
     const result = await resultResponse.json();
     forgetJob(jobKey); // the result is in hand: asking again later is a new request
     return result;
+    } finally {
+        release();
+    }
 };
 
 export const runFalQueue = async (

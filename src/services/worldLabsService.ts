@@ -8,6 +8,7 @@
  * Platform: https://platform.worldlabs.ai
  */
 
+import { keepJob, retryCheck } from './paidJobs.ts';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
@@ -275,7 +276,7 @@ export async function generateWorld(
 export async function waitForOperation(
     operationId: string,
     pollIntervalMs: number = 3000,
-    maxWaitMs: number = 300000  // 5 minutes max
+    maxWaitMs: number = 1200000  // 20 minutes; a longer world stays in the Activity panel's list
 ): Promise<WorldOperation> {
     const startTime = Date.now();
     let cancelled = false;
@@ -290,10 +291,11 @@ export async function waitForOperation(
         cancel: () => { cancelled = true; },
     });
 
+    const kept = keepJob({ provider: 'worldlabs', id: operationId, model: 'worldlabs', media: 'world', label: 'World Labs 3D world', statusUrl: `${WORLD_LABS_API_BASE}/operations/${operationId}` });
     try {
       while (Date.now() - startTime < maxWaitMs) {
         if (cancelled) throw new Error('Cancelled.');
-        const operation = await worldLabsFetchJson<WorldOperation>(
+        const operation = await retryCheck(() => worldLabsFetchJson<WorldOperation>(
             `/operations/${operationId}`,
             {
                 method: 'GET',
@@ -305,9 +307,10 @@ export async function waitForOperation(
                 billable: false,
                 note: 'WorldLabs operation status',
             },
-        );
+        ));
 
         if (operation.done) {
+            kept.done();
             if (operation.error) {
                 throw new Error(`World generation failed: ${operation.error}`);
             }
@@ -324,6 +327,8 @@ export async function waitForOperation(
     } catch (error) {
       task.fail(error);
       throw error;
+    } finally {
+      kept.stop();
     }
 }
 
@@ -411,7 +416,7 @@ export async function generateWorldFromText(
 
     onProgress?.('Generating 3D world...');
 
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
 
     onProgress?.('World generation complete!');
 
@@ -445,7 +450,7 @@ export async function generateWorldFromImageUrl(
 
     onProgress?.('Generating 3D world from image...');
 
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
 
     onProgress?.('World generation complete!');
 
@@ -493,7 +498,7 @@ export async function generateWorldFromImageFile(
 
     onProgress?.('Generating 3D world...');
 
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
 
     onProgress?.('World generation complete!');
 
@@ -528,7 +533,7 @@ export async function generateWorldFromMultiImage(
 
     onProgress?.('Generating 3D world from multiple images...');
 
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
 
     onProgress?.('World generation complete!');
 
@@ -570,7 +575,7 @@ export async function generateWorldFromImageViews(
 
     const operation = await generateWorld(name, worldPrompt, model);
     onProgress?.('Generating 3D world...');
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
     onProgress?.('World generation complete!');
     return completed.response!;
 }
@@ -600,7 +605,7 @@ export async function generateWorldFromVideoUrl(
 
     onProgress?.('Generating 3D world from video...');
 
-    const completed = await waitForOperation(operation.operation_id, 3000, 300000);
+    const completed = await waitForOperation(operation.operation_id, 3000);
 
     onProgress?.('World generation complete!');
 

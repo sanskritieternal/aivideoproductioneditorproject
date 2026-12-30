@@ -3,7 +3,7 @@
  * picked up later. Every prediction is billed when it is made, so a second request goes out only when the first one certainly made no job.
  */
 import { isProviderCancel } from './providerAbort.ts';
-import { findPendingJob, forgetJob, rememberJob, requestKey, unfinishedJob } from './providerJobLedger.ts';
+import { findPendingJob, forgetJob, rememberJob, requestKey, unfinishedJob, watchJob } from './providerJobLedger.ts';
 
 /** An answer from Replicate (or the team proxy in front of it) with its HTTP status. */
 export class ReplicateHttpError extends Error {
@@ -110,6 +110,7 @@ export const runReplicateJob = async (options: {
 
   const follow = async (id: string, url: string): Promise<Finished> => {
     watched.add(id);
+    const release = watchJob(key);
     try {
       const finished = await waitForJob(url, transport, maxChecks, isCancelled);
       if (!finished) throw unfinishedJob('Replicate', id, 'It was not sent again. Try the same request again later to pick up its result.', key);
@@ -120,6 +121,7 @@ export const runReplicateJob = async (options: {
       throw error;
     } finally {
       watched.delete(id);
+      release();
     }
   };
 

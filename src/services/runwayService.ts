@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import { providerFetch } from './providerAbort.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
@@ -134,18 +135,24 @@ export const waitForRunwayTask = async (
 ): Promise<RunwayTask> => {
   const interval = opts?.pollIntervalMs ?? 5000;
   const maxChecks = opts?.maxChecks ?? 240;
+  const kept = keepJob({ provider: 'runway', id: taskId, model: RUNWAY_RUBY_MODEL, media: 'video', label: 'Runway Ruby HDR', statusUrl: `${RUNWAY_API_BASE_URL}/tasks/${encodeURIComponent(taskId)}` });
+  try {
   for (let attempt = 0; attempt < maxChecks; attempt += 1) {
     if (opts?.isCancelled?.()) throw new Error('Cancelled.');
-    const task = await getRunwayTask(taskId);
-    if (task.status === 'SUCCEEDED') return task;
+    const task = await retryCheck(() => getRunwayTask(taskId), { sleep });
+    if (task.status === 'SUCCEEDED') { kept.done(); return task; }
     if (task.status === 'FAILED' || task.status === 'CANCELLED') {
+      kept.done();
       throw new Error(`Runway Ruby ${task.status.toLowerCase()}: ${task.failure || task.failureCode || 'no details'}`);
     }
     const progress = typeof task.progress === 'number' ? ` ${Math.round(task.progress * 100)}%` : '';
     opts?.onStatus?.(`Runway Ruby ${task.status.toLowerCase()}${progress}…`);
     await sleep(interval);
   }
-  throw new Error('Runway Ruby timed out while waiting for the HDR conversion.');
+  throw new Error(`Runway Ruby timed out while waiting for task ${taskId}. Fetch it from the Activity panel.`);
+  } finally {
+    kept.stop();
+  }
 };
 
 const convertVideoToHdrWithRunwayRubyInner = async (input: RunwayRubyInput): Promise<MediaItem> => {
