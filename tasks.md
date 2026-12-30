@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 135 |
+| Tracker rows (APP, GEN) | 40 |
+| Owner list (O-, L-) | 136 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1049 (listed at the end) |
+| Completed or closed tracker rows | 1058 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,6 +35,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
+| APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
+| APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
+| APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -212,6 +215,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
 | O-353 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Pushed and in a pull request; not merged or released. Not seen working, because they need a paid AI call or a native wi… |
 | O-354 | Open | Check the Wave 2 audit fixes with real providers and by hand, before release | Confirm one real request for each changed model field (upscale size fields on Crystal, Clarity and Topaz; the video sha… |
+| O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 
 ## 3. Plans in future-improvements/
 
@@ -313,7 +317,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1049 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1058 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -633,7 +637,16 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1201 | Completed | Nodes runs lost or re-bought paid results, and dropped connected pictures |
 | APP-1202 | Completed | Long shots repeated the line and threw away paid clips; vertical projects got wide clips; Veo used a reference as the first frame |
 | APP-1203 | Completed | Upscale: size not requested, paid results lost, queue lost on leaving, Cancel not reaching the provider |
+| APP-1204 | Completed | Directing and storyboard: wrong card picked, locks skipped, sketch saved on mouse leave, settings overwritten, shot order, old refined prom… |
+| APP-1205 | Completed | Scene Map: wrong shot after renumbering, blockout drag undoes changes, old camera picture resent |
+| APP-1206 | Completed | Edit: Auto Cut segments play the wrong part, stills cannot be lengthened, one drag fills Undo |
+| APP-1207 | Completed | Compositing: trim and speed ignored, trim added twice in After Effects view, wrong frames rendered |
+| APP-1208 | Completed | Export differs from preview: title size and animation, zero values read as 100, effects baked from the proxy |
+| APP-1209 | Completed | Import: library video cut to 5 seconds, large file cannot be collected into the project |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |
+| APP-1210 | Completed | Series choices do not reach the episode: format, folder, Setup boxes, carried looks, stages, final video ending |
+| APP-1211 | Completed | Script Generator: AI fill replaces a chosen look; a revised film puts media on the wrong shots |
+| APP-1212 | Completed | Typing changed under your hands: spaces and commas eaten, letters lost in boxes |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
