@@ -1,4 +1,5 @@
 import { notify } from '../services/appDialogs';
+import { takeHandSpend } from '../services/spendGuard';
 import { formatAspectRatio } from './imageGen/imageGenModelUtils';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1268,7 +1269,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
     setGenerationError(null);
     setIsGenerating(true);
-    setStatus('Starting video generation...');
+    setStatus('Starting video generation...');    await takeHandSpend(modelId);
     try {
       const allowFrameGuides = modelOption?.supportsImage !== false;
       const reference = allowFrameGuides && referenceFile

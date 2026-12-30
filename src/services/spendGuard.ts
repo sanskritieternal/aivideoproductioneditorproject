@@ -50,6 +50,8 @@ export const setSpendSettings = (patch: Partial<SpendSettings>, store: Store | n
 const session = { items: 0, cost: 0 };
 /** Models with no known price that the person allowed to run under a money limit, until the editor is closed. */
 const allowedUnpriced = new Set<string>();
+/** What the person allowed over a limit, so the backstop in a provider layer does not refuse it after all. */
+const allowedOver = { items: 0, cost: 0 };
 
 /** Runs on this computer or a free service: nothing to count. */
 const FREE = new Set(['edge', 'windows', 'local', 'comfyui', 'drawthings', 'kokoro', 'whisper']);
@@ -85,7 +87,7 @@ export const spendPrice = (provider: string | undefined, store: Store | null = d
 };
 
 export const getSessionSpend = () => ({ ...session });
-export const resetSessionSpend = () => { session.items = 0; session.cost = 0; allowedUnpriced.clear(); };
+export const resetSessionSpend = () => { session.items = 0; session.cost = 0; allowedOver.items = 0; allowedOver.cost = 0; allowedUnpriced.clear(); };
 export const allowUnpriced = (provider: string | undefined) => { allowedUnpriced.add(String(provider ?? '')); };
 
 type Request = {
@@ -180,6 +182,34 @@ export const takeSpend = async (provider: string, options: { unattended?: boolea
   if (decision.limit === 'price' && !options.unattended && await askOnce(provider)) decision = decide(request, store);
   if (!decision.ok) throw new Error(decision.reason || 'The spending limit stops this request.');
   recordSpend(request, store);
+};
+
+/**
+ * The gate for one press of a button (audit WP-33): at a limit the person is asked whether to go over it this once,
+ * instead of being refused. Without anyone to ask (tests, headless runs) it stops.
+ */
+export const takeHandSpend = async (provider: string, items = 1, store: Store | null = defaultStore()): Promise<void> => {
+  const request = { provider, items };
+  let decision = decide(request, store);
+  if (decision.limit === 'price' && await askOnce(provider)) decision = decide(request, store);
+  if (!decision.ok) {
+    const goOn = decision.limit !== 'price' && asker && await asker(`${String(decision.reason || '').replace(/^Stopped: /, '')} Go over the limit this once?`);
+    if (!goOn) throw new Error(decision.reason || 'The spending limit stops this request.');
+    allowedOver.items = session.items + items;
+    allowedOver.cost = session.cost + (spendPrice(provider, store) ?? 0) * items;
+  }
+  recordSpend(request, store);
+};
+
+/**
+ * The backstop inside a provider layer that runs after the button or batch has already counted the item: it refuses only
+ * when more has been counted than the limit, so the last item within a limit is not refused for being counted twice.
+ */
+export const spendExceeded = (store: Store | null = defaultStore()): SpendDecision => {
+  const settings = getSpendSettings(store);
+  const items = settings.maxItemsPerSession > 0 && session.items > Math.max(settings.maxItemsPerSession, allowedOver.items);
+  const cost = settings.maxCost > 0 && session.cost > Math.max(settings.maxCost, allowedOver.cost) + 1e-9;
+  return items || cost ? { ok: false, limit: items ? 'session' : 'cost', reason: 'Stopped: the spending limit of this session is used up. Raise the limit to continue.' } : { ok: true };
 };
 
 /** Task kinds whose items cost provider credits. Analysis, uploads and exports do not. */

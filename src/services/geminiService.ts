@@ -1233,6 +1233,7 @@ export const editImage = async (prompt: string, image: { base64: string; mimeTyp
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
+                recordUsage({ provider: 'gemini', model, kind: 'image', units: 1, unitLabel: 'image', note: 'Gemini image edit' });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `edit-${Date.now()}`,
@@ -4216,6 +4217,7 @@ export const generateMoviePoster = async (bible: StoryBible, references: Referen
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
+                recordUsage({ provider: 'gemini', model: 'gemini-3-pro-image', kind: 'image', units: 1, unitLabel: 'image', note: 'Movie poster' });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `poster-${Date.now()}`,

@@ -1,4 +1,5 @@
 /** The tools of a timeline clip that open a window of their own: Edit by words, Edit a moment and Multicam (plan 103, ADD-07 and ADD-10). */
+import { takeHandSpend } from '../services/spendGuard';
 import React, { useEffect, useRef, useState } from 'react';
 import { putMoment } from '../momentEdit/momentPlan';
 import { runMoment, type MomentRequest } from '../momentEdit/momentRun';
@@ -34,7 +35,7 @@ export const useClipTools = (host: Host): { tools: ClipTool[]; dialog: React.Rea
   const startMoment = (request: MomentRequest, clip: TimelineClip) => {
     const add = host.onAddGeneratedMedia;
     notify('The change is being made. Activity shows its progress, and you can keep editing.');
-    runMoment(request).then((result) => {
+    takeHandSpend('fal').then(() => runMoment(request)).then((result) => {
       add(result.item);
       const now = latest.current;
       const next = now && result.fits ? putMoment(now.timelineClips, { clipId: clip.id, mediaId: clip.mediaId, speed: clip.speed || 1, start: request.plan.start, seconds: request.plan.seconds }, result.item, makeId) : null;

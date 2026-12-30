@@ -479,6 +479,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                     ]}
                                 />
                             ) : <span className="text-[11px] text-fg-muted">Fixed by this engine</span>}
+                            {resolutionSpec && storyBible.videoResolution && resolutionSpec.options.indexOf(storyBible.videoResolution as never) > resolutionSpec.options.indexOf(resolutionSpec.default) && <span className="text-[10px] text-warn">A larger size usually costs more; its price is not known here.</span>}
                             {storyBible.videoResolution && resolutionSpec && fitResolution(resolutionSpec, storyBible.videoResolution as never).changed && <span className="text-[10px] text-warn">This engine will make {fitResolution(resolutionSpec, storyBible.videoResolution as never).resolution} instead.</span>}
                             <Linked where="Filming" />
                         </Row>

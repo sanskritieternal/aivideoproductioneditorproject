@@ -1,6 +1,7 @@
 // Changes the voice of one audio item with the ElevenLabs voice changer and returns the new item (browser side: it reads the
 // clip through the app's media reader and makes the new clip like every other voice clip). The request, the model choice and the
 // failure sentences are in elevenLabsConvert.ts; the naming and the word-time rule are in voiceConvert.ts.
+import { takeSpend } from './spendGuard.ts';
 import type { MediaItem } from '../types';
 import { getBase64FromUrl, getVideoDuration } from '../utils/helpers';
 import { bytesToUrl } from './voiceStudio';
@@ -31,6 +32,7 @@ export const convertClipVoice = async (item: MediaItem, target: { voiceId: strin
   const models = await fetchConversionModels().catch(() => [] as ConversionModel[]);
   const model = options.modelId ? { id: options.modelId, name: options.modelId, languages: [], listed: true } : chooseConversionModel(models, options.language);
   const warning = conversionLanguageWarning(model, options.language);
+  await takeSpend('voice');
   const result = await convertWithElevenLabs({
     voiceId: target.voiceId, audio: base64ToBytes(base64), mimeType: mimeType || 'audio/mpeg', fileName: item.name, modelId: model.id,
     removeBackgroundNoise: options.removeBackgroundNoise,

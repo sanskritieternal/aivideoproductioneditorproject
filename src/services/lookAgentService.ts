@@ -1,4 +1,5 @@
 import type { CreativeDNAProfile, MediaItem } from '../types';
+import { takeHandSpend } from './spendGuard';
 import { analyzeImage, editImage, relightImageWithGemini3Pro } from './geminiService';
 import {
   editImageWithFlux,
@@ -102,6 +103,8 @@ export const runLookAgentTool = async (
     params.prompt,
     params.creativeDNA,
   );
+
+  if (params.tool !== 'analyze') await takeHandSpend(provider === 'gemini' ? 'gemini' : 'replicate');
 
   if (params.tool === 'analyze') {
     const analysis = await analyzeImage(effectivePrompt, params.source);

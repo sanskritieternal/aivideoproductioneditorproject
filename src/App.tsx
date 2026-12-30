@@ -900,7 +900,7 @@ function App() {
 
     // A spending limit with a model of unknown price stops and asks here (audit F-0010).
     useEffect(() => {
-        setSpendAsker((question) => confirmAction(question, { title: 'Price not known', confirmLabel: 'Run it' }));
+        setSpendAsker((question) => confirmAction(question, { title: /price of/.test(question) ? 'Price not known' : 'Spending limit reached', confirmLabel: 'Run it' }));
         return () => setSpendAsker(null);
     }, []);
     // The 3D library panel (Set Design) links to its key fields in Settings.

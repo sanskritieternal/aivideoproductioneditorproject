@@ -5,7 +5,7 @@ import { type MediaItem } from '../types.ts';
 import { assertModelRuns } from '../data/modelLifecycle.ts';
 import { h3LipSyncResolution } from '../data/talkingPictures.ts';
 import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey, watchJob } from './providerJobLedger.ts';
-import { checkSpend } from './spendGuard.ts';
+import { spendExceeded } from './spendGuard.ts';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers.ts';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
@@ -318,7 +318,7 @@ const runFalQueueInner = async (
     const jobKey = requestKey('fal', model, input);
     const resumed = findPendingJob(jobKey);
     if (!resumed) {
-        const decision = checkSpend({ provider: 'fal' });
+        const decision = spendExceeded();
         if (!decision.ok) throw new Error(decision.reason);
     }
     const start = resumed

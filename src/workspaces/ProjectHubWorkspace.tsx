@@ -22,7 +22,7 @@ import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import AnimaticButton from './project-hub/AnimaticPlayer';
-import { takeSpend } from '../services/spendGuard';
+import { takeSpend, takeHandSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { isProtected, lockedMessage } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
@@ -2611,6 +2611,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (!activeRelight) return;
         setRelightIsRunning(true);
         setRelightStatus('Relighting...');
+        await takeHandSpend(relightModel);
         try {
             const baseImage = await getBase64FromUrl(activeRelight.imageUrl);
             const relightPrompt = buildRelightPrompt(buildRelightSettings());

@@ -77,7 +77,7 @@ export const CampaignPanel: React.FC<Props> = ({ kit, saved, onChange, mediaItem
   const problems = new Map(campaign.items.map((item) => [item.id, itemProblems(item, source, kit.identity)]));
   const todo = itemsToMake(campaign.items);
   const blocked = todo.filter((item) => problems.get(item.id)?.length);
-  const toPay = picturesToPay(campaign.items);
+  const toPay = picturesToPay(campaign.items, (id) => mediaItems.some((entry) => entry.id === id));
 
   /** Every change goes through the saved list, so a run that is still going never writes over an edit. */
   const change = (id: string, edit: (entry: Campaign) => Campaign) => {

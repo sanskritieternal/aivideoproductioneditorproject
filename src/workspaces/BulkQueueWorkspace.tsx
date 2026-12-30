@@ -121,8 +121,10 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
       const parts = [`${result.done} done`];
       if (result.failed) parts.push(`${result.failed} failed (${result.firstError})`);
       if (result.placed) parts.push(`${result.placed} placed on the Timeline`);
-      if (result.stopped) parts.push('stopped');
-      notify(`Bulk queue: ${parts.join(', ')}.`, { tone: result.failed ? 'warning' : 'success' });
+      // Stopped by a spending limit is not a success, and the reason says which limit (audit F-0142).
+      const limited = result.stopped && !result.failed && Boolean(result.firstError);
+      if (result.stopped) parts.push(limited ? `stopped. ${result.firstError}` : 'stopped');
+      notify(`Bulk queue: ${parts.join(', ')}${limited ? '' : '.'}`, { tone: result.failed || limited ? 'warning' : 'success' });
     } catch (error) { notify(errorText(error), { tone: 'warning' }); }
   };
 

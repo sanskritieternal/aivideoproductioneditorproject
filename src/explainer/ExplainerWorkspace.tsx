@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { takeSpend } from '../services/spendGuard';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { routesFor } from '../services/bulkQueueRoutes';
@@ -23,7 +24,10 @@ import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
 import { carryUnchanged, lossQuestion, paidWork, type PaidWork } from './keepPaid';
 import { confirmAction } from '../services/appDialogs';
 
-const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
+const askText = async (prompt: string) => {
+  await takeSpend('gemini');
+  return (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
+};
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
 const WORKING_EDGE = 900;
 const AUTOSAVE_MS = 1500;
@@ -358,9 +362,13 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setError(''); setNotice(''); setBusy('pictures'); setResult(null);
     stopRef.current = { aborted: false };
     try {
+      let started = 0;
       const made = await makePictures({
         plan, style, aspect, existing: results, signal: stopRef.current,
-        generate: ({ prompt, aspectRatio }) => route.generate({ prompt, aspectRatio, seconds: 0 }),
+        generate: async ({ prompt, aspectRatio }) => {
+          await takeSpend(route.id, { runItems: started++ });
+          return route.generate({ prompt, aspectRatio, seconds: 0 });
+        },
         fetchBytes: readBytes,
         onUpdate: (key, entry) => { setWorking((all) => ({ ...all, [key]: entry === null })); if (entry) setResults((all) => ({ ...all, [key]: entry })); },
       });
@@ -373,10 +381,14 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setError(''); setNotice(''); setBusy('clips'); setResult(null);
     stopRef.current = { aborted: false };
     try {
+      let started = 0;
       const made = await makeClips({
         requests: clipRequests, existing: clipResults, signal: stopRef.current, concurrency: 2,
         ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes, 'video/mp4', isPureWhiteBackground(stickStyle.background)) } : {}),
-        generate: ({ prompt, aspectRatio, seconds: length, startImage }) => videoRoute.generate({ prompt, aspectRatio, seconds: length, ...(startImage ? { startImage } : {}) }),
+        generate: async ({ prompt, aspectRatio, seconds: length, startImage }) => {
+          await takeSpend(videoRoute.id, { runItems: started++ });
+          return videoRoute.generate({ prompt, aspectRatio, seconds: length, ...(startImage ? { startImage } : {}) });
+        },
         fetchBytes: readBytes,
         onBlocked: (message, notAsked) => setError(blockedAdvice(message, notAsked)),
         onUpdate: (key, entry) => { setClipWorking((all) => ({ ...all, [key]: entry === null })); if (entry) setClipResults((all) => ({ ...all, [key]: entry })); },

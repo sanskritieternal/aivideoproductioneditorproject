@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { takeSpend } from '../services/spendGuard';
 import { useKept, useKeptRef } from '../services/pageDrafts';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -267,11 +268,13 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     if (!(await confirmAction(`${todo.length} clip${todo.length === 1 ? '' : 's'} of ${duration} s at ${aspectRatio} will be filmed with ${engine}, ${settings.filmParallel} at a time. This can use account credits.`, { title: 'Film the scenes?', confirmLabel: `Film ${todo.length}` }))) return;
     cancelRef.current = false;
     let done = 0;
+    let started = 0;
     setBusy(`Filming ${todo.length} clip${todo.length === 1 ? '' : 's'}…`);
     const results = await runLimited(todo, settings.filmParallel, async (scene) => {
       const number = scenes.findIndex((entry) => entry.id === scene.id) + 1;
       patchScene(scene.id, { videoStatus: 'filming', videoError: undefined });
       try {
+        await takeSpend(config.protocol === 'veo-studio' ? 'veo-studio' : 'custom', { runItems: started++ });
         const item = await adapter.generateWithCustomVideoAdapter(config, { prompt: scene.prompt, durationSeconds: duration, aspectRatio });
         const named = { ...item, name: `ScriptFlow scene ${number}.${item.name.split('.').pop() || 'mp4'}` };
         onAddGeneratedMedia(named);

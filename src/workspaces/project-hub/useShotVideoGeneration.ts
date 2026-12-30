@@ -1415,7 +1415,7 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 run.throwIfStopped();
                 // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
                 // A single render (not one a batch already counted) is checked and counted here (audit F-0087).
-                if (attempt === 1 && !options?.errorSink) await takeSpend(videoModel, { unattended: options?.unattended });
+                if (attempt === 1 && (!options?.errorSink || (options.segment?.index ?? 0) > 0)) await takeSpend(videoModel, { unattended: options?.unattended });
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: videoModel });
                     if (!gate.ok) {

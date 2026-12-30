@@ -1,4 +1,5 @@
 import { customPresetPrompt } from '../services/presetService';
+import { takeHandSpend } from '../services/spendGuard';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import { useChanged, useKept, useKeptRef } from '../services/pageDrafts';
 import { notifyRemoved } from '../services/appDialogs';
@@ -2503,6 +2504,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const handleStartLoraTraining = async () => {
     setTrainerIsRunning(true);
     setTrainerStatus('Starting LoRA training...');
+    await takeHandSpend('replicate');
     try {
       const training = await startFastFluxLoraTraining({
         destination: trainerDestination,
@@ -2585,6 +2587,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       ...prev,
     ]);
     setStatus('Generating image...');
+    await takeHandSpend(modelId);
     try {
       setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'running' } : job)));
       const hasGeminiKey = Boolean(process.env.API_KEY || localStorage.getItem('gemini_api_key'));

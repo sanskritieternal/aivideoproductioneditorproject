@@ -1,4 +1,5 @@
 import { screenOrder } from '../utils/shotOrder';
+import { takeSpend } from '../services/spendGuard';
 import React, { useEffect, useRef, useState } from 'react';
 import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
@@ -136,6 +137,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
       const line = lines[index];
       setBusy(`Recording line ${index + 1} of ${lines.length}`);
       try {
+        if (paid) await takeSpend('voice', { runItems: made });
         const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
         const named = { ...item, name: `Shot ${line.shot} Narrator` };
         setMediaItems((previous) => [...previous, named]);

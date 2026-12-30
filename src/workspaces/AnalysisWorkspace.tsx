@@ -78,7 +78,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
     const [rangeStart, setRangeStart] = useState(0);
     const [rangeEnd, setRangeEnd] = useState(0);
     const analysisCacheRef = useRef<Map<string, NeurocinematicsAnalysisResult>>(new Map());
-    const [autoUpgradeDeep, setAutoUpgradeDeep] = useState(true);
+    const [autoUpgradeDeep, setAutoUpgradeDeep] = useState(false);
     const [isDeepUpgrading, setIsDeepUpgrading] = useState(false);
     const deepRunIdRef = useRef(0);
     const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -626,7 +626,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
 
                             <div className="mt-3 flex items-center justify-between">
                                 <span className="text-xs text-fg-muted uppercase tracking-widest" title={routes.deep.ready ? undefined : routes.deep.reason}>
-                                    Auto Upgrade to Deep{routes.deep.ready ? '' : ' (needs Gemini)'}
+                                    Auto Upgrade to Deep (also a paid run){routes.deep.ready ? '' : ' (needs Gemini)'}
                                 </span>
                                 <input
                                     type="checkbox"

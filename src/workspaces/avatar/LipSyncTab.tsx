@@ -1,4 +1,5 @@
 /** Avatar page, Lip sync: a video from the Media Bin or the computer says a recording (plan 103, ADD-01). */
+import { takeHandSpend } from '../../services/spendGuard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem } from '../../types';
 import LipSyncForm from '../../components/LipSyncForm';
@@ -35,7 +36,7 @@ const LipSyncTab: React.FC<Props> = ({ mediaItems, onAddGeneratedMedia }) => {
     setBusy('Starting…');
     setNote('');
     setResult(null);
-    runLipSync({ ...request, onStatus: (message) => { if (alive.current) setBusy(message); } })
+    takeHandSpend('fal').then(() => runLipSync({ ...request, onStatus: (message) => { if (alive.current) setBusy(message); } }))
       .then((done) => {
         onAddGeneratedMedia?.(done.item);
         notify(`Lip sync is done. "${done.item.name}" is in the Media Bin.`, { tone: 'success' });

@@ -164,7 +164,8 @@ export const isMade = (item: CampaignItem): boolean => (item.format === 'video' 
 /** The items a run makes: not locked and not made yet. */
 export const itemsToMake = (items: CampaignItem[]): CampaignItem[] => items.filter((item) => !item.locked && !isMade(item));
 /** How many pictures that costs: none for the user's own pictures and for pictures that are there already. */
-export const picturesToPay = (items: CampaignItem[]): number => itemsToMake(items).filter((item) => !item.ownMediaId && !item.mediaId).length;
+/** `inBin`: whether a remembered picture is still in the Media Bin; one that was removed is drawn, and paid, again. */
+export const picturesToPay = (items: CampaignItem[], inBin: (mediaId: string) => boolean = () => true): number => itemsToMake(items).filter((item) => !item.ownMediaId && !(item.mediaId && inBin(item.mediaId))).length;
 
 export const pictureRequest = (item: CampaignItem, identity?: BrandIdentity): { prompt: string; aspectRatio: '1:1' | '16:9' | '9:16' | '3:4' } => {
   const shape = campaignFormat(item.format).shape;

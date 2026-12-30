@@ -205,7 +205,7 @@ export const STUDIO_AGENT_CAPABILITIES: StudioAgentCapability[] = [
     title: 'Generate Project Concepts',
     scope: 'project',
     risk: 'high',
-    policy: 'safe_auto',
+    policy: 'approval_required',
     description:
       'Create or refresh concept references from the script, then generate concept images for them.',
     inputs: [

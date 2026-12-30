@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { takeSpend } from '../services/spendGuard';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import type { SpeakingModelOptions } from '../services/videoNarrationPrompt';
@@ -95,6 +96,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
       setBusy(`Recording shot ${line.shot} (${index + 1} of ${lines.length})`);
       try {
         const resolved = resolveFor(line as ShotPrompt);
+        if (resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine)) await takeSpend('voice', { runItems: made });
         const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
         const named = { ...item, name: `Shot ${line.shot} ${resolved.via === 'engine' && resolved.characterName ? `${resolved.characterName} ` : ''}Voiceover` };
         setMediaItems((previous) => [...previous, named]);

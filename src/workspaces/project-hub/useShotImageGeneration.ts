@@ -29,7 +29,7 @@ import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
 import { buildShotFilmLookPrompt } from '../../services/shotFilmLook';
 import { leaveOutLine } from '../../services/shotLeaveOut';
-import { checkSpend, recordSpend, takeSpend } from '../../services/spendGuard';
+import { checkSpend, recordSpend, takeHandSpend, takeSpend } from '../../services/spendGuard';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { type StyleLock, type WorldLook } from '../../services/styleLock';
 import { notify } from '../../services/appDialogs';
@@ -967,6 +967,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         }
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: true } : s));
         try {
+            await takeHandSpend(referenceImageModel);
             const baseImage = await getBase64FromUrl(shot.imageUrl);
             const { cameraPreset, lensPreset, cameraLensPrompt } = shotLookWords(shot);
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;

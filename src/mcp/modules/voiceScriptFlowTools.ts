@@ -29,7 +29,7 @@ import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
 import type { ReferenceItem } from '../../types.ts';
 import { DRIFT_NOTE } from '../../services/voiceDrift.ts';
 import { DIARIZE_NOTE, describeTurns, labelWordsWithTurns, speakerIdOf, speakerName, summarizeTurns, type Turn } from '../../services/speakerTurns.ts';
-import { describePipelineTextSelection, getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
+import { describePipelineTextSelection, getPipelineTextAvailability, getResolvedPipelineTextSelection, isPaidTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
   type CoreLanguage, type VoiceModelTask,
@@ -460,7 +460,7 @@ const tools: StudioTool[] = [
         const availability = getPipelineTextAvailability(selection);
         if (!availability.available) throw new Error(availability.reason || 'No text provider is ready. Choose one in Settings.');
       }
-      if (selection.providerId === 'gemini-api') await confirmSpending('voice_translate_script', args, 'Translating with Gemini');
+      if (isPaidTextSelection(selection)) await confirmSpending('voice_translate_script', args, 'Translating with an online text model');
       const extra = parseKeepList([...(Array.isArray(args.keep) ? args.keep : []).map(String), ...(Array.isArray(args.glossary) ? args.glossary : []).map((entry) => { const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>; return `${String(row.source ?? '')} = ${String(row.target ?? '')}`; })].join('\n'));
       const ask = translationAsker || (async (prompt: string, shape: 'lines' | 'line') => (await import('../../services/geminiService')).askVoiceTranslation(prompt, shape));
       // The model's answers of earlier sessions (not under a test's own asker, and not where the window has no database).
@@ -1020,7 +1020,7 @@ const tools: StudioTool[] = [
           const availability = getPipelineTextAvailability(selection);
           if (!availability.available) throw new Error(availability.reason || 'No text provider is ready. Choose one in Settings.');
         }
-        if (selection.providerId === 'gemini-api') await confirmSpending('voice_direct_line', args, 'Asking Gemini what a direction means');
+        if (isPaidTextSelection(selection)) await confirmSpending('voice_direct_line', args, 'Asking an online text model what a direction means');
         const ask = directionAsker || (async (prompt: string) => (await import('../../services/geminiService')).askVoiceTranslation(prompt, 'line'));
         const answer = parseDirectionAnswer(await ask(directionPrompt(note, first.before)));
         if (answer === null) throw new Error('The text provider\'s answer could not be read as a mood and a speed. Try other words.');

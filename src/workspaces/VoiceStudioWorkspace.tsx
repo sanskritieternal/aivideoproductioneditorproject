@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { takeSpend } from '../services/spendGuard';
 import { useKept, useKeptRef } from '../services/pageDrafts';
 import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
@@ -557,6 +558,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   /** Speaks one line (pauses, [[shown|spoken]], long text cut at sentence ends) with the pronunciation list, and notes which voice made it. */
   const speakLine = async (value: string, chosen: VoiceSettings, take = 0): Promise<MediaItem> => {
+    if (engineIsPaid(chosen.engine) && pendingVoiceCalls(value, chosen, { pronunciations }) > 0) await takeSpend('voice');
     const item = await speakScripted(value, chosen, {
       pronunciations,
       take,
