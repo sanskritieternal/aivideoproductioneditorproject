@@ -1,4 +1,5 @@
 
+import { modelMayApprove, userMessageSerial } from './services/agentCall';
 import { forgetKept } from './services/pageDrafts';
 import { storageKeyFor } from './workspaces/fusion-shared/compPersist';
 import { formatDayTime } from './utils/formatDay';
@@ -2378,6 +2379,10 @@ function App() {
         if (approvalMode === 'every_action') setStudioAgentApprovalBundle(null);
         setStartupPreferences((current) => ({ ...current, studioAgentApprovalMode: approvalMode }));
     }, []);
+
+    const approvalAskedAtRef = useRef<number | null>(null);
+    const askedApprovalId = studioAgentState.pendingApproval?.taskId ?? null;
+    useEffect(() => { approvalAskedAtRef.current = askedApprovalId === null ? null : userMessageSerial(); }, [askedApprovalId]);
 
     const approveStudioAgentAction = useCallback(async () => {
         const pendingApproval = studioAgentState.pendingApproval;
@@ -8092,7 +8097,10 @@ It may have been moved or deleted.`);
                 message: `${target.label}: ${result.message}`,
             };
         },
-        approveStudioAgentAction: async () => approveStudioAgentAction(),
+        // A model cannot say yes for the user: something must have been sent since the step asked (audit F-0399).
+        approveStudioAgentAction: async () => (modelMayApprove(approvalAskedAtRef.current)
+            ? approveStudioAgentAction()
+            : { success: false, needsApproval: true, message: 'Not approved: tell the user what is waiting and ask them to answer or press Approve.' }),
         rejectStudioAgentAction: ({ reason }: { reason?: string }) => {
             return rejectStudioAgentAction(reason);
         },

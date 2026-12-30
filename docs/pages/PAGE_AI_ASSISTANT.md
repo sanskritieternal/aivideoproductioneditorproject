@@ -32,3 +32,5 @@ Use this page to plan your work by chat and let the assistant carry out tasks in
 - An agent's reply is saved into its own conversation even if you look at another one or close the panel while it works.
 
 A large picture you attach is made smaller (at most 1536 pixels) before it is kept in the chat.
+
+A paid Studio Agent step runs only after your yes: press Approve, or send a message saying so. The assistant cannot approve it by itself.

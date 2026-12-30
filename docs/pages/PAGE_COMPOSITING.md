@@ -37,3 +37,5 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - AI tools need API keys from Settings and can cost credits. This includes Reframe (MiniMax H3 Max) and Kling O3.
 - Green screen keying with CorridorKey works only in the desktop app and needs a local CorridorKey folder that you select.
 - Press **Back to composition** to leave the Tools view.
+
+Before CorridorKey or surface maps run code from a folder, a system window shows the folder and the command. It asks every time when an agent wants it and every time something is installed; otherwise once per folder.

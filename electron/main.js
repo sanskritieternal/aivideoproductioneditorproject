@@ -73,6 +73,7 @@ const {
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
 const comfyLaunchApproval = require('./comfyui-launch-approval');
+const { createCodeGate } = require('./code-run-approval');
 const { sensitiveReadReason } = require('./sensitive-paths');
 const { createSecretStore } = require('./secret-store');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
@@ -571,8 +572,9 @@ ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) =>
   return { ok: true };
 });
 
-ipcMain.handle('project:load', async (_event, { folderPath }) => {
-  localAgents.noteProjectFolder(folderPath);
+ipcMain.handle('project:load', async (_event, { folderPath, listing }) => {
+  // Reading another project to list its pictures does not make it the agents' folder (audit F-0465).
+  if (!listing) localAgents.noteProjectFolder(folderPath);
   const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
@@ -1183,15 +1185,28 @@ ipcMain.handle('audioMastering:process', async (_event, payload) => {
   return runAudioMasteringProcess(payload);
 });
 
+let codeGate = null;
+const allowCode = (tool, payload, verb, always = false) => {
+  if (!codeGate) {
+    codeGate = createCodeGate({
+      store: comfyLaunchApproval.createApprovalStore(path.join(app.getPath('userData'), 'approved-code-folders.json')),
+      ask: async ({ message, detail }) => (await dialog.showMessageBox(studioWindow, { type: 'warning', buttons: ['Allow', 'Refuse'], defaultId: 1, cancelId: 1, noLink: true, title: 'Run code?', message, detail })).response === 0,
+    });
+  }
+  return codeGate({ tool, launch: { command: 'uv', args: [verb], cwd: String(payload?.repoPath || '') }, byAgent: Boolean(payload?.byAgent), always });
+};
+
 ipcMain.handle('corridorKey:status', async (_event, payload) => {
   return probeCorridorKeyEnvironment(payload);
 });
 
 ipcMain.handle('corridorKey:setup', async (_event, payload) => {
+  if (!await allowCode('CorridorKey setup', payload, 'sync', true)) return { ...await probeCorridorKeyEnvironment(payload), ready: false, error: 'Not started: you did not allow it.' };
   return setupCorridorKeyEnvironment(payload);
 });
 
 ipcMain.handle('corridorKey:process', async (_event, payload) => {
+  if (!await allowCode('CorridorKey', payload, 'run')) throw new Error('Not started: you did not allow it.');
   return runCorridorKeyProcess(payload);
 });
 
@@ -1274,10 +1289,12 @@ ipcMain.handle('surfaceMaps:status', async (_event, payload) => {
 });
 
 ipcMain.handle('surfaceMaps:setup', async (_event, payload) => {
+  if (!await allowCode('surface map setup', payload, 'sync', true)) return { ...await probeSurfaceMapEnvironment(payload), ready: false, error: 'Not started: you did not allow it.' };
   return setupSurfaceMapEnvironment(payload);
 });
 
 ipcMain.handle('surfaceMaps:process', async (_event, payload) => {
+  if (!await allowCode('surface map', payload, 'run')) throw new Error('Not started: you did not allow it.');
   return runSurfaceMapProcess(payload);
 });
 

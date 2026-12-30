@@ -32,7 +32,7 @@ export const outputFolderFor = (scriptFolder: string) => `${trimSlash(trimSlash(
 
 const projectFolderReader = (): ScriptFolderReader => ({
   hasShots: async (path) => {
-    try { return Boolean((await loadProjectFromFolder(path)).projectHub?.shotPrompts?.length); } catch { return false; }
+    try { return Boolean((await loadProjectFromFolder(path, { listing: true })).projectHub?.shotPrompts?.length); } catch { return false; }
   },
   listDir: async (dirPath) => {
     const listDir = (window.electron as { mediaBrowse?: { listDir?: (payload: { dirPath: string }) => Promise<{ ok: boolean; entries?: Array<{ name: string; path: string; isDir: boolean }> }> } } | undefined)?.mediaBrowse?.listDir;

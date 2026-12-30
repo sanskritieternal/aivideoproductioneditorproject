@@ -474,7 +474,7 @@ declare global {
                     version?: string | null;
                     error?: string | null;
                 }>;
-                setup: (payload: { repoPath?: string | null }) => Promise<{
+                setup: (payload: { repoPath?: string | null; byAgent?: boolean }) => Promise<{
                     ready: boolean;
                     available: boolean;
                     repoPath?: string | null;
@@ -484,6 +484,7 @@ declare global {
                     error?: string | null;
                 }>;
                 process: (payload: {
+                    byAgent?: boolean;
                     repoPath: string;
                     projectPath?: string | null;
                     source: {
@@ -532,7 +533,7 @@ declare global {
                     depthGradientReady?: boolean;
                     error?: string | null;
                 }>;
-                setup: (payload: { repoPath?: string | null }) => Promise<{
+                setup: (payload: { repoPath?: string | null; byAgent?: boolean }) => Promise<{
                     ready: boolean;
                     available: boolean;
                     repoPath?: string | null;
@@ -544,6 +545,7 @@ declare global {
                     error?: string | null;
                 }>;
                 process: (payload: {
+                    byAgent?: boolean;
                     repoPath?: string | null;
                     projectPath?: string | null;
                     source: {

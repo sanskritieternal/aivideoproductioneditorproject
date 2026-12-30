@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 42 |
 | Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1078 (listed at the end) |
+| Completed or closed tracker rows | 1083 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -320,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1078 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1083 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -672,7 +672,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1235 | Completed | ScriptFlow and Music Video work was shared by all projects; unsaved compositions came back in new projects |
 | APP-1236 | Completed | A large picture in the assistant filled the app storage |
 | APP-1237 | Completed | Redone start frames and voices overwrote old files; each autosave read every media file again |
+| APP-1238 | Completed | An agent could make the green-screen or surface-map tool run code from any folder with no question |
+| APP-1239 | Completed | Looking at another project for its pictures moved the agents' working folder to it |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
+| APP-1240 | Completed | The Azure speech key, own voice server key and Hugging Face token were stored as plain text |
+| APP-1241 | Completed | VITE_ values, keys included, were built into the app and the website |
+| APP-1242 | Completed | The assistant could approve its own paid Studio Agent step |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |

@@ -12,7 +12,6 @@ type ChatMessage = {
 
 const STORAGE_KEY = 'docs_support_gemini_api_key';
 const GEMINI_MODEL = (import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.8-flash').trim();
-const ENV_GEMINI_KEY = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
 
 const tokenize = (input: string) =>
   input
@@ -125,7 +124,7 @@ const buildFallbackAnswer = (question: string, chunks: DocsChunk[]): string => {
     contextList,
     '',
     `Question received: "${question}"`,
-    'Set VITE_GEMINI_API_KEY or add a key above to get a full conversational answer with reasoning and step-by-step guidance.',
+    'Add a key above to get a full conversational answer with reasoning and step-by-step guidance.',
   ].join('\n');
 };
 
@@ -146,7 +145,7 @@ const DocsSupportChat: React.FC = () => {
     },
   ]);
 
-  const apiKey = manualApiKey.trim() || ENV_GEMINI_KEY;
+  const apiKey = manualApiKey.trim();
   const hasKey = apiKey.length > 0;
 
   const sourceSummary = useMemo(() => {
@@ -221,14 +220,12 @@ const DocsSupportChat: React.FC = () => {
             type="password"
             value={manualApiKey}
             onChange={(event) => persistKey(event.target.value)}
-            placeholder={ENV_GEMINI_KEY ? 'Override default key (optional)' : 'AIza...'}
+            placeholder="AIza..."
             className="docs-chat-input"
             autoComplete="off"
           />
           <p className="docs-chat-meta">
-            {ENV_GEMINI_KEY
-              ? 'Default key loaded from environment. You can override it for this browser via localStorage.'
-              : 'No environment key detected. Add a key below to enable full chat responses.'}
+            Add your own key here to get full chat answers. It stays in this browser.
           </p>
 
           <div className="docs-chat-quick">

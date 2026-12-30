@@ -75,7 +75,7 @@ export function useLibraryPicker({ setReferences, applyReferenceVersion, setShot
             const candidates = recentProjects.filter(project => project.path);
             const results = await Promise.allSettled(
                 candidates.map(async project => {
-                    const loaded = await loadProjectFromFolder(project.path);
+                    const loaded = await loadProjectFromFolder(project.path, { listing: true });
                     const projectName = loaded.name || project.name || 'Untitled Project';
                     const assets: LibraryAsset[] = [];
 

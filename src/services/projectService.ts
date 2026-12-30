@@ -1523,10 +1523,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
   return { savedAt, inlineData, missing: [...new Set(missing)] };
 };
 
-export const loadProjectFromFolder = async (folderPath: string) => {
+export const loadProjectFromFolder = async (folderPath: string, { listing = false }: { listing?: boolean } = {}) => {
   const api = ensureProjectApi();
   const resolvedFolderPath = resolveProjectFolderPath(folderPath);
-  const loaded = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
+  const loaded = (await api.loadProject({ folderPath: resolvedFolderPath, ...(listing ? { listing } : {}) })) as {
     project: ProjectLoadResult;
     recovery?: ProjectRecoveryInfo | null;
   };

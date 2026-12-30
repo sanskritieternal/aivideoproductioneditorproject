@@ -5,7 +5,7 @@ import type { ProjectChange } from './lateResults.ts';
 import { loadProjectFromFolder, saveProjectToFolder } from './projectService.ts';
 
 export const writeLateResults = async (folder: string, changes: ProjectChange[], tidyShots: (shots: ShotPrompt[]) => ShotPrompt[]): Promise<void> => {
-  const project = await loadProjectFromFolder(folder) as any;
+  const project = await loadProjectFromFolder(folder, { listing: true }) as any;
   if (project.schemaStatus?.state === 'newer') throw new Error('It was saved by a newer version of the editor.');
   if (project.recovery) throw new Error('Its project file is damaged: open it first.');
   for (const { field, value } of changes) {

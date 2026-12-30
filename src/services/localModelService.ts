@@ -23,10 +23,16 @@ export type LocalModelSettings = {
   hfToken: string;
 };
 
+const HF_TOKEN_KEY = 'huggingface_api_key';
+
 export const getLocalModelSettings = (): LocalModelSettings => {
   try {
     const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-    return { modelsRoot: String(parsed.modelsRoot || ''), hfToken: String(parsed.hfToken || '') };
+    // The token has a slot of its own, which is kept encrypted (audit F-0223). One saved the old way moves there.
+    const old = String(parsed.hfToken || '');
+    if (old && !localStorage.getItem(HF_TOKEN_KEY)) localStorage.setItem(HF_TOKEN_KEY, old);
+    if (old && localStorage.getItem(HF_TOKEN_KEY)) localStorage.setItem(SETTINGS_KEY, JSON.stringify({ modelsRoot: String(parsed.modelsRoot || '') }));
+    return { modelsRoot: String(parsed.modelsRoot || ''), hfToken: localStorage.getItem(HF_TOKEN_KEY) || '' };
   } catch {
     return { modelsRoot: '', hfToken: '' };
   }
@@ -35,7 +41,8 @@ export const getLocalModelSettings = (): LocalModelSettings => {
 export const setLocalModelSettings = (patch: Partial<LocalModelSettings>) => {
   const next = { ...getLocalModelSettings(), ...patch };
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    if (next.hfToken) localStorage.setItem(HF_TOKEN_KEY, next.hfToken); else localStorage.removeItem(HF_TOKEN_KEY);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ modelsRoot: next.modelsRoot }));
   } catch {
     /* storage unavailable */
   }

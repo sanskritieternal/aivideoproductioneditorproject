@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { noteUserMessage } from '../services/agentCall';
 import { smallAttachment } from '../services/attachmentShrink';
 import { isAgentReplyRecorded, recordAgentReply } from '../services/agentReplyRecorder';
 import { ChatMessage } from '../types';
@@ -667,6 +668,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (!input.trim() && !image && pendingDocuments.length === 0) return;
 
     const userMessageText = input.trim();
+    noteUserMessage();
     const attached: AttachedDocument[] = pendingDocuments.map((item) => ({ name: item.name, text: item.text || '', ...(item.clipped ? { clipped: true } : {}) }));
     const rememberPrefix = '/remember ';
     if (userMessageText.toLowerCase().startsWith(rememberPrefix)) {
