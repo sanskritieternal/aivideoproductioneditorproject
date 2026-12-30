@@ -114,6 +114,7 @@ const {
 const fontList = require('font-list');
 const midjourneyAgent = require('./midjourney-agent');
 const localAgents = require('./local-agents');
+const localOnly = require('./local-only');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
@@ -1527,6 +1528,8 @@ ipcMain.handle('networkProxy:removeHost', (event, payload) => {
 
 app.whenReady().then(async () => {
   writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
+  // Before anything can go online.
+  localOnly.install({ app, ipcMain, session });
   loadApprovedHosts();
   startKeyInjection();
   secureNetworkProxy = await startSecureNetworkProxy();

@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 44 |
-| Owner list (O-, L-) | 139 |
+| Owner list (O-, L-) | 141 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1101 (listed at the end) |
+| Completed or closed tracker rows | 1108 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -215,6 +215,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | L-44 | Open | Keep jobs running in the background for a project you have left (step two of the project switching work) | Its own work package: batches and the Autonomous run carry on for the old project while you work in another. |
 | L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
+| L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
+| O-358 | Open | Try the small tool list with two agent programs (for example Claude Code and Codex) before a release | Agent programs differ; only unit-tested here |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
@@ -324,7 +326,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1101 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1108 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -702,6 +704,13 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1259 | Completed | Ripple Overwrite could make two sounds on one track overlap |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-1260 | Completed | Start over, batches and the agent drew a character without the pose, framing and clothes Generate asks for |
+| APP-1263 | Completed | Gemini and local chats had no Stop, no step limit and lost the record of tools already run |
+| APP-1264 | Completed | Enter while the assistant worked started a second turn that overwrote messages |
+| APP-1265 | Completed | A picture attached for Claude Code, Codex or Gemini CLI was silently not sent |
+| APP-1266 | Completed | With the local model, an attached picture went to Gemini or the picture checker |
+| APP-1267 | Completed | Agents loaded all 913 tools |
+| APP-1268 | Completed | Tools that delete had no delete mark, and nothing made a new tool declare spend or delete |
+| APP-1269 | Completed | No way to keep the editor from going online |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |

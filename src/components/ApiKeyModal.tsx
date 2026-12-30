@@ -1,4 +1,5 @@
 
+import LocalOnlySwitch from './LocalOnlySwitch';
 import { recordShortcut, shortcutText } from '../utils/platformKeys';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -613,6 +614,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         {section === 'providers' && (
                             <div className="pk-stack">
                                 <ManagedKeysToggle />
+                                <LocalOnlySwitch />
                                 <div className="settings__head">
                                     <h3>AI providers</h3>
                                     <p className="pk-hint">

@@ -9,6 +9,7 @@ Use this page to let an outside AI agent read and change your open project, and 
 - Press **Test connection**.
 - Copy a configuration for another MCP client with **Copy config**.
 - See recent agent actions.
+- Switch on **Give agents a small tool list**: agents get a few core tools and find the others when they need them. It is off unless you switch it on. Start the agent again after changing it.
 - Open **Direct HTTP access for scripts** for the MCP address, REST address and token.
 - Search the tool list, or filter by **All**, **Read only**, **Changes the project**, **Costs credits** or **Deletes**.
 

@@ -59,7 +59,8 @@ const resolveDirectLaunch = (agent) => {
 // Where agents may work, and the log of what they were allowed to do (audit F-010).
 // Approved folders: the open project folder (noted whenever a project is loaded or saved), the editor's own
 // agent workspace, and the folders the user added under Settings, Agents.
-const userDataDir = () => { try { return require('electron').app.getPath('userData'); } catch { return os.tmpdir(); } };
+const userDataDir = () => { try { return require('electron').app.getPath('userData'); } catch { return os.tmpdir();
+const localOnly = require('./local-only'); } };
 let activityLogStore = null;
 let rootsStoreInstance = null;
 const activityLog = () => activityLogStore || (activityLogStore = safety.createActivityLog({ filePath: path.join(userDataDir(), 'logs', 'agent-activity.jsonl') }));
@@ -458,6 +459,8 @@ const emitModels = (connection) => {
 };
 
 const prompt = async ({ agent, text, cwd, permissionPolicy, contextId = 'default', model }) => {
+  // The agent programs talk to their own services, which the editor cannot stop from outside.
+  if (localOnly.isEnabled()) throw new Error(localOnly.blockedMessage('the agent'));
   const connection = await ensureSession(agent, { cwd, permissionPolicy, contextId });
   emit({ type: 'turn', agent, contextId, phase: 'start' });
   try {

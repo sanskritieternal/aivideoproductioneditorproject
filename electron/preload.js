@@ -343,6 +343,11 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('localModels:progress', handler);
     },
   },
+  /** The "local only" switch (electron/local-only.js). */
+  localOnly: {
+    get: () => ipcRenderer.invoke('localOnly:get'),
+    set: (value) => ipcRenderer.invoke('localOnly:set', value),
+  },
   studioTools: {
     register: (tools) => ipcRenderer.invoke('studioTools:register', tools),
     /** Read or set whether agents get the small tool list. */

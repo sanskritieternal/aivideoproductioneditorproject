@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
+import { installLocalOnlyFetch } from './services/localOnly';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
 import { installSecretStorage } from './services/secretStorage';
@@ -111,6 +112,8 @@ if (!rootElement) {
       { title: 'Allow paid tools?', confirmLabel: once ? 'Allow this call' : 'Allow for this session', cancelLabel: 'Not now', danger: true },
     )))
     .then(() => installDesktopNetworkProxy())
+    // Outermost, so a refused step never reaches the desktop request bridge.
+    .then(() => installLocalOnlyFetch())
     .then(() => import('./App'))
     .then(({ default: App }) => {
       root.render(
