@@ -11,7 +11,7 @@ import { Clapperboard, FilePlus2, Redo2, Undo2, Wrench, Trash2, Copy, Film } fro
 import type { MediaItem } from '../../types';
 import type { Composition } from '../fusion-shared/compModel';
 import { getNode } from '../fusion-shared/compModel';
-import { clampTime, createCompFromMedia, createEmptyComp, getRenderRange, setRenderRange, type CompositionExt, type CompRange } from '../fusion-shared/compModelExt';
+import { clampTime, clipCompOptions, createCompFromMedia, createEmptyComp, getRenderRange, setRenderRange, type CompositionExt, type CompRange } from '../fusion-shared/compModelExt';
 import { loadStore, newerStore, saveStore, storageKeyFor, storeFromUnknown, upsertComp, type CompStore } from '../fusion-shared/compPersist';
 import { createHistory, pushHistory, redoHistory, undoHistory, type History } from '../fusion-shared/compHistory';
 import { ensureCompFx } from '../fusion-shared/compFx';
@@ -76,7 +76,8 @@ export type CompShellProps = {
   onAddToTimeline?(item: MediaItem): void;
   /** Media and length of the selected timeline clip ("New composition from clip"). */
   clipMedia: MediaItem | null;
-  clipDuration: number | null;
+  /** Length, trim and speed of that clip (clipCompOptions). */
+  clipTiming: ReturnType<typeof clipCompOptions> | null;
   onOpenTools(): void;
   /** Project copy of the store (`extras.compositions`); the newer of it and localStorage wins on load. */
   extrasStore?: unknown;
@@ -84,7 +85,7 @@ export type CompShellProps = {
   onStoreChange?(store: CompStore): void;
 };
 
-const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, onAddGeneratedMedia, onAddToTimeline, clipMedia, clipDuration, onOpenTools, extrasStore, onStoreChange }) => {
+const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, onAddGeneratedMedia, onAddToTimeline, clipMedia, clipTiming, onOpenTools, extrasStore, onStoreChange }) => {
   useEffect(() => ensureCompFx(), []);
   const storageKey = storageKeyFor(currentProjectPath);
   const extrasRef = useRef(extrasStore);
@@ -180,8 +181,8 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       setStatus('No clip selected — select a clip in the timeline or choose media.');
       return;
     }
-    addComp(createCompFromMedia(clipMedia, { durationSeconds: clipDuration ?? undefined }));
-  }, [clipMedia, clipDuration, addComp]);
+    addComp(createCompFromMedia(clipMedia, clipTiming ?? {}));
+  }, [clipMedia, clipTiming, addComp]);
   const newFromMedia = useCallback(
     (id: string) => {
       const item = mediaItems.find((entry) => entry.id === id);

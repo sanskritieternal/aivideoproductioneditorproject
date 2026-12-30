@@ -15,6 +15,7 @@ import {
   arrangeFlow,
   arrangeNuke,
   attachMask,
+  clipCompOptions,
   createCompFromMedia,
   createEmptyComp,
   getRenderRange,
@@ -187,7 +188,7 @@ export const FUSION_TOOL_MODULE: StudioToolModule = {
         properties: {
           name: { type: 'string' },
           mediaId: { type: 'string' },
-          clipId: { type: 'string', description: 'Timeline clip; its media and duration are used.' },
+          clipId: { type: 'string', description: 'Timeline clip; its media, length, trim and speed are used.' },
           width: { type: 'integer', minimum: 16, maximum: 8192 },
           height: { type: 'integer', minimum: 16, maximum: 8192 },
           fps: { type: 'number', minimum: 1, maximum: 240 },
@@ -201,11 +202,14 @@ export const FUSION_TOOL_MODULE: StudioToolModule = {
         const mediaId = clip?.mediaId ?? (typeof args.mediaId === 'string' ? args.mediaId : null);
         const media = mediaId ? state.mediaItems.find((item) => item.id === mediaId) : undefined;
         if (mediaId && !media) throw new Error(`Media ${mediaId} not found.`);
+        const timing = clip ? clipCompOptions(clip) : undefined;
         const options = {
+          sourceIn: timing?.sourceIn,
+          speed: timing?.speed,
           width: args.width !== undefined ? Math.round(numArg(args, 'width')) : undefined,
           height: args.height !== undefined ? Math.round(numArg(args, 'height')) : undefined,
           fps: args.fps !== undefined ? numArg(args, 'fps') : undefined,
-          durationSeconds: args.durationSeconds !== undefined ? numArg(args, 'durationSeconds') : clip ? Math.max(0.04, clip.end - clip.start) : undefined,
+          durationSeconds: args.durationSeconds !== undefined ? numArg(args, 'durationSeconds') : timing?.durationSeconds,
         };
         const store = await readCompStore(ctx);
         let comp = media ? createCompFromMedia(media, options) : createEmptyComp(`Composition ${store.comps.length + 1}`, options);

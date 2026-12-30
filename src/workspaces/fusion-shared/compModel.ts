@@ -291,6 +291,37 @@ export function setKeyframe(node: CompNode, param: string, time: number, value: 
   return { ...node, keyframes: { ...(node.keyframes ?? {}), [param]: frames } };
 }
 
+// ---------------------------------------------------------------- media time
+
+/** Media nodes: second of the file shown at the in point (trim/split) and seconds of file per comp second. */
+export const P_MEDIA_OFFSET = 'aeSourceOffset';
+export const P_MEDIA_SPEED = 'aeSpeed';
+
+const finite = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+
+export const mediaSpeedOf = (node: CompNode) => {
+  const speed = finite(node.params[P_MEDIA_SPEED], 1);
+  return speed > 0 ? speed : 1;
+};
+
+/** Second of the source file a media node shows at comp time `t`. Every view and the render use this. */
+export const mediaTimeAt = (node: CompNode, t: number) => finite(node.params[P_MEDIA_OFFSET], 0) + (t - (node.inPoint ?? 0)) * mediaSpeedOf(node);
+
+/**
+ * Which <video> a media node reads. Nodes of one file that map comp time to the same second (the halves of a split)
+ * share stream 0, 1, …; nodes that need different seconds at the same time get their own.
+ */
+export function mediaStreamOf(comp: Composition, node: CompNode): number {
+  const mapping = (n: CompNode) => `${mediaSpeedOf(n)}|${Math.round(mediaTimeAt(n, 0) * 100)}`;
+  const seen: string[] = [];
+  for (const other of comp.nodes) {
+    if (other.type !== 'media' || other.mediaId !== node.mediaId) continue;
+    if (!seen.includes(mapping(other))) seen.push(mapping(other));
+    if (other.id === node.id) break;
+  }
+  return Math.max(0, seen.indexOf(mapping(node)));
+}
+
 // ---------------------------------------------------------------- layer projection (After Effects view)
 
 export type CompLayer = {

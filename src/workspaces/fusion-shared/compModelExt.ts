@@ -9,7 +9,9 @@
  * compModel ops spread `...comp`, so these fields survive every edit.
  */
 import type { CompEasing, CompKeyframe, CompNode, CompNodeType, Composition } from './compModel.ts';
-import { NODE_PORTS, addNode, connect, createComposition, createNode, getNode, removeNode, setKeyframe, updateNode } from './compModel.ts';
+import { NODE_PORTS, P_MEDIA_OFFSET, P_MEDIA_SPEED, addNode, connect, createComposition, createNode, getNode, removeNode, setKeyframe, updateNode } from './compModel.ts';
+import { normalizeSpeedRamp, speedRampAverage } from '../../utils/speedRamp.ts';
+import type { TimelineClip } from '../../types.ts';
 
 export type NodePos = { x: number; y: number };
 export type CompRange = { start: number; end: number };
@@ -383,16 +385,33 @@ export function moveNodes(comp: Composition, deltas: Map<string, NodePos>): Comp
 
 export type CompMediaSource = { id: string; name: string; type: 'video' | 'image' | 'audio'; duration?: number };
 
+type CompClip = Pick<TimelineClip, 'start' | 'end' | 'duration' | 'speed' | 'speedRamp' | 'sourceIn' | 'sourceOut'>;
+
+/**
+ * Length, trim and speed of a timeline clip, for a composition made from it. A speed ramp is carried as its average
+ * speed: the first and last frames are the clip's, the ones between are approximate.
+ */
+export function clipCompOptions(clip: CompClip): { durationSeconds: number; sourceIn: number; speed: number } {
+  const sourceIn = Math.max(0, clip.sourceIn ?? 0);
+  const ramp = normalizeSpeedRamp(clip.speedRamp);
+  const speed = ramp ? speedRampAverage(ramp, Math.max(0.01, (clip.sourceOut ?? sourceIn + clip.duration) - sourceIn)) : clip.speed > 0 ? clip.speed : 1;
+  return { durationSeconds: Math.max(0.04, clip.end - clip.start), sourceIn, speed };
+}
+
 /** "New composition from clip": MediaIn1 → MediaOut1 (Resolve Fusion default comp). */
 export function createCompFromMedia(
   media: CompMediaSource,
-  options: { width?: number; height?: number; fps?: number; durationSeconds?: number } = {},
+  options: { width?: number; height?: number; fps?: number; durationSeconds?: number; sourceIn?: number; speed?: number } = {},
 ): CompositionExt {
   const fps = options.fps ?? 24;
   const duration = options.durationSeconds ?? (media.type === 'video' && media.duration && media.duration > 0 ? media.duration : 5);
   const base = createComposition({ name: media.name || 'Composition', width: options.width ?? 1920, height: options.height ?? 1080, fps, durationSeconds: Math.max(1 / fps, duration) });
   const output = { ...base.nodes[0], name: 'MediaOut1', x: 220, y: 0 };
+  const params: Record<string, number> = {};
+  if (media.type === 'video' && options.sourceIn) params[P_MEDIA_OFFSET] = options.sourceIn;
+  if (media.type === 'video' && options.speed && options.speed !== 1) params[P_MEDIA_SPEED] = options.speed;
   const mediaIn = createNode('media', { name: 'MediaIn1', mediaId: media.id, x: 0, y: 0 });
+  mediaIn.params = { ...mediaIn.params, ...params };
   const comp: Composition = { ...base, nodes: [mediaIn, output] };
   return connect(comp, mediaIn.id, output.id, 'input') as CompositionExt;
 }
