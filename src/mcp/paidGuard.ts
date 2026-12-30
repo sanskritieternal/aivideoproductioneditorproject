@@ -23,7 +23,7 @@ export function requireConfirm(args: Record<string, unknown>, what: string, reas
  */
 export async function confirmSpending(tool: string, args: Record<string, unknown>, what: string, reason?: string): Promise<void> {
   requireConfirm(args, what, reason);
-  const gate = await gatePaidTool(tool);
+  const gate = await gatePaidTool(tool, { model: args.model });
   if (!gate.ok) throw new Error(gate.message);
 }
 

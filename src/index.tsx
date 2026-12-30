@@ -106,9 +106,9 @@ if (!rootElement) {
     })
     .then(() => registerCustomEndpoints())
     // A person, not the agent, allows paid tools: the dialog is in the editor and an agent cannot answer it.
-    .then(() => setPaidToolApprover(({ tool, limitsOn }) => confirmAction(
-      `An agent wants to run "${tool}", which spends provider credits.\n\n${limitsOn ? 'Your spending limits still apply.' : 'No spending limit is set. Ask the agent to stop, or set a limit, if you want one.'}\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow agent-started paid tools until you close the editor?`,
-      { title: 'Allow paid tools?', confirmLabel: 'Allow for this session', cancelLabel: 'Not now', danger: true },
+    .then(() => setPaidToolApprover(({ tool, limitsOn, once }) => confirmAction(
+      once ? `An agent wants to run "${tool}". A money limit is set and the app cannot tell what this call costs, so the limit cannot count it.\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow this one call?` : `An agent wants to run "${tool}", which spends provider credits.\n\n${limitsOn ? 'Your spending limits still apply.' : 'No spending limit is set. Ask the agent to stop, or set a limit, if you want one.'}\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow agent-started paid tools until you close the editor?`,
+      { title: 'Allow paid tools?', confirmLabel: once ? 'Allow this call' : 'Allow for this session', cancelLabel: 'Not now', danger: true },
     )))
     .then(() => installDesktopNetworkProxy())
     .then(() => import('./App'))

@@ -6,8 +6,17 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | New | 0 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 6 |
 
+
+## Changed
+
+- `tool:project_creature_workshop`
+- `tool:project_generate_character_sheet`
+- `tool:project_generate_reference_angle`
+- `tool:project_generate_reference_image`
+- `tool:project_plan_outfits`
+- `tool:project_review_continuity`
 
 ## Counts
 

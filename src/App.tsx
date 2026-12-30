@@ -112,6 +112,7 @@ import { getRunningShotKeys } from './services/shotRunControl';
 import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
 import { setSpendAsker } from './services/spendGuard';
+import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
@@ -8717,8 +8718,13 @@ It may have been moved or deleted.`);
             };
         }
         for (const [name, run] of Object.entries(projectAgentExecutor)) {
-            executor[name] = (args: Record<string, unknown>, meta?: { contextId?: string }) => {
+            executor[name] = async (args: Record<string, unknown>, meta?: { contextId?: string }) => {
                 assertAssistantToolScope(meta);
+                // Project tools that spend need the person's yes like every other paid tool (audit F-0037). "check: true" only counts.
+                if (PAID_PROJECT_TOOLS.has(name) && args?.check !== true) {
+                    const gate = await gatePaidTool(name, { countedInside: true });
+                    if (!gate.ok) return { ok: false, message: gate.message, ...(gate.approval ? { approval: gate.approval } : {}) };
+                }
                 return (run as Function)(args);
             };
         }

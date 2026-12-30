@@ -22,7 +22,7 @@ Use this page to let an outside AI agent read and change your open project, and 
 ## Good to know
 - Connecting works in the desktop app only.
 - A client marked **not installed** cannot be connected.
-- Tools marked **costs credits** can spend money; tools marked **deletes** remove things.
+- Tools marked **costs credits** can spend money; tools marked **deletes** remove things. Before an agent spends, the editor asks **Allow paid tools?** The answer covers the session, and your spending limits still apply. This includes the project tools that make pictures, clips, voice, music and reviews, and Photo's generative fill and subject selection. When a money limit is on and the price of a call is not known, the editor asks for each such call.
 - Assistant tools are listed as a group that is not marked by kind.
 - The token and connection file give access to the editor. Treat them like a password. **New token** replaces the token.
 - The copied config contains no token.

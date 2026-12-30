@@ -134,7 +134,7 @@ export function collectStudioTools(getContext: () => StudioToolContext) {
         try {
           // A paid tool the agent has confirmed still needs the spending limits and a person's yes (see paidApproval.ts).
           if (tool.cost === 'paid' && (args ?? {}).confirm === true) {
-            const gate = await gatePaidTool(tool.name);
+            const gate = await gatePaidTool(tool.name, { model: (args ?? {}).model });
             if (!gate.ok) return { ok: false, message: gate.message, ...(gate.approval ? { approval: gate.approval } : {}) };
           }
           const result = await tool.handler(args ?? {}, getContext());
