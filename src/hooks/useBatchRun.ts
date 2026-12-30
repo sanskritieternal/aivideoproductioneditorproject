@@ -20,6 +20,8 @@ import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSec
 // A batch keeps going when the user leaves the page, so the run itself lives outside React,
 // one per project and page. The page subscribes to it while it is on screen.
 type Live = {
+  /** Stopped because its project was left: the waiting items stay in the checkpoint for Resume. */
+  held: boolean;
   run: BatchRun | null;
   snapshot: BatchSnapshot | null;
   lastFailed: BatchFailure[];
@@ -39,7 +41,7 @@ const live = new Map<string, Live>();
 const liveFor = (key: string): Live => {
   let entry = live.get(key);
   if (!entry) {
-    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, endGuard: null, listeners: new Set(), gate: createStartGate() };
+    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, endGuard: null, listeners: new Set(), gate: createStartGate(), held: false };
     live.set(key, entry);
   }
   return entry;
@@ -94,6 +96,27 @@ export type UseBatchRunOptions = {
 const ACTIVE: BatchSnapshot['status'][] = ['running', 'pausing', 'paused', 'stopping'];
 /** Ask before a run this large, or before any run that redoes finished items. */
 const CONFIRM_FROM = 20;
+
+const running = (entry: Live) => Boolean(entry.snapshot && ACTIVE.includes(entry.snapshot.status));
+export const hasRunningBatch = (): boolean => [...live.values()].some(running);
+
+/**
+ * Another project is being opened: every batch of this one stops sending. Items not yet sent stay in its checkpoint, so Resume
+ * finds them when it is opened again; items already sent finish and are saved into it. Returns how many wait.
+ */
+export const holdBatchesOf = (projectKey: string): number => {
+  let waiting = 0;
+  for (const [key, entry] of live) {
+    if (!key.startsWith(`${projectKey}|`) || !running(entry) || !entry.snapshot) continue;
+    const page = key.slice(projectKey.length + 1);
+    const { pending, mode, total, completed, failed } = entry.snapshot;
+    entry.held = true;
+    entry.run?.stop();
+    if (pending.length) saveBatchCheckpoint({ page, projectKey, mode, total, pending: [...pending], completed, failed, savedAt: Date.now() }, page, projectKey);
+    waiting += pending.length;
+  }
+  return waiting;
+};
 
 export const useBatchRun = (options: UseBatchRunOptions) => {
   const { page, projectKey, items, nouns, title } = options;
@@ -220,7 +243,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           logged.add(failure.id);
           recordError({ source: current.title, reason: failure.error || 'No reason was reported.', project: projectId, shot: target.labelOf(failure.id), model: current.provider });
         });
-        saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
+        if (!target.held) saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
         const handled = next.completed.length + next.failed.length + next.stopped.length;
         const words = describeBatchProgress(next, target.labelOf);
         target.task?.update({
@@ -255,6 +278,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       },
     });
     target.run = run;
+    target.held = false;
     target.endGuard?.();
     target.endGuard = beginBatchGuard();
     setCheckpoint(null);

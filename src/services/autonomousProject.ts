@@ -72,7 +72,23 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
   const size = Math.max(1, deps.chunkSize ?? 8);
   const log: string[] = [];
   const say = (message: string) => { log.push(message); deps.onProgress?.(message); };
-  const checkpoint = async () => { await deps.checkpoint?.(); };
+  let attached = false;
+  // Another project (or none) in front of the run: everything below reads and pays for the open one, so nothing more is done (audit F-0009).
+  const elsewhere = () => {
+    if (!attached) return false;
+    const open = getState().projectPath;
+    return !open || !samePath(open, projectPath);
+  };
+  const cancelled = () => elsewhere() || Boolean(deps.isCancelled?.());
+  const checkpoint = async () => {
+    await deps.checkpoint?.();
+    while (elsewhere()) {
+      const message = `Another project is open. Open ${projectPath} and press Resume.`;
+      say(message);
+      if (!deps.onProblem || (await deps.onProblem({ step: 'project', label: 'Another project is open', message, fatal: false })) === 'stop') throw new Error(message);
+      await deps.checkpoint?.();
+    }
+  };
   const gate = async (id: string, label: string, paid: boolean) => { await deps.beforeStep?.({ id, label, paid }); await checkpoint(); };
 
   /**
@@ -106,7 +122,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       if (!gated) { await gate(id, label, paid); gated = true; }
       say(label);
       // wait: true so the editor answers with the result, not with a background job (the long tools run as jobs by default).
-      const result = (await call({ wait: true, __isCancelled: deps.isCancelled })) as { problem?: string; detail?: string } | undefined;
+      const result = (await call({ wait: true, __isCancelled: cancelled })) as { problem?: string; detail?: string } | undefined;
       await tools.project_save?.({});
       if (result?.detail) say(`${label}: ${result.detail}`);
       return result?.problem || null;
@@ -124,6 +140,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     // it would film the wrong project and export its clips under this one's name (APP-1136), so stop here instead.
     const opened = getState().projectPath;
     if (opened && !samePath(opened, projectPath)) return { ok: false, error: `The editor could not switch to this project: ${opened} is still open. Open the project once, then press Resume.` };
+    attached = Boolean(opened);
 
     if (getState().shotPrompts.length === 0) {
       await gate('script', 'Script: read the script folder', false);
@@ -143,8 +160,9 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       const stuck = await settle('concept', 'Concept: reference pictures', async () => {
         if (!getState().references.some(needsPicture)) return null;
         say('Generating reference images');
-        await tools.project_generate({ task: 'concepts', wait: true, __isCancelled: deps.isCancelled });
+        await tools.project_generate({ task: 'concepts', wait: true, __isCancelled: cancelled });
         await tools.project_save({});
+        await checkpoint();
         const missing = getState().references.filter(needsPicture);
         return missing.length ? `${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).` : null;
       });
@@ -160,12 +178,13 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
         for (const group of chunks(getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
           await checkpoint();
           say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_images({ shots: group, wait: true, __isCancelled: deps.isCancelled });
+          const result = await tools.project_generate_shot_images({ shots: group, wait: true, __isCancelled: cancelled });
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
           if (fatal) return fatal;
         }
+        await checkpoint();
         const noFrame = getState().shotPrompts.filter((shot) => !hasFrame(shot));
         return noFrame.length ? `${noFrame.length} shot${noFrame.length === 1 ? '' : 's'} have no storyboard frame. ${errors.slice(0, 2).join('; ')}`.trim() : null;
       });
@@ -180,12 +199,13 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
         for (const group of chunks(getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
           await checkpoint();
           say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_videos({ shots: group, wait: true, __isCancelled: deps.isCancelled });
+          const result = await tools.project_generate_shot_videos({ shots: group, wait: true, __isCancelled: cancelled });
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
           if (fatal) return fatal;
         }
+        await checkpoint();
         const noVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl);
         return noVideo.length ? `${noVideo.length} shot${noVideo.length === 1 ? '' : 's'} have no video. ${errors.slice(0, 2).join('; ')}`.trim() : null;
       });

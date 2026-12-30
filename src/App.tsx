@@ -102,8 +102,13 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
+import { createLateResults, hasPendingWork, type LateResults, type ProjectOwner } from './services/lateResults';
+import { writeLateResults } from './services/lateResultsWrite';
+import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
+import { getConceptRun } from './services/conceptRun';
+import { getRunningShotKeys } from './services/shotRunControl';
 import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
-import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
+import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
@@ -1244,6 +1249,47 @@ function App() {
         // Every change to the shots passes through here, so each shot always has its id and up-to-date out-of-date tracking (Release 1b).
         setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
+    // A result that arrives after its project was closed goes into that project, not the open one (audit F-0011).
+    const lateRef = useRef<LateResults | null>(null);
+    lateRef.current ??= createLateResults({
+        writeSaved: (folder, changes) => writeLateResults(folder, changes, (shots) => reconcileShotTracking(normalizeShotPromptList(shots))),
+        onSaved: (folder) => notify(`A result that arrived after you switched project was saved into ${folder}.`, { tone: 'info', key: 'late-saved' }),
+        onLost: (folder, error) => notify(folder
+            ? `A result for ${folder} could not be saved: ${error instanceof Error ? error.message : String(error)}`
+            : 'A result arrived for a project that was never saved, so it was dropped.', { tone: 'warning', sticky: true }),
+    });
+    const late = lateRef.current;
+    const [projectOwner, setProjectOwner] = useState<ProjectOwner>(() => late.owner());
+    // The setters the project page gets, tied to the project it is drawn for.
+    const liveSettersRef = useRef({ setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration });
+    liveSettersRef.current = { setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration };
+    const ownedSetters = useMemo(() => {
+        const bound = <K extends keyof typeof liveSettersRef.current>(name: K, field: string) => (
+            late.bind(projectOwner, field, ((value: unknown) => (liveSettersRef.current[name] as (next: unknown) => void)(value))) as (typeof liveSettersRef.current)[K]
+        );
+        return {
+            setStoryBible: bound('setStoryBible', 'storyBible'),
+            setShotPrompts: bound('setShotPrompts', 'shotPrompts'),
+            setReferences: bound('setReferences', 'references'),
+            setMediaItems: bound('setMediaItems', 'mediaItems'),
+            setProjectCollaboration: bound('setProjectCollaboration', 'collaboration'),
+        };
+    }, [late, projectOwner]);
+    /** Stops the batches of the project that is being left, and says what waits there. */
+    const holdOpenRuns = () => {
+        const waiting = holdBatchesOf(projectPath || '');
+        if (waiting && projectPath) notify(`${waiting} item${waiting === 1 ? ' waits' : 's wait'} in ${projectName || projectPath}. Open it and press Resume.`, { tone: 'info' });
+    };
+    /** A never-saved project cannot receive late results, so it asks while something is still being made. False: stay. */
+    const settleUnsavedWork = async (): Promise<boolean> => {
+        if (projectPath || !(hasRunningBatch() || getConceptRun().running || getRunningShotKeys().length > 0 || hasPendingWork(shotPrompts) || hasPendingWork(references))) return true;
+        const answer = await chooseAction('Something is still being made for this project, and it has no folder yet. Save it first to keep the result.', { title: 'Project not saved', confirmLabel: 'Save first', extraLabel: 'Switch anyway', cancelLabel: 'Cancel' });
+        if (answer !== 'confirm') return answer === 'extra';
+        const saved = await saveProjectAt(undefined, { throwOnError: false });
+        if (saved) late.named(saved.folderPath);
+        return Boolean(saved);
+    };
+
     // Shots remember the id of each reference they name; a rename of a reference changes the names in exactly the slots that hold its id.
     const referenceNamesRef = useRef<ReferenceNames>(new Map());
     useEffect(() => {
@@ -3514,6 +3560,9 @@ ${recoveredPath}`, {
             // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
             // incoming cloud sync), where saving first would defeat the point of the reload.
             // A project opened read-only (saved by a newer editor) has nothing of ours to save, so switching away asks nothing.
+            if (!opts?.skipSaveCurrent && !(await settleUnsavedWork())) return;
+            // Results that arrive from here until the new project is in place wait, so none lands between.
+            late.hold();
             if (!opts?.skipSaveCurrent && projectPath && !projectNewerVersion) {
                 const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
                     const msg = e instanceof Error ? e.message : String(e);
@@ -3536,7 +3585,12 @@ ${recoveredPath}`, {
                 ? selectedPath.replace(/[/\\][^/\\]+$/, '')
                 : selectedPath;
             setIsProjectLoading(true);
+            await late.flush(folderPath);
             const project = await loadProjectFromFolder(folderPath);
+            if (folderPath !== projectPath) {
+                holdOpenRuns();
+                setProjectOwner(late.moveTo(folderPath));
+            }
             // Photo documents belong to the project that is being left.
             if (folderPath !== projectPath) resetPhotoEditor();
             setProjectRecovery(project.recovery || null);
@@ -3660,6 +3714,7 @@ ${recoveredPath}`, {
             const msg = e instanceof Error ? e.message : String(e);
             notify(`Project load failed: ${msg}`);
         } finally {
+            late.release();
             setIsProjectLoading(false);
             isHydratingRef.current = false;
         }
@@ -3730,10 +3785,13 @@ It may have been moved or deleted.`);
                 }
                 return false;
             }
+            if (!(await settleUnsavedWork())) return false;
+            late.hold();
             if (projectPath && !projectNewerVersion) {
                 await saveProjectAt(undefined, { throwOnError: true });
             }
             handleCloseProject();
+            late.release();
             const trimmedName = name.trim() || 'Untitled Project';
             resetStoryBible({
                 ...INITIAL_BIBLE,
@@ -3768,6 +3826,7 @@ It may have been moved or deleted.`);
             return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
+            late.release();
             notify(`Could not create the new project: ${msg}`);
             return false;
         }
@@ -4069,14 +4128,20 @@ It may have been moved or deleted.`);
     // recent edits could be silently lost. Aborts the close (keeping the project open) if the
     // save fails, instead of discarding unsaved work anyway.
     const handleCloseProjectFromMenu = async () => {
-        if (projectPath && !projectNewerVersion) {
-            const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
-                notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
-                return null;
-            });
-            if (!saved) return;
+        if (!(await settleUnsavedWork())) return;
+        late.hold();
+        try {
+            if (projectPath && !projectNewerVersion) {
+                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                    notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
+                    return null;
+                });
+                if (!saved) return;
+            }
+            handleCloseProject();
+        } finally {
+            late.release();
         }
-        handleCloseProject();
     };
 
     const handleCloseProject = () => {
@@ -4084,6 +4149,8 @@ It may have been moved or deleted.`);
             window.clearTimeout(autosaveTimerRef.current);
             autosaveTimerRef.current = null;
         }
+        holdOpenRuns();
+        setProjectOwner(late.moveTo(null));
         setProjectPath(null);
         const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
         localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
@@ -8314,6 +8381,7 @@ It may have been moved or deleted.`);
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
     const projectPathRef = useRef(projectPath);
+    useEffect(() => { if (projectPath) late.named(projectPath); }, [late, projectPath]);
     // Read by agent flows that save the open project before switching: a read-only (newer-format) project has nothing to save.
     const projectNewerVersionRef = useRef(projectNewerVersion);
     projectNewerVersionRef.current = projectNewerVersion;
@@ -8402,6 +8470,7 @@ It may have been moved or deleted.`);
                 } finally {
                     window.clearInterval(heartbeat);
                     closing = false;
+                    if (outcome === 'close') await lateRef.current?.flush();
                     if (outcome === 'close') api.confirmReadyToClose();
                     else api.cancelClose?.();
                 }
@@ -9807,10 +9876,11 @@ It may have been moved or deleted.`);
 
         const renderProjectHub = (teamMode: boolean) => (
             <ProjectHubWorkspace
+                        key={projectOwner.id}
                         chatPanel={teamMode ? undefined : projectChatPanel}
                         teamMode={teamMode}
                         storyBible={storyBible}
-                        setStoryBible={setStoryBible}
+                        setStoryBible={ownedSetters.setStoryBible}
                         projectPath={projectPath}
                         projectName={projectName}
                         onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
@@ -9818,7 +9888,7 @@ It may have been moved or deleted.`);
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}
-                        setProjectCollaboration={setProjectCollaboration}
+                        setProjectCollaboration={ownedSetters.setProjectCollaboration}
                         syncStatus={projectSyncStatus}
                         activeProfileName={activeProfile?.name || user?.name || ''}
                         onReloadProject={handleReloadProject}
@@ -9835,7 +9905,7 @@ It may have been moved or deleted.`);
                         shotPrompts={shotPrompts}
                         timelineClipCount={timelineClips.length}
                         studioContext={mcpContextRef.current}
-                        setShotPrompts={setShotPrompts}
+                        setShotPrompts={ownedSetters.setShotPrompts}
                         onRoughCutReady={async (newMedia) => {
                             if (!newMedia.length) return;
                             // Clips from an earlier export: filming a shot again and exporting again swaps its clip.
@@ -9883,9 +9953,9 @@ Or add the new clips after the last one?`,
                         }}
                         apiKeyReady={apiKeyReady}
                         setApiKeyReady={setApiKeyReady}
-                        setMediaItems={setMediaItems}
+                        setMediaItems={ownedSetters.setMediaItems}
                         references={references}
-                        setReferences={setReferences}
+                        setReferences={ownedSetters.setReferences}
                         recentProjects={recentProjects}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onCreateNewProject={handleCreateNewProject}

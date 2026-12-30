@@ -1,4 +1,5 @@
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
+import { projectSerial } from '../services/lateResults';
 import { ScrollStrip } from '../components/calm/CalmParts';
 import { chosenPlatforms } from '../services/publishPlan';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
@@ -3282,7 +3283,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateAllPrompts = async () => {
         setIsLoading("Writing prompts for all assets...");
+        const startedIn = projectSerial();
         for (const ref of references) {
+            if (projectSerial() !== startedIn) break;
             if (!ref.prompt || ref.prompt === ref.description) {
                 try {
                     const { prompt, tags } = await generateReferenceDetails(
@@ -4352,8 +4355,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             retry: () => handleGenerateAllVideos(readyShots),
             open: () => setActivePhase('filming'),
         });
+        const startedIn = projectSerial();
         for (const shot of readyShots) {
-            if (cancelled) break;
+            if (cancelled || projectSerial() !== startedIn) break;
             try {
                 batchTask.update({ message: `Filming ${formatShotLabel(shot)} · ${generatedCount + failedCount + 1} of ${readyShots.length}` });
                 const generated = await handleGenerateShotVideo(shot.shot);
@@ -4427,7 +4431,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         setIsLoading(`Re-filming ${readyShots.length} continuity-priority shots...`);
         let generatedCount = 0;
+        const startedIn = projectSerial();
         for (const shot of readyShots) {
+            if (projectSerial() !== startedIn) break;
             try {
                 await handleGenerateShotVideo(shot.shot);
                 generatedCount += 1;
@@ -4808,7 +4814,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const handleReviewShotVideos = async (shotNumbers: number[], options: { compareVersions?: boolean; force?: boolean } = {}) => {
         setError(null);
         const failures: string[] = [];
+        const startedIn = projectSerial();
         for (const shotNumber of shotNumbers) {
+            if (projectSerial() !== startedIn) break;
             const entry = shotPrompts.find((item) => item.shot === shotNumber);
             try {
                 const result = await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, {

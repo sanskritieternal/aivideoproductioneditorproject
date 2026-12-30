@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { writeLateResults } from './lateResultsWrite.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
@@ -167,3 +168,15 @@ test('a file saved under the old numbered name is left alone while nothing chang
     assert.deepEqual(project().projectHub.shotPrompts[0].imageVersionPaths, [legacy]);
   });
 });
+
+test('a result that arrives after its project was closed is saved into that project (F-0011)', async () => {
+  await withDisk(async (folder) => {
+    await saveProjectToFolder(folder, snapshot({ projectHub: { shotPrompts: [shot(1, { imageUrl: png('first') }), shot(2)] } }), 'Film A');
+    await writeLateResults(folder, [{ field: 'shotPrompts', value: (previous: any[]) => previous.map((item) => (item.shot === 2 ? { ...item, videoUrl: data('video/mp4', 'late clip') } : item)) }], (shots) => shots);
+    const after = await reload(folder);
+    assert.equal(await textOf(after.projectHub.shotPrompts[1].videoUrl), 'late clip');
+    assert.equal(await textOf(after.projectHub.shotPrompts[0].imageUrl), 'first');
+    assert.equal(after.name, 'Film A');
+  });
+});
+

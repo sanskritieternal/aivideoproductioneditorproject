@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 38 |
 | Owner list (O-, L-) | 133 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1028 (listed at the end) |
+| Completed or closed tracker rows | 1030 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -208,8 +208,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
+| L-44 | Open | Keep jobs running in the background for a project you have left (step two of the project switching work) | Its own work package: batches and the Autonomous run carry on for the old project while you work in another. |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
-| O-350 | Open | Talk through how running jobs behave when you switch project (audit F-0009, F-0011) | You asked on 2026-12-30 to discuss this in depth after the rest of the audit work is done. My suggestion was two steps:… |
 | O-351 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Not pushed, merged or released. Not seen working, because they need a paid AI call or a native window: the replace ques… |
 
 ## 3. Plans in future-improvements/
@@ -312,7 +312,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1028 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1030 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -609,6 +609,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1181 | Completed | Leaving the Images page threw away the prompt, references and moodboard |
 | APP-1182 | Completed | Everything in Reel Maker was lost on opening another page |
 | APP-1183 | Completed | Leaving ScriptFlow while it wrote or filmed lost the results |
+| APP-1184 | Completed | A running batch or generation kept going after you opened another project and wrote into that project's shots |
+| APP-1185 | Completed | An Autonomous run could carry on inside another project after it waited for you |
 | APP-119 | Completed | More Genre chips and decade Era chips on the World page |
 | APP-120 | Completed | Character sheet: 32 expressions instead of 8 |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |

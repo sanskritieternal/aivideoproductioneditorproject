@@ -2647,7 +2647,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
   };
 
-  return withBackgroundJobs(tools, () => ctx.getState().shotPrompts);
+  return withBackgroundJobs(tools, () => ctx.getState().shotPrompts, () => ctx.getState().projectPath);
 };
 
 
@@ -2680,6 +2680,7 @@ const jobSize = (tool: string, args: Record<string, unknown>) => {
 export const withBackgroundJobs = (
   tools: Record<string, (args: any) => Promise<unknown>>,
   getShots: () => ShotPrompt[],
+  getProjectPath: () => string | null = () => null,
 ): Record<string, (args: any) => Promise<unknown>> => {
   const jobs = new Map<string, AgentJob>();
   const wrapped: Record<string, (args: any) => Promise<unknown>> = { ...tools };
@@ -2711,7 +2712,11 @@ export const withBackgroundJobs = (
           throw new Error(`Shot(s) ${shots.filter((shot) => busyJob.shots?.includes(shot)).join(', ')} are already rendering in job ${busyJob.id}; wait for it (project_job_status) before re-rendering them.`);
         }
       }
-      if (!background) { const result = await run(args); await saveSoon(); return result; }
+      // Once another project is open, a generation started here sends nothing more (audit F-0011).
+      const startedIn = getProjectPath();
+      const asked = asCancelCheck(args.__isCancelled);
+      const left = () => Boolean(startedIn) && getProjectPath() !== startedIn;
+      if (!background) { const result = await run({ ...args, __isCancelled: () => left() || Boolean(asked?.()) }); await saveSoon(); return result; }
       const current = getShots();
       const job: AgentJob = {
         id: `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2723,7 +2728,7 @@ export const withBackgroundJobs = (
       };
       jobs.set(job.id, job);
       const endGuard = beginBatchGuard();
-      run({ ...args, __isCancelled: () => job.cancelRequested === true }).then((result) => {
+      run({ ...args, __isCancelled: () => left() || job.cancelRequested === true }).then((result) => {
         job.status = job.cancelRequested ? 'cancelled' : 'done';
         job.result = result;
         return saveSoon();

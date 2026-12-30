@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
@@ -126,10 +127,11 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     );
     if (!agreed) return;
     cancelRef.current = false;
+    const startedIn = projectSerial();
     let made = 0;
     let lastError = '';
     for (let index = 0; index < lines.length; index += 1) {
-      if (cancelRef.current) break;
+      if (cancelRef.current || projectSerial() !== startedIn) break;
       const line = lines[index];
       setBusy(`Recording line ${index + 1} of ${lines.length}`);
       try {
