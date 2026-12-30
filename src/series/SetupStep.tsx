@@ -28,7 +28,8 @@ const Control: React.FC<{ field: SetupField; value: unknown; onSet: (value: stri
   return <><DraftInput id={id} list={list} delay={PAUSE} className="app-input w-full text-sm" value={String(value ?? '')} placeholder="Follows the app" onChange={(text) => onSet(text || undefined)} />{list && <datalist id={list}>{models.map((model) => <option key={model} value={model} />)}</datalist>}</>;
 };
 
-export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
+export const SetupStep: React.FC<StepProps> = ({ series, change, project }) => {
+  const browse = async () => { const folder = await project?.pickFolder?.(); if (folder) await change((entry) => ({ ...entry, folder })); };
   const setup = series.setup ?? {};
   const text = useTextModel();
   const [progress, setProgress] = React.useState('');
@@ -90,7 +91,7 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
         ))}
         <Panel title="Folder for the episode projects">
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="block text-xs text-fg-muted">Series folder<DraftInput key={series.id} delay={PAUSE} className="app-input mt-1 w-full text-sm text-fg" value={series.folder ?? ''} placeholder="Chosen when you send the first episode" onChange={(folder) => { void change((entry) => ({ ...entry, folder: folder || undefined })); }} /></label>
+            <div className="flex items-end gap-2"><label className="block min-w-0 flex-1 text-xs text-fg-muted">Series folder<DraftInput key={series.id} delay={PAUSE} className="app-input mt-1 w-full text-sm text-fg" value={series.folder ?? ''} placeholder="Chosen when you send the first episode" onChange={(folder) => { void change((entry) => ({ ...entry, folder: folder || undefined })); }} /></label>{project?.pickFolder && <button type="button" className="app-button app-secondary" onClick={() => { void browse(); }}>Browse</button>}</div>
             <label className="block text-xs text-fg-muted">Folder name<DraftInput key={series.id} delay={PAUSE} className="app-input mt-1 w-full text-sm text-fg" value={series.folderPattern ?? ''} placeholder="S{season}E{episode} - {title}" onChange={(folderPattern) => { void change((entry) => ({ ...entry, folderPattern: folderPattern || undefined })); }} /></label>
           </div>
           <p className="text-xs text-fg-muted">"Send episode" makes the project inside the series folder with this name. You can still choose another folder for one episode.</p>
@@ -104,7 +105,7 @@ export const SetupStep: React.FC<StepProps> = ({ series, change }) => {
           <dl className="space-y-1 text-xs">
             {rows.map((field) => <div key={field.key} className="flex justify-between gap-2"><dt className="text-fg-muted">{field.label}</dt><dd className="min-w-0 break-words text-right text-fg">{typeof setup[field.key] === 'boolean' ? (setup[field.key] ? 'On' : 'Off') : String(setup[field.key])}</dd></div>)}
           </dl>
-          {rows.length > 0 && <p className="text-[11px] text-fg-muted">They go into: {[...new Set(rows.map((field) => field.goesTo))].join(', ')}. {Object.keys(preview.hub).length + Object.keys(preview.setup).length + Object.keys(preview.bible).length} saved fields of a project.</p>}
+          {rows.length > 0 && <p className="text-[11px] text-fg-muted">They go into: {[...new Set(rows.map((field) => field.goesTo))].join(', ')}. {Object.keys(preview.hub).length + Object.keys(preview.setup).length + Object.keys(preview.bible).length + (preview.musicSource ? 1 : 0) + (preview.narratorRule ? 1 : 0)} saved fields of a project.</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="app-button app-secondary" onClick={() => { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(cleanSetup(setup))); notify('Saved as your defaults for new series.', { tone: 'success' }); } catch { notify('Your defaults could not be saved.', { tone: 'error' }); } }}>Save as my defaults</button>
             <button type="button" className="app-button app-secondary" onClick={() => { const mine = readDefaults(); if (!Object.keys(mine).length) { notify('You have not saved any defaults yet.', { tone: 'warning' }); return; } void change((entry) => ({ ...entry, setup: { ...mine, ...(entry.setup ?? {}) } })); notify('Your defaults fill the fields that are empty here.', { tone: 'success' }); }}>Use my defaults</button>

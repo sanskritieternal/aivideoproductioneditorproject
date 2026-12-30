@@ -365,7 +365,7 @@ const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'
 const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
 import type { SeriesProject } from './series/SeriesBuilder';
 // plan 108 follow-up: intro and end card on the real timeline
-import { packagedClips, packMediaItem, packTimelineClip, planForEpisode } from './series/timelineBridge';
+import { packagedClips, packKey, packMediaItem, packPending, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
 import { heldReason, waitForAutonomousEnd } from './series/autonomousWait.ts';
@@ -1237,20 +1237,25 @@ function App() {
         setStoryBibleWithHistory(nextStoryBible);
     }, [setStoryBibleWithHistory]);
     // Plan 108: a project made from a series episode gets the series intro and end card in its export (the saved timeline is not changed).
-    const [seriesPackPlan, setSeriesPackPlan] = useState<PackagingPlan | null>(null);
+    // Kept with the episode it was read for, so another project's intro is never used and an export waits for its own.
+    const [seriesPack, setSeriesPack] = useState<{ key: string; plan: PackagingPlan | null }>({ key: '', plan: null });
     const seriesLinkSeriesId = storyBible.seriesEpisode?.seriesId;
     const seriesLinkEpisodeId = storyBible.seriesEpisode?.episodeId;
     const seriesLinkSeconds = storyBible.seriesEpisode?.episodeSeconds;
     useEffect(() => {
         // Read as soon as the project is open, not only on the Export page: an autonomous run makes the final video before anyone opens that page (APP-1152).
         // It is read again each time the page changes, so a change to the intro or end card is picked up when the Export page is opened.
-        if (!seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
+        const key = packKey({ seriesId: seriesLinkSeriesId, episodeId: seriesLinkEpisodeId });
+        if (!seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPack({ key, plan: null }); return undefined; }
         let off = false;
         getSeriesStore().get(seriesLinkSeriesId)
-            .then((series) => { if (!off) setSeriesPackPlan(planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds)); })
-            .catch(() => { if (!off) setSeriesPackPlan(null); });
+            .then((series) => { if (!off) setSeriesPack({ key, plan: planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds) }); })
+            .catch(() => { if (!off) setSeriesPack({ key, plan: null }); });
         return () => { off = true; };
     }, [activeWorkspace, seriesLinkSeriesId, seriesLinkEpisodeId, seriesLinkSeconds]);
+    const seriesPackLink = { seriesId: seriesLinkSeriesId, episodeId: seriesLinkEpisodeId };
+    const seriesPackPending = packPending(seriesPackLink, seriesPack.key);
+    const seriesPackPlan = seriesPack.key === packKey(seriesPackLink) ? seriesPack.plan : null;
     const exportPackaged = useMemo(() => {
         if (!seriesPackPlan) return null;
         const made = packagedClips(timelineClips, mediaItems, seriesPackPlan);
@@ -10654,7 +10659,7 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
-            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
+            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} packPending={seriesPackPending} />;
             default: {
                 // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
                 const studioTool = findStudioTool(activeWorkspace);

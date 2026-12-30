@@ -2,6 +2,7 @@
  * The hook, turn and cliffhanger check (plan 103, IMP-02). The text model judges, in any language, and names the line it means. A line that is
  * not in the script is not shown as proof. Pure: the caller hands over the question function.
  */
+import { shapeOf } from './seriesShape.ts';
 import { asText, findQuote, readJson, textMark } from './textMatch.ts';
 
 export type Ask = (prompt: string, schema: Record<string, unknown>) => Promise<string>;
@@ -16,7 +17,7 @@ const IDS: CheckId[] = ['hook', 'turn', 'cliffhanger'];
 const itemSchema = { type: 'OBJECT', properties: { found: { type: 'BOOLEAN' }, quote: { type: 'STRING' }, why: { type: 'STRING' } }, required: ['found', 'quote', 'why'] };
 export const CHECK_SCHEMA = { type: 'OBJECT', properties: { hook: itemSchema, turn: itemSchema, cliffhanger: itemSchema }, required: IDS };
 
-export const checkPrompt = (script: string, seconds = 90): string => `You check one episode of a short vertical drama of about ${seconds} seconds. The script can be in any language, or in a mix of languages. Judge what happens, not which words are used.
+export const checkPrompt = (script: string, seconds = 90, format?: string): string => `You check one episode of a ${shapeOf(format).vertical ? 'short vertical drama' : 'drama series'} of about ${seconds} seconds. The script can be in any language, or in a mix of languages. Judge what happens, not which words are used.
 
 hook: in the first part something happens or is said that makes a viewer want an answer at once.
 turn: in the middle something changes what the viewer believed, or changes who has the upper hand.
@@ -48,9 +49,9 @@ export const readCheck = (script: string, answer: string): ScriptCheck => {
   };
 };
 
-export const checkScript = async (script: string, ask: Ask, seconds?: number): Promise<ScriptCheck> => {
+export const checkScript = async (script: string, ask: Ask, seconds?: number, format?: string): Promise<ScriptCheck> => {
   if (!script.trim()) throw new Error('Write the script first.');
-  return readCheck(script, await ask(checkPrompt(script, seconds), CHECK_SCHEMA));
+  return readCheck(script, await ask(checkPrompt(script, seconds, format), CHECK_SCHEMA));
 };
 
 /** The result still belongs to this text. */

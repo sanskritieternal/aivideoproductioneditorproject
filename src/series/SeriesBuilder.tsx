@@ -22,7 +22,7 @@ import { WorldStep } from './WorldStep';
 import { genreCard } from './genreCards';
 import { languageName } from './seriesAi';
 import { findEpisode, newId, newSeries, seriesFromProject } from './series';
-import { buildEpisodeProject, episodeFolderPath, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
+import { buildEpisodeProject, chooseEpisodeFolder, episodeProjectName, isOpenEpisode, makeFinal, recordFinal, recordSend, refreshLocks, sendProblem } from './sendEpisode';
 import { saveFile } from './seriesUi';
 import { refreshStoryText } from './storyText';
 import { mergeSlice } from './worldbook';
@@ -31,6 +31,8 @@ import { backupName, makeBackup, parseBackup, restoreBackup } from './store';
 import type { Series } from './types';
 import { getSeriesStore, notifySeriesChanged, useSeries } from './useSeries';
 import { writeProjectHubUiPrefs } from '../workspaces/project-hub/hubPrefs';
+import { changeProjectMusicSource } from '../services/musicSource';
+import { seriesShape } from './seriesShape';
 
 type ProjectState = { storyBible: StoryBible; references: ReferenceItem[]; shotPrompts: ShotPrompt[] };
 export type SeriesProject = SeriesProjectExtras & {
@@ -69,7 +71,7 @@ export type StepProps = SeriesPageProps & {
   episodeId: string;
   pick: (episodeId: string) => void;
   goTo: (step: StepId) => void;
-  actions: { send: (episodeId: string, options?: { stay?: boolean }) => Promise<void>; makeFinal: () => Promise<void>; updateOpen: () => Promise<void>; openLast: (episodeId: string) => Promise<void> };
+  actions: { send: (episodeId: string, options?: { stay?: boolean; otherFolder?: boolean }) => Promise<void>; makeFinal: () => Promise<void>; updateOpen: () => Promise<void>; openLast: (episodeId: string) => Promise<void> };
   sending: boolean;
 };
 
@@ -125,8 +127,11 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
       if (!project?.createNew || !project.pickFolder) { notify('Making a project needs the desktop app, which picks the folder and saves it.', { tone: 'warning' }); return; }
       setSending(true);
       try {
-        const folder = episodeFolderPath(fresh, id) || await project.pickFolder();
-        if (!folder) return;
+        const chosen = await chooseEpisodeFolder(fresh, id, project.pickFolder, { other: options?.otherFolder });
+        if (!chosen) return;
+        const { folder, seriesFolder } = chosen;
+        // Chosen once: the next episode gets its own folder inside the same series folder (audit F-0074).
+        if (seriesFolder) await change((entry) => ({ ...entry, folder: seriesFolder }));
         const name = episodeProjectName(fresh, id);
         const empty = await project.createNew(folder, name);
         if (!empty) return;
@@ -141,10 +146,11 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
           project.stage!.apply!({ setDesign: glue.project.setDesign, choreography: glue.project.choreography, appliedMark: glue.project.appliedMark, sceneApplied: Boolean(glue.project.setDesign), scoresAdded: glue.scoresAdded, note: glue.notes.join(' ') });
           if (glue.notes.length) notify(glue.notes.join(' '), { tone: 'success' });
         }
+        if (made.setup.musicSource) changeProjectMusicSource(made.setup.musicSource);
         writeProjectHubUiPrefs(folder.trim().toLowerCase(), { ...made.setup.hub, ...(Object.keys(made.setup.setup).length ? { setup: made.setup.setup } : {}) } as Parameters<typeof writeProjectHubUiPrefs>[1]);
         await change((entry) => recordSend(entry, id, { path: folder, name }, now));
         const shape = resolveSetup(fresh, findEpisode(fresh, id)?.episode);
-        notify(`"${name}" is a new project now: ${shape.format ?? '9:16'}, ${shape.videoResolution ?? '480p'} draft. The project that was open was saved first.`, { tone: 'success' });
+        notify(`"${name}" is a new project now: ${seriesShape(fresh, findEpisode(fresh, id)?.episode).format}, ${shape.videoResolution ?? '480p'} draft. The project that was open was saved first.`, { tone: 'success' });
         // A season run stays on the Series page; one episode sent by hand goes to its script.
         if (!options?.stay) project.show('PROJECT', 'script');
       } catch (problemHere) { say(problemHere); } finally { setSending(false); }
@@ -223,6 +229,7 @@ export const SeriesBuilder: React.FC<SeriesPageProps> = (props) => {
           <label className="text-xs text-fg-muted">Open series <select className="app-select mt-1 text-sm" value={series.id} onChange={(event) => { open(event.target.value); setPicked(''); }}>{all.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label>
           <button type="button" className="app-button app-secondary" onClick={() => { void start(); }}>New series</button>
           {copyButton}
+          {found && <button type="button" className="app-button app-secondary" disabled={sending} onClick={() => { void actions.send(episodeId, { otherFolder: true }); }}>Send episode {found.number} to another folder</button>}
           <button type="button" className="app-button app-secondary" onClick={() => saveFile(backupName([series]), makeBackup([series]))}>Save a backup</button>
           {all.length > 1 && <button type="button" className="app-button app-secondary" onClick={() => saveFile(backupName(all), makeBackup(all))}>Save all series</button>}
           {backupButtons}

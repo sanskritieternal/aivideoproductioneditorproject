@@ -11,6 +11,7 @@ Use this page to turn your timeline into finished files. It has the same name, E
 - Export the entire sequence or an In/Out range.
 - Add overlays, timecode, brand kit logos, captions or an output LUT.
 - Queue several jobs.
+- For a project made from a series episode, the series intro and end card are part of every export. Right after such a project is opened the page shows "Reading the series intro and end card..." for a moment; add and render work when it is done.
 
 ## Steps
 1. Add clips to the timeline and save the project in a folder.

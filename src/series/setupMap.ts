@@ -34,9 +34,9 @@ export const SETUP_FIELDS: SetupField[] = [
   { key: 'clipSeconds', group: 'Clips', label: 'Seconds per clip', kind: 'select', options: [{ value: 'auto', label: 'Auto' }, ...['4', '5', '6', '8', '10', '12'].map((value) => ({ value, label: `${value} s` }))], hint: 'The model\'s own lengths.', goesTo: 'Seconds per clip' },
   { key: 'frameChaining', group: 'Clips', label: 'Frame chaining', kind: 'switch', hint: 'Each clip starts from the last frame of the one before.', goesTo: 'Frame chaining' },
   { key: 'voiceMode', group: 'Voice and music', label: 'Voice mode', kind: 'select', options: opt('Automatic', 'Video model speaks', 'Recorded voiceover', 'No voice'), hint: 'How voices are made.', goesTo: 'Voice mode' },
-  { key: 'narrator', group: 'Voice and music', label: 'Narrator', kind: 'select', options: opt('Off', 'Off-screen narrator'), hint: 'The series narrator. It also speaks the recap.', goesTo: 'Narrator' },
-  { key: 'oneVoicePerCharacter', group: 'Voice and music', label: 'One voice per character', kind: 'switch', hint: 'Keeps each character\'s voice the same in every episode.', goesTo: 'Voice rule' },
-  { key: 'music', group: 'Voice and music', label: 'Music', kind: 'select', options: opt('None', 'Auto-pick', 'Own file', 'Generate'), hint: 'The music card of the Setup page.', goesTo: 'Music' },
+  { key: 'narrator', group: 'Voice and music', label: 'Narrator', kind: 'select', options: opt('Off', 'Off-screen narrator'), hint: 'The series narrator. It also speaks the recap.', goesTo: 'Production guidelines' },
+  { key: 'oneVoicePerCharacter', group: 'Voice and music', label: 'One voice per character', kind: 'switch', hint: 'Keeps each character\'s voice the same in every episode.', goesTo: 'On-screen speakers' },
+  { key: 'music', group: 'Voice and music', label: 'Music', kind: 'select', options: opt('None', 'Auto-pick', 'Own file', 'Generate'), hint: 'None and Own file: the video model makes no music. Auto-pick: the model\'s own music. Generate: built from the shot cues.', goesTo: 'Music source' },
   { key: 'quality', group: 'Quality and export', label: 'Quality preset', kind: 'select', options: [{ value: 'draft', label: 'Draft (cheap, fast)' }, { value: 'standard', label: 'Standard' }, { value: 'final', label: 'Final (best)' }, { value: 'custom', label: 'Custom' }], hint: 'A preset sets picture size, video resolution and the continuity switches together.', goesTo: 'Quality preset' },
   { key: 'exportTarget', group: 'Quality and export', label: 'Export target', kind: 'select', options: EXPORT_TARGETS.map((target) => ({ value: target.id, label: target.label })), hint: 'Where the finished video goes.', goesTo: 'Export target' },
   { key: 'contextMemory', group: 'Quality and export', label: 'Context memory', kind: 'switch', hint: 'Keeps story context across shots.', goesTo: 'Context memory' },
@@ -72,7 +72,17 @@ export type ProjectFromSetup = {
   bible: Partial<StoryBible>;
   /** The Setup page's saved prefs for this project (quality, export target, run mode, pause). */
   setup: ProjectSetupPrefs;
+  /** The "Music source" of the project, which is saved next to the bible. */
+  musicSource?: 'model' | 'cues' | 'none';
+  /** A line for the project's production guidelines: the project has no narrator switch of its own. */
+  narratorRule?: string;
   hub: { referenceImageModel?: string; videoModel?: string; imageSize?: '1K' | '2K' | '4K'; videoSeconds?: number; aspectRatio?: string; useGeminiContextMemory?: boolean; useStoryboardContinuityAutoRefine?: boolean; useFilmingContinuityAutoRefine?: boolean };
+};
+const VOICE_MODES: Record<string, StoryBible['voiceSource']> = { Automatic: 'auto', 'Video model speaks': 'model', 'Recorded voiceover': 'provider', 'No voice': 'none' };
+const MUSIC_KINDS: Record<string, ProjectFromSetup['musicSource']> = { None: 'none', 'Auto-pick': 'model', 'Own file': 'none', Generate: 'cues' };
+const NARRATOR_RULES: Record<string, string> = {
+  Off: 'No off-screen narrator: every spoken line is said by a character on screen.',
+  'Off-screen narrator': 'The story is told by one off-screen narrator, who is never seen on screen.',
 };
 /** The saved fields of a project that a series setup fills. A key the series does not set is left out, so the project keeps its own. */
 export const setupToProject = (setup: SeriesSetup): ProjectFromSetup => {
@@ -95,7 +105,14 @@ export const setupToProject = (setup: SeriesSetup): ProjectFromSetup => {
   if (setup.pauseRule) prefs.pauseMode = setup.pauseRule;
   if (setup.limitSpending && setup.amountPerEpisode > 0) prefs.spendLimit = setup.amountPerEpisode;
   if (setup.music && setup.music !== 'None') bible.musicMix = { volume: 0.3, duck: true };
-  return { bible, setup: prefs, hub };
+  if (setup.frameChaining !== undefined) bible.frameMode = setup.frameChaining ? 'auto-chain' : 'manual';
+  const voice = VOICE_MODES[setup.voiceMode ?? ''];
+  if (voice) bible.voiceSource = voice;
+  // 'auto' gives a speaking character their locked voice; 'speaks' leaves the voice to the video model.
+  if (setup.oneVoicePerCharacter !== undefined) bible.dialogueVoice = setup.oneVoicePerCharacter ? 'auto' : 'speaks';
+  const musicSource = MUSIC_KINDS[setup.music ?? ''];
+  const narratorRule = NARRATOR_RULES[setup.narrator ?? ''];
+  return { bible, setup: prefs, hub, ...(musicSource ? { musicSource } : {}), ...(narratorRule ? { narratorRule } : {}) };
 };
 export const setupIsEmpty = (setup: SeriesSetup | undefined): boolean => !setup || Object.keys(cleanSetup(setup)).length === 0;
 /** The keys where a project's setup differs from the series setup it started with: those the owner changed there and an update must not overwrite. */
