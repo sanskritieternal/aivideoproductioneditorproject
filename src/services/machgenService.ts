@@ -1,3 +1,4 @@
+import { forgetJob } from './providerJobLedger.ts';
 import { keepJob, retryCheck } from './paidJobs.ts';
 import { providerFetch } from './providerAbort.ts';
 import type { MediaItem } from '../types.ts';
@@ -99,8 +100,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
       const state = (await poll.json()) as MachgenTaskStatus;
       if (state.status === 'COMPLETED') {
         task.complete();
-        kept.done();
-        return state;
+        return state; // kept until the file is downloaded
       }
       if (state.status === 'FAILED') kept.done();
       if (state.status === 'FAILED') throw new Error(`MachGen failed: ${state.error_msg || 'unknown error'}`);
@@ -121,7 +121,9 @@ const downloadAsset = async (state: MachgenTaskStatus, kind: 'image' | 'video') 
   const url = assetUrl.startsWith('http') ? assetUrl : `${BASE_URL}${assetUrl.startsWith('/') ? '' : '/'}${assetUrl}`;
   const response = await providerFetch(url, { headers: url.startsWith(BASE_URL) ? authHeaders() : {} });
   if (!response.ok) throw new Error(`MachGen download failed (${response.status}).`);
-  return URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  forgetJob(`machgen:${state.task_id}`);
+  return URL.createObjectURL(blob);
 };
 
 // ---------------------------------------------------------------------------

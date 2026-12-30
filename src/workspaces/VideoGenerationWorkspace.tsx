@@ -1,3 +1,4 @@
+import { notify } from '../services/appDialogs';
 import { formatAspectRatio } from './imageGen/imageGenModelUtils';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1801,8 +1802,13 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           throw new Error('Unsupported model selection.');
       }
 
-      if (generationOperationRef.current !== operationId) return;
       const itemWithMeta = { ...item, generatedBy: modelOption?.label };
+      // A clip that arrives after Stop waiting is already paid for: it goes to the media list all the same (audit F-0496).
+      if (generationOperationRef.current !== operationId) {
+        onAddGeneratedMedia(itemWithMeta);
+        notify('The clip you stopped waiting for has arrived. It is in the Media Bin.', { tone: 'success' });
+        return;
+      }
       onAddGeneratedMedia(itemWithMeta);
       { const evidenceRecord = findModelCapability(modelId, 'video-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'video', outputType: 'video', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));

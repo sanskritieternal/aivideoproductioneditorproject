@@ -212,11 +212,17 @@ export const AVATAR_TOOL_MODULE: StudioToolModule = {
         });
         const source = ctx.getState().mediaItems.find((item) => item.id === args.videoMediaId);
         const services = await avatarServices.get();
-        const item = await services.swapCharacter({
+        let item: MediaItem;
+        try {
+        item = await services.swapCharacter({
           videoUrl, videoName: source?.name || 'video', mediaId: source?.id, people, modelId: swapModel(String(args.model ?? SWAP_MODELS[0].id)).id, consent: check.consent,
           resolution: args.resolution === '1080P' ? '1080P' : '768P', prompt: typeof args.prompt === 'string' ? args.prompt : '',
           ...(typeof args.start === 'number' ? { start: args.start } : {}), ...(typeof args.seconds === 'number' ? { seconds: args.seconds } : {}),
         });
+        } catch (error) {
+          (error as { parts?: MediaItem[] })?.parts?.forEach((part) => ctx.actions.addMediaItem(part));
+          throw error;
+        }
         ctx.actions.addMediaItem(item);
         return { item: mediaSummary(item), exportLabel: 'The export shows an "AI-generated content" label by default while this clip is in the film.' };
       },

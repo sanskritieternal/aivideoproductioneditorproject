@@ -78,6 +78,10 @@ export const runCharacterSwap = async (request: SwapRequest, given?: SwapDeps): 
   for (const person of people) pictures.push({ ...person, imageUrl: await deps.upload(await deps.load(person.imageUrl), 'character') });
 
   const made: Blob[] = [];
+  // Parts already made were paid for: a later failure hands them over instead of dropping them (audit F-0128).
+  const failWithParts = (message: string): Error => Object.assign(new Error(made.length ? `${message} The ${made.length} part${made.length === 1 ? '' : 's'} before it ${made.length === 1 ? 'was' : 'were'} already paid and ${made.length === 1 ? 'is' : 'are'} in the Media Bin.` : message), {
+    parts: made.map((blob, index): MediaItem => ({ id: `swap-part-${Date.now()}-${index}`, type: 'video', url: deps.keep(blob), source: 'generated', generatedBy: model.label, duration: pieces[index].seconds, name: `${source.name.replace(/\.[a-z0-9]{2,4}$/i, '')} (swap part ${index + 1}).mp4` })),
+  });
   for (const [index, piece] of pieces.entries()) {
     const step = pieces.length > 1 ? ` (part ${index + 1} of ${pieces.length})` : '';
     onStatus?.(`${model.label} is making the clip${step}. This can take several minutes…`);
@@ -89,7 +93,7 @@ export const runCharacterSwap = async (request: SwapRequest, given?: SwapDeps): 
       made.push(await deps.load(url));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(index ? `Part ${index + 1} of ${pieces.length} failed: ${reason} The ${index} part${index === 1 ? '' : 's'} before it ${index === 1 ? 'was' : 'were'} already paid.` : reason);
+      throw failWithParts(index ? `Part ${index + 1} of ${pieces.length} failed: ${reason}` : reason);
     }
   }
 
@@ -101,7 +105,7 @@ export const runCharacterSwap = async (request: SwapRequest, given?: SwapDeps): 
     for (const [index, blob] of made.entries()) clips.push({ ...await deps.toBytes(blob), seconds: pieces[index].seconds });
     const joined = await deps.join!({ clips, fps: 30, soundFrom: original });
     if (joined.ok && joined.data) result = deps.toBlob({ data: joined.data, mimeType: joined.mimeType || 'video/mp4' });
-    else if (made.length > 1) throw new Error(`The parts could not be joined: ${joined.error || 'unknown error'}`);
+    else if (made.length > 1) throw failWithParts(`The parts could not be joined: ${joined.error || 'unknown error'}.`);
   }
   const name = people.map((person) => person.name).join(', ');
   return {

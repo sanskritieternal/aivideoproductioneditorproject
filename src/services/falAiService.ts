@@ -1407,7 +1407,7 @@ export const generateVideoWithFalKlingO3 = async (
         referenceInput.elements = referenceElements;
         output = await runFalQueue(model, referenceInput);
     } else {
-        output = await runFal(model, input);
+        output = await runFalQueue(model, input);
     }
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
@@ -1677,7 +1677,7 @@ export const generateVideoWithFalCreatifyAurora = async (
         input.audio_guidance_scale = opts.audioGuidanceScale;
     }
 
-    const output = await runFal(MODELS.CREATIFY_AURORA, input);
+    const output = await runFalQueue(MODELS.CREATIFY_AURORA, input);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1731,7 +1731,7 @@ export const generateVideoWithFalGrokImagineI2V = async (
         resolution: opts?.resolution || '720p',
     };
 
-    const output = await runFal(MODELS.GROK_IMAGINE_I2V, input);
+    const output = await runFalQueue(MODELS.GROK_IMAGINE_I2V, input);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {

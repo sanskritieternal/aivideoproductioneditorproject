@@ -121,7 +121,10 @@ const SwapTab: React.FC<Props> = ({ seed, mediaItems, references, avatars, onAdd
         notify(`The swap is done. "${item.name}" is in the Media Bin${taken ? ' and is a new take of the shot' : ''}.`, { tone: 'success' });
         if (alive.current) setResult({ item, before });
       })
-      .catch((error) => notify(`The swap failed: ${error instanceof Error ? error.message : String(error)}`, { tone: 'error' }))
+      .catch((error) => {
+        (error as { parts?: MediaItem[] })?.parts?.forEach((part) => onAddGeneratedMedia?.(part));
+        notify(`The swap failed: ${error instanceof Error ? error.message : String(error)}`, { tone: 'error' });
+      })
       .finally(() => { if (alive.current) setBusy(''); });
   };
 

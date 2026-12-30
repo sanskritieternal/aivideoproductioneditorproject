@@ -207,6 +207,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         generate: async (request) => {
           const { generateAvatarVideo } = await import('../services/avatarGeneration');
           const item = await generateAvatarVideo({ ...request, onStatus: setPresenterStatus });
+          onAddGeneratedMedia?.(item); // paid for: kept in the Media Bin whatever is changed next (audit F-0307)
           return { url: item.url, duration: item.duration };
         },
         fetchBytes: readBytes,

@@ -564,7 +564,10 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
     }
 
     input.onStatus?.('Sonilo: downloading audio...');
-    const { blob: audioBlob, extension } = await downloadAudioArtifact(taskId, audio);
+    const { blob: audioBlob, extension } = await downloadAudioArtifact(taskId, audio).catch((error) => {
+      kept.stop();
+      throw error;
+    });
     kept.done();
     const audioUrl = createObjectUrl(audioBlob);
 
