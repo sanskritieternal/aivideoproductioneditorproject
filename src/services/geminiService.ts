@@ -1516,7 +1516,8 @@ export const runChat = async (
     tools?: FunctionDeclaration[],
     systemInstruction?: string,
     /** `backend: 'local'` answers with the local model; a `model` with the Gemini backend forces that Gemini model. */
-    options?: { backend?: 'gemini' | 'local'; model?: string },
+    /** `images` go with the last message the user typed. */
+    options?: { backend?: 'gemini' | 'local'; model?: string; images?: { mimeType: string; data: string }[] },
 ): Promise<GenerateContentResponse> => {
     const useLocal = options?.backend === 'local';
     if (useLocal && !isLocalLlmReady()) throw new Error('No local model is set up. Choose one in Local AI, or pick another provider.');
@@ -1595,6 +1596,12 @@ export const runChat = async (
             return null;
         })
         .filter(Boolean);
+    if (options?.images?.length) {
+        const typed = [...contents].reverse().find((entry) => entry.role === 'user' && entry.parts.some((part: any) => typeof part.text === 'string'));
+        const imageParts = options.images.map((image) => ({ inlineData: image }));
+        if (typed) typed.parts = [...typed.parts, ...imageParts];
+        else contents.push({ role: 'user', parts: imageParts });
+    }
 
     let model: string;
     let config: any = {};

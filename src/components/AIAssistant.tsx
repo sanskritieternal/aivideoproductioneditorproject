@@ -1,3 +1,4 @@
+import { runToolLoop } from '../services/assistantToolLoop';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { noteUserMessage } from '../services/agentCall';
 import { smallAttachment } from '../services/attachmentShrink';
@@ -342,6 +343,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (prefill?.text) setInput(prefill.text);
   }, [prefill?.nonce, prefill?.text]);
   const [isLoading, setIsLoading] = useState(false);
+  const stopRef = useRef(false);
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
@@ -665,6 +667,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    // One turn at a time: Enter while the assistant works does nothing (audit F-0116). The typed text stays.
+    if (isLoading) return;
     if (!input.trim() && !image && pendingDocuments.length === 0) return;
 
     const userMessageText = input.trim();
@@ -697,6 +701,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
 
+    if (isAgentBackend && image) {
+      notify(`${agentLabel} cannot take pictures from this panel. Remove the picture, or choose Gemini or the local model.`);
+      return;
+    }
+
     if (isAgentBackend) {
       await handleLocalAgentTurn(userMessageText, attached);
       return;
@@ -718,54 +727,41 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setIsLoading(true);
 
     try {
-      if (image) {
-        const base64 = imageFile ? await fileToBase64(imageFile) : String(image.dataUrl || '').split(',')[1] || '';
+      const base64 = image ? (imageFile ? await fileToBase64(imageFile) : String(image.dataUrl || '').split(',')[1] || '') : '';
+      // The local model gets the picture in its own chat, with the history and the tools; nothing goes to another service (audit F-0112).
+      const images = image && agentChoice === 'local' ? [{ mimeType: image.type, data: base64 }] : undefined;
+      if (image && !images) {
         const responseText = await analyzeImage(userMessageText || 'Analyze this image.', { base64, mimeType: image.type });
         setMessages((prev) => [...prev, buildMessage('model', responseText)]);
         patchActiveThread({ attachments: [] });
         setImageFile(null);
       } else {
-        if (attached.length) patchActiveThread({ attachments: [] });
-        let currentHistory = [...newHistory];
-        while (true) {
-          const response = await runChat(currentHistory, mode, tools, systemInstruction, { backend: agentChoice === 'local' ? 'local' : 'gemini', model: modelChoice || undefined });
-          const functionCalls = response.functionCalls;
-
-          if (!functionCalls || functionCalls.length === 0) {
-            setMessages([...currentHistory, buildMessage('model', response.text, { grounding: extractGrounding(response) })]);
-            break;
-          }
-
-          const functionCallParts = extractFunctionCallParts(response);
-          currentHistory.push(buildMessage('model', '', { toolCalls: functionCallParts.length > 0 ? functionCallParts : functionCalls }));
-
-          const toolResponses = [];
-          for (const call of functionCalls) {
+        if (attached.length || image) patchActiveThread({ attachments: [] });
+        if (image) setImageFile(null);
+        stopRef.current = false;
+        await runToolLoop({
+          history: newHistory,
+          stopped: () => stopRef.current,
+          message: buildMessage,
+          emit: (entry) => setMessages((prev) => [...prev, entry]),
+          ask: async (history) => {
+            const response = await runChat(history, mode, tools, systemInstruction, { backend: agentChoice === 'local' ? 'local' : 'gemini', model: modelChoice || undefined, images });
+            return { text: response.text, calls: response.functionCalls?.map((call) => ({ id: call.id, name: call.name || '', args: call.args })), callParts: extractFunctionCallParts(response), grounding: extractGrounding(response) };
+          },
+          execute: async (call) => {
             const tool = toolExecutor[call.name];
-            if (tool) {
-              const result = await tool(call.args, { assistantProjectId: projectId, threadId: activeThreadId, contextId: assistantContextId });
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result },
-              });
-            } else {
-              toolResponses.push({
-                id: call.id,
-                name: call.name,
-                response: { result: { success: false, message: `Tool ${call.name} unavailable.` } },
-              });
-            }
-          }
-
-          currentHistory.push(buildMessage('tool', '', { toolResponses }));
-        }
+            return tool
+              ? await tool(call.args, { assistantProjectId: projectId, threadId: activeThreadId, contextId: assistantContextId })
+              : { success: false, message: `Tool ${call.name} unavailable.` };
+          },
+        });
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
       setMessages((prev) => [...prev, buildMessage('model', `Error: ${errorMessage}`)]);
     } finally {
       setIsLoading(false);
+      setAgentActivity(null);
     }
   };
 
@@ -1279,7 +1275,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         {isLoading && (
           <div className="text-center text-fg-muted flex items-center justify-center gap-2">
             <span>{agentActivity || `${agentLabel} is thinking…`}</span>
-            {isAgentBackend && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); }}>Stop</button>}
+            <button type="button" className="edit-text-btn" data-testid="assistant-stop" onClick={() => { if (isAgentBackend) void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); else { stopRef.current = true; setAgentActivity('Stopping after this step…'); } }}>Stop</button>
           </div>
         )}
         <div ref={messagesEndRef} />
