@@ -34,7 +34,7 @@
 | [Create: Sound](26-sound.md) | 29 | - | 7 | 0 | 1 |
 | [Scene Wall](27-scene-wall.md) | 1 | - | 6 | 0 | 0 |
 | [Edit: Timeline](28-edit.md) | 23 | - | 16 | 0 | 1 |
-| [Edit: Photo](29-photo.md) | 28 | - | 1 | 0 | 0 |
+| [Edit: Photo](29-photo.md) | 29 | - | 1 | 0 | 0 |
 | [Edit: Upscale](30-upscale.md) | 11 | - | 5 | 0 | 0 |
 | [Edit: Composite](31-composite.md) | 46 | - | 4 | 0 | 0 |
 | [Edit: Trim](32-trim.md) | 1 | - | 3 | 0 | 0 |

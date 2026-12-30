@@ -27,6 +27,7 @@
 - `src/workspaces/photo-pro/mcpModel.ts`
 - `src/workspaces/photo-pro/paintCompose.ts`
 - `src/workspaces/photo-pro/panels.tsx`
+- `src/workspaces/photo-pro/photoDocs.ts`
 - `src/workspaces/photo-pro/pixelStore.ts`
 - `src/workspaces/photo-pro/selection.ts`
 - `src/workspaces/photo-pro/selectionOps.ts`
