@@ -3747,22 +3747,11 @@ const generateImageWithReferencesInner = async (
         }
     }
 
-    // Fallback logic if the first attempt fails
-    console.warn("Image generation with references failed. Retrying without references as a fallback.");
-    try {
-        const fallbackImage = await generateImageWithNanoInner(prompt, {
-            aspectRatio: config?.aspectRatio || '16:9',
-            imageSize: config?.imageSize || '1K',
-            model: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : undefined,
-            usage: config?.usage,
-        });
-        // Prepend name to indicate it's a fallback
-        fallbackImage.name = `(fallback)_${fallbackImage.name}`;
-        return fallbackImage;
-    } catch (fallbackError) {
-        console.error("Fallback image generation also failed:", fallbackError);
-        throw new Error("Image generation failed.");
-    }
+    // No picture came back. The words alone are not sent again: that would drop the references and the sketch, change the
+    // chosen model and be paid for a second time (audit F-0394).
+    const said = candidate?.content?.parts?.map((part) => part.text || '').join(' ').trim().slice(0, 300);
+    const reason = said || response.promptFeedback?.blockReason || candidate?.finishReason || 'no reason given';
+    throw new Error(`The model returned no picture (${reason}). Nothing was sent without your references; change the prompt, the pictures or the model and try again.`);
 };
 
 export const generateImageWithReferences = (

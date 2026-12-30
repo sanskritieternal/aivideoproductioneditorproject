@@ -141,3 +141,31 @@ export const runReplicateJob = async (options: {
   if ('output' in finished) return finished.output;
   throw finished.error;
 };
+
+/** How many pictures a request carries, whatever the model calls the field. */
+const PICTURE_FIELDS = ['image', 'image_input', 'image_urls', 'input_image', 'input_images', 'reference_images', 'images', 'start_image', 'first_frame_image', 'end_image', 'last_frame'];
+const pictureCount = (payload: Record<string, unknown>): number =>
+  PICTURE_FIELDS.reduce((sum, key) => sum + (Array.isArray(payload[key]) ? (payload[key] as unknown[]).length : payload[key] ? 1 : 0), 0);
+
+/** The things a person chose, each under any of the names a model takes it by. */
+const CHOICES: Array<(payload: Record<string, unknown>) => boolean> = [
+  (p) => Boolean(p.aspect_ratio || p.aspectRatio || p.ratio || p.size || (p.width && p.height)),
+  (p) => Boolean(p.duration || p.duration_seconds || p.seconds),
+  (p) => Boolean(p.resolution || p.image_size || p.size),
+  (p) => p.generate_audio === false,
+  (p) => Boolean(p.lora || p.lora_weights || p.lora_url),
+];
+
+/** Whether `next` still asks for all that `full` asks for: the same pictures, shape, length, size and sound (audit F-0395). */
+export const keepsRequest = (full: Record<string, unknown>, next: Record<string, unknown>): boolean =>
+  pictureCount(next) >= pictureCount(full) && CHOICES.every((has) => !has(full) || has(next));
+
+/** The shapes worth trying: those that send everything the first one does. A reduced request is never sent by itself. */
+export const keepingRequest = <T extends Record<string, unknown>>(payloads: T[]): T[] => payloads.filter((payload) => keepsRequest(payloads[0], payload));
+
+/** The next shape after a refusal, or the provider's refusal itself when that shape would leave something out. */
+export const sameRequest = <T extends Record<string, unknown>>(error: unknown, full: Record<string, unknown>, next: T): T => {
+  nextShapeOnly(error);
+  if (!keepsRequest(full, next)) throw error;
+  return next;
+};

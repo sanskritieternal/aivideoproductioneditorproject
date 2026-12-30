@@ -2,7 +2,7 @@
 import { buildMusicInfo } from './musicInfo.ts';
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
 import { providerFetch } from './providerAbort.ts';
-import { ReplicateHttpError, nextModelOnly, nextShapeOnly, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
+import { ReplicateHttpError, nextModelOnly, nextShapeOnly, keepingRequest, sameRequest, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
 import type { LikenessConsent } from './aiChange.ts';
@@ -1242,7 +1242,7 @@ export const generateImageWithFluxKlein = async (
             fallbackPayload.lora_scale = opts.loraScale;
         }
         if (dataUri) fallbackPayload.image = dataUri;
-        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, fallbackPayload);
+        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, sameRequest(cancelCheck, initialPayload, fallbackPayload));
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1312,7 +1312,7 @@ export const generateImageWithFlux2Turbo = async (
             fallbackPayload.lora_scale = opts.loraScale;
         }
         if (dataUri) fallbackPayload.image = dataUri;
-        output = await runReplicate(MODELS.FLUX_2_TURBO, fallbackPayload);
+        output = await runReplicate(MODELS.FLUX_2_TURBO, sameRequest(cancelCheck, initialPayload, fallbackPayload));
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1364,7 +1364,7 @@ export const generateImageWithZTurbo = async (
         output = await runReplicate(modelId, { ...basePayload, width, height });
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
-        output = await runReplicate(modelId, basePayload);
+        output = await runReplicate(modelId, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload));
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1414,7 +1414,7 @@ export const generateImageWithZImage = async (
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         try {
-            output = await runReplicate(modelId, basePayload);
+            output = await runReplicate(modelId, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload));
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
             if (msg.includes('404')) {
@@ -1478,7 +1478,7 @@ export const generateImageWithZTurboImg2Img = async (
         output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, { ...basePayload, width, height });
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
-        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, basePayload);
+        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload));
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1513,6 +1513,7 @@ export const generateImageWithGptImage15 = async (
     const imageInput = referenceImages && referenceImages.length > 0
         ? referenceImages.map((img) => `data:${img.mimeType};base64,${img.base64}`)
         : null;
+    const asked: Record<string, unknown> = { prompt, width, height, ...(imageInput ? { image_input: imageInput } : {}) };
     let output: any;
     try {
         const payload: Record<string, any> = {
@@ -1535,7 +1536,7 @@ export const generateImageWithGptImage15 = async (
             if (imageInput) {
                 payload.image = imageInput[0];
             }
-            output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+            output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload));
         } catch (cancelCheck) {
             nextShapeOnly(cancelCheck);
             const size = `${width}x${height}`;
@@ -1547,7 +1548,7 @@ export const generateImageWithGptImage15 = async (
                 if (imageInput) {
                     payload.image_input = imageInput;
                 }
-                output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+                output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload));
             } catch (cancelCheck) {
                 nextShapeOnly(cancelCheck);
                 const payload: Record<string, any> = {
@@ -1557,7 +1558,7 @@ export const generateImageWithGptImage15 = async (
                 if (imageInput) {
                     payload.image = imageInput[0];
                 }
-                output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+                output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload));
             }
         }
     }
@@ -1654,7 +1655,7 @@ export const generateImageWithGemini3ProReplicate = async (
     let output: any;
     let lastError: any;
     let usedModel = MODELS.NANO_BANANA_PRO;
-    for (const payload of nanoPayloads) {
+    for (const payload of keepingRequest(nanoPayloads)) {
         try {
             output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
             break;
@@ -1665,7 +1666,7 @@ export const generateImageWithGemini3ProReplicate = async (
 
     if (!output) {
         usedModel = MODELS.GEMINI_3_PRO_IMAGE;
-        for (const payload of geminiPayloads) {
+        for (const payload of keepingRequest(geminiPayloads)) {
             try {
                 output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
                 break;
@@ -1733,7 +1734,7 @@ export const generateImageWithNanoBananaPro = async (
 
     let output: any;
     let lastError: any;
-    for (const payload of payloads) {
+    for (const payload of keepingRequest(payloads)) {
         try {
             output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
             break;
@@ -1813,7 +1814,7 @@ export const generateImageWithGemini3ProReplicateOnly = async (
 
     let output: any;
     let lastError: any;
-    for (const payload of payloads) {
+    for (const payload of keepingRequest(payloads)) {
         try {
             output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
             break;
@@ -2780,7 +2781,7 @@ export const generateVideoWithVeoReplicate = async (
         if (imageUri) {
             fallbackPayload.image = imageUri;
         }
-        output = await runReplicate(modelId, fallbackPayload);
+        output = await runReplicate(modelId, sameRequest(cancelCheck, basePayload, fallbackPayload));
     }
 
     const rawUrl = pickBestImageUrl(output);
