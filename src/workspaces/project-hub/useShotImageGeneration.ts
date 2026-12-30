@@ -29,7 +29,7 @@ import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
 import { buildShotFilmLookPrompt } from '../../services/shotFilmLook';
 import { leaveOutLine } from '../../services/shotLeaveOut';
-import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { checkSpend, recordSpend, takeSpend } from '../../services/spendGuard';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { type StyleLock, type WorldLook } from '../../services/styleLock';
 import { notify } from '../../services/appDialogs';
@@ -718,6 +718,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // Stop pressed during the review or the refinement of the last pass: no new paid picture (plan 99).
                 run.throwIfStopped();
                 // A refine pass is another paid render: it is held to the same spending limits as the first one (the batch counted that one).
+                // A single render (not one a batch already counted) is checked and counted here (audit F-0087).
+                if (attempt === 1 && !runOptions?.batch) await takeSpend(referenceImageModel, { unattended: runOptions?.unattended });
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: referenceImageModel });
                     if (!gate.ok) {

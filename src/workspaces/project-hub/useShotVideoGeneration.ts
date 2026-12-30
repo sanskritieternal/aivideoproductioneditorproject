@@ -47,7 +47,7 @@ import { type TextProviderId } from '../../services/referenceRankingProviders';
 import { FACT_COVERED_DURATION_OPTIONS } from '../../data/videoDurationOptions';
 import { generateVideoWithLtxAudioToVideo, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithPVideo, generateVideoWithKlingMotionControl, generateVideoWithKling, generateVideoWithKling26, generateVideoWithLtx } from '../../services/replicateService';
 import { silenceClip, silenceNote, SOUND_NOTE_PREFIX } from '../../services/silentClip';
-import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { checkSpend, recordSpend, takeSpend } from '../../services/spendGuard';
 import { type StyleLock } from '../../services/styleLock';
 import { isVeoModel, isVeoPageModel, VEO_API_MODEL } from '../../services/veoModelNames';
 import { generateCatalogVideo } from '../../services/videoCatalogRouter';
@@ -1404,6 +1404,8 @@ export function useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMult
                 // Stop pressed during the review or the prompt refinement of the last pass: no new paid clip (plan 99).
                 run.throwIfStopped();
                 // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
+                // A single render (not one a batch already counted) is checked and counted here (audit F-0087).
+                if (attempt === 1 && !options?.errorSink) await takeSpend(videoModel, { unattended: options?.unattended });
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: videoModel });
                     if (!gate.ok) {

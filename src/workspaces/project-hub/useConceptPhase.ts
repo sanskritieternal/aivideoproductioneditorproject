@@ -20,7 +20,7 @@ import { isProtected } from '../../services/referenceApproval';
 import { baseImageForRegeneration } from '../../services/referencePromptRules';
 import { findNameCollision, renameReferenceInShots } from '../../services/referenceRename';
 import { editImageWithQwenMultiAngle, generateImageWithSeedreamReferences, editImageWithFireRed, generateImageWithWan27ImagePro, generateImageWithRunwayGen4Turbo, generateImageWithZTurboImg2Img } from '../../services/replicateService';
-import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { takeSpend } from '../../services/spendGuard';
 import { generateVeoStudioImage } from '../../services/veoStudioImage';
 import { getWorldAssetUrls, generateWorldFromText, MarbleModel, hasWorldLabsApiKey, generateWorldFromImageViews, generateWorldFromImageUrl } from '../../services/worldLabsService';
 import { getWorldModelGeneratedBy, normalizeWorldModelId, getWorldModelLabel, type AnyWorldModelId } from '../../services/worldModelProviderRegistry';
@@ -361,6 +361,8 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const loaded = await Promise.all(slots.map(async (slot) => [slot, await getBase64FromUrl(views[slot]!)] as const));
         const images = Object.fromEntries(loaded) as Partial<Record<EnvironmentViewSlot, { base64: string; mimeType: string }>>;
         const viewNote = `${slots.length} view${slots.length === 1 ? '' : 's'} (${slots.join(', ')})`;
+        // A 3D build is a paid job like a picture (audit F-0088).
+        await takeSpend(ENVIRONMENT_3D_ENGINES.find((option) => option.id === engine)?.short || engine);
 
         if (engine === 'marble-views') {
             if (!hasWorldLabsApiKey()) throw new Error('Add your World Labs API key in Settings to build explorable worlds.');
@@ -445,6 +447,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         setError(`Generating ${name} with ${getWorldModelLabel(modelId)}...`);
 
         try {
+            await takeSpend(getWorldModelLabel(modelId));
             const world = publicImageUrl
                 ? await generateWorldFromImageUrl(
                     name,
@@ -1057,6 +1060,8 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             if (!items.length) throw new Error(`${label} returned no images.`);
             return items[0];
         };
+        // Every edit render (outfit, angle, age, garment) passes here: held to the spending limits and counted (audit F-0088).
+        await takeSpend(editModelName(model));
         if (model.startsWith('ep-')) {
             return generateWithEndpoint(model, 'image', endpointImageInput(model, { prompt, aspectRatio: modelAspectRatio, references: refs }));
         }
@@ -1237,6 +1242,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const refs = (Array.isArray(images) ? images : [images]).filter((item) => !!item?.base64);
         if (refs.length === 0) throw new Error('Angle generation needs at least one reference image.');
         const model = resolveAngleModel();
+        if (model === 'qwen-multiangle' || model === 'qwen-max-fal-edit') await takeSpend(angleModelLabel(model as AngleImageModel));
         if (model === 'qwen-multiangle') return editImageWithQwenMultiAngle(prompt, refs[0], opts);
         if (model === 'qwen-max-fal-edit') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
         const modelAspectRatio = resolveModelAspectRatio(opts?.aspectRatio || referenceAspectRatio);
@@ -1565,13 +1571,6 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
     const patchReference = (id: string, updates: Partial<ReferenceItem> | ((ref: ReferenceItem) => Partial<ReferenceItem>)) =>
         setReferences((prev) => prev.map((ref) => (ref.id === id ? { ...ref, ...(typeof updates === 'function' ? updates(ref) : updates) } : ref)));
 
-    /** A paid picture of the sheet or the creature workshop is held to the same spending limits as every other render. */
-    const gateSheetSpend = (provider: string) => {
-        const gate = checkSpend({ provider });
-        if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this render.');
-        recordSpend({ provider });
-    };
-
     /** Three-view sheet: full-body front (face hidden), full-body back, front close-up. Returns the stored URL. */
     const renderCharacterSheet = async (reference: ReferenceItem, modelChoice: string = sheetImageModel): Promise<string> => {
         const firstOutfit = reference.outfits?.[0];
@@ -1585,7 +1584,6 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const chosen = modelChoice === 'project' ? referenceImageModel : modelChoice;
         // An edit model needs a picture to edit; without a base image the sheet is drawn from the description.
         const model = (!reference.imageUrl && chosen === DEFAULT_SHEET_MODEL ? DEFAULT_CLAY_MODEL : chosen) as ReferenceImageModel;
-        gateSheetSpend(model);
         const image = await generateReferenceImage(prompt, '16:9', reference.imageUrl || undefined, model, { keepBaseAsIdentity: true });
         return stabilizeReferenceImageUrl(reference, image.url);
     };
@@ -1621,21 +1619,18 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             : clayImageModel === 'soul-2-hf' && !hasHiggsfieldApiKey() ? DEFAULT_CLAY_MODEL : clayImageModel) as ReferenceImageModel;
         if (step === 'clay' || step === 'claySheet') {
             const prompt = step === 'clay' ? buildClaySculptPrompt(concept, creature.shapeDetails) : buildClaySheetPrompt(concept, creature.shapeDetails);
-            gateSheetSpend(clayModel);
             const image = await generateReferenceImage(prompt, step === 'clay' ? '3:4' : '16:9', undefined, clayModel);
             const url = await stabilizeReferenceImageUrl(reference, image.url);
             return step === 'clay' ? { clayUrl: url } : { claySheetUrl: url };
         }
         if (step === 'face') {
             const prompt = buildCreatureFacePrompt(creature.faceSource || `a real animal whose face suits ${concept}`, concept);
-            gateSheetSpend(photoModel);
             const image = await generateReferenceImage(prompt, '1:1', undefined, photoModel);
             return { faceUrl: await stabilizeReferenceImageUrl(reference, image.url) };
         }
         if (step === 'material') {
             const material = (creature.materials || []).find((item) => item.id === opts?.materialId);
             if (!material) throw new Error('No such material on this creature.');
-            gateSheetSpend(photoModel);
             const image = await generateReferenceImage(buildMaterialSwatchPrompt(material.material || material.part), '1:1', undefined, photoModel);
             const url = await stabilizeReferenceImageUrl(reference, image.url);
             return { materials: (creature.materials || []).map((item) => (item.id === material.id ? { ...item, url } : item)) };
@@ -1658,7 +1653,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             extraParts: creature.extraParts,
             photoStyle: creature.photoStyle,
         });
-        gateSheetSpend('seedream-v5-pro-fal-edit');
+        await takeSpend(referenceModelName('seedream-v5-pro-fal-edit'));
         const [image] = await editImageWithFalSeedreamV5Pro(prompt, refs, { aspectRatio: creature.claySheetUrl ? '16:9' : '3:4', numOutputs: 1, outputFormat: 'png' });
         if (!image) throw new Error('Seedream 5.0 Pro returned no image.');
         return { finalUrl: await stabilizeReferenceImageUrl(reference, image.url) };

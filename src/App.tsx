@@ -111,6 +111,7 @@ import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
 import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
+import { setSpendAsker } from './services/spendGuard';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
@@ -893,6 +894,12 @@ function App() {
         setShowSettings(true);
     }, []);
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
+
+    // A spending limit with a model of unknown price stops and asks here (audit F-0010).
+    useEffect(() => {
+        setSpendAsker((question) => confirmAction(question, { title: 'Price not known', confirmLabel: 'Run it' }));
+        return () => setSpendAsker(null);
+    }, []);
     // The 3D library panel (Set Design) links to its key fields in Settings.
     useEffect(() => {
         const open = (event: Event) => openSettingsAt((event as CustomEvent<SettingsSection | undefined>).detail || 'libraries3d');

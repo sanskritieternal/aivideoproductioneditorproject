@@ -20,7 +20,7 @@ import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import AnimaticButton from './project-hub/AnimaticPlayer';
-import { checkSpend, recordSpend } from '../services/spendGuard';
+import { takeSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { isProtected } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
@@ -2141,6 +2141,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
+        // Every Concept picture passes here: held to the spending limits and counted (audit F-0087, F-0088).
+        await takeSpend(referenceModelName(selectedReferenceModel), { unattended: opts?.unattended });
         let image: MediaItem;
         if (selectedReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
             const references = endpointReferenceLimit(selectedReferenceModel) ? await buildMoodboardReferences(baseImageUrl) : [];
@@ -2364,9 +2366,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         price: picturePrice(referenceImageModel),
         visualStyle,
         render: async (scene, look) => {
-            const gate = checkSpend({ provider: referenceImageModel });
-            if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this picture.');
-            recordSpend({ provider: referenceImageModel });
             return (await generateReferenceImage(comparePrompt(scene, look), referenceAspectRatio, undefined, undefined, { plain: { never: avoidList(look) } })).url;
         },
         keepPicture: async (url, label) => {
@@ -2422,6 +2421,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
 
         const baseImage = await getBase64FromUrl(baseImageUrl);
+        await takeSpend(referenceModelName(selectedReferenceModel), { unattended: words?.unattended });
         const images = await editMultiAngleImages(prompt, baseImage);
         if (images.length === 0) {
             throw new Error('Qwen multi-angle returned no images.');
@@ -4670,7 +4670,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     });
     const conceptBatch = useBatchRun({
         page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: pictureLanes, sharedLanes: true, stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
-        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
+        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel, countsInside: true,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
             const reference = batchLiveRef.current.references.find((candidate) => candidate.id === id);

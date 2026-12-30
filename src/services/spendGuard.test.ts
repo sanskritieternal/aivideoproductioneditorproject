@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpend, describeSpendStatus, ensureSpend, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
+import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
 import { setPricePerItem } from './batchEstimate.ts';
 
 const makeStore = () => {
@@ -80,12 +80,21 @@ test('a limit stops a run at the listed price with nothing typed, under the name
   assert.equal(checkSpend({ provider: 'veo-3.1-hq' }, store).limit, 'cost');
 });
 
-test('an unknown price asks once, and a no keeps the run stopped', async () => {
+test('the gate inside a render asks about an unknown price, counts what it lets through, and a no stops it', async () => {
   resetSessionSpend();
   const store = makeStore();
   setSpendSettings({ maxCost: 5 }, store);
-  assert.equal((await ensureSpend({ provider: 'mystery' }, async () => false, store)).ok, false);
-  assert.equal((await ensureSpend({ provider: 'mystery' }, async () => true, store)).ok, true);
-  assert.equal(checkSpend({ provider: 'mystery' }, store).ok, true);
-  assert.equal(checkSpend({ provider: 'edge' }, store).ok, true, 'free');
+  await assert.rejects(() => takeSpend('mystery', {}, store), /not known/);
+  let asked = 0;
+  setSpendAsker(async () => { asked += 1; return false; });
+  await assert.rejects(() => takeSpend('mystery', {}, store), /not known/);
+  assert.equal(asked, 1, 'asked once, not twice');
+  await assert.rejects(() => takeSpend('mystery', { unattended: true }, store), /not known/);
+  setSpendAsker(async () => true);
+  await takeSpend('mystery', {}, store);
+  assert.equal(getSessionSpend().items, 1);
+  await takeSpend('Z-Image Turbo (Local)', {}, store);
+  assert.equal(getSessionSpend().cost, 0, 'free here');
+  assert.equal(checkSpend({}, store).ok, true, 'no model named: item limits only');
+  setSpendAsker(null);
 });

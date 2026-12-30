@@ -70,6 +70,8 @@ export type UseBatchRunOptions = {
   title: string;
   kind: TaskKind;
   provider?: string;
+  /** The render behind each item checks and counts the money itself (the Concept pictures), so the batch only holds its item limits. */
+  countsInside?: boolean;
   workspaceId?: string;
   open?: () => void;
   /** The project folder, to read free disk space before a batch. */
@@ -214,8 +216,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         }, 1500);
       },
       // Paid kinds are held to the spending limits (spendGuard); each submission, retries included, counts as one item.
-      spendCheck: isPaidKind(current.kind) ? (started) => checkSpend({ runItems: started, provider: current.provider }) : undefined,
-      onAttempt: isPaidKind(current.kind) ? () => recordSpend({ provider: current.provider }) : undefined,
+      spendCheck: isPaidKind(current.kind) ? (started) => checkSpend({ runItems: started, provider: current.countsInside ? undefined : current.provider }) : undefined,
+      onAttempt: isPaidKind(current.kind) && !current.countsInside ? () => recordSpend({ provider: current.provider }) : undefined,
       retries: current.retries, pauseAfterFailures: current.pauseAfterFailures,
       onRetry: (id, attempt, error) => {
         // The refused try is not a failure the person needs to see: drop its record from the failed count, and let the page clear its error.
