@@ -1049,7 +1049,7 @@ later build picks the fields up without changing the source files.
 | `project_upsert_reels` / `project_list_reels` | `name`, `sceneStart`, `sceneEnd` |
 | `project_upsert_research_sources` / `project_list_research_sources` | `url`, `title`, `tags[]` |
 | `project_upsert_extra_assets` / `project_list_extra_assets` | §15 metadata |
-| `project_import_package` | Reads a folder of written files (brief, research, production bible, script, shots) and merges them into the open project in one call. Give `folderPath`, `paths` or inline `files`. Without `apply` it only previews and returns counts and warnings; `apply: true` writes. References are matched by name and shots by number, so generated images survive a re-import; `replaceShots: true` drops shots the package does not list. Parsing is exact: anything it cannot place is reported in `warnings`. |
+| `project_import_package` | Reads a folder of written files (brief, research, production bible, script, shots) and merges them into the open project in one call. Give `folderPath`, `paths` or inline `files`. Without `apply` it only previews and returns counts and warnings; `apply: true` writes. References are matched by name, and shots by `sceneSlugline` with `voiceoverText` or `prompt` (by `shot` number only for a package without scene headings), so generated images survive a re-import even when scenes are added, removed or moved. Shots the package no longer has are kept after the film; `replaceShots: true` drops them. Parsing is exact: anything it cannot place is reported in `warnings`. |
 
 **Carried by the package import (GEN-043).** `project_import_package`
 also reads these optional parts of the files, listed in the sections

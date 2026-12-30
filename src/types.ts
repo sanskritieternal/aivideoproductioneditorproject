@@ -1930,8 +1930,8 @@ export type ShotPrompt = {
   shot: number;
   /** A stable id given once; the shot number can change when shots are renumbered (Release 1b). */
   shotId?: string;
-  /** What the picture and the clip were made from when they appeared, to tell when they are out of date. */
-  mediaBaseline?: { image?: { hash: string; media: string }; video?: { hash: string; media: string } };
+  /** What the picture and the clip were made from when they appeared, to tell when they are out of date. `voice`: set by an import that changes the line of a recorded shot. */
+  mediaBaseline?: { image?: { hash: string; media: string }; video?: { hash: string; media: string }; voice?: { hash: string; media: string } };
   /** This shot leaves the project's film look or changes its strength, with a reason (APP-150). */
   filmLookOverride?: import('./services/shotFilmLook').FilmLookOverride;
   sceneNumber?: number;

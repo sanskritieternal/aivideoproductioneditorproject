@@ -25,6 +25,7 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
   const [picked, setFolder] = useState<string | null>(null);
   const folder = picked ?? run.folder ?? null;
   const [tried, setTried] = useState(false);
+  const [removeGone, setRemoveGone] = useState(false);
   const openHasContent = Boolean(project && (project.state.shotPrompts.length || project.state.references.length || project.state.storyBible.script?.trim()));
   const preferNew = wantsFilmProject({ filmFolder: run.folder, importedBefore: Boolean(run.projectImport), openFolder: project?.folder, openHasContent });
   const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder), preferNew });
@@ -35,6 +36,9 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
   const state = choice === 'new' ? emptyState : openState;
   const preview = useMemo(() => (ready && state ? previewImport(run, state, aliases, extras) : null), [run, aliases, extras, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
+  const goneWithMedia = s?.goneShots.filter((entry) => entry.media.length) ?? [];
+  const goneEmpty = (s?.goneShots.length ?? 0) - goneWithMedia.length;
+  const removing = choice === 'update' && removeGone && Boolean(s?.goneShots.length);
   const record = run.projectImport;
   // Read from the open project as it is now, so after an import it shows the project the package went into. Nothing is switched on here.
   const wall = project ? sceneWallCheck(project.state) : null;
@@ -53,9 +57,10 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
       ...(preview.summary.replacesScript ? ['the script (the old one is kept as a revision)'] : []),
       ...(preview.summary.overwrites.length ? [`${preview.summary.overwrites.length} story field(s)`] : []),
     ];
+    if (removing) replaces.push(`${preview.summary.goneShots.length} shot(s) the film no longer has (they are removed from the storyboard)`);
     if (choice === 'update' && preview.projectHasContent) {
       const ok = await confirmAction(
-        `"${project.name}" already has content. Shots and references are matched by number and name, so pictures already made are kept${replaces.length ? `; this will replace ${replaces.join(' and ')}` : ''}. Import into it?`,
+        `"${project.name}" already has content. Shots are matched by scene and line and references by name, so pictures already made are kept${replaces.length ? `; this will replace ${replaces.join(' and ')}` : ''}. Import into it?`,
         { title: 'Import into this project?', confirmLabel: 'Import' },
       );
       if (!ok) return;
@@ -69,7 +74,7 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
         if (!made) { setMessage({ tone: 'error', text: 'The new project was not created, so nothing was imported. The open project is unchanged.' }); return; }
         into = made; intoName = check.name;
       }
-      const result = applyImport(run, into, aliases, extras, channel);
+      const result = applyImport(run, into, aliases, extras, channel, { removeGoneShots: removing });
       project.apply(result.state);
       try { project.applySetup?.(result.pkg); } catch { /* the import is done; Setup keeps what it had */ }
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
@@ -128,6 +133,20 @@ export const ImportStep: React.FC<Props> = ({ run, channel, aliases, extras, com
                 {s.extras.length > 0 && <li>Finished extras: {s.extras.join(', ')}. They go to the project's Publishing tab (an extra imported before is replaced).</li>}
                 {(s.missingReferenceImages > 0 || s.missingShotImages > 0) && <li>{s.missingReferenceImages} reference pictures and {s.missingShotImages} shot frames do not exist yet; they are made in the project.</li>}
               </ul>
+              {s.changedLines.length > 0 && (
+                <div className="sg-hint">
+                  <strong>These shots get another line while holding media. Their recordings are marked out of date and can be recorded again:</strong>
+                  <ul>{s.changedLines.map((entry) => <li key={entry.shot}>Shot {entry.shot} ({entry.media.join(', ')}): "{entry.before}" → "{entry.after}"</li>)}</ul>
+                </div>
+              )}
+              {s.goneShots.length > 0 && (
+                <div className="sg-hint">
+                  <strong>The film no longer has {s.goneShots.length} shot{s.goneShots.length === 1 ? '' : 's'} of this project. They are kept unless you tick the box below.</strong>
+                  {goneWithMedia.length > 0 && <ul>{goneWithMedia.map((entry) => <li key={entry.was}>Shot {entry.was}{entry.label ? ` (${entry.label})` : ''}{entry.line ? `: "${entry.line}"` : ''}: has {entry.media.join(', ')}{entry.shot !== entry.was ? `; kept as shot ${entry.shot}` : ''}</li>)}</ul>}
+                  {goneEmpty > 0 && <p>{goneEmpty} of them {goneEmpty === 1 ? 'has' : 'have'} no picture, clip or recording.</p>}
+                  <label className="sg-chip"><input type="checkbox" checked={removeGone} disabled={busy || done} onChange={(event) => setRemoveGone(event.target.checked)} /> Remove these shots from the storyboard</label>
+                </div>
+              )}
               {channel && (channel.narrator || channel.characters.some((entry) => entry.picture)) && <p className="sg-hint">Channel "{channel.name}": its narrator voice and character pictures are added where the project has none.</p>}
               {s.overwrites.length > 0 && (
                 <div className="sg-hint">

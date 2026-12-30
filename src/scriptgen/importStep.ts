@@ -32,12 +32,12 @@ export const previewImport = (run: Run, state: ProjectPackageState, aliases?: Re
 
 export const importReady = (run: Run): boolean => [1, 2, 3, 4, 5].every((step) => run.approved.includes(step));
 
-/** Merge the package into the project state (shots and references are matched by number and name, so pictures already made survive). Given the film's channel, its narrator voice and character pictures fill what the project does not have yet. */
-export const applyImport = (run: Run, state: ProjectPackageState, aliases?: Record<string, string>, extras: readonly ExtraDefinition[] = [], channel: Channel | null = null) => {
+/** Merge the package into the project state (shots are matched by scene and line and references by name, so pictures already made survive). Given the film's channel, its narrator voice and character pictures fill what the project does not have yet. */
+export const applyImport = (run: Run, state: ProjectPackageState, aliases?: Record<string, string>, extras: readonly ExtraDefinition[] = [], channel: Channel | null = null, options: { /** Remove the shots the film no longer has; they are kept unless the person asks. */ removeGoneShots?: boolean } = {}) => {
   if (!importReady(run)) throw new Error('Approve steps 1 to 5 first.');
   const pkg = parseProjectPackage(packageFiles(run, aliases, extras));
   if (Object.keys(pkg.files).length === 0) throw new Error(`Nothing was recognised in the package. ${pkg.warnings.join(' ')}`.trim());
-  const applied = applyProjectPackage(state, pkg, { fromRun: run.name });
+  const applied = applyProjectPackage(state, pkg, { fromRun: run.name, replaceShots: options.removeGoneShots === true });
   const fromChannel = applyChannelToProject(applied.state, channel);
   return { ...applied, state: fromChannel.state, pkg, channelVoice: fromChannel.voice, channelPictures: fromChannel.pictures };
 };
