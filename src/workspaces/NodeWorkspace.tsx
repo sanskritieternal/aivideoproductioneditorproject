@@ -116,7 +116,7 @@ import { confirmAction } from '../services/appDialogs';
 import { checkConnection, findGraphPortIssues } from '../data/nodePortTypes';
 import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
 import { compileCameraPrompt, type CameraChoice } from '../services/cameraPromptCompiler';
-import { nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from '../data/nodeGraphFile';
+import { nodeRunFingerprint, parseNodeGraph, sameGraph, serializeNodeGraph } from '../data/nodeGraphFile';
 import { placeRecipe } from '../data/nodeRecipe';
 import { useNodeDrafts } from './nodes/useNodeDrafts';
 import {
@@ -3469,7 +3469,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const retrySource = typeof retryOf === 'string' ? retryOf : pendingRetryOfRef.current || undefined;
     if (retrySource) {
       const sourceJob = jobs.find((entry) => entry.id === retrySource);
-      if (!sourceJob || sourceJob.graphFingerprint !== graphFingerprint) {
+      if (!sourceJob || !sameGraph(sourceJob.graphFingerprint, graphFingerprint)) {
         pendingRetryOfRef.current = null;
         setReviewedGraphFingerprint(null);
         setRunStatus('Retry stopped because the graph changed. Review and run the current graph as a new job.');
@@ -3744,7 +3744,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const handlePrepareRetry = useCallback((job: NodeJobRecord) => {
     if (job.kind === 'finish') { void handleNativeFinish(); return; }
     const currentFingerprint = nodeRunFingerprint(nodes, edges, executionMode);
-    if (job.graphFingerprint !== currentFingerprint) { setRunStatus('This job belongs to an earlier graph revision. Restore that graph or run the current graph as a new job.'); return; }
+    if (!sameGraph(job.graphFingerprint, currentFingerprint)) { setRunStatus('This job belongs to an earlier graph revision. Restore that graph or run the current graph as a new job.'); return; }
     pendingRetryOfRef.current = job.id;
     setReviewedGraphFingerprint(null);
     if (safetyMode === 'draft') void handleRun(job.id);

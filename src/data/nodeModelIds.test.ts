@@ -9,7 +9,7 @@ import { FAL_VIDEO_CATALOG, buildCatalogRequestInput, getFalVideoCatalogEntry } 
 import { MACHGEN_VIDEO_MODELS } from '../services/machgenModels.ts';
 import { BYTEPLUS_HOST, BYTEPLUS_VIDEO_MODELS, buildByteplusVideoRequest, runByteplusVideo } from '../services/byteplusModels.ts';
 import type { ByteplusFetch } from '../services/byteplusModels.ts';
-import { NODE_GRAPH_FILE_VERSION, nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from './nodeGraphFile.ts';
+import { NODE_GRAPH_FILE_VERSION, nodeRunFingerprint, sameGraph, parseNodeGraph, serializeNodeGraph } from './nodeGraphFile.ts';
 import { buildNodeCapabilityAudit } from './nodeCapabilityAudit.ts';
 
 test('every node model has a unique id and label, and no id is another model\'s label', () => {
@@ -90,7 +90,8 @@ test('the run fingerprint matches the one jobs saved before model ids, and ignor
     { id: 'm', type: 'model', position, data: { label: 'Model', selected: 'flux-pro', params: { aspectRatio: '1:1', shotId: 'shot_1' } } },
     { id: 'p', type: 'prompt', position, data: { label: 'Prompt', value: 'x', params: { shotId: 'shot_2' } } },
   ], [{ id: 'e', source: 'p', target: 'm', sourceHandle: 'prompt', targetHandle: 'prompt' }], 'hybrid');
-  assert.equal(now, legacy);
+  assert.ok(sameGraph(legacy, now));
+  assert.ok(!sameGraph(legacy.replace('"value":"x"', '"value":"y"'), now));
 });
 
 test('a Video node runs a fal catalog model through the catalog and a MachGen model through MachGen (APP-876)', () => {

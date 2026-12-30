@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 134 |
+| Owner list (O-, L-) | 135 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1042 (listed at the end) |
+| Completed or closed tracker rows | 1049 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -211,6 +211,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
 | O-353 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Pushed and in a pull request; not merged or released. Not seen working, because they need a paid AI call or a native wi… |
+| O-354 | Open | Check the Wave 2 audit fixes with real providers and by hand, before release | Confirm one real request for each changed model field (upscale size fields on Crystal, Clarity and Topaz; the video sha… |
 
 ## 3. Plans in future-improvements/
 
@@ -312,7 +313,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1042 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1049 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -624,7 +625,14 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1194 | Completed | One click on a template or campaign design replaced the design with no question and no undo |
 | APP-1195 | Completed | Previs Frames to Storyboard replaced hand drawn sketches without asking |
 | APP-1196 | Completed | Installing a LUT plugin could delete picture histories and still say installed |
+| APP-1197 | Completed | Batches, single pictures and Concept renders could pass the spending limit or count nothing |
+| APP-1198 | Completed | Agent and MCP tools could spend without your approval |
+| APP-1199 | Completed | Series and project spending limits were not real limits |
 | APP-120 | Completed | Character sheet: 32 expressions instead of 8 |
+| APP-1200 | Completed | Explainer and settings could overwrite or re-buy work |
+| APP-1201 | Completed | Nodes runs lost or re-bought paid results, and dropped connected pictures |
+| APP-1202 | Completed | Long shots repeated the line and threw away paid clips; vertical projects got wide clips; Veo used a reference as the first frame |
+| APP-1203 | Completed | Upscale: size not requested, paid results lost, queue lost on leaving, Cancel not reaching the provider |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
