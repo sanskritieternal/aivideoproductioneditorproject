@@ -4,11 +4,9 @@
 // shot inside a batch, ends the run: the handler reads isShotStopRequested after each provider call and drops the result, and the
 // provider calls are cancelled where the provider allows it.
 //
-// Cancelling the calls themselves is only safe when one shot is running: providerFetch aborts every request of every registered
-// signal, and a task can be tied to its shot only while it is the single open run (shotRunKey.ts). With two shots running at once Stop
-// ends the wait and drops the result, and the other shot is left alone. A provider job already sent may still finish and be billed.
+// The run's signal travels with its own calls on the usage tag, so Stop cancels those requests and nobody else's (audit F-0430).
+// A provider task can be tied to its shot only while it is the single open run (shotRunKey.ts). A job already sent may still be billed.
 
-import { registerRunSignal } from './providerAbort.ts';
 import { setSoleRunKey } from './shotRunKey.ts';
 import { cancelTasksForRun } from './taskCenter.ts';
 
@@ -18,20 +16,12 @@ export const shotRunKey = (kind: ShotRunKind, shot: number | string): string => 
 type Run = { key: string; controller: AbortController; stopped: boolean; whenStopped: Promise<void>; markStopped: () => void };
 
 const runs = new Map<string, Run>();
-let unregister: (() => void) | null = null;
 const listeners = new Set<() => void>();
 let runningKeys: string[] = [];
 
 const sync = () => {
-  unregister?.();
-  unregister = null;
   const live = [...runs.values()];
-  if (live.length === 1) {
-    setSoleRunKey(live[0].key);
-    unregister = registerRunSignal(live[0].controller.signal);
-  } else {
-    setSoleRunKey(null);
-  }
+  setSoleRunKey(live.length === 1 ? live[0].key : null);
   runningKeys = live.map((run) => run.key);
   listeners.forEach((listener) => listener());
 };

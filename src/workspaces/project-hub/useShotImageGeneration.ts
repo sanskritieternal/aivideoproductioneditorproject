@@ -515,7 +515,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (gptInputs.length === 0) {
                         imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png', usage });
                     } else {
-                        const edited = await editImageWithFalSeedreamV5Pro(gptImage2Prompt, gptInputs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
+                        const edited = await editImageWithFalSeedreamV5Pro(gptImage2Prompt, gptInputs.slice(0, 10), { usage, aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
                         if (!edited.length) {
                             throw new Error('FAL Seedream 5.0 Pro Edit returned no images.');
                         }
@@ -536,11 +536,11 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 } else if (activeReferenceModel === 'krea-3-fal' || (activeReferenceModel === 'krea-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalKrea3(fullPrompt, { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry', usage });
                 } else if (activeReferenceModel === 'krea-3-fal-edit') {
-                    imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
+                    imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { usage, aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
                 } else if (activeReferenceModel === 'flux-3-fal' || (activeReferenceModel === 'flux-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalFlux3(fullPrompt, { ...toFlux3Options(effectiveAspectRatio, imageSize), usage });
                 } else if (activeReferenceModel === 'flux-3-fal-edit') {
-                    imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), toFlux3Options(effectiveAspectRatio, imageSize)))[0];
+                    imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), { ...toFlux3Options(effectiveAspectRatio, imageSize), usage }))[0];
                 } else if (isMultiAngleModel) {
                     if (qwenInputs.length === 0) {
                         throw new Error('Qwen Multi-Angle requires at least one reference or sketch image for storyboards.');
@@ -557,7 +557,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         throw new Error('Qwen 2511 requires at least one reference or sketch image for storyboards.');
                     }
                     const [baseImage, ...extraImages] = qwenInputs;
-                    imageMedia = await editImageWithQwen(qwenPrompt, baseImage, {
+                    imageMedia = await editImageWithQwen(qwenPrompt, baseImage, { usage,
                         aspectRatio: modelAspectRatio,
                         extraImages,
                     });
@@ -573,7 +573,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
                     }
-                    const edited = await editImageWithFalGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), {
+                    const edited = await editImageWithFalGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), { usage,
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
@@ -599,7 +599,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     );
                 } else if (activeReferenceModel === 'wan-v27-pro-fal') {
                     if (wanInputs.length > 0) {
-                        const edited = await editImageWithFalWanV27Pro(wanPrompt, wanInputs, {
+                        const edited = await editImageWithFalWanV27Pro(wanPrompt, wanInputs, { usage,
                             aspectRatio: modelAspectRatio,
                             numOutputs: 1,
                         });
@@ -614,7 +614,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     const version = activeReferenceModel === 'nano-banana-21-fal' ? '2.1' : '2';
                     const falInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                     if (falInputs.length > 0) {
-                        const edited = await editImageWithFalNanoBanana2(fullPrompt, falInputs, {
+                        const edited = await editImageWithFalNanoBanana2(fullPrompt, falInputs, { usage,
                             aspectRatio: modelAspectRatio,
                             resolution: imageSize,
                             numOutputs: 1,
@@ -653,7 +653,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (qwenInputs.length === 0) {
                         throw new Error('FireRed Edit requires at least one reference, sketch, pose, or previous-shot image for storyboards.');
                     }
-                    imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { aspectRatio: modelAspectRatio });
+                    imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { usage, aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'z-image') {
                     imageMedia = await generateImageWithZImage(fullPrompt, modelAspectRatio, { ...loraOptions, usage });
                 } else if (activeReferenceModel === 'flux-2-klein') {
@@ -767,7 +767,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // charge against the engine that ran (on Auto, the one it picked; "unknown" when that could not be told; none for a local engine).
                 const isAutoImageModel = referenceImageModel === 'auto';
                 const rendered = await timeStep(timings, attempt > 1 ? 'rerender' : 'render', () => withUsageTag(
-                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
+                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt, signal: run.signal },
                     (usage) => renderStoryboardAttempt(promptText, usage),
                     () => {
                         const engine = isAutoImageModel ? pickedImageModel : referenceImageModel;

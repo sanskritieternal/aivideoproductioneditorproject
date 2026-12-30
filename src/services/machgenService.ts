@@ -52,11 +52,11 @@ const readError = async (response: Response) => {
 // ---------------------------------------------------------------------------
 
 /** Upload an image and return the "@input/…" reference MachGen accepts in src_image_urls. */
-export const uploadToMachgen = async (image: { base64: string; mimeType: string }, name = 'reference.png') => {
+export const uploadToMachgen = async (image: { base64: string; mimeType: string }, name = 'reference.png', signal?: AbortSignal) => {
   const bytes = Uint8Array.from(atob(image.base64), (c) => c.charCodeAt(0));
   const form = new FormData();
   form.append('file', new Blob([bytes], { type: image.mimeType || 'image/png' }), name);
-  const response = await providerFetch(`${BASE_URL}/api/v0/upload`, { method: 'POST', headers: authHeaders(), body: form });
+  const response = await providerFetch(`${BASE_URL}/api/v0/upload`, { method: 'POST', headers: authHeaders(), body: form, signal });
   if (!response.ok) throw new Error(`MachGen upload failed (${response.status}): ${await readError(response)}`);
   const { artifact_path } = (await response.json()) as { artifact_path?: string };
   if (!artifact_path) throw new Error('MachGen upload returned no artifact path.');
@@ -75,7 +75,7 @@ type MachgenTaskStatus = {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Submit a task and wait for it; reports progress in the Activity center. */
-export const runMachgenTask = async (input: Record<string, unknown>, label: string, kind: 'image' | 'video'): Promise<MachgenTaskStatus> => {
+export const runMachgenTask = async (input: Record<string, unknown>, label: string, kind: 'image' | 'video', signal?: AbortSignal): Promise<MachgenTaskStatus> => {
   let cancelled = false;
   const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
   let release = () => {};
@@ -84,6 +84,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
       method: 'POST',
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
+      signal,
     });
     if (!submit.ok) throw new Error(`MachGen (${submit.status}): ${await readError(submit)}`);
     const { task_id: taskId } = (await submit.json()) as { task_id?: string };
@@ -95,7 +96,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
     for (;;) {
       if (cancelled) throw new Error('Cancelled.');
       await sleep(kind === 'video' ? 2500 : 1200);
-      const poll = await retryCheck(() => providerFetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() }));
+      const poll = await retryCheck(() => providerFetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders(), signal }));
       if (!poll.ok) throw new Error(`MachGen status (${poll.status}): ${await readError(poll)}`);
       const state = (await poll.json()) as MachgenTaskStatus;
       if (state.status === 'COMPLETED') {
@@ -116,10 +117,10 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
 };
 
 /** Results need the key, so download them into a blob URL. */
-const downloadAsset = async (state: MachgenTaskStatus, kind: 'image' | 'video') => {
+const downloadAsset = async (state: MachgenTaskStatus, kind: 'image' | 'video', signal?: AbortSignal) => {
   const assetUrl = state.task_output?.[kind] || Object.values(state.task_output || {})[0] || `${BASE_URL}/api/v0/assets/${state.task_id}`;
   const url = assetUrl.startsWith('http') ? assetUrl : `${BASE_URL}${assetUrl.startsWith('/') ? '' : '/'}${assetUrl}`;
-  const response = await providerFetch(url, { headers: url.startsWith(BASE_URL) ? authHeaders() : {} });
+  const response = await providerFetch(url, { headers: url.startsWith(BASE_URL) ? authHeaders() : {}, signal });
   if (!response.ok) throw new Error(`MachGen download failed (${response.status}).`);
   const blob = await response.blob();
   forgetJob(`machgen:${state.task_id}`);
@@ -149,18 +150,18 @@ export const generateVideoWithMachgen = async (model: MachgenVideoModelId, promp
   const spec = MACHGEN_VIDEO_MODELS[model];
   const uploads: { startUrls?: string[]; referenceUrls?: string[] } = {};
   if (opts.startImage) {
-    uploads.startUrls = [await uploadToMachgen(opts.startImage, 'start.png')];
-    if (opts.endImage && spec.endFrame) uploads.startUrls.push(await uploadToMachgen(opts.endImage, 'end.png'));
+    uploads.startUrls = [await uploadToMachgen(opts.startImage, 'start.png', opts.usage?.signal)];
+    if (opts.endImage && spec.endFrame) uploads.startUrls.push(await uploadToMachgen(opts.endImage, 'end.png', opts.usage?.signal));
   } else if (opts.references?.length) {
     uploads.referenceUrls = [];
     for (const [index, ref] of opts.references.slice(0, machgenReferenceLimit(model)).entries()) {
-      uploads.referenceUrls.push(await uploadToMachgen(ref, `ref${index + 1}.png`));
+      uploads.referenceUrls.push(await uploadToMachgen(ref, `ref${index + 1}.png`, opts.usage?.signal));
     }
   }
   const { input, duration } = buildMachgenVideoInput(model, prompt, opts, uploads);
 
-  const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'video');
-  const url = await downloadAsset(state, 'video');
+  const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'video', opts.usage?.signal);
+  const url = await downloadAsset(state, 'video', opts.usage?.signal);
   const seconds = typeof state.metadata?.duration_secs === 'number' ? state.metadata.duration_secs : duration;
   recordUsage({ provider: 'machgen', model, kind: 'video', units: seconds, unitLabel: 'second', note: `MachGen ${model} ${input.task_type}`, ...usageFields(opts.usage) });
   return {
@@ -200,12 +201,12 @@ export const generateImageWithMachgen = async (
   if (typeof opts.seed === 'number') input.seed = opts.seed;
   if (opts.references?.length && model === 'FLUX.2-dev') {
     const urls: string[] = [];
-    for (const [index, ref] of opts.references.slice(0, 4).entries()) urls.push(await uploadToMachgen(ref, `ref${index + 1}.png`));
+    for (const [index, ref] of opts.references.slice(0, 4).entries()) urls.push(await uploadToMachgen(ref, `ref${index + 1}.png`, opts.usage?.signal));
     input.task_type = 'I2I';
     input.src_image_urls = urls;
   }
-  const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'image');
-  const url = await downloadAsset(state, 'image');
+  const state = await runMachgenTask(input, `${model} ${input.task_type}`, 'image', opts.usage?.signal);
+  const url = await downloadAsset(state, 'image', opts.usage?.signal);
   recordUsage({ provider: 'machgen', model, kind: input.task_type === 'I2I' ? 'edit' : 'image', units: 1, unitLabel: 'image', note: `MachGen ${model} ${input.task_type}`, ...usageFields(opts.usage) });
   return {
     id: `machgen-${model.toLowerCase()}-${Date.now()}`,

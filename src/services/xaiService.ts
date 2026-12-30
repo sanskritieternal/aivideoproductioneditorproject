@@ -98,6 +98,7 @@ export const generateImageWithGrok = async (prompt: string, opts?: { usage?: Usa
   const response = await xaiFetch('/images/generations', {
     method: 'POST',
     body: JSON.stringify(payload),
+    signal: opts?.usage?.signal,
   }, {
     kind: 'image',
     model: GROK_IMAGE_MODEL,
@@ -179,6 +180,7 @@ const generateVideoWithGrokInner = async (options: {
   const startResponse = await xaiFetch('/videos/generations', {
     method: 'POST',
     body: JSON.stringify(payload),
+    signal: options.usage?.signal,
   }, {
     kind: 'video',
     model: GROK_VIDEO_MODEL,
@@ -197,7 +199,7 @@ const generateVideoWithGrokInner = async (options: {
     checks += 1;
     onProgress?.(`Rendering video... (${checks})`);
     await sleep(5000);
-    const pollResponse = await xaiFetch(`/videos/${requestId}`, { method: 'GET' }, {
+    const pollResponse = await xaiFetch(`/videos/${requestId}`, { method: 'GET', signal: options.usage?.signal }, {
       kind: 'other',
       model: `${GROK_VIDEO_MODEL}/status`,
       units: 1,

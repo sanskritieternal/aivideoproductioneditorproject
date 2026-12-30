@@ -240,7 +240,7 @@ const falEstimateMs = (model: string) => {
     return 25_000;
 };
 
-const runFalInner = async (model: string, input: Record<string, any>) => {
+const runFalInner = async (model: string, input: Record<string, any>, signal?: AbortSignal) => {
     const token = getFalKeyOptional();
     const managedProxy = shouldUseByokProxy('fal');
     assertProviderOutputReady('fal', Boolean(token), managedProxy);
@@ -270,6 +270,7 @@ const runFalInner = async (model: string, input: Record<string, any>) => {
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(input),
+        signal,
     });
 
     if (!response.ok) {
@@ -289,11 +290,11 @@ type FalQueueStatus = {
     error?: string;
 };
 
-const runFal = async (model: string, input: Record<string, any>) => {
+const runFal = async (model: string, input: Record<string, any>, signal?: AbortSignal) => {
     assertModelRuns(model);
     const task = startTask({ label: describeFalModel(model), kind: falTaskKind(model), provider: 'fal', modelId: model, estimatedMs: falEstimateMs(model), message: 'Generating…' });
     try {
-        const output = await runFalInner(model, input);
+        const output = await runFalInner(model, input, signal);
         task.complete();
         return output;
     } catch (error) {
@@ -307,7 +308,7 @@ const runFalQueueInner = async (
     input: Record<string, any>,
     opts?: { pollIntervalMs?: number; maxChecks?: number },
     onStatus?: (status: string, checks: number) => void,
-    control?: { onQueued?: (cancelUrl: string | null) => void; isCancelled?: () => boolean },
+    control?: { onQueued?: (cancelUrl: string | null) => void; isCancelled?: () => boolean; signal?: AbortSignal },
 ) => {
     const token = getFalKeyOptional();
     const managedProxy = shouldUseByokProxy('fal');
@@ -332,6 +333,7 @@ const runFalQueueInner = async (
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(input),
+                signal: control?.signal,
             });
 
             if (!response.ok) {
@@ -399,6 +401,7 @@ const runFalQueueInner = async (
                     headers: {
                         'Authorization': `Key ${token}`,
                     },
+                    signal: control?.signal,
                 }), { sleep });
                 if (!statusResponse.ok) {
                     const errorText = await statusResponse.text().catch(() => '');
@@ -461,6 +464,7 @@ const runFalQueueInner = async (
     }
 
     const resultResponse = await providerFetch(proxyFalUrl(resultUrl), {
+        signal: control?.signal,
         headers: {
             'Authorization': `Key ${token}`,
         },
@@ -483,7 +487,8 @@ const runFalQueueInner = async (
 export const runFalQueue = async (
     model: string,
     input: Record<string, any>,
-    opts?: { pollIntervalMs?: number; maxChecks?: number }
+    opts?: { pollIntervalMs?: number; maxChecks?: number },
+    signal?: AbortSignal,
 ) => {
     assertModelRuns(model);
     // Cancel from the Activity drawer: flag the poll loop and tell fal's queue to drop the request.
@@ -508,7 +513,7 @@ export const runFalQueue = async (
     try {
         const output = await runFalQueueInner(model, input, opts, (status) => {
             task.update({ message: status === 'IN_PROGRESS' ? 'Rendering…' : status === 'IN_QUEUE' ? 'Waiting in queue…' : status ? status.toLowerCase() : 'Working…' });
-        }, { onQueued: (url) => { cancelUrl = url; }, isCancelled: () => cancelled });
+        }, { onQueued: (url) => { cancelUrl = url; }, isCancelled: () => cancelled, signal });
         task.complete();
         return output;
     } catch (error) {
@@ -538,7 +543,7 @@ export const editImageWithFalQwenMultiAngle = async (
         input.num_images = opts.numOutputs;
     }
 
-    const output = await runFalQueue(MODELS.QWEN_IMAGE_MAX_EDIT, input);
+    const output = await runFalQueue(MODELS.QWEN_IMAGE_MAX_EDIT, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -596,7 +601,7 @@ export const editImageWithFalGptImage2 = async (
         input.num_images = opts.numOutputs;
     }
 
-    const output = await runFalQueue(MODELS.GPT_IMAGE_2_EDIT, input);
+    const output = await runFalQueue(MODELS.GPT_IMAGE_2_EDIT, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -642,7 +647,7 @@ export const generateImageWithFalGptImage2 = async (
         input.num_images = opts.numOutputs;
     }
 
-    const output = await runFalQueue(MODELS.GPT_IMAGE_2_T2I, input);
+    const output = await runFalQueue(MODELS.GPT_IMAGE_2_T2I, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -811,7 +816,7 @@ export const generateImageWithFalNanoBanana2 = async (
         input.enable_web_search = opts.enableWebSearch;
     }
 
-    const output = await runFal(endpoint, input);
+    const output = await runFal(endpoint, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -877,7 +882,7 @@ export const editImageWithFalNanoBanana2 = async (
         input.enable_web_search = opts.enableWebSearch;
     }
 
-    const output = await runFal(endpoint, input);
+    const output = await runFal(endpoint, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -916,7 +921,7 @@ export const generateImageWithFalQwenImageMax = async (
         input.num_images = opts.numOutputs;
     }
 
-    const output = await runFal(MODELS.QWEN_IMAGE_MAX_T2I, input);
+    const output = await runFal(MODELS.QWEN_IMAGE_MAX_T2I, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -981,7 +986,7 @@ export const generateImageWithFalQwenImage21 = async (
     opts?: FalQwenImage21Options
 ): Promise<MediaItem> => {
     const { input, megapixels } = qwenImage21Input(prompt, opts);
-    const output = await runFalQueue(MODELS.QWEN_IMAGE_21_T2I, input);
+    const output = await runFalQueue(MODELS.QWEN_IMAGE_21_T2I, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
         throw new Error('FAL Qwen Image 2.1 returned no images.');
@@ -1020,7 +1025,7 @@ export const editImageWithFalQwenImage21 = async (
     }
     const { input, megapixels } = qwenImage21Input(prompt, opts);
     input.image_urls = imageUrls;
-    const output = await runFalQueue(MODELS.QWEN_IMAGE_21_EDIT, input);
+    const output = await runFalQueue(MODELS.QWEN_IMAGE_21_EDIT, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
         throw new Error('FAL Qwen Image 2.1 Edit returned no images.');
@@ -1055,7 +1060,7 @@ export const generateImageWithFalSeedreamV5Lite = async (
         input.num_images = opts.numOutputs;
     }
 
-    const output = await runFal(MODELS.SEEDREAM_V5_LITE_T2I, input);
+    const output = await runFal(MODELS.SEEDREAM_V5_LITE_T2I, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -1109,7 +1114,7 @@ export const generateImageWithFalWanV27Pro = async (
     const output = await runFalQueue(MODELS.WAN_V27_PRO_T2I, input, {
         pollIntervalMs: 4000,
         maxChecks: 180,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -1173,7 +1178,7 @@ export const editImageWithFalWanV27Pro = async (
     const output = await runFalQueue(MODELS.WAN_V27_PRO_EDIT, input, {
         pollIntervalMs: 4000,
         maxChecks: 180,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -1208,7 +1213,7 @@ export const generateImageWithFalGrokImagine = async (
         input.aspect_ratio = opts.aspectRatio;
     }
 
-    const output = await runFal(MODELS.GROK_IMAGINE_IMAGE_T2I, input);
+    const output = await runFal(MODELS.GROK_IMAGINE_IMAGE_T2I, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
 
     if (urls.length === 0) {
@@ -1245,7 +1250,7 @@ export const editImageWithFalGrokImagine = async (
         image_url: toDataUri(image),
     };
 
-    const output = await runFal(MODELS.GROK_IMAGINE_IMAGE_EDIT, input);
+    const output = await runFal(MODELS.GROK_IMAGINE_IMAGE_EDIT, input, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
         throw new Error('FAL Grok Imagine Image Edit returned no images.');
@@ -1297,7 +1302,7 @@ export const reframeVideoWithFalH3 = async (
     const output = await runFalQueue(MODELS.MINIMAX_H3_REFRAME, input, {
         pollIntervalMs: 5000,
         maxChecks: 180,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1405,9 +1410,9 @@ export const generateVideoWithFalKlingO3 = async (
             { type: 'video', video_url: toDataUri(opts.referenceVideo) },
         ];
         referenceInput.elements = referenceElements;
-        output = await runFalQueue(model, referenceInput);
+        output = await runFalQueue(model, referenceInput, undefined, opts?.usage?.signal);
     } else {
-        output = await runFalQueue(model, input);
+        output = await runFalQueue(model, input, undefined, opts?.usage?.signal);
     }
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
@@ -1497,7 +1502,7 @@ export const generateVideoWithFalKlingV3Image = async (
         input.image_urls = opts.referenceImages.map((img) => toDataUri(img));
     }
 
-    const output = await runFalQueue(MODELS.KLING_V3_PRO_I2V, input);
+    const output = await runFalQueue(MODELS.KLING_V3_PRO_I2V, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1580,7 +1585,7 @@ export const generateVideoWithFalKlingV3Text = async (
         input.image_urls = opts.referenceImages.map((img) => toDataUri(img));
     }
 
-    const output = await runFalQueue(MODELS.KLING_V3_PRO_T2V, input);
+    const output = await runFalQueue(MODELS.KLING_V3_PRO_T2V, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1628,7 +1633,7 @@ export const generateVideoWithFalH3LipSync = async (
         image_url: toDataUri(image),
         audio_url: toDataUri(audio),
         resolution: h3LipSyncResolution(opts?.resolution),
-    }, { pollIntervalMs: 5000, maxChecks: 720 });
+    }, { pollIntervalMs: 5000, maxChecks: 720 }, opts?.usage?.signal);
     const videoUrl = collectFalVideoUrls(output)[0];
     if (!videoUrl) throw new Error('MiniMax H3 Max Lip Sync returned no video.');
     const duration = await getVideoDuration(videoUrl).catch(() => 0);
@@ -1677,7 +1682,7 @@ export const generateVideoWithFalCreatifyAurora = async (
         input.audio_guidance_scale = opts.audioGuidanceScale;
     }
 
-    const output = await runFalQueue(MODELS.CREATIFY_AURORA, input);
+    const output = await runFalQueue(MODELS.CREATIFY_AURORA, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1731,7 +1736,7 @@ export const generateVideoWithFalGrokImagineI2V = async (
         resolution: opts?.resolution || '720p',
     };
 
-    const output = await runFalQueue(MODELS.GROK_IMAGINE_I2V, input);
+    const output = await runFalQueue(MODELS.GROK_IMAGINE_I2V, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1795,7 +1800,7 @@ export const generateVideoWithFalSeedanceImage = async (
     const output = await runFalQueue(MODELS.SEEDANCE_2_I2V, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1871,7 +1876,7 @@ export const generateVideoWithFalSeedanceReference = async (
     const output = await runFalQueue(MODELS.SEEDANCE_2_REFERENCE, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -1945,7 +1950,7 @@ export const generateVideoWithFalPixverseC1Reference = async (
     const output = await runFalQueue(MODELS.PIXVERSE_C1_REFERENCE_TO_VIDEO, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -2012,7 +2017,7 @@ export const generateVideoWithFalWanV27Text = async (
     const output = await runFalQueue(MODELS.WAN_V27_T2V, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -2089,7 +2094,7 @@ export const generateVideoWithFalWanV27Image = async (
     const output = await runFalQueue(MODELS.WAN_V27_I2V, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -2151,7 +2156,7 @@ export const generateVideoWithFalHappyHorseText = async (
     const output = await runFalQueue(MODELS.HAPPY_HORSE_T2V, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -2213,7 +2218,7 @@ export const generateVideoWithFalHappyHorseImage = async (
     const output = await runFalQueue(MODELS.HAPPY_HORSE_I2V, input, {
         pollIntervalMs: 5000,
         maxChecks: 240,
-    });
+    }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
 
     if (urls.length === 0) {
@@ -2324,7 +2329,7 @@ export const generateVideoWithFalSeedance25Text = async (
         generate_audio: opts?.generateAudio ?? true,
         bitrate_mode: opts?.highBitrate ? 'high' : 'standard',
     };
-    const output = await runFalQueue(MODELS.SEEDANCE_25_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.SEEDANCE_25_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_T2V, prompt, duration, 'Seedance 2.5 text-to-video', 'fal-seedance-25-t2v', opts?.usage);
 };
 
@@ -2353,7 +2358,7 @@ export const generateVideoWithFalSeedance25Image = async (
     if (opts?.endImage) {
         input.end_image_url = toDataUri(opts.endImage);
     }
-    const output = await runFalQueue(MODELS.SEEDANCE_25_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.SEEDANCE_25_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_I2V, prompt, duration, 'Seedance 2.5 image-to-video', 'fal-seedance-25-i2v', opts?.usage);
 };
 
@@ -2389,7 +2394,7 @@ export const generateVideoWithFalSeedance25Reference = async (
     if (images.length > 0) input.image_urls = images.map((image) => toDataUri(image));
     if (videos.length > 0) input.video_urls = videos.map((video) => toDataUri(video));
     if (audios.length > 0) input.audio_urls = audios.map((audio) => toDataUri(audio));
-    const output = await runFalQueue(MODELS.SEEDANCE_25_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.SEEDANCE_25_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     return finalizeFalSeedance25Video(output, MODELS.SEEDANCE_25_REFERENCE, prompt, duration, 'Seedance 2.5 reference-to-video', 'fal-seedance-25-ref', opts?.usage);
 };
 
@@ -2423,7 +2428,7 @@ export const generateVideoWithFalMinimaxH3Reference = async (
         prompt_expansion_mode: opts.promptExpansion || 'balanced',
         reference_image_urls: images.map((image) => toDataUri(image)),
     };
-    const output = await runFalQueue(MODELS.MINIMAX_H3_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.MINIMAX_H3_REFERENCE, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts.usage?.signal);
     return finalizeFalSeedance25Video(output, MODELS.MINIMAX_H3_REFERENCE, prompt, String(duration), 'MiniMax H3 reference-to-video', 'fal-minimax-h3-ref', opts.usage);
 };
 
@@ -2501,14 +2506,14 @@ export const generateImageWithFalSeedreamV5Pro = async (
         num_images: opts?.numOutputs || 1,
         output_format: opts?.outputFormat || 'png',
     };
-    const output = await runFalQueue(endpoint.model, input, { pollIntervalMs: 2500, maxChecks: 120 });
+    const output = await runFalQueue(endpoint.model, input, { pollIntervalMs: 2500, maxChecks: 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, endpoint.model, prompt, `${endpoint.label} text-to-image`, `${endpoint.tag}-t2i`, 'png', opts?.usage)[0];
 };
 
 export const editImageWithFalSeedreamV5Pro = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string }>,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; numOutputs?: number; outputFormat?: 'png' | 'jpeg'; version?: FalSeedreamVersion }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; numOutputs?: number; outputFormat?: 'png' | 'jpeg'; version?: FalSeedreamVersion }
 ): Promise<MediaItem[]> => {
     const endpoint = seedreamEndpoint(opts?.version, 'edit');
     const refs = images.slice(0, 10);
@@ -2522,7 +2527,7 @@ export const editImageWithFalSeedreamV5Pro = async (
         num_images: opts?.numOutputs || 1,
         output_format: opts?.outputFormat || 'png',
     };
-    const output = await runFalQueue(endpoint.model, input, { pollIntervalMs: 2500, maxChecks: 120 });
+    const output = await runFalQueue(endpoint.model, input, { pollIntervalMs: 2500, maxChecks: 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, endpoint.model, prompt, `${endpoint.label} edit`, `${endpoint.tag}-edit`);
 };
 
@@ -2556,7 +2561,7 @@ export const generateImageWithFalKrea2 = async (
             output_format: 'png',
         };
         if (typeof opts?.seed === 'number') input.seed = opts.seed;
-        const output = await runFalQueue(MODELS.KREA_2_TURBO_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 });
+        const output = await runFalQueue(MODELS.KREA_2_TURBO_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 }, opts?.usage?.signal);
         return finalizeFalImages(output, MODELS.KREA_2_TURBO_T2I, prompt, 'Krea 2 Turbo text-to-image', 'fal-krea-2-turbo', 'png', opts?.usage)[0];
     }
     const input: Record<string, any> = {
@@ -2571,7 +2576,7 @@ export const generateImageWithFalKrea2 = async (
             strength: 1,
         }));
     }
-    const output = await runFalQueue(MODELS.KREA_2_LARGE_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
+    const output = await runFalQueue(MODELS.KREA_2_LARGE_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.KREA_2_LARGE_T2I, prompt, 'Krea 2 Large text-to-image', 'fal-krea-2-large', 'png', opts?.usage)[0];
 };
 
@@ -2597,7 +2602,7 @@ export const generateImageWithFalIdeogramV4 = async (
         output_format: 'png',
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.IDEOGRAM_V4_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
+    const output = await runFalQueue(MODELS.IDEOGRAM_V4_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.IDEOGRAM_V4_T2I, prompt, 'Ideogram 4 text-to-image', 'fal-ideogram-v4', 'png', opts?.usage)[0];
 };
 
@@ -2620,7 +2625,7 @@ export const generateImageWithFalKrea3 = async (
     };
     if (opts?.negativePrompt) input.negative_prompt = opts.negativePrompt;
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.KREA_3_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 });
+    const output = await runFalQueue(MODELS.KREA_3_T2I, input, { pollIntervalMs: 2500, maxChecks: 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.KREA_3_T2I, prompt, 'Krea 3 text-to-image', 'fal-krea-3-t2i', 'png', opts?.usage)[0];
 };
 
@@ -2628,7 +2633,7 @@ export const generateImageWithFalKrea3 = async (
 export const editImageWithFalKrea3 = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string }>,
-    opts?: { aspectRatio?: FalStandardImageAspectRatio; variant?: FalKrea3Variant; reasoning?: 'low' | 'medium' | 'high'; seed?: number }
+    opts?: { usage?: UsageTag; aspectRatio?: FalStandardImageAspectRatio; variant?: FalKrea3Variant; reasoning?: 'low' | 'medium' | 'high'; seed?: number }
 ): Promise<MediaItem[]> => {
     const refs = images.slice(0, 8);
     if (refs.length === 0) {
@@ -2643,7 +2648,7 @@ export const editImageWithFalKrea3 = async (
         output_format: 'png',
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.KREA_3_EDIT, input, { pollIntervalMs: 2500, maxChecks: 180 });
+    const output = await runFalQueue(MODELS.KREA_3_EDIT, input, { pollIntervalMs: 2500, maxChecks: 180 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.KREA_3_EDIT, prompt, 'Krea 3 edit', 'fal-krea-3-edit');
 };
 
@@ -2680,7 +2685,7 @@ const buildFlux3ImageInput = (prompt: string, opts?: FalFlux3ImageOptions) => ({
 export const generateImageWithFalFlux3 = async (prompt: string, opts?: FalFlux3ImageOptions & { usage?: UsageTag }): Promise<MediaItem> => {
     const input = buildFlux3ImageInput(prompt, opts);
     // 4k renders can take several minutes.
-    const output = await runFalQueue(MODELS.FLUX_3_T2I, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 });
+    const output = await runFalQueue(MODELS.FLUX_3_T2I, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.FLUX_3_T2I, prompt, 'FLUX.3 text-to-image', 'fal-flux-3-t2i', 'png', opts?.usage)[0];
 };
 
@@ -2695,7 +2700,7 @@ export const editImageWithFalFlux3 = async (
         throw new Error('FLUX.3 Edit needs at least one reference image.');
     }
     const input = { ...buildFlux3ImageInput(prompt, opts), image_urls: refs.map((image) => toDataUri(image)) };
-    const output = await runFalQueue(MODELS.FLUX_3_EDIT, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 });
+    const output = await runFalQueue(MODELS.FLUX_3_EDIT, input, { pollIntervalMs: 3000, maxChecks: input.resolution === '4k' ? 200 : 120 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.FLUX_3_EDIT, prompt, 'FLUX.3 edit', 'fal-flux-3-edit', 'png', opts?.usage);
 };
 
@@ -2712,7 +2717,7 @@ export const generateImageWithFalFlux3Klein = async (
         output_format: 'png',
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.FLUX_3_KLEIN_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 });
+    const output = await runFalQueue(MODELS.FLUX_3_KLEIN_T2I, input, { pollIntervalMs: 2000, maxChecks: 90 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_T2I, prompt, 'FLUX.3 Klein text-to-image', 'fal-flux-3-klein-t2i', 'png', opts?.usage)[0];
 };
 
@@ -2733,7 +2738,7 @@ export const editImageWithFalFlux3Klein = async (
     };
     if (opts?.aspectRatio) input.image_size = mapStandardImageSizePreset(opts.aspectRatio);
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.FLUX_3_KLEIN_EDIT, input, { pollIntervalMs: 2000, maxChecks: 90 });
+    const output = await runFalQueue(MODELS.FLUX_3_KLEIN_EDIT, input, { pollIntervalMs: 2000, maxChecks: 90 }, opts?.usage?.signal);
     return finalizeFalImages(output, MODELS.FLUX_3_KLEIN_EDIT, prompt, 'FLUX.3 Klein edit', 'fal-flux-3-klein-edit', 'png', opts?.usage);
 };
 
@@ -2818,7 +2823,7 @@ export const generate3dWithFalHunyuan3dV3 = async (
     if (opts?.backImage) input.back_image_url = toDataUri(opts.backImage);
     if (opts?.leftImage) input.left_image_url = toDataUri(opts.leftImage);
     if (opts?.rightImage) input.right_image_url = toDataUri(opts.rightImage);
-    const output = await runFalQueue(MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 });
+    const output = await runFalQueue(MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 }, opts?.usage?.signal);
     return finalizeFalMesh(output, 'hunyuan3d-v3', MODELS.HUNYUAN3D_V3_IMAGE_TO_3D, 'Hunyuan3D v3 image-to-3D', opts?.name || 'hunyuan3d_blockout', opts?.usage);
 };
 
@@ -2833,7 +2838,7 @@ export const generate3dWithFalTrellis2 = async (
     };
     if (typeof opts?.decimationTarget === 'number') input.decimation_target = Math.max(5000, Math.round(opts.decimationTarget));
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.TRELLIS_2_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 });
+    const output = await runFalQueue(MODELS.TRELLIS_2_IMAGE_TO_3D, input, { pollIntervalMs: 4000, maxChecks: 240 }, opts?.usage?.signal);
     return finalizeFalMesh(output, 'trellis-2', MODELS.TRELLIS_2_IMAGE_TO_3D, 'Trellis 2 image-to-3D', opts?.name || 'trellis2_blockout', opts?.usage);
 };
 
@@ -2861,7 +2866,7 @@ export const generate3dWithFalRodinV25 = async (
         quality_mesh_option: 'Auto',
     };
     if (typeof opts?.seed === 'number') input.seed = opts.seed;
-    const output = await runFalQueue(MODELS.RODIN_V25_IMAGE_TO_3D, input, { pollIntervalMs: 5000, maxChecks: 240 });
+    const output = await runFalQueue(MODELS.RODIN_V25_IMAGE_TO_3D, input, { pollIntervalMs: 5000, maxChecks: 240 }, opts?.usage?.signal);
     return finalizeFalMesh(output, 'rodin-v2.5', MODELS.RODIN_V25_IMAGE_TO_3D, 'Rodin 2.5 image-to-3D', opts?.name || 'rodin_blockout', opts?.usage);
 };
 
@@ -2907,7 +2912,7 @@ export const generateImageWithFalGptImage25 = async (
     if (opts?.background) input.background = opts.background;
     if (opts?.numOutputs) input.num_images = opts.numOutputs;
 
-    const output = await runFalQueue(endpoint, input);
+    const output = await runFalQueue(endpoint, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
         throw new Error(`FAL GPT Image ${version} ${variant} text-to-image returned no images.`);
@@ -2968,7 +2973,7 @@ export const editImageWithFalGptImage25 = async (
     if (opts?.numOutputs) input.num_images = opts.numOutputs;
     if (opts?.mask) input.mask_url = toDataUri(opts.mask);
 
-    const output = await runFalQueue(endpoint, input);
+    const output = await runFalQueue(endpoint, input, undefined, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalImageUrls(output)));
     if (urls.length === 0) {
         throw new Error(`FAL GPT Image ${version} ${variant} edit returned no images.`);
@@ -3062,7 +3067,7 @@ const finishWan30Video = async (endpoint: string, output: any, prompt: string, r
 
 export const generateVideoWithFalWan30Text = async (prompt: string, opts?: FalWan30Options): Promise<MediaItem> => {
     const input = buildWan30Input(prompt, opts);
-    const output = await runFalQueue(MODELS.WAN_30_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.WAN_30_T2V, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     return finishWan30Video(MODELS.WAN_30_T2V, output, prompt, input.duration, 'text-to-video', 'fal-wan-30-t2v', opts?.usage);
 };
 
@@ -3077,7 +3082,7 @@ export const generateVideoWithFalWan30Image = async (
     const input = buildWan30Input(prompt, opts);
     input.start_image_url = toDataUri(image);
     if (opts?.endImage?.base64) input.end_image_url = toDataUri(opts.endImage);
-    const output = await runFalQueue(MODELS.WAN_30_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(MODELS.WAN_30_I2V, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     return finishWan30Video(MODELS.WAN_30_I2V, output, prompt, input.duration, 'image-to-video', 'fal-wan-30-i2v', opts?.usage);
 };
 
@@ -3142,7 +3147,7 @@ const finishFlux3Video = async (endpoint: string, output: any, prompt: string, r
 
 export const generateVideoWithFalFlux3Text = async (prompt: string, opts?: FalFlux3VideoOptions): Promise<MediaItem> => {
     const input = buildFlux3VideoInput(prompt, opts);
-    const output = await runFalQueue(MODELS.FLUX_3_T2V, input, { pollIntervalMs: 5000, maxChecks: 480 });
+    const output = await runFalQueue(MODELS.FLUX_3_T2V, input, { pollIntervalMs: 5000, maxChecks: 480 }, opts?.usage?.signal);
     return finishFlux3Video(MODELS.FLUX_3_T2V, output, prompt, input.duration, 'text-to-video', 'fal-flux-3-t2v', opts?.usage);
 };
 
@@ -3155,7 +3160,7 @@ export const generateVideoWithFalFlux3Image = async (
         throw new Error('FAL FLUX.3 Image-to-Video requires a start image.');
     }
     const input: Record<string, any> = { ...buildFlux3VideoInput(prompt, opts), image_url: toDataUri(image) };
-    const output = await runFalQueue(MODELS.FLUX_3_I2V, input, { pollIntervalMs: 5000, maxChecks: 480 });
+    const output = await runFalQueue(MODELS.FLUX_3_I2V, input, { pollIntervalMs: 5000, maxChecks: 480 }, opts?.usage?.signal);
     return finishFlux3Video(MODELS.FLUX_3_I2V, output, prompt, input.duration, 'image-to-video', 'fal-flux-3-i2v', opts?.usage);
 };
 
@@ -3190,7 +3195,7 @@ export const generateVideoWithFalCatalog = async (
         endImageUri: opts?.endImage?.base64 ? toDataUri(opts.endImage) : undefined,
         duration: opts?.duration, aspectRatio: opts?.aspectRatio, resolution: opts?.resolution, audio: opts?.audio, negativePrompt: opts?.negativePrompt,
     });
-    const output = await runFalQueue(path, input, { pollIntervalMs: 5000, maxChecks: 360 });
+    const output = await runFalQueue(path, input, { pollIntervalMs: 5000, maxChecks: 360 }, opts?.usage?.signal);
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
     if (urls.length === 0) throw new Error(`${entry.label} returned no video.`);
     const videoUrl = urls[0];

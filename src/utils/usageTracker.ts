@@ -83,7 +83,8 @@ export const appendUsageEntry = (entries: UsageEntry[], entry: UsageEntry): Usag
 // nothing of the shot, and shots run in parallel, so a shared "current shot" would be wrong. Instead the route that knows the shot
 // wraps its call in withUsageTag: the entries recorded while it was the ONLY tagged call in flight are claimed for it afterwards.
 
-export type UsageTag = { sceneNumber?: number; shot?: number; jobId: string; attempt: number };
+/** `signal` is the run's Stop: a service hands it to its own requests only, so Stop never cuts off somebody else's (audit F-0430). */
+export type UsageTag = { sceneNumber?: number; shot?: number; jobId: string; attempt: number; signal?: AbortSignal };
 /** The identity fields of a tag as entry fields, for a service that was handed the tag and records its own entry with them. */
 export const usageFields = (tag: UsageTag | undefined): Pick<UsageEntry, 'sceneNumber' | 'shot' | 'jobId' | 'attempt'> =>
   tag
