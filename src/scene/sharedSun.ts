@@ -67,10 +67,3 @@ export const sunMatchesPlace = (light: SetDesignLight | null, place: SunPlace | 
   const b = sunVector(real);
   return a.x * b.x + a.y * b.y + a.z * b.z > Math.cos(0.5 * RAD);
 };
-
-/** The Classic tab of Set Design counts its azimuth from the front of the set, the other way round. */
-export const classicSunAngles = (light: SetDesignLight | null): { azimuth: number; elevation: number } | null => {
-  const sun = sunFromLight(light);
-  if (!sun) return null;
-  return { azimuth: Math.round(wrap360(180 - sun.azimuthDeg) * 10) / 10, elevation: Math.round(sun.elevationDeg * 10) / 10 };
-};

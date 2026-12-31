@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 47 |
-| Owner list (O-, L-) | 139 |
-| Plans in future-improvements/ | 12 of 93 |
-| Completed or closed tracker rows | 1134 (listed at the end) |
+| Tracker rows (APP, GEN) | 48 |
+| Owner list (O-, L-) | 142 |
+| Plans in future-improvements/ | 11 of 93 |
+| Completed or closed tracker rows | 1143 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -45,6 +45,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
 | APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
 | APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
+| APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -217,6 +218,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
 | L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | Done so far (2026-12-31, not released): one moodboard, one look list, Node Studio and the Natron panel folded into the… |
+| L-49 | Open | Later: a real AI blockout (3D from a picture), when there is a fal or Replicate key | No key today; a fal key runs Hunyuan3D, Trellis 2 and Rodin 2.5. Checked only against a local stand-in |
+| L-50 | Open | Later: add Blender to the 3D work; decide what it should do first | Owner asked to keep it for later |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
@@ -225,7 +228,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
-| O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48 and most of L-47) | Nothing on it is pushed or released |
+| O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48, most of L-47 and the Set Design fold) | Nothing on it is pushed or released. It now also holds the Set Design fold (plan 110) |
+| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, and one of your own projects made in the old Classic tab | No paid call was made. The Director and a Hunyuan3D blockout ran end to end against local stand-ins (mesh added, saved… |
 
 ## 3. Plans in future-improvements/
 
@@ -254,7 +258,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at… |
 | [109-background-runs.md](future-improvements/109-background-runs.md) Plan 109: Background runs that stay with their project | Built or merged (check the file for leftovers) | Built 2026-12-31 on branch feature/background-runs, not released. Checked live with a stand-in picture provider. Tracker: APP-1279, APP-1280; owner rows O-360, L-48; audit F-0009, F-0011. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
-| [110-fold-set-design-classic.md](future-improvements/110-fold-set-design-classic.md) Plan 110: fold Set Design Classic into the newer tabs | Open | not started. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data |
+| [110-fold-set-design-classic.md](future-improvements/110-fold-set-design-classic.md) Plan 110: fold Set Design Classic into the newer tabs | Built or merged (check the file for leftovers) | done on branch claude/wizardly-meitner-755f5d (APP-1300 to APP-1304), not released. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
 | [14-voice-from-clips-character-voices.md](future-improvements/14-voice-from-clips-character-voices.md) Voice from clips: one locked voice per character | Open | Open, on hold by the owner's choice (APP-065); not started. |
@@ -329,7 +333,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1134 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1143 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -743,6 +747,15 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1295 | Completed | Season run: pressing Stop while an episode's own run was waiting marked that episode Failed, and Resume skipped it |
 | APP-1297 | Completed | Since the two PDF readers were joined (L-45), a short screenplay PDF with as many character names as speech lines lost its scene and charac… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
+| APP-1300 | Completed | Plan 110 stage 1: before the newer Set Design tabs first save a set, project.json is copied to history/replaced, and unknown fields on the… |
+| APP-1301 | Completed | Plan 110 stage 2: the newer Set Design World tab has the sun, procedural sky, render quality, exposure, render presets and HDRI import and… |
+| APP-1302 | Completed | Plan 110 stage 3: the newer Set Design Camera tab has the camera move (presets, keyframes, settings, play, record, copy path), the storyboa… |
+| APP-1303 | Completed | Plan 110 stage 4: the newer Set Design tabs have the AI Director, AI blockout (4 engines), a button to the World page instead of the World… |
+| APP-1304 | Completed | Plan 110 stage 5: the Set Design Classic tab is removed; the newer Layout, Camera, Lighting and Assets tabs have its tools. Agents can no l… |
+| APP-1305 | Completed | Set Design: cinematic and final quality showed no ambient occlusion (the limits were a share of the camera depth range, so under several me… |
+| APP-1306 | Completed | Set Design: what the AI Director changed (including removed objects) made no Undo step |
+| APP-1307 | Completed | Set Design: the AI Director asked for an API key although the chosen text model (Claude Code, Codex, a local model) needs none |
+| APP-1309 | Completed | Set Design: when the AI Director could not do part of an instruction (no Sketchfab token, failed download) the notice was overwritten by it… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |

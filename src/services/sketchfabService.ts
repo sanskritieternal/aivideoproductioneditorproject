@@ -32,7 +32,7 @@ export interface SketchfabSearchResponse {
 
 const SKETCHFAB_API_BASE = 'https://api.sketchfab.com/v3';
 
-/** localStorage key of the user's Sketchfab API token (Set Design classic page and Settings, 3D libraries). */
+/** localStorage key of the user's Sketchfab API token (Settings, 3D libraries; Set Design). */
 export const SKETCHFAB_TOKEN_STORAGE_KEY = 'sketchfab_token';
 
 export const readSketchfabToken = (): string => {

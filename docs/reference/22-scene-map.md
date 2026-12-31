@@ -26,7 +26,8 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `cameras?` | SetDesignCameraObject[] | Scene cameras; the active one is used for camera view and reference frames. |
 | `output?` | { width: number; height: number } | Output size of reference frames in pixels. |
 | `shading?` | SetDesignShading |  |
-| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; hdriStrength?: number; } | Show the environment map as background. |
+| `classicFoldCopy?` | string | Path of the project.json copy kept before the newer tabs first saved this set (plan 110). |
+| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; sky?: boolean; exposure?: number; quality?: 'realtime' \| 'cinematic' \| 'final'; hdriStrength?: number; } | Ambient occlusion and bloom of Rendered shading; off when not set. |
 | `stage?` | Record<string, unknown> | 2D blocking (Scene Map): animation tracks on asset/camera ids, shots, 180° line. Shape owned by src/scene/stageModel.ts. |
 
 > 1 internal state field is not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
