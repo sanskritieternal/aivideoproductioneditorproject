@@ -8,7 +8,7 @@ import { RUN_STEPS, type RunStatus, type RunStepFn, type RunStepName } from './s
 import { getRunView, IDLE_RUN, resumeRun, sayRun, startRun, stopRun, subscribeRun } from './seasonRunStore';
 import { projectPathOf } from './progressRead';
 import { sendProblem } from './sendEpisode';
-import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
+import { writeEpisodeScript } from './seasonScript';
 import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Panel, useTextModel } from './seriesUi';
@@ -98,12 +98,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       return findEpisode(after, episodeId)?.episode.sends.length ? { cost: 0, ok: true } : { cost: 0, ok: false, message: 'The project was not made (no folder was chosen, or this window cannot make projects).' };
     }
     if (step === 'script') {
-      if (found.episode.script.trim()) return { cost: 0, ok: true, message: 'The script is there.' };
-      let written = '';
-      await text.run('Write the script', async (ask) => { written = readScript(await ask(scriptPrompt(fresh, episodeId), SCRIPT_SCHEMA)); });
-      if (!written.trim()) return { cost: 0, ok: false, message: 'The text model did not give a script.' };
-      await change((entry) => ({ ...entry, seasons: entry.seasons.map((season) => ({ ...season, episodes: season.episodes.map((episode) => (episode.id === episodeId ? { ...episode, script: written } : episode)) })) }));
-      return { cost: 0.06, ok: true };
+      return writeEpisodeScript(fresh, episodeId, found.episode.script, text.run, change);
     }
     if (step === 'setup') return { cost: 0, ok: true, message: 'Setup came with the project.' };
     if (step === 'shots') return breakIntoShots(fresh, episodeId, found.episode);

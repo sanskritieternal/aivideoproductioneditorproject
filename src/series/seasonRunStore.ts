@@ -2,7 +2,7 @@
  * The state of the season run, kept outside the page (plan 108, stage 11). The autonomous run needs the Project work page, so the Series page is
  * left while a run goes on; the run keeps going and the page shows it again when you come back.
  */
-import { createRun, type RunOptions, type RunReport, type RunStatus, type RunStepFn, type SeasonRun, type Waiting } from './seasonRun';
+import { createRun, type RunOptions, type RunReport, type RunStatus, type RunStepFn, type SeasonRun, type Waiting } from './seasonRun.ts';
 
 export type RunView = { seriesId: string; status: RunStatus; log: string; waiting: Waiting | null; report: RunReport | null; spent: number; episodes: number; cap: number };
 export const IDLE_RUN: RunView = { seriesId: '', status: 'ready', log: 'Not started.', waiting: null, report: null, spent: 0, episodes: 0, cap: 0 };
