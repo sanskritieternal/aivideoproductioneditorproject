@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 45 |
-| Owner list (O-, L-) | 143 |
+| Owner list (O-, L-) | 141 |
 | Plans in future-improvements/ | 11 of 92 |
-| Completed or closed tracker rows | 1120 (listed at the end) |
+| Completed or closed tracker rows | 1121 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -218,8 +218,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
 | L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | You chose only the three faults for now; do the merges first, App.tsx last |
 | L-48 | Open | Move the Series page's Season run into the background too, and give runs a priority control | Season run still works in the open editor and waits when another project is open. The scheduler already orders by prior… |
-| O-359 | Open | Try the large view and compare window (audit WP-42) and say what to change in the layout | The package is done when you have tried it and agreed |
-| O-360 | Open | Try background runs (plan 109) before a release, with real providers on a scratch project | Checked 2026-12-31 (VEO Studio and a stand-in): filming with chaining, voice, final video, the keep or generated choice… |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
@@ -330,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1120 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1121 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -729,6 +727,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-1280 | Completed | A delayed auto-save could write the project as it was when its timer was set, over a newer save |
 | APP-1281 | Completed | A held film in the Autonomous list showed as Needs you with Retry and an old waiting reason |
+| APP-1283 | Completed | Quitting while a run was working showed it as Finished after reopening, though its step never got an answer |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
