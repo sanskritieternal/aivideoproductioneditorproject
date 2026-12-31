@@ -26,7 +26,7 @@
 | [Create: Images](18-images.md) | 1 | - | 9 | 0 | 0 |
 | [Create: Video](19-video.md) | 1 | - | 6 | 0 | 0 |
 | [Create: Nodes](20-nodes.md) | 1 | - | 8 | 0 | 0 |
-| [Create: Set Design](21-set-design.md) | 8 | - | 15 | 0 | 1 |
+| [Create: Set Design](21-set-design.md) | 11 | - | 11 | 0 | 1 |
 | [Create: Scene Map](22-scene-map.md) | 1 | - | 6 | 0 | 2 |
 | [Create: World](23-world.md) | 1 | - | 4 | 0 | 0 |
 | [Create: Avatar](24-avatar.md) | 1 | - | 3 | 0 | 1 |

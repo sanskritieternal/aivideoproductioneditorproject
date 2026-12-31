@@ -4,10 +4,18 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 1 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
+
+## New
+
+- `type:SetDesignState.classicFoldCopy`
+
+## Changed
+
+- `type:SetDesignState.world`
 
 ## Counts
 
@@ -19,4 +27,4 @@ What changed in the app source since the previous sync. The time and commit of e
 | Catalog entries | 1465 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3305 |
+| Snapshot items | 3306 |

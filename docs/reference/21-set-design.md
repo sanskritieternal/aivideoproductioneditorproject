@@ -7,10 +7,13 @@
 ## Source files
 
 - `src/workspaces/SetDesignWorkspace.tsx`
+- `src/workspaces/set-pro/AiToolsPanel.tsx`
+- `src/workspaces/set-pro/CameraMovePanel.tsx`
 - `src/workspaces/set-pro/LibraryBrowserPanel.tsx`
 - `src/workspaces/set-pro/Outliner.tsx`
 - `src/workspaces/set-pro/PropertiesEditor.tsx`
 - `src/workspaces/set-pro/SetProWorkspace.tsx`
+- `src/workspaces/set-pro/SkyAndRender.tsx`
 - `src/workspaces/set-pro/Timeline.tsx`
 - `src/workspaces/set-pro/Viewport3D.tsx`
 - `src/workspaces/set-pro/ui.tsx`
@@ -54,27 +57,6 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `x` | number |  |
 | `y` | number |  |
 | `z` | number |  |
-
-#### `SetDesignAsset`
-
-| Field | Type | What it holds |
-|---|---|---|
-| `id` | string |  |
-| `name` | string |  |
-| `kind` | 'model' \| 'primitive' |  |
-| `format?` | 'glb' \| 'gltf' \| 'obj' \| 'fbx' |  |
-| `primitive?` | SetDesignPrimitive |  |
-| `hidden?` | boolean | Hidden in viewport and renders (outliner eye). |
-| `locked?` | boolean | Not selectable in the viewport (outliner lock). |
-| `plan?` | Record<string, unknown> | 2D blocking (Scene Map): set element category and footprint. Shape owned by src/shotdesigner/planModel.ts. |
-| `character?` | Record<string, unknown> | 2D blocking: cast link, height, pose of a 'person' stand-in. Shape owned by src/shotdesigner/planModel.ts. |
-| `url?` | string |  |
-| `mediaId?` | string |  |
-| `position` | SetDesignTransform |  |
-| `rotation` | SetDesignTransform |  |
-| `scale` | SetDesignTransform |  |
-| `attribution?` | { author: string; license: string; url?: string; } |  |
-| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; maps?: Partial<Record<'baseColor' \| 'normal' \| 'roughness' \| 'metalness' \| 'ao' \| 'displacement' \| 'emissive', string>>; mapRepeat?: [number, number]; displacementScale?: number; mapsName?: string; mapsAttribution?: { author: string; license: string; url?: string }; } | Credit for the maps, when the library requires it. |
 
 #### `SetDesignLight`
 
@@ -129,25 +111,6 @@ A scene camera object (Blender-style), separate from the viewport camera.
 | `target` | SetDesignTransform |  |
 | `fov` | number |  |
 
-#### `SetDesignCameraKeyframe`
-
-| Field | Type | What it holds |
-|---|---|---|
-| `id` | string |  |
-| `time` | number | Seconds from the start of the move. |
-| `camera` | SetDesignCamera |  |
-| `label?` | string |  |
-
-#### `SetDesignCameraPath`
-
-| Field | Type | What it holds |
-|---|---|---|
-| `keyframes` | SetDesignCameraKeyframe[] |  |
-| `durationSeconds` | number |  |
-| `fps` | number |  |
-| `loop?` | boolean |  |
-| `easing?` | 'linear' \| 'smooth' |  |
-
 #### `SetDesignKeyframe`
 
 One key of an object's animation (set design). Values are three.js space, like the object itself. Only the channels present are animated.
@@ -177,21 +140,11 @@ One key of an object's animation (set design). Values are three.js space, like t
 | `cameras?` | SetDesignCameraObject[] | Scene cameras; the active one is used for camera view and reference frames. |
 | `output?` | { width: number; height: number } | Output size of reference frames in pixels. |
 | `shading?` | SetDesignShading |  |
-| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; hdriStrength?: number; } | Show the environment map as background. |
+| `classicFoldCopy?` | string | Path of the project.json copy kept before the newer tabs first saved this set (plan 110). |
+| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; sky?: boolean; exposure?: number; quality?: 'realtime' \| 'cinematic' \| 'final'; hdriStrength?: number; } | Ambient occlusion and bloom of Rendered shading; off when not set. |
 | `stage?` | Record<string, unknown> | 2D blocking (Scene Map): animation tracks on asset/camera ids, shots, 180° line. Shape owned by src/scene/stageModel.ts. |
 
 > 1 internal state field is not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
-
-#### `Keyframe`
-
-| Field | Type | What it holds |
-|---|---|---|
-| `id` | string |  |
-| `time` | number |  |
-| `value` | number |  |
-| `property` | 'scale' \| 'x' \| 'y' \| 'rotation' \| 'opacity' \| 'volume' \| 'effectIntensity' \| 'textBlur' | 'rotation' is in degrees (clockwise), like `transform.rotation`. |
-| `targetEffectId?` | string |  |
-| `easing` | 'linear' \| 'ease-in' \| 'ease-out' \| 'ease-in-out' \| 'hold' | Curve of the segment arriving at this keyframe; 'hold' keeps this keyframe's value until the next one (see src/fx/keyframes.ts). |
 
 #### `ReferenceItem`
 

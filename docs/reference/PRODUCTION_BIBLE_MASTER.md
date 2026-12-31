@@ -557,7 +557,8 @@ A named set of objects that is moved, turned and scaled together.
 | `activeCameraId?` | string \| null |  | internal state |
 | `output?` | { width: number; height: number } | Output size of reference frames in pixels. | field |
 | `shading?` | SetDesignShading |  | field |
-| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; hdriStrength?: number; } | Show the environment map as background. | field |
+| `classicFoldCopy?` | string | Path of the project.json copy kept before the newer tabs first saved this set (plan 110). | field |
+| `world?` | { color: string; strength: number; hdriUrl?: string; hdriBackground?: boolean; sky?: boolean; exposure?: number; quality?: 'realtime' \| 'cinematic' \| 'final'; hdriStrength?: number; } | Ambient occlusion and bloom of Rendered shading; off when not set. | field |
 | `stage?` | Record<string, unknown> | 2D blocking (Scene Map): animation tracks on asset/camera ids, shots, 180° line. Shape owned by src/scene/stageModel.ts. | field |
 
 #### `WorldGenerationSource`
