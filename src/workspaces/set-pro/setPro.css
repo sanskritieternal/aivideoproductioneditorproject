@@ -18,6 +18,9 @@
   --sdx-accent-soft: color-mix(in srgb, var(--app-action-bg) 35%, transparent);
   --sdx-select: #f29d38;
   --sdx-active: #ffd27a;
+  --sdx-icon-light: #ffd27a;
+  --sdx-icon-camera: #9fc2ff;
+  --sdx-icon-object: #f0a66a;
   --sdx-x: #e8495d;
   --sdx-y: #7fc23a;
   --sdx-z: #3f86e0;
@@ -157,7 +160,7 @@
 .sdx-empty { color: var(--sdx-faint); padding: 14px 10px; text-align: center; }
 
 /* Blender-style number field: drag to change, click to type */
-.sdx-num { position: relative; display: flex; align-items: center; height: 21px; border-radius: 4px; background: var(--sdx-field); cursor: ew-resize; overflow: hidden; font-variant-numeric: tabular-nums; }
+.sdx-num { position: relative; isolation: isolate; display: flex; align-items: center; height: 21px; border-radius: 4px; background: var(--sdx-field); cursor: ew-resize; overflow: hidden; font-variant-numeric: tabular-nums; }
 .sdx-num:hover { background: var(--sdx-field-hover); }
 .sdx-num--first { border-radius: 4px 4px 0 0; }
 .sdx-num--mid { border-radius: 0; }
@@ -168,7 +171,7 @@
 .sdx-num:hover .sdx-num__arrow { opacity: 1; }
 .sdx-num input { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: var(--sdx-field-dim); color: #fff; text-align: center; outline: 1px solid var(--sdx-accent); border-radius: 4px; }
 .sdx-num--disabled { opacity: 0.5; cursor: default; }
-.sdx-num__fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sdx-accent); opacity: 0.75; pointer-events: none; }
+.sdx-num__fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sdx-accent); opacity: 0.75; pointer-events: none; z-index: -1; }
 
 /* Left tab panels */
 .sdx-left__section { padding: 8px 8px 10px; border-bottom: 1px solid var(--sdx-line); display: flex; flex-direction: column; gap: 6px; }
@@ -252,7 +255,10 @@ body[data-theme="light"] .sdx-root {
   --sdx-text: #1a1f29;
   --sdx-dim: #586373;
   --sdx-faint: #556070;
-  --sdx-active: rgb(15 23 42 / 0.10);
+  --sdx-active: #8a5a00;
+  --sdx-icon-light: #8a5a00;
+  --sdx-icon-camera: #1d4ed8;
+  --sdx-icon-object: #9a4d0f;
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;
   --app-card: #f1f3f6;
@@ -271,6 +277,8 @@ body[data-theme="light"] .sdx-root {
   --edit-control-bg: rgb(15 23 42 / 0.05);
   --edit-control-hover: rgb(15 23 42 / 0.09);
 }
+/* The fill lies under the number; a soft one keeps dark text readable (APP-1310). */
+body[data-theme="light"] .sdx-num__fill { background: var(--sdx-accent-soft); opacity: 1; }
 body[data-theme="light"] .sdx-num input { color: var(--sdx-text) !important; }
 body[data-theme="light"] .sdx-btn--primary,
 body[data-theme="light"] .sdx-btn--on,

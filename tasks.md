@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 48 |
 | Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1143 (listed at the end) |
+| Completed or closed tracker rows | 1145 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -333,7 +333,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1143 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1145 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -757,6 +757,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1307 | Completed | Set Design: the AI Director asked for an API key although the chosen text model (Claude Code, Codex, a local model) needs none |
 | APP-1309 | Completed | Set Design: when the AI Director could not do part of an instruction (no Sketchfab token, failed download) the notice was overwritten by it… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
+| APP-1310 | Completed | Set Design: the value on a filled slider (Roughness, Opacity) was hard to read, and yellow light icons were faint on the light theme |
+| APP-1311 | Completed | Set Design, light theme: the active-camera mark in the outliner was almost invisible, and the blue camera and orange object icons were pale |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |
