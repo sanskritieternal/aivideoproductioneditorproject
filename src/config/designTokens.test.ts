@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LIMITS = { hexColoursInComponents: 313, importantInIndexCss: 86 };
+const LIMITS = { hexColoursInComponents: 303, importantInIndexCss: 86 };
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');

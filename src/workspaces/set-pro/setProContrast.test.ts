@@ -41,3 +41,14 @@ test('light icons stand out from the panel in both themes', () => {
     }
   }
 });
+
+test('camera and object icons, and the active-camera mark, stand out in both themes (APP-1311)', () => {
+  assert.ok(!ui.includes('#9fc2ff') && !ui.includes('#f0a66a'), 'the icons take their colour from the theme');
+  for (const theme of ['dark', 'light'] as const) {
+    for (const name of ['--sdx-icon-camera', '--sdx-icon-object', '--sdx-active']) {
+      for (const surface of ['--sdx-panel', '--sdx-field-dim']) {
+        assert.ok(contrast(token(theme, name), token(theme, surface)) >= 3, `${theme} ${name} on ${surface}`);
+      }
+    }
+  }
+});

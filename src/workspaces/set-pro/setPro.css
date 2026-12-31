@@ -19,6 +19,8 @@
   --sdx-select: #f29d38;
   --sdx-active: #ffd27a;
   --sdx-icon-light: #ffd27a;
+  --sdx-icon-camera: #9fc2ff;
+  --sdx-icon-object: #f0a66a;
   --sdx-x: #e8495d;
   --sdx-y: #7fc23a;
   --sdx-z: #3f86e0;
@@ -253,8 +255,10 @@ body[data-theme="light"] .sdx-root {
   --sdx-text: #1a1f29;
   --sdx-dim: #586373;
   --sdx-faint: #556070;
-  --sdx-active: rgb(15 23 42 / 0.10);
+  --sdx-active: #8a5a00;
   --sdx-icon-light: #8a5a00;
+  --sdx-icon-camera: #1d4ed8;
+  --sdx-icon-object: #9a4d0f;
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;
   --app-card: #f1f3f6;
