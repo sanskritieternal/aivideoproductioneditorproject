@@ -1,9 +1,17 @@
 // Plan 109: the Runs page offers only what makes sense for a run's state.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runActions, runProgress, runTitle, type RunView } from './runView.ts';
+import { autonomousStates, runActions, runProgress, runTitle, type RunView } from './runView.ts';
 
 const run = (status: string, ...jobs: string[]): RunView => ({ runId: 'r', projectPath: 'C:\\Films\\Kites\\', projectName: '', type: 'filming', status, createdAt: 0, jobs: jobs.map((state, i) => ({ jobId: `${i}`, itemId: `${i}`, label: `${i}`, status: state, attempts: 1 })) });
+
+test('a paused Autonomous run shows as held, so the list offers Release and no old waiting reason', () => {
+  const paused = { ...run('paused', 'waiting'), type: 'autonomous', waitingReason: 'Waiting for a free autonomous place (1 in use).' };
+  const view = autonomousStates([paused]);
+  assert.deepEqual(view.states[paused.projectPath], { status: 'queued', held: true });
+  assert.equal(view.status, 'paused');
+  assert.equal(view.waitingReason, undefined);
+});
 
 test('buttons follow the state; an unknown outcome is its own retry', () => {
   assert.deepEqual(runActions(run('running', 'submitting')), { pause: true, resume: false, cancel: true, retry: false, retryUnknown: false, remove: false });

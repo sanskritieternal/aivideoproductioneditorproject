@@ -70,7 +70,8 @@ export const autonomousStates = (runs: RunView[]) => {
     live.push(run);
     if (run.status === 'queued') states[path] = { status: 'queued' };
     else if (run.status === 'running' || run.status === 'pausing' || run.status === 'cancelling') states[path] = { status: 'running' };
-    else states[path] = { status: 'needs-you', error: run.waitingReason || (run.status === 'paused' ? 'Paused.' : 'Interrupted: press Resume.'), ...(run.status === 'paused' ? { held: true } : {}) };
+    else if (run.status === 'paused') states[path] = { status: 'queued', held: true };
+    else states[path] = { status: 'needs-you', error: run.waitingReason || 'Interrupted: press Resume.' };
   }
   const active = live.some((run) => ['queued', 'running', 'pausing', 'cancelling'].includes(run.status));
   const status: 'running' | 'paused' | 'finished' = active ? 'running' : live.some((run) => !OVER.includes(run.status)) ? 'paused' : 'finished';
