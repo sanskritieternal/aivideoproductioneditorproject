@@ -224,7 +224,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
 | O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48 and most of L-47) | Nothing on it is pushed or released |
-| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, and one of your own projects made in the old Classic tab | No paid call was made. A set made by the old version in a test copy opens with nothing lost (APP-1305); merge branch `c… |
+| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, and one of your own projects made in the old Classic tab | No paid call was made. The Director and a Hunyuan3D blockout ran end to end against local stand-ins (mesh added, saved… |
 
 ## 3. Plans in future-improvements/
 
