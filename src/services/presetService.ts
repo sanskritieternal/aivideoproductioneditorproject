@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { addOwnStyle, deleteNamedLook, listNamedLooks } from './savedLooks';
+import { addOwnStyle, deleteNamedLook, listNamedLooks } from './savedLooks.ts';
 
 export interface Preset {
     id: string;
