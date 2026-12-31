@@ -115,6 +115,7 @@ const fontList = require('font-list');
 const midjourneyAgent = require('./midjourney-agent');
 const localAgents = require('./local-agents');
 const localOnly = require('./local-only');
+const { withProjectId } = require('./project-id');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
@@ -463,7 +464,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets, exp
     }
   }
 
-  await writeProjectJsonAtomic(folderPath, project);
+  await writeProjectJsonAtomic(folderPath, withProjectId(projectFilePath(folderPath), project));
   // Files the project points at that this save did not write: say which are no longer there.
   const missing = [];
   for (const relativePath of Array.isArray(expect) ? expect : []) {
@@ -567,7 +568,7 @@ ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) =>
   } catch {
     // A missing or damaged current file has nothing worth keeping; the backup copy still exists.
   }
-  await writeProjectJsonAtomic(folderPath, restored);
+  await writeProjectJsonAtomic(folderPath, withProjectId(projectFilePath(folderPath), restored));
   return { ok: true };
 });
 
@@ -833,7 +834,8 @@ ipcMain.handle('project:duplicateProject', async (_event, { folderPath }) => {
   if (unsafe) throw new Error('This project folder holds more than a project (a whole drive, your user folder or the editor itself), so it is not copied.');
   return duplicateProjectFolder(folderPath, {
     readProject: async (folder) => parseProjectJsonAsync(await fs.readFile(path.join(folder, PROJECT_FILE_NAME), 'utf8'), PROJECT_FILE_NAME),
-    writeProject: (folder, data) => writeProjectJsonAtomic(folder, data),
+    // A copy is another project: it gets its own id on its first save.
+    writeProject: (folder, data) => writeProjectJsonAtomic(folder, { ...data, projectId: undefined }),
   });
 });
 
