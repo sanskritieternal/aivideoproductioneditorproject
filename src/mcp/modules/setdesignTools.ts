@@ -32,8 +32,8 @@ const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates
 
 /** Live command names registered by the classic page and the workspace. */
 export const SETDESIGN_LIVE = {
-  playback: 'setdesign.classic.playback',
-  record: 'setdesign.classic.record',
+  playback: 'setdesign.playback',
+  record: 'setdesign.record',
   aiDirector: 'setdesign.classic.aiDirector',
   libraryModels: 'setdesign.libraryModels',
 } as const;
@@ -74,7 +74,7 @@ const openClassic = (ctx: StudioToolContext) => () => {
   setDesignBus.run('workspace.tab', { tab: 'classic' });
 };
 const live = (ctx: StudioToolContext, name: string, args: Record<string, unknown>, classic = true) =>
-  invokeLiveCommand(name, args, { openWorkspace: classic ? openClassic(ctx) : () => ctx.actions.setActiveWorkspace('SET_DESIGN'), workspace: 'SET_DESIGN', timeoutMs: 8000 });
+  invokeLiveCommand(name, args, { openWorkspace: classic ? openClassic(ctx) : () => { ctx.actions.setActiveWorkspace('SET_DESIGN'); setDesignBus.run('workspace.tab', { tab: 'camera' }); }, workspace: 'SET_DESIGN', timeoutMs: 8000 });
 
 const readSketchfabToken = () => {
   try { return localStorage.getItem('sketchfab_token') || ''; } catch { return ''; }
@@ -245,16 +245,16 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'setdesign_play_camera_path',
-    description: `${PREFIX}play, pause, or stop the camera move in the Classic page viewport (opens the Classic tab).`,
+    description: `${PREFIX}play, pause, or stop the camera move in the viewport (opens the Camera tab).`,
     parameters: { type: 'object', properties: { action: { type: 'string', description: 'Playback action.', enum: ['play', 'pause', 'stop'] } }, required: ['action'] },
-    handler: async (args, ctx) => ({ playback: await live(ctx, SETDESIGN_LIVE.playback, { action: asString(args.action) }) }),
+    handler: async (args, ctx) => ({ playback: await live(ctx, SETDESIGN_LIVE.playback, { action: asString(args.action) }, false) }),
   },
   {
     name: 'setdesign_record_camera_move',
-    description: `${PREFIX}render the camera move as a video (WebM, real time) into the project media as motion reference for video models. Needs two or more keyframes. Opens the Classic tab and waits until recording is complete.`,
+    description: `${PREFIX}render the camera move as a video (WebM, real time) into the project media as motion reference for video models. Needs two or more keyframes. Opens the Camera tab and waits until recording is complete.`,
     writes: true,
     parameters: { type: 'object', properties: {} },
-    handler: async (_args, ctx) => ({ recording: await live(ctx, SETDESIGN_LIVE.record, {}) }),
+    handler: async (_args, ctx) => ({ recording: await live(ctx, SETDESIGN_LIVE.record, {}, false) }),
   },
   {
     name: 'setdesign_list_library_assets',

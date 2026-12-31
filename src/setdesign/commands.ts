@@ -856,7 +856,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
         target: target ? fromBlenderLocation(target) : ctx.scene.camera.target,
         fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : ctx.scene.camera.fov,
       };
-      return { scene: { ...ctx.scene, camera }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { location: toBlenderLocation(camera.position), target: toBlenderLocation(camera.target), fov: camera.fov } };
+      return { scene: { ...ctx.scene, camera: { ...ctx.scene.camera, ...camera } }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { location: toBlenderLocation(camera.position), target: toBlenderLocation(camera.target), fov: camera.fov } };
     },
   },
   {
@@ -1034,9 +1034,10 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'cameraPath.update_keyframe',
     label: 'Camera move: update keyframe',
     menu: ['View', 'Camera move'],
-    description: 'Change a camera move keyframe: time, label, location/target (Blender convention) or fov.',
+    description: 'Change a camera move keyframe: time, label, location/target (Blender convention) or fov; from=view takes the free view.',
     params: {
       id: { type: 'string', description: 'Keyframe id (see setdesign_get_camera_path).' },
+      from: { type: 'string', description: 'Take the pose from the free view.', enum: ['view'] },
       time: { type: 'number', description: 'Time in seconds.' },
       label: { type: 'string', description: 'Label.' },
       location: vecParam('Eye location.'),
@@ -1050,14 +1051,16 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const existing = path.keyframes.find((kf) => kf.id === id);
       if (!existing) throw new Error(`No keyframe ${id}.`);
       const location = asVec(args.location); const target = asVec(args.target); const fov = asNumber(args.fov); const time = asNumber(args.time);
+      const base = asString(args.from) === 'view' ? { ...existing.camera, position: { ...ctx.scene.camera.position }, target: { ...ctx.scene.camera.target }, fov: ctx.scene.camera.fov } : existing.camera;
       const updated: SetDesignCameraKeyframe = {
         ...existing,
         ...(time !== undefined ? { time: Math.max(0, time) } : {}),
         ...(asString(args.label) ? { label: asString(args.label) } : {}),
         camera: {
-          position: location ? fromBlenderLocation(location) : existing.camera.position,
-          target: target ? fromBlenderLocation(target) : existing.camera.target,
-          fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : existing.camera.fov,
+          ...base,
+          position: location ? fromBlenderLocation(location) : base.position,
+          target: target ? fromBlenderLocation(target) : base.target,
+          fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : base.fov,
         },
       };
       const keyframes = sortKeyframes(path.keyframes.map((kf) => (kf.id === id ? updated : kf)));

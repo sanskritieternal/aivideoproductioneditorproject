@@ -26,6 +26,8 @@ import { hasAnimation } from '../../setdesign/sceneAnimation.ts';
 import Viewport3D, { type ViewportHandle } from './Viewport3D.tsx';
 import Outliner from './Outliner.tsx';
 import Timeline from './Timeline.tsx';
+import CameraMovePanel, { playCameraMove, recordCameraMove } from './CameraMovePanel.tsx';
+import { registerLiveCommands } from '../../mcp/liveCommands.ts';
 import PropertiesEditor, { OUTPUT_PRESETS } from './PropertiesEditor.tsx';
 import { NumberField, ObjectIcon, Panel, Popup, Prop, runCommand, useSetDesign, type PopupItem } from './ui.tsx';
 import './setPro.css';
@@ -80,6 +82,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
   const [capturePass, setCapturePass] = useState<'beauty' | 'clay' | 'depth'>('beauty');
   const [captureShot, setCaptureShot] = useState<string>('');
   const [captureReference, setCaptureReference] = useState<string>('');
+  const [captureFrom, setCaptureFrom] = useState<'camera' | 'view'>('camera');
   const [lastCapture, setLastCapture] = useState<{ url: string; text: string } | null>(null);
   const [capturing, setCapturing] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,12 +145,19 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     if (result) showToast(`${file.name} imported.`);
   };
 
+  const addMediaRef = useRef(onAddGeneratedMedia);
+  addMediaRef.current = onAddGeneratedMedia;
+  useEffect(() => registerLiveCommands({
+    'setdesign.playback': (args) => playCameraMove(String(args.action || '')),
+    'setdesign.record': () => recordCameraMove(addMediaRef.current),
+  }), []);
+
   const capture = async () => {
     if (!bus.hasAction('captureFrame')) { showToast('Reference frames are available only in the editor window (WebGL).'); return; }
     setCapturing(true);
     try {
       const shotNumber = captureShot ? Number(captureShot) : undefined;
-      const result = await bus.callAction('captureFrame', { pass: capturePass, ...(shotNumber ? { shotNumber } : {}), ...(captureReference ? { reference: captureReference } : {}), returnImage: false }) as { mediaId?: string; setup?: { de: string; en: string }; done?: string[] };
+      const result = await bus.callAction('captureFrame', { pass: capturePass, ...(captureFrom === 'view' ? { from: 'view' } : {}), ...(shotNumber ? { shotNumber } : {}), ...(captureReference ? { reference: captureReference } : {}), returnImage: false }) as { mediaId?: string; setup?: { de: string; en: string }; done?: string[] };
       const media = (mediaItems || []).find((item) => item.id === result.mediaId);
       setLastCapture({ url: media?.url || '', text: result.setup?.en || '' });
       const notes = (result.done || []).map((note) => note
@@ -384,8 +394,14 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         <label className="sdx-check"><input type="checkbox" checked={ui.overlays.safeAreas} onChange={(event) => run('view.overlays', { safeAreas: event.target.checked })} /> Safe Areas</label>
         <Prop label="Passepartout"><NumberField value={ui.overlays.passepartout} digits={2} step={0.05} min={0} max={1} slider onChange={(v) => run('view.overlays', { passepartout: v })} /></Prop>
       </div>
+      <CameraMovePanel scene={scene} shots={shotPrompts} onError={showToast} addMedia={onAddGeneratedMedia} />
       <div className="sdx-left__section" data-automation-id="setdesign-capture-panel">
         <div className="sdx-left__title"><Camera size={14} /> Reference frame</div>
+        <div className="sdx-seg" style={{ width: '100%' }}>
+          {([['camera', 'Active camera'], ['view', 'Free view']] as const).map(([id, label]) => (
+            <button key={id} type="button" style={{ flex: 1 }} className={captureFrom === id ? 'is-on' : ''} onClick={() => setCaptureFrom(id)} data-automation-id={`setdesign-capture-from-${id}`}>{label}</button>
+          ))}
+        </div>
         <div className="sdx-seg" style={{ width: '100%' }}>
           {([['beauty', 'View'], ['clay', 'Clay'], ['depth', 'Depth']] as const).map(([id, label]) => (
             <button key={id} type="button" style={{ flex: 1 }} className={capturePass === id ? 'is-on' : ''} onClick={() => setCapturePass(id)} data-automation-id={`setdesign-capture-pass-${id}`}>{label}</button>
@@ -403,8 +419,8 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
             {[...references].sort((a, b) => (a.type === 'environment' ? -1 : 0) - (b.type === 'environment' ? -1 : 0)).map((ref) => <option key={ref.id} value={ref.id}>{ref.type === 'environment' ? 'Location' : ref.type === 'character' ? 'Character' : ref.type === 'product' ? 'Product' : 'Prop'}: {ref.name}</option>)}
           </select>
         </Prop>
-        <button type="button" className="sdx-btn sdx-btn--primary" disabled={capturing || !active} onClick={() => void capture()} data-automation-id="setdesign-capture"><Camera size={13} /> {capturing ? 'Rendering…' : `Capture (${output.width} × ${output.height})`}</button>
-        <div className="sdx-note">Renders the active camera to Media without grids or icons. Clay uses neutral gray; in Depth, brighter means nearer—useful as a structure guide for image and editing models.</div>
+        <button type="button" className="sdx-btn sdx-btn--primary" disabled={capturing || (!active && captureFrom === 'camera')} onClick={() => void capture()} data-automation-id="setdesign-capture"><Camera size={13} /> {capturing ? 'Rendering…' : `Capture (${output.width} × ${output.height})`}</button>
+        <div className="sdx-note">Renders the active camera or the free view to Media without grids or icons. Clay uses neutral gray; in Depth, brighter means nearer—useful as a structure guide for image and editing models.</div>
         {lastCapture?.url && <img className="sdx-thumb" src={lastCapture.url} alt="Last reference frame" />}
         {active && (
           <div className="sdx-prompt" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>

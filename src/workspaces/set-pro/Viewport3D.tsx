@@ -23,6 +23,7 @@ import { fitCameraFrame, verticalFovDeg, viewOffsetForShift } from '../../setdes
 import { lookAtRotation } from '../../setdesign/coords.ts';
 import { createSetScene, SELECT_COLOR, type SetScene } from '../../setdesign/sceneBuilder.ts';
 import { createQualityPasses } from '../../setdesign/renderQuality.ts';
+import { cameraPlayer } from '../../setdesign/cameraPlayer.ts';
 import { findSceneObject, getActiveCamera, PRIMITIVES } from '../../setdesign/sceneModel.ts';
 import {
   describeModal, editNumeric, FREE, nextConstraint, parseNumeric, snapValue, threeAxis, threeMask,
@@ -712,6 +713,21 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ---------------------------------------------------------------- camera move
+
+  /** Grid, gizmos and outlines are hidden while the move is recorded. */
+  const filming = useRef(false);
+  useEffect(() => cameraPlayer.attach({
+    show: (pose) => {
+      view.current.position.copy(vec(pose.position));
+      view.current.target.copy(vec(pose.target));
+      view.current.fov = pose.fov;
+      dirty.current = true;
+    },
+    canvas: () => canvasRef.current,
+    clean: (on) => { filming.current = on; dirty.current = true; },
+  }), []);
+
   // ---------------------------------------------------------------- render
 
   const lastFrameRect = useRef<string>('');
@@ -771,7 +787,11 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       const isCamera = (s.cameras || []).some((c) => c.id === id);
       t.set.setGizmoVisible(id, isCamera ? u.overlays.cameraFrames && !(u.lookThroughCamera && active?.id === id) : true);
     }
-    t.grid.visible = u.overlays.grid;
+    t.grid.visible = u.overlays.grid && !filming.current;
+    t.outline.enabled = !filming.current;
+    // The move gizmo shows only when it holds something; three.js keeps that in the same flag.
+    t.transform.visible = !filming.current && !!t.transform.object;
+    if (filming.current) for (const id of t.set.gizmoIds()) t.set.setGizmoVisible(id, false);
     t.set.studio.position.copy(camera.position);
     t.set.studio.quaternion.copy(camera.quaternion);
     const shading = s.shading || 'solid';

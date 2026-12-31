@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 45 |
 | Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 12 of 93 |
-| Completed or closed tracker rows | 1133 (listed at the end) |
+| Completed or closed tracker rows | 1134 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -327,7 +327,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1133 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1134 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -740,6 +740,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-1300 | Completed | Plan 110 stage 1: before the newer Set Design tabs first save a set, project.json is copied to history/replaced, and unknown fields on the… |
 | APP-1301 | Completed | Plan 110 stage 2: the newer Set Design World tab has the sun, procedural sky, render quality, exposure, render presets and HDRI import and… |
+| APP-1302 | Completed | Plan 110 stage 3: the newer Set Design Camera tab has the camera move (presets, keyframes, settings, play, record, copy path), the storyboa… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |

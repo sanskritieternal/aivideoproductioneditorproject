@@ -9,7 +9,7 @@ import type { SetDesignState } from '../types';
 import type { SetDesignBus } from './bus.ts';
 import { describeCamera } from './cameraMath.ts';
 import { SET_DESIGN_COMMANDS, describeObject, listCommands, type ParamSpec } from './commands.ts';
-import { findSceneObject, getActiveCamera, outlinerItems } from './sceneModel.ts';
+import { findSceneObject, getActiveCamera, outlinerItems, cameraObjectFromView } from './sceneModel.ts';
 import { CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, exportCameraPath, sortKeyframes } from './cameraPath.ts';
 import { buildBlenderScript } from './blenderExport.ts';
 import { toBlenderLocation } from './coords.ts';
@@ -245,6 +245,7 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
     description: `${PREFIX}render a reference frame through a camera (default: the active one) without overlays and return it as an image. pass: beauty (current shading), clay (neutral grey, good for edit models) or depth (white = near). Optionally add it to the project media, to a storyboard shot (as a new frame version) and/or to a reference such as a location (Concept). The reply includes a sober camera set-up line for prompts.`,
     parameters: toSchema({
       camera: { type: 'string', description: 'Camera id or name (default: active camera).' },
+      from: { type: 'string', description: 'view = take the frame from the free viewport instead of a camera.', enum: ['view'] },
       pass: { type: 'string', description: 'Render pass.', enum: ['beauty', 'clay', 'depth'] },
       width: { type: 'number', description: 'Width in px (default: scene output size).' },
       height: { type: 'number', description: 'Height in px (default: scene output size).' },
@@ -384,14 +385,22 @@ export const createSetDesignAgentExecutor = (deps: SetDesignAgentDeps): Record<s
       const cameraKey = asString(args.camera);
       const camera = cameraKey ? findSceneObject(scene, cameraKey) : null;
       if (cameraKey && (!camera || camera.kind !== 'camera')) throw new Error(`No camera "${cameraKey}" in the set.`);
-      const active = camera?.kind === 'camera' ? camera.object : getActiveCamera(scene);
-      if (!active) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
+      const fromView = asString(args.from) === 'view';
+      let active = camera?.kind === 'camera' ? camera.object : getActiveCamera(scene);
+      if (!active && !fromView) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
       const pass = (asString(args.pass) || 'beauty') as CapturePass;
       if (!['beauty', 'clay', 'depth'].includes(pass)) throw new Error('pass must be beauty, clay or depth.');
       const output = scene.output || { width: 1920, height: 1080 };
       const width = Math.round(Math.min(8192, Math.max(16, Number(args.width) || output.width)));
       const height = Math.round(Math.min(8192, Math.max(16, Number(args.height) || (args.width ? (Number(args.width) * output.height) / output.width : output.height))));
-      const frame = await deps.capture({ cameraId: active.id, width, height, pass }, scene);
+      // The free view is a camera only for this picture; nothing is added to the set.
+      let shown = scene;
+      if (fromView) {
+        active = cameraObjectFromView(scene.camera, 'free-view', 'Free view', width / height);
+        shown = { ...scene, cameras: [...(scene.cameras || []), active] };
+      }
+      if (!active) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
+      const frame = await deps.capture({ cameraId: active.id, width, height, pass }, shown);
       const setup = describeCamera(active, width / height);
       const name = `${active.name} – ${pass === 'beauty' ? 'Reference frame' : pass === 'clay' ? 'Clay' : 'Depth'}`;
       const prompt = `Set reference frame (${pass}). ${setup.en}.`;
