@@ -53,6 +53,23 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
     return run;
   };
 
+  /** Puts a made result into its project. It stays "produced" until that worked, and is tried again later. */
+  const deliver = async (runId, jobId) => {
+    try {
+      const applied = await apply(get(runId), jobOf(get(runId), jobId));
+      setJob(runId, jobId, (job) => ({ ...moveJob(job, applied && applied.review ? 'review' : 'applied', now()), error: (applied && applied.review) || null }));
+    } catch (error) {
+      setJob(runId, jobId, (job) => ({ ...job, error: `Made, but not yet put into the project: ${text(error)}` }));
+    }
+  };
+  let applying = null;
+  /** Results that were made while the editor could not take them (it closed or crashed). */
+  const applyPending = () => (applying ||= (async () => {
+    for (const run of store.list()) {
+      for (const job of run.jobs) if (job.status === 'produced' && !running.has(job.jobId)) await deliver(run.runId, job.jobId);
+    }
+  })().finally(() => { applying = null; }));
+
   const perform = async (runId, jobId, release) => {
     try {
       const run = get(runId);
@@ -64,12 +81,7 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       if (result.ok) {
         // A result that arrives after Cancel was paid for: it is kept like any other.
         setJob(runId, jobId, (job) => ({ ...moveJob(job, 'produced', now()), outputs: result.outputs || [], error: null }));
-        try {
-          const applied = await apply(get(runId), jobOf(get(runId), jobId));
-          setJob(runId, jobId, (job) => ({ ...moveJob(job, applied && applied.review ? 'review' : 'applied', now()), error: (applied && applied.review) || null }));
-        } catch (error) {
-          setJob(runId, jobId, (job) => ({ ...moveJob(job, 'review', now()), error: `Made, but not put into the project: ${text(error)}` }));
-        }
+        await deliver(runId, jobId);
       } else if (!cancelled) {
         setJob(runId, jobId, (job) => ({ ...moveJob(job, 'failed', now()), error: result.error || 'It did not produce a result.' }));
         if (result.needsYou) update(runId, (current) => (current.status === 'running' ? { ...moveRun(current, 'needs-you', now()), waitingReason: result.error } : current));
@@ -152,6 +164,7 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
 
   return {
     tick,
+    applyPending,
     start: (request) => {
       const open = store.list().filter((run) => run.projectId === request.projectId && ACTIVE.includes(run.status));
       const wanted = new Set(request.items.map((item) => String(item.itemId)));
@@ -182,7 +195,10 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       return control(runId, (current) => settleDependencies(current, now()));
     },
     retry: (runId, options) => control(runId, (run) => retryRun(run, options, now())),
-    remove: (runId) => { if ([...running.values()].includes(runId)) throw new Error('Cancel the run first.'); closeWorker(runId); store.remove(runId); },
+    remove: (runId) => {
+      if ([...running.values()].includes(runId)) throw new Error('Cancel the run first.');
+      if (get(runId)?.jobs.some((job) => job.status === 'produced')) throw new Error('A made result is not in its project yet. Open the Runs page again in a moment, or keep this run.'); closeWorker(runId); store.remove(runId);
+    },
     list: () => store.list(),
     busy: () => running.size > 0 || store.list().some((run) => ['queued', 'running', 'pausing', 'cancelling'].includes(run.status)),
     whenIdle: () => new Promise((resolve) => { if (!running.size && !ticking) resolve(); else idle.push(resolve); }),

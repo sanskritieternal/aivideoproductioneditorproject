@@ -2,7 +2,7 @@
 // window it does the work of one run.
 import { useEffect, useRef } from 'react';
 import type { ShotPrompt, ReferenceItem, MediaItem, UsageLedger } from '../types';
-import { createRunApplier, type OpenProject, type SavedChange } from '../services/runEditor.ts';
+import { createRunApplier, samePath, type OpenProject, type SavedChange } from '../services/runEditor.ts';
 import { createQuestionTrap, createRunWorker, type RunWorkerHost } from '../services/runWorker';
 import { runBridge } from '../services/runBridge.ts';
 import { checkSpend, recordSpend } from '../services/spendGuard';
@@ -89,7 +89,13 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
           api.answer({ callId, value: { ok: decision.ok, reason: decision.reason } });
           return;
         }
-        api.answer({ callId, value: await apply(run.projectPath, outputs) });
+        const answer = await apply(run.projectPath, outputs);
+        // On screen is not yet on disk: save before the result counts as put into the project.
+        if (samePath(latest.current.projectPath, run.projectPath)) {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          if (!(await latest.current.save())) throw new Error('The project could not be saved.');
+        }
+        api.answer({ callId, value: answer });
       } catch (error) {
         api.answer({ callId, error: error instanceof Error ? error.message : String(error) });
       }

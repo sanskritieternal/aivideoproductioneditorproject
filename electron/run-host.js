@@ -108,7 +108,8 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
   ipcMain.on('runs:lanes', (event, counts) => {
     if (!fromEditor(event)) return;
     for (const kind of ['image', 'video']) if (Number.isInteger(counts?.[kind])) laneCounts[kind] = Math.max(1, Math.min(10, counts[kind]));
-    void engine.tick();
+    // The editor window is up: give it anything it has not taken yet.
+    void engine.applyPending().then(() => engine.tick());
   });
 
   return {

@@ -146,3 +146,23 @@ test('after a restart nothing is sent until resumed, and what was made stays', a
   assert.equal(second.sent.length, 0, 'an unknown outcome is not sent again');
   assert.deepEqual(second.store.get(run.runId).jobs.map((job) => job.status), ['applied', 'unknown']);
 });
+
+test('a result the editor could not take stays made and is put in later, once', async () => {
+  let open = false;
+  const got = [];
+  const store = createRunStore(fs.mkdtempSync(path.join(os.tmpdir(), 'engine-')));
+  const engine = createRunEngine({
+    store,
+    worker: () => ({ execute: async () => ({ ok: true, outputs: ['clip'] }), cancel: () => {}, close: () => {} }),
+    apply: async (run, job) => { if (!open) throw new Error('The editor window is closed.'); got.push(job.itemId); return {}; },
+  });
+  const run = engine.start({ projectId: 'a', projectPath: '/a', type: 'filming', items: [{ itemId: '1' }] });
+  await flush();
+  assert.equal(store.get(run.runId).jobs[0].status, 'produced');
+  assert.throws(() => engine.remove(run.runId), /not in its project yet/);
+  open = true;
+  await engine.applyPending();
+  await engine.applyPending();
+  assert.deepEqual(got, ['1']);
+  assert.equal(store.get(run.runId).jobs[0].status, 'applied');
+});
