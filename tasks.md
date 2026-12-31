@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 48 |
-| Owner list (O-, L-) | 141 |
+| Owner list (O-, L-) | 140 |
 | Plans in future-improvements/ | 11 of 93 |
 | Completed or closed tracker rows | 1145 (listed at the end) |
 
@@ -217,7 +217,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
-| L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | Done so far (2026-12-31, not released): one moodboard, one look list, Node Studio and the Natron panel folded into the… |
+| L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | Done so far (2026-12-31, released in 4.0.23): one moodboard, one look list, Node Studio and the Natron panel folded int… |
 | L-49 | Open | Later: a real AI blockout (3D from a picture), when there is a fal or Replicate key | No key today; a fal key runs Hunyuan3D, Trellis 2 and Rodin 2.5. Checked only against a local stand-in |
 | L-50 | Open | Later: add Blender to the 3D work; decide what it should do first | Owner asked to keep it for later |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
@@ -228,7 +228,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
-| O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48, most of L-47 and the Set Design fold) | Nothing on it is pushed or released. It now also holds the Set Design fold (plan 110) |
 
 ## 3. Plans in future-improvements/
 
