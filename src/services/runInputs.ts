@@ -12,6 +12,24 @@ const BIBLE_INPUTS = ['visualStyle', 'aspectRatio', 'frameMode', 'tone', 'voiceS
 
 const words = (keys: string[]) => keys.join(', ');
 
+/**
+ * What the project would be if only the run had changed it since the person last saw it: what it showed then, and, for every
+ * value the run itself changed (base to made), what it holds now. A save may file the run's own picture under another name.
+ */
+export const expectedAfterRun = (seen: ProjectParts, base: ProjectParts, made: ProjectParts, current: ProjectParts): ProjectParts => {
+  const expected: ProjectParts = { ...seen };
+  for (const part of ['shotPrompts', 'references'] as const) {
+    const byId = (list: any[] = []) => new Map(list.map((record) => [record.shotId ?? record.id, record]));
+    const [before, after, now] = [byId(base[part]), byId(made[part]), byId(current[part])];
+    expected[part] = (seen[part] || []).map((record: any) => {
+      const id = record.shotId ?? record.id;
+      const own = Object.keys(after.get(id) || {}).filter((key) => !same(before.get(id)?.[key], after.get(id)[key]));
+      return own.length && now.has(id) ? { ...record, ...Object.fromEntries(own.map((key) => [key, now.get(id)[key]])) } : record;
+    });
+  }
+  return expected;
+};
+
 /** `base` is what the run works from; `now` is the project as it stands. Only what the run has yet to use counts. */
 export const staleInputs = (base: ProjectParts, now: ProjectParts): Stale => {
   const changes: InputChange[] = [];

@@ -72,11 +72,14 @@ test('saving files media under another name; that is not taken for an edit, and 
   const t = setup();
   const publish = t.host.publish;
   t.host.publish = async (payload) => {
-    const answer = await publish(payload);
-    for (const s of t.project.shotPrompts) if (s.imageUrl?.startsWith('frame-')) s.imageUrl = `filed-${s.shot}`;
+    await publish(payload);
+    t.project.shotPrompts = t.project.shotPrompts.map((s: any) => (s.imageUrl?.startsWith('frame-') ? { ...s, imageUrl: `filed-${s.shot}`, imageVersions: [`filed-${s.shot}`] } : s));
     return { current: JSON.parse(JSON.stringify(t.project)) };
   };
+  const reported: unknown[] = [];
+  t.host.progress = (p) => { if (p.changes) reported.push(...p.changes); };
   assert.deepEqual(await runAutonomousInWindow(t.host, '/a', options, null, running), { ok: true });
+  assert.deepEqual(reported, []);
   assert.deepEqual(t.made, [1, 2, 3]);
 });
 

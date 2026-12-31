@@ -1,8 +1,8 @@
 // The Autonomous run of one project inside a run window (plan 109). It works on its own copy, hands over what it made at
 // every save point, stops at a checkpoint when paused and holds what the person edited.
 import { runAutonomousProject, type AutonomousDeps } from './autonomousProject.ts';
-import { PROJECT_PARTS, mergeProject, type ProjectParts } from './projectMerge.ts';
-import { staleInputs, type Stale } from './runInputs.ts';
+import { PROJECT_PARTS, type ProjectParts } from './projectMerge.ts';
+import { expectedAfterRun, staleInputs, type Stale } from './runInputs.ts';
 
 export type AutonomousOptions = {
   scriptFolder: string;
@@ -64,7 +64,7 @@ export const runAutonomousInWindow = async (
     await settle();
     const made = await host.keep(copy(host.parts()));
     const { current } = await host.publish({ base, made });
-    const found = staleInputs(mergeProject(base, made, seen).parts, current);
+    const found = staleInputs(expectedAfterRun(seen, base, made, current), current);
     stale = {
       changes: [...stale.changes.filter((entry) => !found.changes.some((next) => next.id === entry.id)), ...found.changes],
       shots: [...new Set([...stale.shots, ...found.shots])],
