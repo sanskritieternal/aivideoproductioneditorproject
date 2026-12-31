@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 44 |
 | Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1112 (listed at the end) |
+| Completed or closed tracker rows | 1113 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -327,7 +327,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1112 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1113 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -717,6 +717,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1271 | Completed | Voice takes in the Shot & Take Manager were always empty |
 | APP-1272 | Completed | The New project and compare windows had no dialog role and did not close with Escape |
 | APP-1273 | Completed | The Error log did not say whether a failed step cost money |
+| APP-1274 | Completed | No way to see, compare or bring back an earlier script or shot list |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |

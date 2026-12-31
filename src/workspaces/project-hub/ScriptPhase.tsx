@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the ScriptPhase block of the render. Everything it reads comes in as props.
+import { VersionsButton } from '../../components/VersionsButton';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -518,6 +519,7 @@ export type ScriptPhaseProps = {
   showEditPopup: boolean;
   showMoodboard: boolean;
   showPresets: boolean;
+  projectPath?: string | null;
   storyBible: StoryBible;
   styleLock: StyleLock;
   styleSuggestions: string[];
@@ -625,6 +627,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
   showEditPopup,
   showMoodboard,
   showPresets,
+  projectPath,
   storyBible,
   styleLock,
   styleSuggestions,
@@ -720,6 +723,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                         </details>
                                         {storyBible.script && canAnalyzeScript && (
                                             <>
+                                                <VersionsButton kind="script" projectPath={projectPath} storyBible={storyBible} updateBible={updateBible} className="toolbar-button" />
                                                 <button type="button" onClick={handleSuggestNextBeats} className="toolbar-button" title="Suggest the next story beats"><BrainIcon className="w-3.5 h-3.5" /> What's next?</button>
                                                 <button type="button" onClick={handleAnalyzeScriptQuality} className="toolbar-button" title="Plot holes, dialogue notes, golden shots"><ClipboardCheckIcon className="w-3.5 h-3.5" /> Script Doctor</button>
                                             </>
