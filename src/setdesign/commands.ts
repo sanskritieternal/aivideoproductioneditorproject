@@ -1061,7 +1061,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const time = asNumber(args.time) ?? 0;
       const pose = evaluateCameraPath(path, Math.max(0, time));
       if (!pose) throw new Error('The camera move has no keyframes yet.');
-      return { scene: { ...ctx.scene, camera: pose }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { time, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov } };
+      return { scene: { ...ctx.scene, camera: { ...ctx.scene.camera, ...pose } }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { time, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov } };
     },
   },
   {
@@ -1077,7 +1077,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const shot = shots.find((entry) => entry.shot === number);
       if (!shot) throw new Error(shots.length ? `No storyboard shot ${number}. Shots: ${shots.map((s) => s.shot).join(', ')}.` : 'The project has no storyboard shots.');
       const pose = cameraFromShot(shot);
-      let scene: SetDesignState = { ...ctx.scene, camera: pose };
+      let scene: SetDesignState = { ...ctx.scene, camera: { ...ctx.scene.camera, ...pose } };
       const result: Record<string, unknown> = { shot: shot.shot, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov };
       if (asString(args.apply) === 'camera') {
         const active = getActiveCamera(scene);

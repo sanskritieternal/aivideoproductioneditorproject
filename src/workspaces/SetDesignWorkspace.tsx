@@ -77,6 +77,7 @@ import {
 import type { SetDesignCameraKeyframe, SetDesignCameraPath } from '../types';
 import { CameraIcon, MagicWandIcon, TrashIcon, UploadIcon } from '../components/icons';
 import SetProWorkspace from './set-pro/SetProWorkspace';
+import { useFoldCopy } from '../setdesign/useFoldCopy.ts';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { classicSunAngles, findSunLight } from '../scene/sharedSun.ts';
 import { buildPrimitiveObject } from '../setdesign/sceneBuilder';
@@ -3233,7 +3234,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
  * as its "Classic" tab with the AI blockout, World Labs, Sketchfab, HDRI and render presets.
  * Both edit the same project field (setDesign).
  */
-const SetDesignWorkspaceShell: React.FC<SetDesignWorkspaceProps> = (props) => (
+const SetDesignWorkspaceShell: React.FC<SetDesignWorkspaceProps> = (props) => {
+  useFoldCopy(props.currentProjectPath, props.setDesign, props.onChange);
+  return (
   <SetProWorkspace
     mediaItems={props.mediaItems}
     references={props.references}
@@ -3244,6 +3247,7 @@ const SetDesignWorkspaceShell: React.FC<SetDesignWorkspaceProps> = (props) => (
     onAddGeneratedMedia={props.onAddGeneratedMedia}
     classic={<SetDesignWorkspace {...props} />}
   />
-);
+  );
+};
 
 export default SetDesignWorkspaceShell;

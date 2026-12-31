@@ -195,7 +195,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     if (viewCommitTimer.current) clearTimeout(viewCommitTimer.current);
     viewCommitTimer.current = setTimeout(() => {
       const current = setDesignBus.getScene();
-      setDesignBus.update({ ...current, camera: { position: plain(view.current.position), target: plain(view.current.target), fov: view.current.fov } });
+      setDesignBus.update({ ...current, camera: { ...current.camera, position: plain(view.current.position), target: plain(view.current.target), fov: view.current.fov } });
     }, 250);
   }, []);
 

@@ -482,6 +482,8 @@ export type SetDesignState = {
   /** Output size of reference frames in pixels. */
   output?: { width: number; height: number };
   shading?: SetDesignShading;
+  /** Path of the project.json copy kept before the newer tabs first saved this set (plan 110). */
+  classicFoldCopy?: string;
   /** World/ambient colour and strength (Blender's World background). */
   world?: {
     color: string;
