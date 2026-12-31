@@ -4,6 +4,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.22] - 2026-12-31
+
+### Added
+
+- **Background runs**: filming, voice, music, the final video and a whole Autonomous run go on in the background while you work in another project. The new Runs page shows them, with Pause, Cancel, Retry and Resume. An Autonomous film can be opened and edited while it runs; where you and the run changed the same thing, you choose "Keep mine" or "Use the generated one".
+- Closing the editor while runs work asks whether to keep them running behind an icon near the clock, or quit.
+- A large view and a compare window for takes; unfinished paid jobs are listed under Activity with a Fetch button; earlier scripts and shot lists can be compared and restored; a character or file of another project can be added to this one.
+- An optional small tool list for agent programs, and a Local only switch.
+
+### Changed
+
+- **Spending limits**: every paid button and agent tool is counted and asks or stops at your limit. A model whose price is not known asks first. "Most items per batch" now also holds for the Autonomous run and agent requests.
+- Exported titles use the margins the monitor shows and no longer fade.
+
+### Fixed
+
+- Many faults found by an independent review: saving, opening and switching projects; stopping work; asking before something is replaced or deleted; keeping paid results that arrive late; export matching the preview.
+
+### Not checked on real providers
+
+- Music; the video-shape field names of Clarity, Topaz, WAN, Seedance, Grok and PixVerse; Gemini and Replicate refusals; Midjourney. Most review fixes are covered by automated tests only.
+
 ## [4.0.21] - 2026-12-30
 
 ### Fixed
