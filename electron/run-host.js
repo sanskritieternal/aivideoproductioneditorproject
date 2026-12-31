@@ -126,7 +126,9 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
   ipcMain.on('runs:spent', (event, spent) => {
     const editor = editorWindow();
     const run = store.get(windows.get(event.sender.id) || '');
-    if (run?.type === 'autonomous' && editor && !editor.isDestroyed()) editor.webContents.send('runs:spent', { ...spent, projectPath: run.projectPath });
+    if (run?.type !== 'autonomous') return;
+    if (typeof run.options?.runBudget === 'number') engine.note(run.runId, (current) => ({ options: { ...current.options, runBudget: Math.max(0, current.options.runBudget - (Number(spent?.cost) || 0)) } }));
+    if (editor && !editor.isDestroyed()) editor.webContents.send('runs:spent', { ...spent, projectPath: run.projectPath });
   });
   ipcMain.on('runs:request', (event, request) => { if (fromWorker(event)) event.sender.onRequest?.(request); });
   ipcMain.handle('runs:workerInfo', async (event) => {
@@ -154,7 +156,7 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
   }));
   ipcMain.handle('runs:list', editorOnly(() => engine.list()));
   ipcMain.handle('runs:control', editorOnly(({ action, runId, options }) => {
-    if (!['pause', 'resume', 'cancel', 'cancelJob', 'retry', 'remove'].includes(action)) throw new Error('Unknown action.');
+    if (!['pause', 'resume', 'cancel', 'cancelJob', 'retry', 'remove', 'prioritize'].includes(action)) throw new Error('Unknown action.');
     return engine[action](runId, options);
   }));
   ipcMain.on('runs:lanes', (event, counts) => {

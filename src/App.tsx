@@ -115,13 +115,15 @@ import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
 import { runBridge } from './services/runBridge.ts';
 import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
+import { savedParts, writeSavedParts } from './services/lateResultsWrite';
+import { samePath as sameFolder } from './services/runEditor.ts';
 import RunBanner from './components/RunBanner';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
 import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
-import { setSpendAsker, setSpendProject } from './services/spendGuard';
+import { setRunBudget, setSpendAsker, setSpendProject } from './services/spendGuard';
 import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
@@ -377,7 +379,7 @@ import type { SeriesProject } from './series/SeriesBuilder';
 import { packagedClips, packKey, packMediaItem, packPending, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
-import { heldReason, waitForAutonomousEnd } from './series/autonomousWait.ts';
+import { heldReason, waitForAutonomousEnd, waitForBackgroundEnd } from './series/autonomousWait.ts';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -8691,6 +8693,9 @@ It may have been moved or deleted.`);
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
     const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
     autonomousSnapshotRef.current = autonomousRun.snapshot;
+    const seriesBridgeRef = useRef<SeriesProject | null>(null);
+    /** The folders of the season run's background run, for its Resume, Stop and "waiting for you" line. */
+    const seasonPathsRef = useRef<string[]>([]);
     const autonomousHoldRef = useRef(autonomousRun.holdReason);
     autonomousHoldRef.current = autonomousRun.holdReason;
 
@@ -10131,17 +10136,40 @@ Or add the new clips after the last one?`,
             } : undefined,
             open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
             state: () => { const now = projectAgentStateRef.current; return now ? { storyBible: now.storyBible, references: now.references, shotPrompts: now.shotPrompts, path: now.projectPath } : null; },
-            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
+            writeShots: window.electron?.project?.selectFolder ? async (path: string, shots: ShotPrompt[]) => {
+                const parts = await savedParts(path);
+                await writeSavedParts(path, { ...parts, shotPrompts: shots }, ['shotPrompts'], (list) => reconcileShotTracking(normalizeShotPromptList(list)));
+            } : undefined,
+            returnTo: async (path: string) => {
+                // What was just put into the other project must be on screen, and saved, before leaving it.
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                await runBridge.save?.();
+                await handleLoadProject(path, { skipWorkspaceSwitch: true });
+            },
+            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[], budget?: number) => {
+                const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+                const runs = (window as any).electron?.runs;
+                if (runs) {
+                    const earlier = new Set<string>((await runs.list()).filter((run: any) => ['finished', 'cancelled'].includes(run.status)).map((run: any) => run.runId));
+                    seasonPathsRef.current = paths;
+                    try {
+                        await remoteAutonomous.run(paths, budget === undefined ? {} : { runBudget: budget });
+                        return await waitForBackgroundEnd(paths, earlier, () => runs.list(), sameFolder, sleep);
+                    } finally { seasonPathsRef.current = []; }
+                }
+                if (budget !== undefined) setRunBudget(budget);
+                try {
                 await autonomousRun.run(paths);
                 // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
                 // While the project's run is held for the person's OK or a problem, it keeps waiting: Resume works here or on the Projects page (APP-1149).
-                return waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+                return await waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), sleep);
+                } finally { if (budget !== undefined) setRunBudget(null); }
             } : undefined,
             // What the Season run page shows and presses while the project's run is held.
             autonomous: window.electron?.project?.selectFolder ? {
-                held: () => heldReason(autonomousHoldRef.current, autonomousSnapshotRef.current),
-                resume: () => autonomousRun.resume(),
-                stop: () => autonomousRun.stop(),
+                held: () => (seasonPathsRef.current.length ? remoteAutonomous.heldReason(seasonPathsRef.current) : heldReason(autonomousHoldRef.current, autonomousSnapshotRef.current)),
+                resume: () => (seasonPathsRef.current.length ? remoteAutonomous.act(seasonPathsRef.current, 'resume') : autonomousRun.resume()),
+                stop: () => (seasonPathsRef.current.length ? remoteAutonomous.act(seasonPathsRef.current, 'cancel') : autonomousRun.stop()),
             } : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
@@ -10189,6 +10217,24 @@ Or add the new clips after the last one?`,
                 });
             },
         });
+        // A season run keeps these for hours: each call goes to the newest ones, never to a project state from when it started.
+        seriesBridgeRef.current = seriesProjectBridge();
+        const liveSeriesBridge = (): SeriesProject => {
+            const now = seriesBridgeRef.current!;
+            const live = () => seriesBridgeRef.current!;
+            return {
+                ...now,
+                pickFolder: now.pickFolder && (() => live().pickFolder!()),
+                createNew: now.createNew && ((folder, name) => live().createNew!(folder, name)),
+                open: (folder, options) => live().open!(folder, options),
+                state: () => live().state!(),
+                apply: (next) => live().apply!(next),
+                writeShots: now.writeShots && ((path, shots) => live().writeShots!(path, shots)),
+                returnTo: (path) => live().returnTo!(path),
+                runAutonomous: now.runAutonomous && ((paths, budget) => live().runAutonomous!(paths, budget)),
+                autonomous: now.autonomous && { held: () => live().autonomous!.held(), resume: () => live().autonomous!.resume(), stop: () => live().autonomous!.stop() },
+            };
+        };
         switch (activeWorkspace) {
             case 'DASHBOARD': return (
                 <DashboardWorkspace
@@ -10331,7 +10377,7 @@ Or add the new clips after the last one?`,
                     setReferences={setReferences}
                     apiKeyReady={apiKeyReady}
                     setReviewData={setReviewData}
-                    project={seriesProjectBridge()}
+                    project={liveSeriesBridge()}
                 />
             );
             case 'SERIES': return (
@@ -10344,7 +10390,7 @@ Or add the new clips after the last one?`,
                     setReferences={setReferences}
                     setReviewData={setReviewData}
                     recentProjects={recentProjects}
-                    project={seriesProjectBridge()}
+                    project={liveSeriesBridge()}
                 />
             );
             case 'DESIGN': return (

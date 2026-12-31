@@ -48,7 +48,11 @@ export type SeriesProject = SeriesProjectExtras & {
   /** Opens Swap character with the clip of this shot; the result becomes a take of it. */
   swapClip?: (shot: ShotPrompt) => void;
   /** The app's autonomous run for saved projects (the Projects page "Run autonomous"). Resolves when it ends. */
-  runAutonomous?: (paths: string[]) => Promise<{ ok: boolean; message?: string } | void>;
+  runAutonomous?: (paths: string[], budget?: number) => Promise<{ ok: boolean; message?: string } | void>;
+  /** Puts a shot list into an episode project that is not open, without opening it. */
+  writeShots?: (path: string, shots: ShotPrompt[]) => Promise<void>;
+  /** Saves the open project and opens this one again, without leaving the page. */
+  returnTo?: (path: string) => Promise<void>;
   /** The held state of the app's autonomous run, so the Season run page can show why it waits and press Resume or Stop (APP-1149). */
   autonomous?: { held: () => string | null; resume: () => void; stop: () => void };
   /** The newest state of the open project, read from the app (not from the props of a page that may be left). */

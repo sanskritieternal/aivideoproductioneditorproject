@@ -141,6 +141,18 @@ test('a run whose only job lost its window is interrupted, not finished', async 
   assert.equal(t.sent.length, 2);
 });
 
+test('"Run next" puts a waiting run ahead of the ones before it', async () => {
+  const t = setup({ lanes: 1 });
+  t.start('a', ['1', '2']);
+  t.start('b', ['1']);
+  const last = t.start('c', ['1']);
+  await flush();
+  t.engine.prioritize(last.runId);
+  t.sent[0].done();
+  await flush();
+  assert.equal(names(t.sent)[1], 'c:1');
+});
+
 test('after a restart nothing is sent until resumed, and what was made stays', async () => {
   const first = setup({ lanes: 1 });
   const run = first.start('a', ['1', '2']);

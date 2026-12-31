@@ -46,6 +46,8 @@ export const runActions = (run: RunView) => {
   const over = run.status === 'finished' || run.status === 'cancelled';
   return {
     pause: run.status === 'queued' || run.status === 'running',
+    /** Offered while the run waits for its turn. */
+    next: run.status === 'queued' || (run.status === 'running' && Boolean(run.waitingReason?.startsWith('Waiting'))),
     resume: ['paused', 'needs-you', 'interrupted', 'pausing'].includes(run.status),
     cancel: !over && run.status !== 'cancelling',
     // A waiting Autonomous run goes on with Resume, which makes only what is missing.

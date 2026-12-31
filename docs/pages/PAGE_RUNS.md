@@ -10,6 +10,7 @@ Every batch you start on the **Concept**, **Storyboard** or **Filming** page, an
 - **Pause** a run. Nothing new is sent. What was already sent can still finish.
 - **Resume** a paused, interrupted or waiting run.
 - **Cancel** a run, or **Stop** one item. Unsent work stops. Sent work may still be charged.
+- **Run next** puts a waiting run ahead of the others for the next free place.
 - **Retry what failed**. Items already made are not made again.
 - Open **Items** to see each shot or reference.
 - **Open project** to go to the project of a run.

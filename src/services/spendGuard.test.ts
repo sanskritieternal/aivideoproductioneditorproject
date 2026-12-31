@@ -124,3 +124,13 @@ test('what a season run has left is held inside an episode', () => {
   setRunBudget(null);
   assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
 });
+
+test('a spend another window already added to the project is not added twice', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  recordSpend({ provider: 'Veo 3.1 HQ', project: '/film' }, store);
+  const once = projectSpent('/film', store);
+  assert.ok(once > 0);
+  recordSpend({ provider: 'Veo 3.1 HQ', project: '/film', projectCounted: true }, store);
+  assert.equal(projectSpent('/film', store), once);
+});

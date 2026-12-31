@@ -62,6 +62,7 @@ const RunsWorkspace: React.FC<RunsWorkspaceProps> = ({ openProject }) => {
               <div className="mt-3 flex flex-wrap gap-2">
                 {can.pause && <button type="button" className="app-button app-secondary" onClick={() => void act('pause', run.runId)}>Pause</button>}
                 {can.resume && <button type="button" className="app-button app-primary" onClick={() => void act('resume', run.runId)}>Resume</button>}
+                {can.next && <button type="button" className="app-button app-secondary" onClick={() => void act('prioritize', run.runId)}>Run next</button>}
                 {can.retry && <button type="button" className="app-button app-secondary" onClick={() => void act('retry', run.runId)}>Retry what failed</button>}
                 {can.retryUnknown && <button type="button" className="app-button app-secondary" onClick={() => void retryUnknown(run)}>Send unknown ones again…</button>}
                 {can.cancel && <button type="button" className="app-button app-secondary" onClick={() => void cancel(run)}>Cancel…</button>}
