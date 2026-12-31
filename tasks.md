@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 45 |
 | Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 92 |
-| Completed or closed tracker rows | 1128 (listed at the end) |
+| Completed or closed tracker rows | 1129 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -325,7 +325,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1128 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1129 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -732,6 +732,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1288 | Completed | A Gemini or local assistant turn now goes on apart from the panel, waits while another project is open, and can be undone |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-1290 | Completed | A project has one moodboard: Project work and the Moodboard page read and write the same board; the old picture list is joined into it once… |
+| APP-1291 | Completed | Own picture styles (Images page) and saved looks (Project work, World) are one list; old styles are copied in once and the old store is kept |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
