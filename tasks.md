@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 46 |
+| Tracker rows (APP, GEN) | 47 |
 | Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 93 |
 | Completed or closed tracker rows | 1140 (listed at the end) |
@@ -44,6 +44,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
 | APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
+| APP-1310 | App | Improvement | Set Design: faint text and icons (the value written on a filled slider such as Roughness and Opacity; yellow light icons on the light theme) | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
