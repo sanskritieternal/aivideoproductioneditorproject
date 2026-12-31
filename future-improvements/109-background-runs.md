@@ -1,6 +1,6 @@
 # Plan 109: Background runs that stay with their project
 
-Status: Proposed 2026-12-31. Architecture read from the code; nothing built yet. Waiting for the owner's answers. Tracker: audit F-0009, F-0011; owner row L-44.
+Status: In progress 2026-12-31. Batches run in the background (checked live with a stand-in provider); the Autonomous run is being built. Tracker: audit F-0009, F-0011; owner row L-44.
 
 ## Goal
 
@@ -49,3 +49,12 @@ Start a batch or an Autonomous run in Project A, switch to Project B and keep wo
 - Providers without a status address cannot be asked about a request after a restart.
 - Each hidden window uses extra memory, so the number of projects running at once will be capped.
 - Real paid calls are only made after the owner agrees to the cost.
+
+## Autonomous run: opening and editing its project (owner's answer, 2026-12-31)
+
+The owner wants to open the project of a running Autonomous run, watch it and edit it, without pausing it.
+
+- The run works on its own copy and never writes `project.json`. At each save point the editor window applies its changes, into the screen state when the project is open, otherwise into the saved file.
+- Every change is a three-way merge: what the run read, what it made, what is there now. Untouched values take the run's result. Values only the person changed stay. Values both changed keep the person's and store the run's as a choice (keep mine, use the generated one).
+- A change to an input of a later step holds that shot or step; other items go on. The person chooses to use the edit or keep the run's input. Old and new inputs are never mixed silently.
+- Pause finishes the sent request, keeps its result, then stops. Resume reads the project as it then is and lists what changed first.
