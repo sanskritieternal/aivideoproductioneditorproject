@@ -48,6 +48,8 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
     if (run.status === 'cancelling') { closeWorker(runId); return put(moveRun(run, 'cancelled', now())); }
     if (run.status === 'running' && !run.jobs.some((job) => ['waiting', 'ready', 'submitting', 'submitted', 'downloading'].includes(job.status))) {
       closeWorker(runId);
+      // A request with no answer (its window went away, as when the editor quits) is not a finished run.
+      if (run.jobs.some((job) => job.status === 'unknown')) return put({ ...moveRun(run, 'interrupted', now()), waitingReason: null });
       return put({ ...moveRun(run, 'finished', now()), waitingReason: null });
     }
     return run;

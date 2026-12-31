@@ -129,6 +129,18 @@ test('a worker that dies leaves the outcome unknown, and it is not sent again by
   assert.equal(t.sent.length, 2);
 });
 
+test('a run whose only job lost its window is interrupted, not finished', async () => {
+  const t = setup();
+  const run = t.start('a', ['project'], { type: 'autonomous' });
+  await flush();
+  t.sent[0].crash();
+  await flush();
+  assert.equal(t.store.get(run.runId).status, 'interrupted');
+  t.engine.resume(run.runId);
+  await flush();
+  assert.equal(t.sent.length, 2);
+});
+
 test('after a restart nothing is sent until resumed, and what was made stays', async () => {
   const first = setup({ lanes: 1 });
   const run = first.start('a', ['1', '2']);
