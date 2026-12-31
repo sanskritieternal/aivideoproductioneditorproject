@@ -7,6 +7,7 @@ import {
   type ImportedScript, type PdfLine,
 } from './scriptImport';
 import { pdfItemsToLines, type PdfItem } from './pdfLayout';
+import { dropPageNumbers, isScreenplay, screenplayText } from './pdfScript';
 import { flattenPaper, removeRules, removeSpecks } from './scanCleanup';
 import { MAX_OCR_PAGES, OCR_ALL_LANGUAGES, OCR_DPI, OCR_SAMPLE_PAGES, OCR_SAMPLE_TRIES, SCANNED_PDF_MESSAGE, chooseOcrLanguages, describeOcrRead, ocrLinesToPdfLines, type OcrLine } from './ocrText';
 
@@ -126,7 +127,11 @@ const readPdf = async (file: File, options: ReadOptions = {}): Promise<ImportedS
     pages.push(pdfItemsToLines((content.items || []) as PdfItem[]));
   }
   const notes = pdf.numPages > count ? [`Only the first ${count} of ${pdf.numPages} pages were read.`] : [];
-  const script = importedFromPdfPages(file.name, pages, notes);
+  const kept = dropPageNumbers(pages.filter((lines) => lines.length));
+  // A screenplay keeps character and speech on their own lines; running text is joined into paragraphs.
+  const script: ImportedScript = isScreenplay(kept)
+    ? { ...importedFromPlainText(file.name, screenplayText(kept, { tags: false })), kind: 'pdf', notes }
+    : importedFromPdfPages(file.name, kept, notes);
   if (!script.words) {
     if (!options.ocr) throw new ScannedPdfError(pdf.numPages);
     return readPdfByOcr(file, pdf, options.ocr);
@@ -151,6 +156,7 @@ export const readScriptFile = async (file: File, options: ReadOptions = {}): Pro
     if (extension === 'epub') return importedFromEpub(file.name, await readEpub(new Uint8Array(await file.arrayBuffer())));
   } catch (error) {
     if (error instanceof ScannedPdfError) throw error;
+    if (error && typeof error === 'object' && (error as { name?: string }).name === 'PasswordException') throw new Error('This PDF is password-protected. Please export an unprotected PDF.');
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(/^No text|^The |^This |^Reading |^"/.test(message) ? message : `"${file.name}" could not be read: ${message}`);
   }
