@@ -12,7 +12,7 @@
  *   aeSourceOffset (seconds of media skipped before the in point — trim/split)
  */
 import type { CompBlendMode, CompEasing, CompKeyframe, CompLayer, CompNode, CompParamValue, Composition } from '../fusion-shared/compModel.ts';
-import { addLayer, createNode, getNode, layersOf, newId, paramsAt, setLayerOrder, evaluationOrder } from '../fusion-shared/compModel.ts';
+import { P_MEDIA_OFFSET, addLayer, createNode, getNode, layersOf, mediaSpeedOf, newId, paramsAt, setLayerOrder, evaluationOrder } from '../fusion-shared/compModel.ts';
 import type { FxInstance } from '../../fx/types.ts';
 
 // ---------------------------------------------------------------- basics
@@ -21,11 +21,13 @@ export const EPS = 1e-6;
 export const P_SOLO = 'aeSolo';
 export const P_LOCK = 'aeLock';
 export const P_BLEND = 'aeBlend';
-export const P_OFFSET = 'aeSourceOffset';
+export const P_OFFSET = P_MEDIA_OFFSET;
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const num = (v: unknown, fallback = 0) => (isNum(v) ? v : fallback);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Removes float noise; a media offset need not sit on a comp frame (clip trim, speed). */
+const roundSeconds = (v: number) => Math.round(v * 1e6) / 1e6;
 
 export const frameDuration = (fps: number) => 1 / Math.max(1, fps || 24);
 export const snapToFrame = (t: number, fps: number) => {
@@ -475,10 +477,11 @@ export function trimLayerIn(comp: Composition, layerId: string, t: number): Comp
   let nextIn = Math.min(snapToFrame(t, comp.fps), outPoint - fd);
   if (source.type === 'media') {
     const offset = num(source.params[P_OFFSET], 0);
-    const start = inPoint - offset; // comp time of footage frame 0
+    const speed = mediaSpeedOf(source);
+    const start = inPoint - offset / speed; // comp time of footage frame 0
     nextIn = Math.max(nextIn, start);
-    const nextOffset = Math.max(0, nextIn - start);
-    return { ...comp, nodes: comp.nodes.map((n) => (n.id === layerId ? { ...n, inPoint: nextIn, outPoint, params: { ...n.params, [P_OFFSET]: snapToFrame(nextOffset, comp.fps) } } : n)) };
+    const nextOffset = Math.max(0, (nextIn - start) * speed);
+    return { ...comp, nodes: comp.nodes.map((n) => (n.id === layerId ? { ...n, inPoint: nextIn, outPoint, params: { ...n.params, [P_OFFSET]: roundSeconds(nextOffset) } } : n)) };
   }
   return patchNode(comp, layerId, { inPoint: nextIn, outPoint });
 }
@@ -490,8 +493,9 @@ export function trimLayerOut(comp: Composition, layerId: string, t: number, sour
   const { inPoint } = layerRange(comp, source);
   let nextOut = Math.max(snapToFrame(t, comp.fps), inPoint + fd);
   if (source.type === 'media' && isNum(sourceDuration) && sourceDuration > 0) {
-    const start = inPoint - num(source.params[P_OFFSET], 0);
-    nextOut = Math.min(nextOut, start + sourceDuration);
+    const speed = mediaSpeedOf(source);
+    const start = inPoint - num(source.params[P_OFFSET], 0) / speed;
+    nextOut = Math.min(nextOut, start + sourceDuration / speed);
   }
   return patchNode(comp, layerId, { inPoint, outPoint: nextOut });
 }
@@ -567,7 +571,7 @@ export function splitLayer(comp: Composition, layerId: string, t: number): { com
     ...next,
     nodes: next.nodes.map((n) =>
       n.id === dup.layerId
-        ? { ...n, name: source.name, inPoint: time, outPoint, params: source.type === 'media' ? { ...n.params, [P_OFFSET]: snapToFrame(offset + (time - inPoint), comp.fps) } : n.params }
+        ? { ...n, name: source.name, inPoint: time, outPoint, params: source.type === 'media' ? { ...n.params, [P_OFFSET]: roundSeconds(offset + (time - inPoint) * mediaSpeedOf(source)) } : n.params }
         : n,
     ),
   };
@@ -893,9 +897,9 @@ export function layerCorners(
 }
 
 /**
- * Comp prepared for the viewer: solo (only solo layers render), optional
- * transparent background, and media source offsets (trim/split) encoded into
- * the media id for `wrapResolver`. Never stored — render only.
+ * Comp prepared for the viewer: solo (only solo layers render) and optional
+ * transparent background. Never stored — render only. Trim, split and speed
+ * are applied by renderComposition itself (mediaTimeAt).
  */
 export function prepareForRender(comp: Composition, options: { transparent?: boolean } = {}): Composition {
   const layers = layersOf(comp);
@@ -904,24 +908,7 @@ export function prepareForRender(comp: Composition, options: { transparent?: boo
   return {
     ...comp,
     background: options.transparent ? 'rgba(0,0,0,0)' : comp.background,
-    nodes: comp.nodes.map((n) => {
-      let node = n;
-      if (soloIds.size && sourceIds.has(n.id) && !soloIds.has(n.id)) node = { ...node, enabled: false };
-      const offset = num(n.params[P_OFFSET], 0);
-      if (n.type === 'media' && n.mediaId && offset > EPS) node = { ...node, mediaId: `${n.mediaId}${OFFSET_SEP}${offset}` };
-      return node;
-    }),
-  };
-}
-
-export const OFFSET_SEP = '@@ae-offset:';
-
-export function wrapResolver<T>(resolve: (mediaId: string, t: number) => T): (mediaId: string, t: number) => T {
-  return (mediaId, t) => {
-    const at = mediaId.indexOf(OFFSET_SEP);
-    if (at < 0) return resolve(mediaId, t);
-    const offset = Number(mediaId.slice(at + OFFSET_SEP.length));
-    return resolve(mediaId.slice(0, at), t + (Number.isFinite(offset) ? offset : 0));
+    nodes: comp.nodes.map((n) => (soloIds.size && sourceIds.has(n.id) && !soloIds.has(n.id) ? { ...n, enabled: false } : n)),
   };
 }
 

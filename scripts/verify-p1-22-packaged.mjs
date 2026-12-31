@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const executablePath = resolve('release/win-unpacked/AI Video Production Editor.exe');
@@ -29,7 +30,7 @@ const resultDir = resolve('docs/ui-audit/results/p1-22-interchange/packaged');
 const screenshotDir = resolve('docs/ui-audit/screenshots/p1-22-interchange/packaged');
 mkdirSync(resultDir, { recursive: true });
 mkdirSync(screenshotDir, { recursive: true });
-const discoveryPath = join(homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const discoveryPath = process.env.STUDIO_CONNECT_FILE;
 const failures = [];
 const snapshots = [];
 

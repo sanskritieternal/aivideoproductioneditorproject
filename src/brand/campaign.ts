@@ -51,7 +51,8 @@ export const campaignTemplates = (format: CampaignFormat): Array<{ id: string; n
   TEMPLATES_BY_FORMAT[format].map((id) => ({ id, name: getDesignTemplate(id)?.name ?? 'Three points' }));
 
 const LIMITS = { headline: 60, line: 120, button: 24, picture: 700 } as const;
-const cut = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+/** How a saved campaign text reads: one line, no spaces at the ends. A box being typed in keeps its own text (audit F-0017). */
+export const cut = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const isFormat = (value: unknown): value is CampaignFormat => CAMPAIGN_FORMATS.some((format) => format.id === value);
 let counter = 0;
 const newId = (): string => { counter += 1; return `ci-${Date.now().toString(36)}-${counter}`; };
@@ -163,7 +164,8 @@ export const isMade = (item: CampaignItem): boolean => (item.format === 'video' 
 /** The items a run makes: not locked and not made yet. */
 export const itemsToMake = (items: CampaignItem[]): CampaignItem[] => items.filter((item) => !item.locked && !isMade(item));
 /** How many pictures that costs: none for the user's own pictures and for pictures that are there already. */
-export const picturesToPay = (items: CampaignItem[]): number => itemsToMake(items).filter((item) => !item.ownMediaId && !item.mediaId).length;
+/** `inBin`: whether a remembered picture is still in the Media Bin; one that was removed is drawn, and paid, again. */
+export const picturesToPay = (items: CampaignItem[], inBin: (mediaId: string) => boolean = () => true): number => itemsToMake(items).filter((item) => !item.ownMediaId && !(item.mediaId && inBin(item.mediaId))).length;
 
 export const pictureRequest = (item: CampaignItem, identity?: BrandIdentity): { prompt: string; aspectRatio: '1:1' | '16:9' | '9:16' | '3:4' } => {
   const shape = campaignFormat(item.format).shape;

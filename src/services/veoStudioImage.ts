@@ -1,9 +1,10 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import type { MediaItem } from '../types';
 import { getCustomVideoAdapterConfig, type CustomVideoAdapterConfig } from './customVideoAdapter.ts';
 import { localAiBridge, localHttp } from './localLlmService.ts';
 import { resolveCustomVideoUrl } from './customVideoEndpoint.ts';
 
-type ImageInput = { prompt: string; aspectRatio?: string; quality?: 'original' | '2k' | '4k'; images?: Array<{ base64: string; mimeType: string }> };
+type ImageInput = { resumeJobId?: string; prompt: string; aspectRatio?: string; quality?: 'original' | '2k' | '4k'; images?: Array<{ base64: string; mimeType: string }> };
 type Download = (url: string) => Promise<{ ok: boolean; base64?: string; contentType?: string; error?: string }>;
 
 /** Read-only queue diagnostics; omit prompts, credentials and download URLs. */
@@ -40,7 +41,8 @@ export async function generateVeoStudioImage(input: ImageInput, options: {
   if (!options.download && !bridge) throw new Error('VEO Studio image downloads require the updated desktop app.');
   const http = options.http || localHttp;
   const json = async (path: string, body?: unknown) => {
-    const response = await http(resolveCustomVideoUrl(config.baseUrl, path), { headers: { 'X-API-Key': config.authValue! }, body, timeoutMs: 120000 });
+    const send = () => http(resolveCustomVideoUrl(config.baseUrl, path), { headers: { 'X-API-Key': config.authValue! }, body, timeoutMs: 120000 });
+    const response = body === undefined ? await retryCheck(send, { sleep: options.sleep }) : await send();
     if (!response.ok) {
       let detail = '';
       try {
@@ -53,20 +55,23 @@ export async function generateVeoStudioImage(input: ImageInput, options: {
     }
     try { return JSON.parse(response.text); } catch { throw new Error('VEO Studio returned invalid JSON.'); }
   };
-  let job = await json(images.length ? 'image/image' : 'image/text', {
+  if (input.resumeJobId && !/^job_[A-Za-z0-9_-]+$/.test(input.resumeJobId)) throw new Error('Enter a valid VEO Studio job ID.');
+  let job = input.resumeJobId ? { job_id: input.resumeJobId, ...await json(`jobs/${encodeURIComponent(input.resumeJobId)}`) } : await json(images.length ? 'image/image' : 'image/text', {
     prompt: input.prompt, model: 'Nano Banana Pro', aspect_ratio: input.aspectRatio || '16:9', quality: input.quality || 'original',
     ...(images.length ? { images: images.map(image => `data:${image.mimeType};base64,${image.base64}`) } : {}),
   });
   const id = job.job_id;
   if (typeof id !== 'string' || !/^job_[A-Za-z0-9_-]+$/.test(id)) throw new Error('VEO Studio did not return a valid image job ID.');
   const sleep = options.sleep || ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const kept = keepJob({ provider: 'veo-studio', id, model: 'veo-studio-image', media: 'image', label: input.prompt, statusUrl: resolveCustomVideoUrl(config.baseUrl, `jobs/${encodeURIComponent(id)}`) });
+  try {
   for (let attempt = 0; job.done !== true && attempt < (config.maxPolls ?? 120); attempt++) {
-    if (['failed', 'cancelled', 'partial'].includes(job.status)) throw new Error(job.error || `VEO Studio image job ${job.status}.`);
+    if (['failed', 'cancelled', 'partial'].includes(job.status)) { kept.done(); throw new Error(job.error || `VEO Studio image job ${job.status}.`); }
     await sleep(config.pollIntervalMs ?? 15000);
     job = await json(`jobs/${encodeURIComponent(id)}`);
   }
   if (job.done !== true) throw new Error(`VEO Studio image job ${id} is still running. Check that job before submitting again.`);
-  if (job.success !== true) throw new Error(job.error || 'VEO Studio image generation failed.');
+  if (job.success !== true) { kept.done(); throw new Error(job.error || 'VEO Studio image generation failed.'); }
   const result = job.results?.find((item: any) => item.download_url && (!item.status || item.status === 'completed'));
   if (!result?.download_url) throw new Error('VEO Studio completed without a downloadable image.');
   const downloaded = await (options.download ? options.download(result.download_url) : bridge!({ url: result.download_url, kind: 'image' }));
@@ -75,8 +80,12 @@ export async function generateVeoStudioImage(input: ImageInput, options: {
   if (!mime || !/^image\/(png|jpeg|webp)$/.test(mime)) throw new Error('VEO Studio did not return supported image data.');
   const bytes = Uint8Array.from(atob(downloaded.base64), c => c.charCodeAt(0));
   if (!bytes.length) throw new Error('VEO Studio returned an empty image.');
+  kept.done();
   return { id: `veo-image-${id}`, name: `veo_studio_${id}.${mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1]}`, type: 'image', source: 'generated', generatedBy: 'VEO Studio Nano Banana Pro', prompt: input.prompt,
     // Data URLs remain readable by the save/collection path even when generation was
     // initiated through Studio Connect's isolated execution boundary.
     url: `data:${mime};base64,${downloaded.base64}` };
+  } finally {
+    kept.stop();
+  }
 }

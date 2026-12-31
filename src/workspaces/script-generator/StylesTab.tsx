@@ -6,7 +6,8 @@ import { copyName, filterStyles, offeredBy } from '../../scriptgen/libraryEdit.t
 import { friendlyImageError, keepStoredPictures, pictureOf, routeForImageModel, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
 import { StylePicture } from './StylePicture';
-import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
+import { cleanCommas, commasText, Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
+import { DraftInput } from '../../components/DraftBoxes';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
 const VariationTypes: React.FC<{ variations: StyleVariation[]; styles: VisualStyle[] }> = ({ variations, styles }) => {
@@ -183,7 +184,7 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
           </Field>
           <Field label="Keep out of the picture (comma separated)" wide><input className="sg-input" value={draft.avoid} onChange={(event) => patch({ avoid: event.target.value })} /></Field>
           <div className="sg-grid">
-            <Field label="Suits these niches (comma separated)"><input className="sg-input" value={draft.suitsNiches.join(', ')} onChange={(event) => patch({ suitsNiches: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) })} /></Field>
+            <Field label="Suits these niches (comma separated)"><DraftInput key={draft.id} className="sg-input" value={draft.suitsNiches} format={commasText} parse={cleanCommas} onChange={(suitsNiches) => patch({ suitsNiches })} /></Field>
             <Field label="Watch out for"><input className="sg-input" value={draft.watchOut} onChange={(event) => patch({ watchOut: event.target.value })} /></Field>
           </div>
           {Object.keys(draft.details).length > 0 && (

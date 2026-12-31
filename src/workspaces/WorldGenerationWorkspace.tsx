@@ -1,5 +1,6 @@
 import { formatDayTime } from '../utils/formatDay';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { projectSerial } from '../services/lateResults';
+import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import {
@@ -71,6 +72,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
 }) => {
   useModelPrefs();
   const [worldState, setWorldState] = useState<WorldGenerationState>(worldGen || DEFAULT_WORLD_STATE);
+  const worldStateRef = useRef(worldState); worldStateRef.current = worldState;
   const [mode, setMode] = useState<WorldMode>('text');
   const [worldName, setWorldName] = useState('New World');
   const [prompt, setPrompt] = useState('');
@@ -145,6 +147,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
 
     setIsGenerating(true);
     setStatus('Starting world generation...');
+    const startedIn = projectSerial();
     try {
       let world;
       if (mode === 'image') {
@@ -193,7 +196,9 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
         isPano,
         model,
       });
-      emitChange(addWorldEntry(worldState, entry));
+      // Another film opened meanwhile: its history is not this one (audit F-0505).
+      if (projectSerial() !== startedIn) { setStatus('World ready. It was asked for in another project, so it was not added here.'); return; }
+      emitChange(addWorldEntry(worldStateRef.current, entry));
       setSelectedId(entry.id);
       setStatus('World ready.');
     } catch (error) {

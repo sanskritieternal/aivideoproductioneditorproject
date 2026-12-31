@@ -95,13 +95,30 @@ export const nodeRunFingerprint = (nodes: readonly RunNode[], edges: readonly Fi
   nodes: nodes.map((node) => {
     const { label, value, selected, params } = node.data;
     let runParams = params;
-    if (params && NODE_SHOT_PARAM in params) {
-      const { [NODE_SHOT_PARAM]: _link, ...rest } = params;
-      runParams = Object.keys(rest).length ? rest : undefined;
+    if (params) {
+      // A shot link, and the preview a run writes on a box, change nothing about what runs; neither does where the box sits (audit F-0039).
+      const { [NODE_SHOT_PARAM]: _link, previewUrl: _url, previewType: _type, ...rest } = params as Record<string, unknown>;
+      runParams = Object.keys(rest).length ? rest as typeof params : undefined;
     }
     const model = typeof selected === 'string' && NODE_TYPE_MODEL_KINDS[node.type ?? ''] ? nodeModelLabel(selected) : selected;
-    return { id: node.id, type: node.type, position: node.position, data: { label, value, selected: model, params: runParams } };
+    return { id: node.id, type: node.type, data: { label, value, selected: model, params: runParams } };
   }),
   edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
   executionMode,
 });
+
+/** Whether a saved job's fingerprint is this graph's. Jobs saved earlier also held where each box sat and its preview. */
+export const sameGraph = (stored: string, current: string): boolean => {
+  if (stored === current) return true;
+  try {
+    const graph = JSON.parse(stored) as { nodes: Array<{ position?: unknown; data: { params?: Record<string, unknown> } }> };
+    graph.nodes.forEach((node) => {
+      delete node.position;
+      if (!node.data.params) return;
+      delete node.data.params.previewUrl;
+      delete node.data.params.previewType;
+      if (!Object.keys(node.data.params).length) delete node.data.params;
+    });
+    return JSON.stringify(graph) === current;
+  } catch { return false; }
+};

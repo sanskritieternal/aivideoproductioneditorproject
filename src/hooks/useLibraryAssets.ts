@@ -228,7 +228,7 @@ export const useLibraryAssets = ({
       const candidates = recentProjects.filter((project) => project.path && project.path !== currentProjectPath);
       const results = await Promise.allSettled(
         candidates.map(async (project) => {
-          const loaded = await loadProjectFromFolder(project.path);
+          const loaded = await loadProjectFromFolder(project.path, { listing: true });
           const projectName = loaded.name || project.name || 'Untitled Project';
           return [
             ...mapMediaAssets(loaded.mediaItems || [], projectName, project.path, 'recent'),

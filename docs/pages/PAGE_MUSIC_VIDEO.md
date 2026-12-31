@@ -37,3 +37,5 @@ Music Video takes a song and its lyrics and makes a film for it. It finds the be
 - One undo on the timeline takes all the new clips away. New empty tracks stay.
 - If a step stops or fails, the finished part is kept. Press the button again to go on.
 - The plan is kept on this computer, not in the project file. It opens again when its song is in the open project.
+
+Each project keeps its own plan.

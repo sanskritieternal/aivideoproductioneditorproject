@@ -20,6 +20,7 @@ Plugins lets you add effect packs, LUTs, DCTLs and presets straight from GitHub.
 6. Press "Open Color" to use the LUTs.
 
 ## Good to know
+- LUT tables are kept in the app's database, not in the small settings storage, and a plugin that cannot be saved says so.
 - Inspecting and installing need an internet connection.
 - DCTL and OpenFX files do not run in this editor. They are saved for programs such as DaVinci Resolve, Premiere or Nuke.
 - Installer files are not run for you by this page. Download only from authors you trust.

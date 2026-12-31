@@ -16,6 +16,7 @@ import { ADJUSTMENT_TYPES, BLEND_MODE_IDS, PHOTO_LIVE, adjustmentFromArgs, parse
 import { LAYER_MASK_ACTIONS } from '../../workspaces/photo-pro/layerMask.ts';
 import { AGENT_PAINT_TOOLS, MAX_AGENT_POINTS, MAX_AGENT_STROKES } from '../../workspaces/photo-pro/agentPaint.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
+import { confirmSpending, guardPaidTools } from '../paidGuard.ts';
 import { numArg, registerStudioToolModule, str, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
 const live = (ctx: StudioToolContext, name: string, args: Record<string, unknown> = {}, timeoutMs = 5000) =>
@@ -254,11 +255,12 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_selection_set',
-      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px), "magic-wand" (x, y in document px, tolerance 0-255, contiguous, sampleAllLayers, combine), "color-range" (color #rrggbb anywhere in the image, fuzziness 0-255, combine), "grow" / "shrink" / "border" / "smooth" (the current selection by pixels; border makes a ring of that width on the edge, smooth rounds corners and drops specks), "tonal-range" (shadows, midtones, highlights or a custom low to high brightness, local) or "subject" (AI subject selection via Replicate, spends credits). All but "subject" run locally.',
+      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px), "magic-wand" (x, y in document px, tolerance 0-255, contiguous, sampleAllLayers, combine), "color-range" (color #rrggbb anywhere in the image, fuzziness 0-255, combine), "grow" / "shrink" / "border" / "smooth" (the current selection by pixels; border makes a ring of that width on the edge, smooth rounds corners and drops specks), "tonal-range" (shadows, midtones, highlights or a custom low to high brightness, local) or "subject" (AI subject selection via Replicate, spends credits; needs confirm: true). All but "subject" run locally.',
       writes: true,
       parameters: {
         type: 'object',
         properties: {
+          confirm: { type: 'boolean', description: 'Needed for mode "subject", which spends credits.' },
           mode: { type: 'string', enum: ['all', 'none', 'invert', 'reselect', 'rect', 'ellipse', 'magic-wand', 'color-range', 'grow', 'shrink', 'border', 'smooth', 'tonal-range', 'subject'] },
           rect,
           combine: { type: 'string', enum: ['new', 'add', 'subtract', 'intersect'] },
@@ -278,7 +280,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
         },
         required: ['mode'],
       },
-      handler: (args, ctx) => {
+      handler: async (args, ctx) => {
         const mode = str(args, 'mode');
         if ((mode === 'rect' || mode === 'ellipse') && !args.rect) throw new Error('rect is required for rect/ellipse selections.');
         if (mode === 'magic-wand' && !(Number.isFinite(args.x) && Number.isFinite(args.y))) throw new Error('x and y are required for magic-wand.');
@@ -286,7 +288,9 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
         if (['grow', 'shrink', 'border', 'smooth'].includes(mode) && !(Number(args.pixels) >= 1)) throw new Error('pixels (1 or more) is required for grow/shrink/border/smooth.');
         if (mode === 'tonal-range' && args.range !== undefined && !['shadows', 'midtones', 'highlights', 'custom'].includes(String(args.range))) throw new Error('range must be shadows, midtones, highlights or custom.');
         const local = ['magic-wand', 'color-range', 'grow', 'shrink', 'border', 'smooth', 'tonal-range'].includes(mode);
-        return live(ctx, PHOTO_LIVE.selectionSet, args, mode === 'subject' ? 120000 : local ? 60000 : 5000);
+        if (mode === 'subject') await confirmSpending('photo_selection_set', args, 'AI subject selection');
+        const { confirm: _confirm, ...rest } = args;
+        return live(ctx, PHOTO_LIVE.selectionSet, rest, mode === 'subject' ? 120000 : local ? 60000 : 5000);
       },
     },
     {
@@ -379,6 +383,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
       name: 'photo_generative_fill',
       description: 'Generative fill of the current selection (or heal: true to reconstruct it) with Nano Banana Pro / Nano Banana 2 (FAL) / Flux 2 Pro / Z-Turbo; the result is added as a new layer with the whole generated image and the (slightly feathered) selection as its layer mask – adjust the visible area later with photo_layer_mask instead of generating again. expandPadding > 0 first grows the canvas and fills the new border. Spends provider credits.',
       writes: true,
+      cost: 'paid',
       parameters: {
         type: 'object',
         properties: {
@@ -492,4 +497,4 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
   ],
 };
 
-registerStudioToolModule(PHOTO_TOOL_MODULE);
+registerStudioToolModule(guardPaidTools(PHOTO_TOOL_MODULE));

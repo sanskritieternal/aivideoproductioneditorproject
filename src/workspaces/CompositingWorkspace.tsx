@@ -1,3 +1,4 @@
+import { type ChangePageStore } from '../services/savedPageState';
 import { PriceLine } from '../components/PriceLine';
 import LikenessConsentCard from '../components/LikenessConsentCard';
 import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
@@ -28,6 +29,7 @@ import CompositingNodeStudioView from '../components/CompositingNodeStudioView';
 import { type CompositingWorkspaceView } from '../utils/compositingNodeStudio';
 import { useCompositingAiLiveCommands, type CompositingAiLiveProps } from './fusion-shared/useCompositingAiLiveCommands';
 import CompShell from './fusion-pro/CompShell';
+import { clipCompOptions } from './fusion-shared/compModelExt';
 import { registerLiveCommands } from '../mcp/liveCommands.ts';
 
 interface CompositingWorkspaceProps extends SharedSequenceProps {
@@ -40,6 +42,9 @@ interface CompositingWorkspaceProps extends SharedSequenceProps {
   onAddToTimeline?: (item: MediaItem) => void;
   onSwitchToEdit?: () => void;
   /** `extras.compositions` of the project (Fusion page store). */
+  /** `extras.compositingGraphs`: the Node Studio and Natron setups. */
+  graphsExtra?: unknown;
+  onGraphsChange?: ChangePageStore;
   compositionsExtra?: unknown;
   onCompositionsChange?: (store: unknown) => void;
 }
@@ -827,7 +832,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         </div>
         <div className="fusion-page__work-body">
         {compositingView === 'nodeStudio' ? (
-          <CompositingNodeStudioView mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />
+          <CompositingNodeStudioView mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} saved={props.graphsExtra} onSave={props.onGraphsChange} />
         ) : (
           <>
         {compositeTab === 'relight' && (
@@ -1420,7 +1425,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         </section>
         )}
 
-        <NatronCompositorPanel mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />
+        <NatronCompositorPanel mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} saved={props.graphsExtra} onSave={props.onGraphsChange} />
 
         {compositeTab === 'layer' && (
         <section id="composite-layer" className="app-panel p-5 space-y-4">
@@ -1630,7 +1635,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         onAddGeneratedMedia={onAddGeneratedMedia}
         onAddToTimeline={onAddToTimeline}
         clipMedia={timelineMedia && timelineMedia.type !== 'audio' ? timelineMedia : null}
-        clipDuration={timelineClip ? Math.max(0.04, timelineClip.end - timelineClip.start) : null}
+        clipTiming={timelineClip ? clipCompOptions(timelineClip) : null}
         onOpenTools={() => setPageMode('tools')}
         extrasStore={props.compositionsExtra}
         onStoreChange={props.onCompositionsChange}

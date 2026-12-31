@@ -8,6 +8,8 @@
  * `runSoundCommand`, so an agent can do exactly what a user can do.
  */
 
+import { linkedPartners } from '../edit-pro/editOps.ts';
+import { isLinkedSelectionEnabled } from '../edit-pro/linkedSelection.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types.ts';
 import { AutomationRecorder, spliceAutomation } from './automation.ts';
 import {
@@ -17,6 +19,7 @@ import {
   moveClip,
   nudgeClips,
   splitClipAt,
+  MIN_CLIP_SEC,
   trimClip,
 } from './editOps.ts';
 import {
@@ -691,14 +694,22 @@ export const SOUND_COMMANDS: SoundCommand[] = [
       assertUnlocked(st, clipTracks(st, list));
       let clips = st.clips;
       let mix = st.mix;
+      // A linked picture or sound partner is cut with it, as on the Edit page (audit F-0384).
+      const linked = isLinkedSelectionEnabled();
+      const lockedTrackIds = new Set(st.tracks.filter((t) => t.isLocked).map((t) => t.id));
       for (const id of list) {
-        const newId = makeId('clip');
-        const before = clips.length;
-        clips = splitClipAt(clips, id, time, newId);
-        if (clips.length > before) {
-          // fade-out moves to the new right part
-          const cm = mix.clips[id];
-          if (cm) mix = { ...mix, clips: { ...mix.clips, [id]: { ...cm, fadeOut: defaultClipMix().fadeOut }, [newId]: { ...defaultClipMix(), fadeOut: cm.fadeOut } } };
+        const clip = clips.find((c) => c.id === id);
+        if (!clip || !(time > clip.start + MIN_CLIP_SEC / 2) || !(time < clip.end - MIN_CLIP_SEC / 2)) continue;
+        const partners = linked ? linkedPartners(clips, clip).filter((c) => !lockedTrackIds.has(c.trackId)) : [];
+        for (const part of [clip, ...partners]) {
+          const newId = makeId('clip');
+          const before = clips.length;
+          clips = splitClipAt(clips, part.id, time, newId);
+          if (clips.length > before) {
+            // fade-out moves to the new right part
+            const cm = mix.clips[part.id];
+            if (cm) mix = { ...mix, clips: { ...mix.clips, [part.id]: { ...cm, fadeOut: defaultClipMix().fadeOut }, [newId]: { ...defaultClipMix(), fadeOut: cm.fadeOut } } };
+          }
         }
       }
       return { clips, mix };

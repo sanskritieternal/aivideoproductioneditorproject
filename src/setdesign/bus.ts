@@ -16,6 +16,8 @@ import {
 import { makeSceneId, normalizeSetDesignState } from './sceneModel.ts';
 
 export type SceneHost = {
+  /** Which project the scene belongs to; a finished job checks it before adding its result. */
+  getProjectKey?: () => string | null;
   getScene: () => SetDesignState | null;
   setScene: (next: SetDesignState) => void;
 };
@@ -86,6 +88,7 @@ export const createSetDesignBus = (options: { makeId?: (prefix: string) => strin
       return () => { if (host === next) host = null; };
     },
     hasHost: () => !!host,
+    projectKey: () => host?.getProjectKey?.() ?? null,
     inInteraction: () => !!interaction,
     getScene,
     getUi: () => ui,

@@ -3,6 +3,9 @@
 // line came back with ambience and music and no voice. This adds the line to the prompt that
 // is sent; the shot's saved motion prompt is left alone.
 
+import { getVideoModelFact } from '../data/videoModelFacts.ts';
+import { MACHGEN_VIDEO_MODELS } from './machgenModels.ts';
+
 export type NarrationSpeaker = {
   /** 'narrator' is an unseen voice; 'character' is someone in the shot. */
   type?: 'narrator' | 'character';
@@ -89,12 +92,18 @@ export type SpeakingModelOptions = {
   catalogAudio?: boolean;
 };
 
-/** Models that always write their own soundtrack when filmed from the Project pages. */
+// What makes sound is read from the model tables (audit F-0434), so a new model there is not silent here by omission.
+/** Models with their own sound that no table covers: the fal and xAI routes, which send sound on unless told otherwise. */
 const ALWAYS_SPEAKING = new Set([
   'gemini-omni',
   'seedance-2-fal', 'seedance-25-i2v-fal', 'seedance-25-t2v-fal',
   'grok-video', 'grok-imagine-i2v-fal',
+  'flux-3-t2v-fal', 'flux-3-i2v-fal', 'happy-horse-t2v-fal', 'happy-horse-i2v-fal', 'minimax-h3-reference-fal',
 ]);
+/** MachGen models as the Project pages name them ("LTX-2.3-Pro" is "machgen-ltx-23-pro"). */
+const MACHGEN_SPEAKING = new Set(Object.entries(MACHGEN_VIDEO_MODELS)
+  .filter(([, spec]) => spec.audio)
+  .map(([model]) => `machgen-${model.toLowerCase().replace(/\./g, '')}`));
 const KLING_WITH_AUDIO = new Set(['kling-v3-pro-t2v-fal', 'kling-v3-pro-i2v-fal', 'kling-o3-pro-fal']);
 
 /**
@@ -110,6 +119,7 @@ export const modelSpeaksFromPrompt = (modelId: string | null | undefined, option
   if (ALWAYS_SPEAKING.has(id)) return true;
   if (KLING_WITH_AUDIO.has(id)) return Boolean(settings.klingAudio);
   if (id === 'ltx-23-pro') return Boolean(settings.ltxAudio);
+  if (MACHGEN_SPEAKING.has(id) || getVideoModelFact(id)?.audio) return true;
   return Boolean(settings.catalogAudio);
 };
 

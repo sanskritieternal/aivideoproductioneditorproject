@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readScriptFlowSaved, scriptFlowToSaved } from '../services/scriptFlowSaved';
+import { takeSpend } from '../services/spendGuard';
+import { useKept, useKeptRef } from '../services/pageDrafts';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
@@ -39,6 +42,10 @@ type Props = {
   references?: ReferenceItem[];
   onOpenBulkQueue?: () => void;
   onOpenSettings: () => void;
+  /** The project's saved ScriptFlow work, and where to keep it. */
+  saved: unknown;
+  onSave: (value: unknown) => void;
+  projectOpen: boolean;
 };
 
 type Settings = {
@@ -84,29 +91,38 @@ const statusChip: Record<string, string> = {
   filming: 'bg-accent/15 text-accent',
 };
 
-const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings }) => {
-  const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
-  const [script, setScript] = useState(draft.script || '');
+const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings, saved, onSave, projectOpen }) => {
+  // The project's own work first. The draft kept on this computer is that of work with no project yet, and moves into
+  // the first project that opens this page without any (audit F-0338).
+  const [own] = useState(() => readScriptFlowSaved(saved, studioContext?.getState().mediaItems));
+  const draft = useMemo(() => (own as { script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> } | null) ?? loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), [own]);
+  const [script, setScript] = useKept('scriptflow', 'script', draft.script || '');
   // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
-  const [pendingImport, setPendingImport] = useState<ImportedScript | null>(null);
-  const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
+  const [pendingImport, setPendingImport] = useKept<ImportedScript | null>('scriptflow', 'pendingImport', null);
+  // After a restart nothing is running, so "writing" and "filming" go back to idle. While the app is open they stay as they are.
+  const [scenes, setScenes] = useKept<ScriptFlowScene[]>('scriptflow', 'scenes', () => (draft.scenes || []).map((scene) => ({
     ...scene, status: scene.status === 'writing' ? 'idle' : scene.status, videoStatus: scene.videoStatus === 'filming' ? 'idle' : scene.videoStatus,
   })));
-  const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, ...(draft.settings || {}) });
+  const [settings, setSettings] = useKept<Settings>('scriptflow', 'settings', { ...DEFAULT_SETTINGS, ...(draft.settings || {}) });
   const [customTemplates, setCustomTemplates] = useState<PromptTemplate[]>(() => loadJson<PromptTemplate[]>(TEMPLATES_KEY, []));
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useKept<string | null>('scriptflow', 'busy', null);
   const [assemble, setAssemble] = useState<AssembleSettings>(() => ({ ...DEFAULT_ASSEMBLE, ...loadJson<Partial<AssembleSettings>>(ASSEMBLE_KEY, {}) }));
   const [showAssemble, setShowAssemble] = useState(false);
   const [showRewrite, setShowRewrite] = useState(false);
-  const cancelRef = useRef(false);
+  const cancelRef = useKeptRef('scriptflow', 'cancel', false);
   const fileRef = useRef<HTMLInputElement>(null);
   const templateFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => saveJson(DRAFT_KEY, { script, scenes, settings }), 400);
+    const timer = setTimeout(() => {
+      if (!projectOpen) { saveJson(DRAFT_KEY, { script, scenes, settings }); return; }
+      if (!own && !script.trim() && scenes.length === 0) return;
+      onSave(scriptFlowToSaved(script, scenes, settings));
+      if (!own) window.localStorage.removeItem(DRAFT_KEY);
+    }, 400);
     return () => clearTimeout(timer);
-  }, [script, scenes, settings]);
+  }, [script, scenes, settings, projectOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => saveJson(TEMPLATES_KEY, customTemplates), [customTemplates]);
   useEffect(() => saveJson(ASSEMBLE_KEY, assemble), [assemble]);
 
@@ -265,11 +281,13 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     if (!(await confirmAction(`${todo.length} clip${todo.length === 1 ? '' : 's'} of ${duration} s at ${aspectRatio} will be filmed with ${engine}, ${settings.filmParallel} at a time. This can use account credits.`, { title: 'Film the scenes?', confirmLabel: `Film ${todo.length}` }))) return;
     cancelRef.current = false;
     let done = 0;
+    let started = 0;
     setBusy(`Filming ${todo.length} clip${todo.length === 1 ? '' : 's'}…`);
     const results = await runLimited(todo, settings.filmParallel, async (scene) => {
       const number = scenes.findIndex((entry) => entry.id === scene.id) + 1;
       patchScene(scene.id, { videoStatus: 'filming', videoError: undefined });
       try {
+        await takeSpend(config.protocol === 'veo-studio' ? 'veo-studio' : 'custom', { runItems: started++ });
         const item = await adapter.generateWithCustomVideoAdapter(config, { prompt: scene.prompt, durationSeconds: duration, aspectRatio });
         const named = { ...item, name: `ScriptFlow scene ${number}.${item.name.split('.').pop() || 'mp4'}` };
         onAddGeneratedMedia(named);

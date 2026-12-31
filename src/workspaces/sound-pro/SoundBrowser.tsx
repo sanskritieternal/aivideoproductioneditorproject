@@ -1,4 +1,5 @@
 import { SOUND_EFFECT_MODEL, clampEffectSeconds, generateSoundEffect, hasSoundEffectKey } from '../../services/elevenLabsSoundEffects';
+import { takeHandSpend } from '../../services/spendGuard';
 import { PriceLine } from '../../components/PriceLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip } from '../../types';
@@ -210,6 +211,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     setStatus('Generating voice…');
     try {
+      await takeHandSpend(voiceProvider === 'custom' ? 'custom' : 'voice');
       if (voiceProvider === 'custom') {
         // The voice endpoint chosen in Settings, Defaults, or else the first one saved (APP-463).
         const endpointId = isEndpointModelId(voiceModelId, 'audio') ? voiceModelId : listEndpointChoices('audio')[0]?.id;
@@ -244,6 +246,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     setStatus(kind === 'music' && musicProvider === 'sonauto-v3' ? 'Generating music with Sonauto…' : `Generating ${kind}…`);
     try {
+      await takeHandSpend(kind === 'sfx' ? 'elevenlabs' : musicProvider);
       const item = kind === 'music' && musicProvider === 'sonauto-v3'
         ? await generateMusicWithSonauto(prompt, { instrumental: sonautoInstrumental, seconds: musicDuration, onStatus: (message) => setStatus(message) })
         : kind === 'music' && musicProvider === 'eleven-music'
@@ -275,6 +278,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     setStatus('Separating stems…');
     try {
+      await takeHandSpend('replicate');
       const stems = await separateAudioWithDemucs(payload);
       stems.forEach((item) => handleAddGenerated(item, 'Demucs Stem'));
       setStatus(`${stems.length} stems ${placeOnTimeline ? 'placed at the playhead.' : 'added to the project.'}`);

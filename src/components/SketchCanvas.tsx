@@ -14,6 +14,10 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
     const [isDrawing, setIsDrawing] = useState(false);
     const [ctx, setCtx] = useState<CanvasRenderingContext2D | null>(null);
     const [brushSize, setBrushSize] = useState(2);
+    const drewRef = useRef(false);
+    /** The canvas before each stroke, for Undo. */
+    const historyRef = useRef<ImageData[]>([]);
+    const [undoCount, setUndoCount] = useState(0);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -68,6 +72,10 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
     const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
         e.preventDefault(); // Prevent scrolling on touch
         setIsDrawing(true);
+        drewRef.current = false;
+        if (ctx && canvasRef.current) {
+            historyRef.current = [...historyRef.current.slice(-19), ctx.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height)];
+        }
         const { x, y } = getPos(e);
         ctx?.beginPath();
         ctx?.moveTo(x, y);
@@ -79,13 +87,26 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
         const { x, y } = getPos(e);
         ctx.lineTo(x, y);
         ctx.stroke();
+        drewRef.current = true;
     };
 
     const stopDrawing = () => {
+        if (!isDrawing) return;
         setIsDrawing(false);
+        // Only a drawn stroke is saved: the pointer leaving, or a click with no line, leaves the shot as it was (audit F-0052).
+        if (!drewRef.current) { historyRef.current = historyRef.current.slice(0, -1); return; }
+        setUndoCount(historyRef.current.length);
         if (canvasRef.current) {
             onSave(canvasRef.current.toDataURL('image/png'));
         }
+    };
+
+    const undo = () => {
+        const previous = historyRef.current.pop();
+        if (!previous || !ctx || !canvasRef.current) return;
+        ctx.putImageData(previous, 0, 0);
+        setUndoCount(historyRef.current.length);
+        onSave(canvasRef.current.toDataURL('image/png'));
     };
 
     const clearCanvas = () => {
@@ -123,6 +144,9 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
                         className="w-16"
                     />
                 </div>
+                <button onClick={undo} disabled={undoCount === 0} className="text-fg-muted hover:text-fg disabled:opacity-40">
+                    Undo
+                </button>
                 <button onClick={clearCanvas} className="text-danger hover:text-danger flex items-center gap-1">
                     <TrashIcon className="w-3 h-3" /> Clear
                 </button>

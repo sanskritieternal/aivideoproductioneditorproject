@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 const root = process.cwd();
@@ -12,7 +13,7 @@ const sourceProject = join(sourceRoot, 'project.json');
 const outputDir = resolve(root, 'output/pdf');
 const resultDir = resolve(root, 'docs/ui-audit/results/p1-13-storyboard-pdf');
 const runRoot = mkdtempSync(join(tmpdir(), 'avpe-p1-13-'));
-const discoveryPath = join(homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const discoveryPath = process.env.STUDIO_CONNECT_FILE;
 mkdirSync(outputDir, { recursive: true });
 mkdirSync(resultDir, { recursive: true });
 

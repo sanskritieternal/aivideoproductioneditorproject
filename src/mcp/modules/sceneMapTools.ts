@@ -269,14 +269,14 @@ const EXTRA_TOOLS: StudioTool[] = [
       const frames: Record<string, string> = {};
       if (args.withFrames !== false) {
         for (const s of host.stage.shots.filter((x) => !ids.length || ids.includes(x.id))) {
-          if (s.frameUrl) continue;
+          if (s.frameKept && s.frameUrl) continue;
           const url = await renderFrameUrl(host, s.cameraId, s.startS, 960, `${s.number}${s.version}`);
           if (url) frames[s.id] = url;
         }
       }
       const out = syncStoryboard(host.stage, b.getShotPrompts(), { shotIds: ids, frames, references: b.getReferences?.() });
       b.setShotPrompts(out.shotPrompts);
-      const linkCommands = out.links.map((l) => ({ command: 'shot.link', params: { id: l.shotId, storyboardShot: l.storyboardShot, ...(frames[l.shotId] ? { frameUrl: frames[l.shotId] } : {}) } }));
+      const linkCommands = out.links.map((l) => ({ command: 'shot.link', params: { id: l.shotId, storyboardShot: l.storyboardShot, ...(frames[l.shotId] ? { frameUrl: frames[l.shotId], frameAuto: true } : {}) } }));
       if (linkCommands.length) requireOk(dispatchBatch(linkCommands));
       return { links: out.links, storyboardShots: out.shotPrompts.length };
     },

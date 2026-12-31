@@ -23,6 +23,7 @@ const { lookup } = require('node:dns').promises;
 const { isIP } = require('node:net');
 const { isPublicAddress } = require('./secure-network-proxy');
 const { checkUrl } = require('./site-reader');
+const localOnly = require('./local-only');
 
 const VIEW = { width: 1280, height: 800 };
 const MAX_SHOTS = 4;
@@ -138,6 +139,7 @@ const makeWindowFactory = ({ BrowserWindow, session }) => ({ allow }) => {
   if (ses.setPermissionCheckHandler) ses.setPermissionCheckHandler(() => false);
   ses.on('will-download', (event) => event.preventDefault());
   ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, callback) => {
+    if (localOnly.isEnabled() && !localOnly.isLocalUrl(details.url)) { callback({ cancel: true }); return; }
     allow(details.url).then((yes) => callback({ cancel: !yes }), () => callback({ cancel: true }));
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

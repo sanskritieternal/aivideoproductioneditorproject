@@ -22,6 +22,7 @@ The Design page is a canvas for thumbnails, title cards, posters, lower thirds a
 5. Press **Export** to save a PNG to the media bin, or **Timeline** to save it and add it to the timeline. Press **SVG** to save a file for print.
 
 ## Good to know
+- A template, or a campaign design opened from the Brand Kit, asks before it replaces a design that has layers. **Undo replace** brings the earlier one back (until the app is closed).
 - The canvas shapes, **Export** and **Timeline** are in the bar at the top. **Timeline** is the main button.
 - **Generate Layer** needs a key for the chosen model, and **Remove background** needs a Replicate key. The cost stands next to the button.
 - A template replaces the layers on the canvas.

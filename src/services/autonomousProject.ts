@@ -8,7 +8,7 @@ import type { AutonomousProjectResult } from './autonomousQueue.ts';
 
 type Tools = Record<string, (args: any) => Promise<unknown>>;
 
-export type AutonomousShot = { shot: number; imageUrl?: string; startFrameUrl?: string; videoUrl?: string; voiceoverText?: string; voiceoverUrl?: string };
+export type AutonomousShot = { shot: number; shotId?: string; imageUrl?: string; startFrameUrl?: string; videoUrl?: string; voiceoverText?: string; voiceoverUrl?: string };
 export type AutonomousReference = { id: string; name?: string; imageUrl?: string; /** Heard, never shown (a narrator): it gets no picture. */ voiceOnly?: boolean };
 
 export type AutonomousProblem = { step: string; label: string; message: string; fatal: boolean };
@@ -33,6 +33,10 @@ export type AutonomousDeps = {
   onProblem?: (problem: AutonomousProblem) => Promise<'retry' | 'stop'>;
   /** Shots per generation call; a failure then costs at most one chunk of progress. */
   chunkSize?: number;
+  /** Shots and references held because the person edited what the run would use for them (plan 109): nothing is made for them. */
+  held?: () => { shots: string[]; references: string[] };
+  /** True once the person pressed Stop: a batch that is running sends nothing more (audit F-0082). */
+  isCancelled?: () => boolean;
   onProgress?: (message: string) => void;
 };
 
@@ -44,6 +48,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 const hasFrame = (shot: AutonomousShot) => Boolean(shot.imageUrl || shot.startFrameUrl);
 
 const needsPicture = (ref: AutonomousReference) => !ref.imageUrl && !ref.voiceOnly;
+const HELD_MESSAGE = 'Some items are held because you edited them. Choose whether the run uses your edits.';
 
 const failure = (error: string): AutonomousProjectResult => ({ ok: false, error, fatal: isFatalGenerationError(error) });
 
@@ -70,7 +75,27 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
   const size = Math.max(1, deps.chunkSize ?? 8);
   const log: string[] = [];
   const say = (message: string) => { log.push(message); deps.onProgress?.(message); };
-  const checkpoint = async () => { await deps.checkpoint?.(); };
+  let attached = false;
+  // Another project (or none) in front of the run: everything below reads and pays for the open one, so nothing more is done (audit F-0009).
+  const elsewhere = () => {
+    if (!attached) return false;
+    const open = getState().projectPath;
+    return !open || !samePath(open, projectPath);
+  };
+  const cancelled = () => elsewhere() || Boolean(deps.isCancelled?.());
+  const heldShot = (shot: AutonomousShot) => Boolean(shot.shotId && deps.held?.().shots.includes(shot.shotId));
+  const shots = () => getState().shotPrompts.filter((shot) => !heldShot(shot));
+  const references = () => getState().references.filter((ref) => !deps.held?.().references.includes(ref.id));
+  const holding = () => Boolean(deps.held?.().shots.length || deps.held?.().references.length);
+  const checkpoint = async () => {
+    await deps.checkpoint?.();
+    while (elsewhere()) {
+      const message = `Another project is open. Open ${projectPath} and press Resume.`;
+      say(message);
+      if (!deps.onProblem || (await deps.onProblem({ step: 'project', label: 'Another project is open', message, fatal: false })) === 'stop') throw new Error(message);
+      await deps.checkpoint?.();
+    }
+  };
   const gate = async (id: string, label: string, paid: boolean) => { await deps.beforeStep?.({ id, label, paid }); await checkpoint(); };
 
   /**
@@ -104,7 +129,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
       if (!gated) { await gate(id, label, paid); gated = true; }
       say(label);
       // wait: true so the editor answers with the result, not with a background job (the long tools run as jobs by default).
-      const result = (await call({ wait: true })) as { problem?: string; detail?: string } | undefined;
+      const result = (await call({ wait: true, __isCancelled: cancelled })) as { problem?: string; detail?: string } | undefined;
       await tools.project_save?.({});
       if (result?.detail) say(`${label}: ${result.detail}`);
       return result?.problem || null;
@@ -122,6 +147,7 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     // it would film the wrong project and export its clips under this one's name (APP-1136), so stop here instead.
     const opened = getState().projectPath;
     if (opened && !samePath(opened, projectPath)) return { ok: false, error: `The editor could not switch to this project: ${opened} is still open. Open the project once, then press Resume.` };
+    attached = Boolean(opened);
 
     if (getState().shotPrompts.length === 0) {
       await gate('script', 'Script: read the script folder', false);
@@ -136,14 +162,15 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     await checkpoint();
 
     // 1. Reference images for the cast, locations and props.
-    if (getState().references.some(needsPicture)) {
+    if (references().some(needsPicture)) {
       await gate('concept', 'Concept: reference pictures', true);
       const stuck = await settle('concept', 'Concept: reference pictures', async () => {
-        if (!getState().references.some(needsPicture)) return null;
+        if (!references().some(needsPicture)) return null;
         say('Generating reference images');
-        await tools.project_generate({ task: 'concepts', wait: true });
+        await tools.project_generate({ task: 'concepts', wait: true, __isCancelled: cancelled });
         await tools.project_save({});
-        const missing = getState().references.filter(needsPicture);
+        await checkpoint();
+        const missing = references().filter(needsPicture);
         return missing.length ? `${missing.length} reference image${missing.length === 1 ? '' : 's'} could not be made (${missing.slice(0, 3).map((ref) => ref.name || ref.id).join(', ')}).` : null;
       });
       if (stuck) return stuck;
@@ -151,44 +178,61 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     await checkpoint();
 
     // 2. Storyboard frames, a few shots at a time.
-    if (getState().shotPrompts.some((shot) => !hasFrame(shot))) {
+    if (shots().some((shot) => !hasFrame(shot))) {
       await gate('storyboard', 'Storyboard: frames', true);
       const stuck = await settle('storyboard', 'Storyboard: frames', async () => {
+        // One step is one batch for the spending limit; a repeat after Resume starts a new one.
+        let imagesSent = 0;
         const errors: string[] = [];
-        for (const group of chunks(getState().shotPrompts.filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
+        for (const group of chunks(shots().filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
           await checkpoint();
-          say(`Storyboard frames: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_images({ shots: group, wait: true });
+          // Read again before every request: the person may have edited a shot since the list was made.
+          const wanted = group.filter((number) => shots().some((shot) => shot.shot === number));
+          if (!wanted.length) continue;
+          say(`Storyboard frames: shots ${wanted[0]}–${wanted[wanted.length - 1]}`);
+          const result = await tools.project_generate_shot_images({ shots: wanted, wait: true, __isCancelled: cancelled, __runItems: imagesSent });
+          imagesSent = Number((result as { submitted?: number } | undefined)?.submitted) || imagesSent + wanted.length;
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
           if (fatal) return fatal;
         }
-        const noFrame = getState().shotPrompts.filter((shot) => !hasFrame(shot));
+        await checkpoint();
+        const noFrame = shots().filter((shot) => !hasFrame(shot));
         return noFrame.length ? `${noFrame.length} shot${noFrame.length === 1 ? '' : 's'} have no storyboard frame. ${errors.slice(0, 2).join('; ')}`.trim() : null;
       });
       if (stuck) return stuck;
     }
 
     // 3. Videos.
-    if (getState().shotPrompts.some((shot) => !shot.videoUrl)) {
+    if (shots().some((shot) => !shot.videoUrl)) {
       await gate('filming', 'Filming: clips', true);
       const stuck = await settle('filming', 'Filming: clips', async () => {
+          // One step is one batch for the spending limit; a repeat after Resume starts a new one.
+        let videosSent = 0;
         const errors: string[] = [];
-        for (const group of chunks(getState().shotPrompts.filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
+        for (const group of chunks(shots().filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
           await checkpoint();
-          say(`Videos: shots ${group[0]}–${group[group.length - 1]}`);
-          const result = await tools.project_generate_shot_videos({ shots: group, wait: true });
+          // Read again before every request: the person may have edited a shot since the list was made.
+          const wanted = group.filter((number) => shots().some((shot) => shot.shot === number));
+          if (!wanted.length) continue;
+          say(`Videos: shots ${wanted[0]}–${wanted[wanted.length - 1]}`);
+          const result = await tools.project_generate_shot_videos({ shots: wanted, wait: true, __isCancelled: cancelled, __runItems: videosSent });
+          videosSent = Number((result as { submitted?: number } | undefined)?.submitted) || videosSent + wanted.length;
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
           if (fatal) return fatal;
         }
-        const noVideo = getState().shotPrompts.filter((shot) => !shot.videoUrl);
+        await checkpoint();
+        const noVideo = shots().filter((shot) => !shot.videoUrl);
         return noVideo.length ? `${noVideo.length} shot${noVideo.length === 1 ? '' : 's'} have no video. ${errors.slice(0, 2).join('; ')}`.trim() : null;
       });
       if (stuck) return stuck;
     }
+
+    // Voice, music and the export read the whole film, so they wait while anything is held.
+    if (holding()) return failure(HELD_MESSAGE);
 
     // 4. Voice, soundtrack and the rough cut. Each asks the editor what is still to do; a step with a problem waits for the person.
     for (const [id, label, tool, paid] of [

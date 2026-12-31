@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): drawing the storyboard picture of a shot (generate, new angle, all shots, lens for all, motion prompt). Moved as written, no behaviour change.
+import { sameShot } from '../../services/shotLinks';
 import React from 'react';
 import { type PresetOption } from '../../data/shotPresetIds';
 import { SHOT_TYPE_PRESETS } from '../../data/shotTypeData';
@@ -29,7 +30,7 @@ import { mergeShotContext } from '../../services/referenceTextMatch';
 import { generateImageWithQwenImage, editImageWithQwen, generateImageWithGptImage15, generateImageWithWan27ImagePro, editImageWithFireRed, generateImageWithZImage, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedreamReferences, generateImageWithSeedream } from '../../services/replicateService';
 import { buildShotFilmLookPrompt } from '../../services/shotFilmLook';
 import { leaveOutLine } from '../../services/shotLeaveOut';
-import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { checkSpend, recordSpend, takeHandSpend, takeSpend } from '../../services/spendGuard';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
 import { type StyleLock, type WorldLook } from '../../services/styleLock';
 import { notify } from '../../services/appDialogs';
@@ -41,11 +42,13 @@ import { ShotPrompt, ReferenceItem, MediaItem, ShotContinuityReview, StoryBible,
 import { yawDistance, describeLocationView, pickReferenceAngleForYaw, pickReferenceImageForYaw } from '../../utils/environmentWorldModel';
 import { getBase64FromUrl, fileToBase64 } from '../../utils/helpers';
 import { pickImageModel } from '../../utils/modelAutoSelect';
+import { pickWithKeys } from '../../services/autoModelKeys';
 import { previousInScreenOrder, establishingShotOf } from '../../utils/shotOrder';
 import { formatCameraAngleHintFromAngles } from './anglePresets';
 import { resolveModelAspectRatio, buildAspectRatioPromptHint, applyCinemascopeCrop, type AspectRatioOption, type ModelAspectRatio } from './aspectRatio';
 import { type LensPreset, type CameraPreset } from './cameraPresets';
-import { alignShotToConcept, buildContextReferencesFromConcept, matchesRefName } from './conceptMatching';
+import { lookKey, usableRefinement } from '../../services/refinedPrompt';
+import { alignShotToConcept, buildContextReferencesFromConcept, matchesRefName, refForName } from './conceptMatching';
 import { STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS } from './hubPrefs';
 import { createGeminiCreditsLatch, createStoryboardTimings, formatStoryboardTiming, GEMINI_CREDITS_DEPLETED_NOTICE, isGeminiCreditsDepletedError, storyboardBatchCreditsLatch, timeStep } from './storyboardBatchGuards';
 import { isLocalImageModel, STORYBOARD_FIRST_IMAGE_IS_BASE, REFERENCE_MODEL_OPTIONS, STORYBOARD_TEXT_ONLY_MODELS, ADDED_IMAGE_MODELS, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type FilmingVideoModel } from './modelCatalogs';
@@ -114,101 +117,16 @@ export type UseShotImageGenerationInputs = {
 };
 
 export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt }: UseShotImageGenerationInputs) {
+    const projectLook = [cameraPresetId, lensPresetId, referenceAspectRatio, storyBible.directorPersona, storyBible.selectedStyle];
     // A batch (the Storyboard batch bar, Generate all) passes `{ batch: true }` and shares one credits latch between its lanes; a single
     // click gets a latch of its own, so a refill of the credits is picked up on the next click (APP-930).
-    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
-        const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return false;
-
-        const creditsLatch = runOptions?.batch ? storyboardBatchCreditsLatch : createGeminiCreditsLatch();
-        // One notice per batch: only the call that trips the latch shows it.
-        const noteGeminiCreditsDepleted = (error: unknown): boolean => {
-            if (!isGeminiCreditsDepletedError(error)) return false;
-            if (creditsLatch.trip()) notify(GEMINI_CREDITS_DEPLETED_NOTICE, { tone: 'warning', key: 'storyboard-gemini-credits-depleted' });
-            return true;
-        };
-        // Where the time of this frame goes, written to the log when the frame is done (APP-926).
-        const timings = createStoryboardTimings();
-        const frameStartedAt = Date.now();
-        let timingNote = '';
-
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
-
-        try {
-            // The shot before this one on screen (not the next-lower shot number).
-            const previousShot = previousInScreenOrder(shotPrompts, shotNumber) || undefined;
-            let usePreviousShotContext = shot.usePreviousShotContext;
-            let previousShotReason = shot.previousShotContextReason;
-
-            // The previous-shot check and Gemini Context Memory do not depend on each other, so they run side by side (APP-926).
-            // Once the credits are known to be depleted neither is called (APP-930); the frame is then drawn without them.
-            const wantsPreviousShotCheck = Boolean(previousShot?.imageUrl) && usePreviousShotContext === undefined;
-            const wantsContextMemory = useGeminiContextMemory && isGeminiEmbedding2Configured();
-            if (creditsLatch.tripped && (wantsPreviousShotCheck || wantsContextMemory)) timingNote = 'Gemini credits depleted, checks skipped';
-            const previousShotCheck = wantsPreviousShotCheck && !creditsLatch.tripped && previousShot
-                ? shouldUsePreviousShotContext({
-                    script: storyBible.script,
-                    previousShot: {
-                        description: previousShot.description,
-                        prompt: previousShot.prompt,
-                        environment: previousShot.environment
-                    },
-                    currentShot: {
-                        description: shot.description,
-                        prompt: shot.prompt,
-                        environment: shot.environment
-                    }
-                }).catch((error) => {
-                    if (!noteGeminiCreditsDepleted(error)) console.warn('Continuity check failed, skipping previous shot context.', error);
-                    return null;
-                })
-                : Promise.resolve(null);
-            const contextMemoryCheck = wantsContextMemory && !creditsLatch.tripped
-                ? handleSuggestGeminiContextForShot(shotNumber).catch((contextError) => {
-                    if (!noteGeminiCreditsDepleted(contextError)) console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
-                    return null;
-                })
-                : Promise.resolve(null);
-            const [decision, contextResult] = await timeStep(timings, 'check', () => Promise.all([previousShotCheck, contextMemoryCheck]));
-            if (decision) {
-                usePreviousShotContext = decision.usePreviousShot;
-                previousShotReason = decision.reason;
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
-                    ...s,
-                    usePreviousShotContext,
-                    previousShotContextReason: previousShotReason
-                } : s));
-            }
-
-            // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
-            // shot's film look differs (its own setting, or the scene sentence), the previous picture would pull the old look into it, so it is
-            // not used as a reference for this render, unless the person forced it on (APP-150).
-            if (previousShot && shot.usePreviousShotContext !== true && usePreviousShotContext !== false) {
-                const filmLookOf = (candidate: ShotPrompt) => buildShotFilmLookPrompt(storyBible.filmLook, candidate.filmLookOverride, candidate);
-                if (filmLookOf(previousShot) !== filmLookOf(shot)) {
-                    usePreviousShotContext = false;
-                    previousShotReason = 'The film look of this shot differs from the shot before it, so the previous picture is not used as a reference (it carries the old look).';
-                }
-            }
-
-            const geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = contextResult?.suggestions || [];
-
-            const effectiveShot = {
-                ...shot,
-                usePreviousShotContext,
-                previousShotContextReason: previousShotReason,
-                contextReferences: mergeShotContextReferences(shot.contextReferences, geminiContextReferences),
-            };
-
+    // Everything the storyboard picture's words are built from, without loading a picture: the send and the inspector preview both
+    // use it, so what you read is what is sent (audit F-0451).
+    const prepareStoryboard = (shot: ShotPrompt, effectiveShot: ShotPrompt, previousShot: ShotPrompt | undefined, usePreviousShotContext: boolean | undefined) => {
+        const shotNumber = shot.shot;
             const alignedShot = alignShotToConcept(effectiveShot, references);
             const outfitSelectionResult = resolveOutfitSelectionsForShot(shot, alignedShot);
             const outfitSelections = outfitSelectionResult.selections;
-            if (outfitSelectionResult.changed) {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
-                    ...s,
-                    outfitSelections
-                } : s));
-            }
             const autoContextReferences = buildContextReferencesFromConcept(alignedShot, references);
 
             // What was added by hand, then what the app works out now. Entries the app saved on the shot earlier
@@ -218,7 +136,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             // We do NOT update setShotPrompts here to avoid populating the manual list automatically
             const activeRefs: ReferenceItem[] = [];
             const findRefByName = (type: ReferenceItem['type'], name: string) =>
-                references.find(r => r.imageUrl && r.type === type && matchesRefName(r.name, name));
+                refForName(references.filter((r) => r.type === type), name);
             const wardrobeLabels: string[] = [];
 
             // Match Characters
@@ -274,7 +192,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 contextPromptBits.push('One reference image is the establishing wide shot of this scene: keep where everyone stands, sits or kneels, their postures, the crowd and the light consistent with it, but frame this shot as described');
             }
             const shotEnvironmentRef = alignedShot.environment
-                ? references.find((r) => r.type === 'environment' && r.imageUrl && matchesRefName(r.name, alignedShot.environment || ''))
+                ? refForName(references.filter((r) => r.type === 'environment'), alignedShot.environment)
                 : undefined;
             // Image models follow the text over the image: say what the turned view shows.
             const locationViewText = shotEnvironmentRef ? describeLocationView(shotEnvironmentRef.name, pickReferenceAngleForYaw(shotEnvironmentRef, shot.cameraYaw)) : '';
@@ -310,14 +228,6 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     pushReferenceUrl(references.find(r => r.imageUrl && matchesRefName(r.name, ref.name))?.imageUrl);
                 }
             }
-            const contextImages = (await timeStep(timings, 'refs', () => Promise.all(orderedReferenceUrls.map(async (url) => {
-                try {
-                    return await getBase64FromUrl(url);
-                } catch {
-                    return null;
-                }
-            })))).filter(Boolean) as { base64: string; mimeType: string }[];
-
             const tagOrder: Array<'lighting' | 'wardrobe' | 'props' | 'other'> = ['lighting', 'wardrobe', 'props', 'other'];
             const tagLabels: Record<'lighting' | 'wardrobe' | 'props' | 'other', string> = {
                 lighting: 'Lighting references',
@@ -339,19 +249,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const shotLeaveOut = leaveOutLine(shot.leaveOut);
             if (shotLeaveOut) contextPromptBits.push(shotLeaveOut);
 
-            let poseData: { base64: string; mimeType: string } | undefined;
-            if (shot.openPoseReferenceUrl) {
-                poseData = await getBase64FromUrl(shot.openPoseReferenceUrl);
-                contextPromptBits.push('Match the pose from the provided OpenPose map for body position and limb angles.');
-            }
-
-            let sketchData: { base64: string; mimeType: string } | undefined;
-            if (shot.sketchUrl) {
-                const res = await fetch(shot.sketchUrl);
-                const blob = await res.blob();
-                const base64 = await fileToBase64(new File([blob], 'sketch.png', { type: 'image/png' }));
-                sketchData = { base64, mimeType: 'image/png' };
-            }
+        if (shot.openPoseReferenceUrl) contextPromptBits.push('Match the pose from the provided OpenPose map for body position and limb angles.');
 
             // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
             const { cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot, { omitCameraBody: Boolean(styleLock) });
@@ -368,8 +266,158 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
                 : '';
+            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
+            const knowledgePromptBits = shotKnowledgePrompt(shot);
+            const buildStoryboardPrompt = (promptCore: string) => [
+                stylePromptForShot(shot),
+                promptCore,
+                shotTypePrompt,
+                lightingPrompt,
+                ...knowledgePromptBits,
+                directorAngleHint,
+                cameraLensPrompt,
+                aspectRatioHint,
+                angleHint,
+                visualTriggerHint,
+                ...contextPromptBits,
+            ].filter(Boolean).join('. ');
+        return { activeRefs, alignedShot, outfitSelectionResult, outfitSelections, contextReferences, orderedReferenceUrls, contextPromptBits, shotEnvironmentRef, wardrobeLabels, cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt, effectiveAspectRatio, modelAspectRatio, aspectRatioHint, shotYaw, shotPitch, angleHint, resolvedLighting, directorAngleHint, visualTriggerHint, knowledgePromptBits, buildStoryboardPrompt };
+    };
+
+    /** The words Generate would send for this shot now. `later` lists what is only known while generating. */
+    const previewStoryboardText = (shot: ShotPrompt): { prompt: string; later: string[] } => {
+        const core = usableRefinement(shot, projectLook) || shot.prompt || shot.description || '';
+        const previousShot = previousInScreenOrder(shotPrompts, shot.shot) || undefined;
+        const prepared = prepareStoryboard(shot, shot, previousShot, shot.usePreviousShotContext);
+        const raw = prepared.buildStoryboardPrompt(framePromptForShot(shot, core));
+        const model = referenceImageModel;
+        const sendsStyleFrame = Boolean(styleFrameUrl) && !STORYBOARD_TEXT_ONLY_MODELS.has(model) && !isHiggsfieldImageModel(model) && !isLocalImageModel(model) && !STORYBOARD_FIRST_IMAGE_IS_BASE.has(model);
+        const prompt = withSeriesLocks(adaptPromptForModel(model, withoutSeriesLocks(raw), { kind: 'image', aspectRatio: prepared.effectiveAspectRatio, hasReferences: prepared.orderedReferenceUrls.length > 0 || Boolean(shot.sketchUrl || shot.openPoseReferenceUrl), styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame }), shot, storyBible);
+        const later = [
+            useGeminiContextMemory ? 'a line about matching references, when any are found' : '',
+            previousShot?.imageUrl && shot.usePreviousShotContext === undefined ? 'a continuity line, if the previous picture is used' : '',
+            model === 'auto' ? 'changes for the model that Auto picks' : '',
+        ].filter(Boolean);
+        return { prompt: core ? prompt : '', later };
+    };
+
+    const generateShotImageOnce = async (shotNumber: number, runOptions: { batch?: boolean; unattended?: boolean } | undefined, run: ShotRun) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
+        const shot = shotPrompts.find(s => s.shot === shotNumber);
+        if (!shot) return false;
+
+        const creditsLatch = runOptions?.batch ? storyboardBatchCreditsLatch : createGeminiCreditsLatch();
+        // One notice per batch: only the call that trips the latch shows it.
+        const noteGeminiCreditsDepleted = (error: unknown): boolean => {
+            if (!isGeminiCreditsDepletedError(error)) return false;
+            if (creditsLatch.trip()) notify(GEMINI_CREDITS_DEPLETED_NOTICE, { tone: 'warning', key: 'storyboard-gemini-credits-depleted' });
+            return true;
+        };
+        // Where the time of this frame goes, written to the log when the frame is done (APP-926).
+        const timings = createStoryboardTimings();
+        const frameStartedAt = Date.now();
+        let timingNote = '';
+
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: true, isEditing: false } : s));
+
+        try {
+            // The shot before this one on screen (not the next-lower shot number).
+            const previousShot = previousInScreenOrder(shotPrompts, shotNumber) || undefined;
+            let usePreviousShotContext = shot.usePreviousShotContext;
+            let previousShotReason = shot.previousShotContextReason;
+
+            // The previous-shot check and Gemini Context Memory do not depend on each other, so they run side by side (APP-926).
+            // Once the credits are known to be depleted neither is called (APP-930); the frame is then drawn without them.
+            const wantsPreviousShotCheck = Boolean(previousShot?.imageUrl) && usePreviousShotContext === undefined;
+            const wantsContextMemory = useGeminiContextMemory && isGeminiEmbedding2Configured();
+            if (creditsLatch.tripped && (wantsPreviousShotCheck || wantsContextMemory)) timingNote = 'Gemini credits depleted, checks skipped';
+            const previousShotCheck = wantsPreviousShotCheck && !creditsLatch.tripped && previousShot
+                ? shouldUsePreviousShotContext({
+                    script: storyBible.script,
+                    previousShot: {
+                        description: previousShot.description,
+                        prompt: previousShot.prompt,
+                        environment: previousShot.environment
+                    },
+                    currentShot: {
+                        description: shot.description,
+                        prompt: shot.prompt,
+                        environment: shot.environment
+                    }
+                }).catch((error) => {
+                    if (!noteGeminiCreditsDepleted(error)) console.warn('Continuity check failed, skipping previous shot context.', error);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const contextMemoryCheck = wantsContextMemory && !creditsLatch.tripped
+                ? handleSuggestGeminiContextForShot(shotNumber).catch((contextError) => {
+                    if (!noteGeminiCreditsDepleted(contextError)) console.warn(`Gemini Context Memory failed for shot ${shotNumber}.`, contextError);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const [decision, contextResult] = await timeStep(timings, 'check', () => Promise.all([previousShotCheck, contextMemoryCheck]));
+            if (decision) {
+                usePreviousShotContext = decision.usePreviousShot;
+                previousShotReason = decision.reason;
+                setShotPrompts(prev => prev.map(s => isShot(s) ? {
+                    ...s,
+                    usePreviousShotContext,
+                    previousShotContextReason: previousShotReason
+                } : s));
+            }
+
+            // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
+            // shot's film look differs (its own setting, or the scene sentence), the previous picture would pull the old look into it, so it is
+            // not used as a reference for this render, unless the person forced it on (APP-150).
+            if (previousShot && shot.usePreviousShotContext !== true && usePreviousShotContext !== false) {
+                const filmLookOf = (candidate: ShotPrompt) => buildShotFilmLookPrompt(storyBible.filmLook, candidate.filmLookOverride, candidate);
+                if (filmLookOf(previousShot) !== filmLookOf(shot)) {
+                    usePreviousShotContext = false;
+                    previousShotReason = 'The film look of this shot differs from the shot before it, so the previous picture is not used as a reference (it carries the old look).';
+                }
+            }
+
+            const geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = contextResult?.suggestions || [];
+
+            const effectiveShot = {
+                ...shot,
+                usePreviousShotContext,
+                previousShotContextReason: previousShotReason,
+                contextReferences: mergeShotContextReferences(shot.contextReferences, geminiContextReferences),
+            };
+
+            const prepared = prepareStoryboard(shot, effectiveShot, previousShot, usePreviousShotContext);
+            const { activeRefs, alignedShot, outfitSelections, contextReferences, orderedReferenceUrls, cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt, effectiveAspectRatio, modelAspectRatio, aspectRatioHint, shotYaw, shotPitch, angleHint, resolvedLighting, buildStoryboardPrompt } = prepared;
+            if (prepared.outfitSelectionResult.changed) {
+                setShotPrompts(prev => prev.map(s => isShot(s) ? {
+                    ...s,
+                    outfitSelections
+                } : s));
+            }
+            const contextImages = (await timeStep(timings, 'refs', () => Promise.all(orderedReferenceUrls.map(async (url) => {
+                try {
+                    return await getBase64FromUrl(url);
+                } catch {
+                    return null;
+                }
+            })))).filter(Boolean) as { base64: string; mimeType: string }[];
+
+            let poseData: { base64: string; mimeType: string } | undefined;
+            if (shot.openPoseReferenceUrl) {
+                poseData = await getBase64FromUrl(shot.openPoseReferenceUrl);
+            }
+
+            let sketchData: { base64: string; mimeType: string } | undefined;
+            if (shot.sketchUrl) {
+                const res = await fetch(shot.sketchUrl);
+                const blob = await res.blob();
+                const base64 = await fileToBase64(new File([blob], 'sketch.png', { type: 'image/png' }));
+                sketchData = { base64, mimeType: 'image/png' };
+            }
+
             // A title or chapter card is painted as an empty background; the app draws its words afterwards.
-            const basePrompt = framePromptForShot(shot, shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '');
+            const basePrompt = framePromptForShot(shot, usableRefinement(shot, projectLook) || shot.prompt || shot.description || '');
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image' : 'gemini-3.1-flash-image';
             // The style frame takes the second slot: the first identity image stays first (several models
             // rework or weight it most), and models with only a few slots still receive the frame.
@@ -395,21 +443,6 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 && useGeminiContextMemory
                 && isGeminiEmbedding2Configured();
 
-            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
-            const knowledgePromptBits = shotKnowledgePrompt(shot);
-            const buildStoryboardPrompt = (promptCore: string) => [
-                stylePromptForShot(shot),
-                promptCore,
-                shotTypePrompt,
-                lightingPrompt,
-                ...knowledgePromptBits,
-                directorAngleHint,
-                cameraLensPrompt,
-                aspectRatioHint,
-                angleHint,
-                visualTriggerHint,
-                ...contextPromptBits,
-            ].filter(Boolean).join('. ');
             const originalStoryboardPrompt = buildStoryboardPrompt(shot.prompt || shot.description || '');
 
             // The engine the current pass really runs, set as soon as it is chosen (on Auto the choice is made inside the pass), so a failed
@@ -418,7 +451,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             const renderStoryboardAttempt = async (rawPrompt: string, usage?: UsageTag) => {
                 pickedImageModel = undefined;
                 const activeReferenceModel = referenceImageModel === 'auto'
-                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+                    ? pickWithKeys(REFERENCE_MODEL_OPTIONS.filter((option) => option.id !== 'auto'), (available) => pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, available, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')), 'picture').model
                     : referenceImageModel;
                 pickedImageModel = activeReferenceModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
@@ -467,7 +500,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     });
                     mjRefs.push(...midjourneyStyleRefs());
                     if (compositionData) mjRefs.unshift({ url: `data:${compositionData.mimeType};base64,${compositionData.base64}`, name: 'composition.png', role: 'image' });
-                    const images = await generateImagesWithMidjourney(fullPrompt, { aspectRatio: effectiveAspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams });
+                    const images = await generateImagesWithMidjourney(fullPrompt, { aspectRatio: effectiveAspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams, unattended: runOptions?.unattended });
                     if (!images.length) throw new Error('Midjourney returned no images.');
                     imageMedia = images[0];
                 } else if (activeReferenceModel === 'qwen-2512') {
@@ -483,7 +516,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (gptInputs.length === 0) {
                         imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png', usage });
                     } else {
-                        const edited = await editImageWithFalSeedreamV5Pro(gptImage2Prompt, gptInputs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
+                        const edited = await editImageWithFalSeedreamV5Pro(gptImage2Prompt, gptInputs.slice(0, 10), { usage, aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
                         if (!edited.length) {
                             throw new Error('FAL Seedream 5.0 Pro Edit returned no images.');
                         }
@@ -504,11 +537,11 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 } else if (activeReferenceModel === 'krea-3-fal' || (activeReferenceModel === 'krea-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalKrea3(fullPrompt, { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry', usage });
                 } else if (activeReferenceModel === 'krea-3-fal-edit') {
-                    imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
+                    imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { usage, aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
                 } else if (activeReferenceModel === 'flux-3-fal' || (activeReferenceModel === 'flux-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalFlux3(fullPrompt, { ...toFlux3Options(effectiveAspectRatio, imageSize), usage });
                 } else if (activeReferenceModel === 'flux-3-fal-edit') {
-                    imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), toFlux3Options(effectiveAspectRatio, imageSize)))[0];
+                    imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), { ...toFlux3Options(effectiveAspectRatio, imageSize), usage }))[0];
                 } else if (isMultiAngleModel) {
                     if (qwenInputs.length === 0) {
                         throw new Error('Qwen Multi-Angle requires at least one reference or sketch image for storyboards.');
@@ -525,7 +558,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         throw new Error('Qwen 2511 requires at least one reference or sketch image for storyboards.');
                     }
                     const [baseImage, ...extraImages] = qwenInputs;
-                    imageMedia = await editImageWithQwen(qwenPrompt, baseImage, {
+                    imageMedia = await editImageWithQwen(qwenPrompt, baseImage, { usage,
                         aspectRatio: modelAspectRatio,
                         extraImages,
                     });
@@ -541,7 +574,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
                     }
-                    const edited = await editImageWithFalGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), {
+                    const edited = await editImageWithFalGptImage2(gptImage2Prompt, gptInputs.slice(0, 4), { usage,
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
@@ -567,7 +600,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     );
                 } else if (activeReferenceModel === 'wan-v27-pro-fal') {
                     if (wanInputs.length > 0) {
-                        const edited = await editImageWithFalWanV27Pro(wanPrompt, wanInputs, {
+                        const edited = await editImageWithFalWanV27Pro(wanPrompt, wanInputs, { usage,
                             aspectRatio: modelAspectRatio,
                             numOutputs: 1,
                         });
@@ -582,7 +615,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     const version = activeReferenceModel === 'nano-banana-21-fal' ? '2.1' : '2';
                     const falInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                     if (falInputs.length > 0) {
-                        const edited = await editImageWithFalNanoBanana2(fullPrompt, falInputs, {
+                        const edited = await editImageWithFalNanoBanana2(fullPrompt, falInputs, { usage,
                             aspectRatio: modelAspectRatio,
                             resolution: imageSize,
                             numOutputs: 1,
@@ -621,7 +654,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     if (qwenInputs.length === 0) {
                         throw new Error('FireRed Edit requires at least one reference, sketch, pose, or previous-shot image for storyboards.');
                     }
-                    imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { aspectRatio: modelAspectRatio });
+                    imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { usage, aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'z-image') {
                     imageMedia = await generateImageWithZImage(fullPrompt, modelAspectRatio, { ...loraOptions, usage });
                 } else if (activeReferenceModel === 'flux-2-klein') {
@@ -670,7 +703,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 if (!shouldAutoRefineStoryboardContinuity || creditsLatch.tripped) return null;
                 try {
                     const nextShots = shotPrompts.map((entry) => (
-                        entry.shot === shotNumber
+                        isShot(entry)
                             ? {
                                 ...entry,
                                 ...alignedShot,
@@ -680,6 +713,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                                 previousShotContextReason: previousShotReason,
                                 prompt: candidatePrompt,
                                 continuityRefinedPrompt: candidatePrompt !== (shot.prompt || shot.description || '') ? candidatePrompt : undefined,
+                                continuityRefinedFor: lookKey({ ...shot, prompt: candidatePrompt }, projectLook),
                                 imageUrl: candidateUrl,
                             }
                             : entry
@@ -707,7 +741,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 refinementSummary?: string;
             }> = [];
 
-            let promptText = shot.continuityRefinedPrompt?.trim() || buildStoryboardPrompt(basePrompt);
+            let promptText = usableRefinement(shot, projectLook) || buildStoryboardPrompt(basePrompt);
             let bestAttemptIndex = -1;
             // One id for this rendering run of the shot; each pass of the refine loop is an attempt of it (plan 98).
             const usageJobId = `shot-image:${shotNumber}:${Date.now().toString(36)}`;
@@ -718,10 +752,12 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // Stop pressed during the review or the refinement of the last pass: no new paid picture (plan 99).
                 run.throwIfStopped();
                 // A refine pass is another paid render: it is held to the same spending limits as the first one (the batch counted that one).
+                // A single render (not one a batch already counted) is checked and counted here (audit F-0087).
+                if (attempt === 1 && !runOptions?.batch) await takeSpend(referenceImageModel, { unattended: runOptions?.unattended });
                 if (attempt > 1) {
                     const gate = checkSpend({ provider: referenceImageModel });
                     if (!gate.ok) {
-                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
+                        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
                         break;
                     }
                     recordSpend({ provider: referenceImageModel });
@@ -732,7 +768,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // charge against the engine that ran (on Auto, the one it picked; "unknown" when that could not be told; none for a local engine).
                 const isAutoImageModel = referenceImageModel === 'auto';
                 const rendered = await timeStep(timings, attempt > 1 ? 'rerender' : 'render', () => withUsageTag(
-                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt },
+                    { sceneNumber: shot.sceneNumber, shot: shot.shot, jobId: usageJobId, attempt, signal: run.signal },
                     (usage) => renderStoryboardAttempt(promptText, usage),
                     () => {
                         const engine = isAutoImageModel ? pickedImageModel : referenceImageModel;
@@ -759,14 +795,14 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 // The review wants the reverse side of the location (180° rule): make sure that view
                 // exists, point the shot at it and re-render once this render has finished.
                 if (review.reverseAngle && alignedShot.environment && shot.cameraYaw !== review.reverseAngle.yaw) {
-                    const environmentRef = references.find((ref) => ref.type === 'environment' && matchesRefName(ref.name, alignedShot.environment || ''));
+                    const environmentRef = refForName(references.filter((ref) => ref.type === 'environment'), alignedShot.environment);
                     if (environmentRef?.imageUrl) {
                         const yaw = review.reverseAngle.yaw;
                         try {
                             const hasView = (environmentRef.multiAngleMeta || []).some((angle) => angle.url && typeof angle.yaw === 'number' && yawDistance(angle.yaw, yaw) <= 45);
                             run.throwIfStopped();
                             if (!hasView) await generateReferenceAngleForYaw(environmentRef, yaw, review.reverseAngle.reason);
-                            setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber ? { ...entry, cameraYaw: yaw } : entry)));
+                            setShotPrompts((prev) => prev.map((entry) => (isShot(entry) ? { ...entry, cameraYaw: yaw } : entry)));
                             pendingReverseRendersRef.current.add(shotNumber);
                             attemptResults[currentIndex].refinementSummary = `Reverse angle (${yaw}°) of ${environmentRef.name}${hasView ? '' : ' generated'}; re-rendering.`;
                             break;
@@ -851,7 +887,8 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                         nextVersions.push(url);
                     }
                 });
-                const nextPrompt = bestAttempt.promptText !== originalStoryboardPrompt
+                // Only a prompt the refine step really changed is worth keeping (audit F-0058).
+                const nextPrompt = bestAttempt.promptText !== attemptResults[0]?.promptText
                     ? bestAttempt.promptText
                     : undefined;
                 const nextNotes = bestAttempt.review
@@ -870,6 +907,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                     contextReferences,
                     cardPlate: usesAppTextCard(shot),
                     continuityRefinedPrompt: nextPrompt,
+                    continuityRefinedFor: nextPrompt ? lookKey(s, projectLook) : undefined,
                     continuityRefinementSummary: refinementSummary || undefined,
                     continuityRefinementPasses: attemptResults.length,
                     continuityReview: bestAttempt.review || undefined,
@@ -890,9 +928,9 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
         } catch (e) {
             // A stop is not an error: the wrapper below has already cleared the shot and says it was stopped.
             if (run.isStopped()) return false;
-            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s)); return false; }
+            if (isShotStoppedError(e)) { setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s)); return false; }
             console.error(e);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s));
             const msg = e instanceof Error ? e.message : String(e);
             recordError({ source: wasChangedByWordRules(`image:${shotNumber}`) ? 'Storyboard picture (words changed)' : 'Storyboard picture', reason: msg, project: storyBible.title, shot: String(shotNumber), model: referenceImageModel });
             if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) {
@@ -910,12 +948,14 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
 
     // Every start of a shot's picture goes through here, so Stop on the shot (card or batch) can end it (plan 99).
     const handleGenerateShotImage = async (shotNumber: number, runOptions?: { batch?: boolean; unattended?: boolean }): Promise<boolean> => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         if (!runOptions?.batch) forgetApproval(`image:${shotNumber}`);
         const run = beginShotRun(shotRunKey('image', shotNumber));
         try {
             const outcome = await Promise.race([generateShotImageOnce(shotNumber, runOptions, run), run.whenStopped.then(() => 'stopped' as const)]);
             if (outcome === 'stopped') {
-                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
+                setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isGenerating: false } : s));
                 pushUiStatus(`Shot ${shotNumber} stopped. Pictures already made are kept.`);
                 return false;
             }
@@ -926,13 +966,16 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     };
 
     const handleRegenerateShotAngle = async (shotNumber: number) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot?.imageUrl) {
             setError('Generate or upload a storyboard frame before adjusting the angle.');
             return;
         }
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: true } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isAngleGenerating: true } : s));
         try {
+            await takeHandSpend(referenceImageModel);
             const baseImage = await getBase64FromUrl(shot.imageUrl);
             const { cameraPreset, lensPreset, cameraLensPrompt } = shotLookWords(shot);
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
@@ -959,13 +1002,13 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 { provider: 'fal', kind: 'edit', unitLabel: 'request' },
             );
             const updated = await applyCinemascopeCrop(images[0], effectiveAspectRatio);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+            setShotPrompts(prev => prev.map(s => isShot(s) ? {
                 ...s,
                 ...applyShotVersion(s, updated.url, referenceModelLabel),
                 isAngleGenerating: false
             } : s));
         } catch (e) {
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, isAngleGenerating: false } : s));
             handleError(e);
         }
     };
@@ -1077,9 +1120,11 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
     // --- Filming Phase Logic ---
 
     const handleGenerateMotionPrompt = async (shotNumber: number) => {
+        // The shot this job was started for, whatever number it has by the time the result arrives.
+        const isShot = sameShot(shotPrompts.find((entry) => entry.shot === shotNumber), shotNumber);
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         if (!shot) return false;
-        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: true } : s));
+        setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, motionPromptIsGenerating: true } : s));
         try {
             const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
             // The writer is told the movement already chosen, so its text agrees with the preset line added below (APP-184).
@@ -1093,7 +1138,7 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
             let finalPrompt = applyCameraMovementsToPrompt(motionPrompt.trim(), movementPreset?.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
             finalPrompt = applyCameraFeelToPrompt(finalPrompt, shot);
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+            setShotPrompts(prev => prev.map(s => isShot(s) ? {
                 ...s,
                 motionPrompt: finalPrompt,
                 motionPromptIsGenerating: false,
@@ -1103,10 +1148,10 @@ export function useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible
                 continuityReview: undefined,
             } : s));
         } catch (e) {
-            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: false } : s));
+            setShotPrompts(prev => prev.map(s => isShot(s) ? { ...s, motionPromptIsGenerating: false } : s));
             handleError(e);
         }
     };
 
-    return { handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt };
+    return { previewStoryboardText, handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt };
 }

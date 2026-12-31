@@ -26,13 +26,23 @@ const createSecretStore = ({ safeStorage, filePath }) => {
     }
   };
 
-  const readEntries = () => {
+  // Only "no file yet" means empty. A file that cannot be read now is left alone; a damaged one is copied aside
+  // before anything is written over it (audit F-0464).
+  const readEntries = (forWrite = false) => {
+    let text;
     try {
-      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      text = fs.readFileSync(filePath, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT' || !forWrite) return {};
+      throw new Error('The saved keys could not be read, so nothing was changed. Try again.');
+    }
+    try {
+      const data = JSON.parse(text);
       if (data && data.version === FILE_VERSION && data.entries && typeof data.entries === 'object') return { ...data.entries };
     } catch {
-      // No file yet, or unreadable: start empty. A damaged file is kept aside by writeEntries on the next change.
+      // Damaged: handled below.
     }
+    if (forWrite) fs.copyFileSync(filePath, `${filePath}.bad-${Date.now()}`);
     return {};
   };
 
@@ -67,14 +77,14 @@ const createSecretStore = ({ safeStorage, filePath }) => {
       if (!available()) throw new Error('Secure storage is not available on this computer.');
       if (!validName(name)) throw new Error('Not a valid secret name.');
       if (!validValue(value)) throw new Error('A secret must be a non-empty text of reasonable length.');
-      const entries = readEntries();
+      const entries = readEntries(true);
       entries[name] = encrypt(value);
       writeEntries(entries);
     },
 
     remove: (name) => {
       if (!validName(name)) throw new Error('Not a valid secret name.');
-      const entries = readEntries();
+      const entries = readEntries(true);
       if (!(name in entries)) return;
       delete entries[name];
       writeEntries(entries);
@@ -86,7 +96,7 @@ const createSecretStore = ({ safeStorage, filePath }) => {
      */
     migrate: (secrets) => {
       if (!available()) return [];
-      const entries = readEntries();
+      const entries = readEntries(true);
       const stored = [];
       for (const [name, value] of Object.entries(secrets && typeof secrets === 'object' ? secrets : {})) {
         if (!validName(name) || !validValue(value)) continue;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpend, describeSpendStatus, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
+import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, setRunBudget, setSpendProject, projectSpent, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
 import { setPricePerItem } from './batchEstimate.ts';
 
 const makeStore = () => {
@@ -38,7 +38,7 @@ test('the session limit counts everything since the editor opened, across runs',
   assert.equal(checkSpend({}, store).ok, true);
 });
 
-test('the cost limit uses the price the user typed per item, and ignores providers with no price', () => {
+test('the cost limit uses the price the user typed per item', () => {
   resetSessionSpend();
   const store = makeStore();
   setPricePerItem('fal', 0.5, store);
@@ -49,7 +49,7 @@ test('the cost limit uses the price the user typed per item, and ignores provide
   const blocked = checkSpend({ provider: 'fal' }, store);
   assert.equal(blocked.ok, false);
   assert.match((blocked as { reason: string }).reason, /over the limit of 1/);
-  assert.equal(checkSpend({ provider: 'unpriced' }, store).ok, true, 'no price known: only item limits can apply');
+  assert.equal(checkSpend({ provider: 'unpriced' }, store).limit, 'price', 'no price known under a money limit: it stops');
 });
 
 test('several items at once are checked together', () => {
@@ -66,4 +66,61 @@ test('settings are cleaned: negatives, text and decimals do not turn into odd li
   assert.deepEqual(next, { maxItemsPerRun: 0, maxItemsPerSession: 7, maxCost: 0 });
   store.setItem('spend_guard_v1', '{broken');
   assert.deepEqual(getSpendSettings(store), { maxItemsPerRun: 0, maxItemsPerSession: 0, maxCost: 0 });
+});
+
+test('a limit stops a run at the listed price with nothing typed, under the name or the id (audit F-0010)', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setSpendSettings({ maxCost: 25 }, store);
+  let made = 0;
+  while (made < 500 && checkSpend({ provider: 'Veo 3.1 HQ' }, store).ok) { recordSpend({ provider: 'Veo 3.1 HQ' }, store); made += 1; }
+  assert.ok(made > 0 && made < 500, `stopped after ${made}`);
+  resetSessionSpend();
+  setPricePerItem('Veo 3.1 HQ', 30, store);
+  assert.equal(checkSpend({ provider: 'veo-3.1-hq' }, store).limit, 'cost');
+});
+
+test('the gate inside a render asks about an unknown price, counts what it lets through, and a no stops it', async () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setSpendSettings({ maxCost: 5 }, store);
+  await assert.rejects(() => takeSpend('mystery', {}, store), /not known/);
+  let asked = 0;
+  setSpendAsker(async () => { asked += 1; return false; });
+  await assert.rejects(() => takeSpend('mystery', {}, store), /not known/);
+  assert.equal(asked, 1, 'asked once, not twice');
+  await assert.rejects(() => takeSpend('mystery', { unattended: true }, store), /not known/);
+  setSpendAsker(async () => true);
+  await takeSpend('mystery', {}, store);
+  assert.equal(getSessionSpend().items, 1);
+  await takeSpend('Z-Image Turbo (Local)', {}, store);
+  assert.equal(getSessionSpend().cost, 0, 'free here');
+  assert.equal(checkSpend({}, store).ok, true, 'no model named: item limits only');
+  setSpendAsker(null);
+});
+
+test('a project limit stops at its amount and is still counted after a restart', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setPricePerItem('pic', 2, store);
+  store.setItem('project_hub_ui_prefs_v1', JSON.stringify({ 'f:/show/ep1': { setup: { spendLimit: 5 } } }));
+  setSpendProject('F:/show/ep1');
+  recordSpend({ provider: 'pic' }, store); recordSpend({ provider: 'pic' }, store);
+  resetSessionSpend();
+  assert.equal(projectSpent('F:/show/ep1', store), 4);
+  assert.match(checkSpend({ provider: 'pic' }, store).reason || '', /this project to 6/);
+  setSpendProject(null);
+  assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
+});
+
+test('what a season run has left is held inside an episode', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setPricePerItem('pic', 2, store);
+  setRunBudget(5);
+  let made = 0;
+  while (made < 9 && checkSpend({ provider: 'pic' }, store).ok) { recordSpend({ provider: 'pic' }, store); made += 1; }
+  assert.equal(made, 2);
+  setRunBudget(null);
+  assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
 });

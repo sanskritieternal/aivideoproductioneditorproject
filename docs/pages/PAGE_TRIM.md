@@ -12,6 +12,7 @@ Use this page to assemble a rough cut fast and fine tune where clips meet. It ha
 - Trim with the **Trim**, **Ripple**, **Roll**, **Slip** and **Slide** tools.
 - Add a hard cut, dissolve or smooth cut.
 - Use **Fast review** to look through the material.
+- **Ripple Overwrite** with a shorter shot never lays one sound over another: a track moves only as far as it has room, and the page says when that happens.
 
 ## Steps
 1. Import clips, or create them elsewhere in the app, so they show in the Media pool.
@@ -29,3 +30,5 @@ Use this page to assemble a rough cut fast and fine tune where clips meet. It ha
 - Cutting here does not use credits.
 - In the Calm single sidebar style the media pool is narrower, so the viewer is larger. Nothing else changes.
 - A one-frame trim and the arrow keys move by one frame of the project frame rate (for example 1/30 s at 30 fps), not always 1/24 s.
+
+The tool keys V, R, Y, U and Shift+R work here. Delete removes the selected clip and Shift+Delete also closes the gap; the Delete and Ripple delete buttons do the same.

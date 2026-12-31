@@ -1,4 +1,6 @@
 import React, { useSyncExternalStore } from 'react';
+import UnfinishedJobs from './UnfinishedJobs';
+import type { MediaItem } from '../types';
 import { clearNoticeLog, getNoticeLog, subscribeNoticeLog } from '../services/appDialogs';
 import { cancelTask, clearFinishedTasks, dismissTask, estimateProgress, type TaskRecord } from '../services/taskCenter';
 
@@ -25,7 +27,7 @@ const formatElapsed = (task: TaskRecord) => {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 };
 
-const ActivityCenter: React.FC<{ tasks: TaskRecord[]; onOpenTask?: (task: TaskRecord) => void }> = ({ tasks, onOpenTask }) => {
+const ActivityCenter: React.FC<{ tasks: TaskRecord[]; onOpenTask?: (task: TaskRecord) => void; onFetched: (item: MediaItem) => void }> = ({ tasks, onOpenTask, onFetched }) => {
   const active = tasks.filter((task) => task.status === 'running' || task.status === 'queued');
   const finished = tasks.filter((task) => task.status !== 'running' && task.status !== 'queued');
   const log = useSyncExternalStore(subscribeNoticeLog, getNoticeLog, getNoticeLog);
@@ -88,6 +90,7 @@ const ActivityCenter: React.FC<{ tasks: TaskRecord[]; onOpenTask?: (task: TaskRe
           })}
         </ul>
       )}
+      <UnfinishedJobs onFetched={onFetched} />
       {recent.length > 0 && (
         <div className="notice-log" aria-label="Recent messages">
           <div className="status-card__head">

@@ -1,4 +1,3 @@
-import { env } from '../config/env';
 import type { ResearchHit, ResearchProvider } from '../types';
 
 export type BraveSearchKind = 'web' | 'news' | 'image';
@@ -27,8 +26,7 @@ const getBrowserBraveApiKey = () => {
   return window.localStorage.getItem('brave_search_api_key') || '';
 };
 
-export const getBraveSearchApiKey = () =>
-  env.brave.apiKey || getBrowserBraveApiKey();
+export const getBraveSearchApiKey = () => getBrowserBraveApiKey();
 
 export const isBraveSearchConfigured = () => Boolean(getBraveSearchApiKey());
 

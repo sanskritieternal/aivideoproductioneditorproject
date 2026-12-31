@@ -35,3 +35,4 @@ Talking time is an estimate from the sound. Singing can count as talking, and a 
 - The two video tools and Compare pace need the desktop app.
 - Cloud runs can use paid quota; Claude Code runs count against your sign-in limits.
 - AI feedback is an estimate, not audience testing.
+- **Auto Upgrade to Deep** is off unless you tick it: it is a second, paid run on the whole video.

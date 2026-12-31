@@ -1,4 +1,5 @@
 /** "Lip sync" on a filmed shot: the character says the shot's recorded line, as a new take (plan 103, ADD-01). The other takes stay. */
+import { takeHandSpend } from '../services/spendGuard';
 import React, { useState } from 'react';
 import type { ShotPrompt } from '../types';
 import { runLipSync, urlVoice, type LipSyncRequest, type LipSyncSource } from '../services/lipSyncRun';
@@ -25,7 +26,7 @@ export const ShotLipSyncButton: React.FC<Props> = ({ shot, setShotPrompts }) => 
   const start = (request: LipSyncRequest) => {
     setBusy(true);
     notify(`Lip sync of shot ${shot.shot} started. Activity shows its progress.`);
-    runLipSync(request)
+    takeHandSpend('fal').then(() => runLipSync(request))
       .then(({ item, note }) => {
         setShotPrompts((shots) => shots.map((entry) => ((shot.shotId ? entry.shotId === shot.shotId : entry.shot === shot.shot) ? withLipSyncTake(entry, item) : entry)));
         notify(`Shot ${shot.shot} has a new take with lip sync. ${note}`.trim(), { tone: 'success' });

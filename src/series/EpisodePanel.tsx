@@ -2,6 +2,7 @@
 import React from 'react';
 import { changeEpisode, findEpisode } from './series';
 import { checkLocks, episodeLocks, lockUse, phrasesOf } from './continuityLocks';
+import { castForEpisode } from './episodeCast';
 import { changedSinceSend } from './sendEpisode';
 import type { StepProps } from './SeriesBuilder';
 import { LEVEL_NAMES } from './reviews';
@@ -11,7 +12,8 @@ export const EpisodePanel: React.FC<StepProps & { isOpen: boolean }> = ({ series
   if (!found) return null;
   const { episode, number } = found;
   const link = isOpen ? storyBible.seriesEpisode : undefined;
-  const locks = link?.locks ?? episodeLocks(series.cast, episode);
+  const seen = castForEpisode(series, episodeId);
+  const locks = link?.locks ?? episodeLocks(seen.cast, seen.episode);
   const missing = link ? checkLocks(shotPrompts, link).filter((problem) => problem.what !== 'no-words').length : 0;
   const last = episode.sends[episode.sends.length - 1];
   const problems = (episode.reviews ?? []).flatMap((review) => review.problems);

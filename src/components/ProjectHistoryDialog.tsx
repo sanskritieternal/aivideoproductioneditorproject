@@ -9,10 +9,11 @@ type Props = {
   onClose: () => void;
   /** Called after a version was put back; the app reloads the project from disk. */
   onRestored: () => void | Promise<void>;
+  onBeforeRestore: () => Promise<void>;
 };
 
 /** Lists the older saved copies of project.json and puts one back. The current version is kept first, so a restore can be undone. */
-const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored }) => {
+const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onBeforeRestore, onRestored }) => {
   const [entries, setEntries] = useState<ProjectHistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,6 +50,8 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
     setAsking(null);
     setBusy(true);
     try {
+      // What is open is saved first, so the copy kept of it holds the latest edits (audit F-0442).
+      await onBeforeRestore();
       await restoreProjectVersion(folderPath, entry.file);
       await onRestored();
       notify(`Restored the version from ${info.when}.`, { tone: 'success' });

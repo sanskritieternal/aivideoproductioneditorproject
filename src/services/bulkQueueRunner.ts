@@ -8,7 +8,6 @@ import { getBulkRoute } from './bulkQueueRoutes.ts';
 import { runLimited } from './scriptFlow.ts';
 import { checkSpend, recordSpend } from './spendGuard.ts';
 import { knownUsageProvider, withUsageTag, type UsageTag } from '../utils/usageTracker.ts';
-import { registerRunSignal } from './providerAbort.ts';
 import { beginShotRun, stopShotRun, ShotStoppedError } from './shotRunControl.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { classifyFailure, withProviderRetry, type FailureKind } from './providerFailure.ts';
@@ -114,7 +113,6 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
   setRunState('running');
   runAbort = new AbortController();
   const abortSignal = runAbort.signal;
-  const unregisterSignal = registerRunSignal(abortSignal);
   // The computer is held awake while rows run (no effect outside the desktop app).
   const releaseAwake = beginBatchGuard();
   const generate = hooks.generate || defaultGenerate;
@@ -174,7 +172,7 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
             // that holds with several rows running at once. A service that does not take it is claimed after the call, which is only done
             // while this is the one open call (rows running together on such a service stay without a scene).
             return withUsageTag(
-              { jobId: `bulk:${row.id}`, attempt: tryNumber, ...(row.sceneNumber !== undefined ? { sceneNumber: row.sceneNumber } : {}), ...(row.shot !== undefined ? { shot: row.shot } : {}) },
+              { jobId: `bulk:${row.id}`, attempt: tryNumber, signal: typeof AbortSignal.any === 'function' ? AbortSignal.any([abortSignal, rowRun.signal]) : abortSignal, ...(row.sceneNumber !== undefined ? { sceneNumber: row.sceneNumber } : {}), ...(row.shot !== undefined ? { shot: row.shot } : {}) },
               (usage) => generate(row, (message) => { progress = `Row ${row.number}: ${message}`; emit(); }, usage),
               { provider: knownUsageProvider(row.route.split(':')[0]), model: row.route, kind: row.kind, unitLabel: row.kind === 'video' ? 'clip' : 'image' },
             );
@@ -218,7 +216,6 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
     }
     return { done, failed, stopped, placed, firstError };
   } finally {
-    unregisterSignal();
     releaseAwake();
     progress = '';
     runAbort = null;

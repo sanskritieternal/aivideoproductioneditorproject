@@ -29,3 +29,4 @@ The Bulk queue turns a list of prompts into videos or images. It is kept when yo
 - Removing rows keeps their results in Media.
 - A CSV needs a "prompt" column. The columns aspect_ratio, duration, type and model are optional. A "scene" and a "shot" column (whole numbers from 1) are optional too: a row that has them is listed under that scene and shot in **Cost by scene** on the Pricing and Usage screen; a row without them is listed under No scene.
 - The queue holds at most 1000 rows. A row running when the app closed is queued again.
+- **Spending limit**: every paid button counts towards it. At the limit, one press asks whether to go over it this once; a batch or queue stops and says why.

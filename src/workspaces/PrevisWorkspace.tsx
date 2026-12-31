@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { projectSerial } from '../services/lateResults';
 import { Box, Clapperboard, Film, Pause, Play, Sparkles, Upload, Wand2 } from 'lucide-react';
 import * as THREE from 'three';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
@@ -57,10 +58,12 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const selectedShot = scene?.shots.find((s) => s.id === selectedShotId) || (current ? scene!.shots[current.index] : null);
 
   const update = useCallback((next: PrevisState) => onChange(next), [onChange]);
+  // The newest previs: a job that takes minutes writes onto this, not onto the copy from its start (audit F-0257).
+  const stateRef = useRef(state); stateRef.current = state;
   const updateScene = useCallback((patch: (s: PrevisScene) => PrevisScene) => {
     if (!scene) return;
-    update({ ...state, scenes: state.scenes.map((s) => (s.id === scene.id ? patch(s) : s)) });
-  }, [scene, state, update]);
+    update({ ...stateRef.current, scenes: stateRef.current.scenes.map((s) => (s.id === scene.id ? patch(s) : s)) });
+  }, [scene, update]);
   const updateShot = (shotId: string, patch: (s: PrevisShot) => PrevisShot) => updateScene((s) => ({ ...s, shots: s.shots.map((shot) => (shot.id === shotId ? patch(shot) : shot)) }));
 
   // Engine lifecycle
@@ -174,6 +177,9 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const framesToStoryboard = async () => {
     const engine = engineRef.current;
     if (!engine || !scene) return;
+    const numbers = new Set(scene.shots.map((shot) => shot.shotNumber));
+    const replaced = shotPrompts.filter((shot) => numbers.has(shot.shot) && shot.sketchUrl).map((shot) => shot.shot);
+    if (replaced.length && !(await confirmAction(`The sketch of ${replaced.length === 1 ? 'shot' : 'shots'} ${replaced.join(', ')} will be replaced with the previs frame. Ctrl+Z brings the old sketches back.`, { title: 'Replace sketches?', confirmLabel: 'Replace' }))) return;
     setBusy('Rendering frames …');
     try {
       const frames = scene.shots.map((shot, index) => ({ shot, url: engine.captureShot(index, 0.5) }));
@@ -218,7 +224,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
       const clips = retargetOntoMannequin(createMannequin('#888'), rig);
       if (!clips.length) throw new Error('The file has no animation.');
       const entry = { id: uid('clip'), name: file.name.replace(/\.[^.]+$/, ''), url, source: (ext === 'fbx' ? 'mixamo' : 'glb') as 'mixamo' | 'glb' };
-      update({ ...state, clips: [...(state.clips || []), entry] });
+      update({ ...stateRef.current, clips: [...(stateRef.current.clips || []), entry] });
       setStatus(`"${entry.name}" is on the mannequin and can now be chosen as an action.`);
     } catch (error) {
       setStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -232,7 +238,9 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
     setBusy('Trellis 2 is building the 3D model …');
     try {
       const base64 = await fileToBase64(file);
+      const startedIn = projectSerial();
       const result = await generate3dWithFalTrellis2({ base64, mimeType: file.type || 'image/png' }, { name: file.name });
+      if (projectSerial() !== startedIn) { onAddMedia(result); return; }
       updateScene((s) => ({ ...s, props: [...s.props, { id: uid('prop'), name: file.name.replace(/\.[^.]+$/, ''), kind: 'model', modelUrl: result.meshUrl, position: [0, 0, -1.5], yaw: 0, size: [1, 1, 1], color: PREVIS_PROP_COLOUR }] }));
       onAddMedia(result);
       setStatus('The Trellis 2 prop is on the set.');

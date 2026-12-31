@@ -6,7 +6,7 @@ import { transcribeVideo, transcribeAudio, generateViMaxStoryboardSceneByScene }
 import { DirectorTreatment, ShotPrompt, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ReferenceItem, StoryBible } from '../../types';
 import { directorMovementFields } from '../../utils/directorAgent';
 import { directorBiasFor, directorBiasRule } from '../../data/directorBias';
-import { validateDirectorTreatment, preserveShotProductionData } from '../../utils/directorPlanValidation';
+import { validateDirectorTreatment, preserveShotProductionData, planReplacesSettings } from '../../utils/directorPlanValidation';
 import { shotsReplacedByMerge, mergeShotsIntoScenes } from '../../utils/directorScenes';
 import { fileToBase64 } from '../../utils/helpers';
 import { type AspectRatioOption } from './aspectRatio';
@@ -60,6 +60,7 @@ export function useDirectorPhase({ directorSceneRangeStart, directorSceneRangeEn
     const [pendingDirectorApply, setPendingDirectorApply] = useState<{
         shots: ShotPrompt[];
         merged: ShotPrompt[];
+        mergedFromPlan?: ShotPrompt[];
         treatmentScenes: number[];
         replacedCount: number;
         replacedWithMedia: number;
@@ -467,9 +468,12 @@ export function useDirectorPhase({ directorSceneRangeStart, directorSceneRangeEn
         const replacedWithMedia = replacedShots.filter((shot) => shot.imageUrl || shot.videoUrl).length;
         const preserved = preserveShotProductionData(replacedShots, alignedShots);
         const merged = mergeShotsIntoScenes(shotPrompts, preserved.shots, treatmentScenes, replaceOptions);
+        // The second way to apply: camera, light, movement and line from the new plan; pictures, clips and recordings stay.
+        const taken = preserveShotProductionData(replacedShots, alignedShots, { takePlan: true });
         setPendingDirectorApply({
             shots: preserved.shots,
             merged,
+            mergedFromPlan: planReplacesSettings(replacedShots, alignedShots) ? mergeShotsIntoScenes(shotPrompts, taken.shots, treatmentScenes, replaceOptions) : undefined,
             treatmentScenes,
             replacedCount: replacedShots.length,
             replacedWithMedia,

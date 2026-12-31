@@ -1,3 +1,4 @@
+import { keepShotCards } from '../services/keepShotCards.ts';
 import type {
   ReferenceItem,
   SceneWallReel,
@@ -492,11 +493,12 @@ export const buildSceneWallFromProjectContext = ({
           : (previous && hasCustomContent(previous) ? previous.slugline : sourceSlugline),
         sourceSlugline,
         imageUrl: previous?.imageUrl,
-        notes: generatedNotes || previous?.notes,
+        // Notes that are on the card stay: they may be the person's own (F-0096).
+        notes: previous?.notes?.trim() ? previous.notes : generatedNotes || previous?.notes,
         vfxLabel: previous?.vfxLabel,
         linkedShotNumbers: previous?.linkedShotNumbers || [],
         linkedReferenceIds: previous?.linkedReferenceIds || [],
-        shotCards: extractedShotCards.length > 0 ? extractedShotCards : previous?.shotCards || [],
+        shotCards: keepShotCards(previous?.shotCards || [], extractedShotCards),
       }),
     );
   }

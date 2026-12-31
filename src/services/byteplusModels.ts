@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 /**
  * BytePlus ModelArk video (Seedance), APP-711: model list, request builder, answer readers and a
  * task runner that takes its network call as a parameter, so it can be unit-tested with fake answers.
@@ -177,16 +178,21 @@ export const runByteplusVideo = async (run: RunByteplusVideoOptions): Promise<st
   const taskId = readByteplusTaskId(submitted);
   const sleep = run.sleep || ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const maxPolls = run.maxPolls ?? 120;
+  const kept = keepJob({ provider: 'byteplus', id: taskId, model: String(run.model), media: 'video', label: run.prompt, statusUrl: byteplusStatusUrl(taskId, run.baseUrl) });
+  try {
   for (let poll = 0; poll < maxPolls; poll += 1) {
-    const response = await run.fetchImpl(byteplusStatusUrl(taskId, run.baseUrl), { method: 'GET', headers: { Authorization: headers.Authorization } });
+    const response = await retryCheck(() => run.fetchImpl(byteplusStatusUrl(taskId, run.baseUrl), { method: 'GET', headers: { Authorization: headers.Authorization } }), { sleep });
     const answer = await readJson(response);
     if (!response.ok) throw new Error(`BytePlus status check failed (${response.status}): ${byteplusErrorText(answer)}`);
     const task = readByteplusTask(answer);
-    if (task.state === 'done') return task.videoUrl;
-    if (task.state === 'failed') throw new Error(task.message);
+    if (task.state === 'done') { kept.done(); return task.videoUrl; }
+    if (task.state === 'failed') { kept.done(); throw new Error(task.message); }
     await sleep(run.pollIntervalMs ?? 5000);
   }
-  throw new Error('BytePlus task did not finish in time.');
+  throw new Error(`BytePlus task ${taskId} did not finish in time. It was not sent again; fetch it from the Activity panel.`);
+  } finally {
+    kept.stop();
+  }
 };
 
 const byteplusErrorText = (answer: unknown): string => {

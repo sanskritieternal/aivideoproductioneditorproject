@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage, usageFields, type UsageTag } from '../utils/usageTracker.ts';
@@ -140,12 +141,12 @@ const fetchGenerationStatus = async (taskId: string): Promise<SonautoGenerationS
     throw new Error('Sonauto API Key is missing. Please add it in settings.');
   }
 
-  const response = await fetch(`${SONAUTO_API_BASE}/generations/${taskId}`, {
+  const response = await retryCheck(() => fetch(`${SONAUTO_API_BASE}/generations/${taskId}`, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${key}`,
     },
-  });
+  }));
 
   if (!response.ok) {
     const detail = await readErrorMessage(response);
@@ -173,6 +174,8 @@ const generateMusicWithSonautoInner = async (
   let lastStatus = '';
   let finalStatus: SonautoGenerationStatus | null = null;
 
+  const kept = keepJob({ provider: 'sonauto', id: taskId, model: 'sonauto', media: 'audio', label: prompt, statusUrl: `${SONAUTO_API_BASE}/generations/${taskId}` });
+  try {
   while (Date.now() - startedAt < DEFAULT_TIMEOUT_MS) {
     if (opts.isCancelled?.()) throw new Error('Cancelled.');
     const statusPayload = await fetchGenerationStatus(taskId);
@@ -189,10 +192,15 @@ const generateMusicWithSonautoInner = async (
     }
 
     if (status === 'FAILURE') {
+      kept.done();
       throw new Error(statusPayload.error_message || 'Sonauto generation failed.');
     }
 
     await wait(DEFAULT_POLL_INTERVAL_MS);
+  }
+  if (finalStatus) kept.done();
+  } finally {
+    kept.stop();
   }
 
   if (!finalStatus) {

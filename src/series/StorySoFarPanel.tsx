@@ -7,7 +7,8 @@ import { changeEpisode, findEpisode, setEpisodeLook } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { isOpenEpisode } from './sendEpisode';
 import { Panel } from './seriesUi';
-import { checkAgainstStory, startLookFor, storySoFar } from './storyState';
+import { carriedLookFor } from './episodeCast';
+import { checkAgainstStory, storySoFar } from './storyState';
 import type { ReviewProblem } from './types';
 
 const LEVEL_CLASS = { must: 'text-danger', should: 'text-warn', small: 'text-fg-muted' } as const;
@@ -48,7 +49,7 @@ export const StorySoFarPanel: React.FC<Pick<StepProps, 'series' | 'change' | 'ep
           <p className="text-xs font-semibold text-fg">Looks they start this episode with</p>
           <div className="grid gap-2 md:grid-cols-2">
             {members.map((member) => {
-              const carried = startLookFor(series, episodeId, member.id);
+              const carried = carriedLookFor(series, episodeId, member.id);
               const chosen = chosenLook(member.id);
               const name = (id?: string) => member.looks.find((look) => look.id === id)?.name;
               return (

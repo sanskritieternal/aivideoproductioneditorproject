@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { ShotTakesButton } from '../../components/ShotTakesButton';
+import { withTakeInUse } from '../../utils/shotTakes';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
 import { filmingPrice } from './modelCatalogs';
@@ -489,6 +491,7 @@ export type FilmingPhaseProps = {
   handleRunGeminiContinuityReview: (targetShots?: number[], options?: { silent?: boolean; nextShots?: ShotPrompt[]; mode?: "rendered" | "storyboard"; }) => Promise<ReviewRenderedContinuityResult | { reviewedCount: number; summary: string; shotReviews: any[]; model: string; }>;
   handleSuggestGeminiFilmingContextForShot: (shotNumber: number) => Promise<{ addedCount: number; ok: boolean; model: string; imageSuggestions: ShotContextReference[]; videoSuggestions: FilmingContextVideoSuggestion[]; summary: string; error?: string; }>;
   isFilmingModelDropdownOpen: boolean;
+  previewAutoVideoEngine: (shot: ShotPrompt) => string | null;
   isKlingFalV3Model: boolean;
   isKlingFalVideoModel: boolean;
   isSeedanceStoryboardPanelModel: boolean;
@@ -627,6 +630,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   handleRunGeminiContinuityReview,
   handleSuggestGeminiFilmingContextForShot,
   isFilmingModelDropdownOpen,
+  previewAutoVideoEngine,
   isKlingFalV3Model,
   isKlingFalVideoModel,
   isSeedanceStoryboardPanelModel,
@@ -737,17 +741,22 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
         return () => window.clearTimeout(timer);
     }, [setupFocus]);
     const [, setSecondsDefaultTick] = React.useState(0);
-    const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
+    // With Auto, the length and the price are those of the engine it would use for the shot in the inspector (audit F-0211, F-0435).
+    const autoShot = videoModel === 'auto' ? focusedFilmingShot || shotPrompts[0] : undefined;
+    const autoPick = autoShot ? previewAutoVideoEngine(autoShot) : null;
+    const pricedModel = (autoPick || videoModel) as typeof videoModel;
+    const resolvedSeconds = resolveVideoDurationSeconds(pricedModel, Number(videoDurationSeconds) || 5);
     // What the chosen model will change about the length, said before anything is filmed (APP-877).
     const secondsLimitNote = describeShotLimitNote(videoModel, { durationSec: Number(videoDurationSeconds) || 5 });
-    const modelLabel = filmingModelOptions().find(o => o.id === videoModel)?.label || videoModel;
+    const labelOf = (id: string) => filmingModelOptions().find(o => o.id === id)?.label || id;
+    const modelLabel = !autoShot ? labelOf(videoModel) : autoPick ? `Auto → ${labelOf(autoPick)}` : 'Auto: no model with a key';
     const voiceSourceLabel = VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)];
     const dialogueVoiceLabel = DIALOGUE_VOICE_LABELS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)];
     const frameModeLabel = storyBible.frameMode === 'auto-chain' ? 'Auto-chain' : 'Manual';
     const setupChips: SetupChip[] = [
         { id: 'model', label: 'Model', value: modelLabel, on: drawerOpen && setupTab === 'model' },
-        { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(videoModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
-        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(videoModel, resolvedSeconds)) },
+        { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(pricedModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
+        { id: 'cost', label: 'Cost', value: priceChip(filmingPrice(pricedModel, resolvedSeconds)) },
         { id: 'resolution', label: 'Resolution', value: storyBible.videoResolution ? String(storyBible.videoResolution) : 'engine default' },
         { id: 'frames', label: 'Frame mode', value: frameModeLabel },
         { id: 'voice', label: 'Voice', value: voiceSourceLabel, on: drawerOpen && setupTab === 'voice' },
@@ -856,7 +865,8 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                             <ModelStopNote id={videoModel} className="px-2" />
-                                            <PriceLine className="px-2" ask={filmingPrice(videoModel, resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5))} />
+                                            <PriceLine className="px-2" ask={filmingPrice(pricedModel, resolvedSeconds)} />
+                                            {autoShot && <span className="text-[10px] text-fg-muted font-semibold px-2">{autoPick ? `Auto would use ${labelOf(autoPick)} for shot ${formatShotLabel(autoShot)}` : 'Auto needs a key for one of its models'}</span>}
                                             {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}
@@ -1252,7 +1262,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                 {canGenerateFilming ? (
                     <div className="fl-cols">
                         <div className="fl-col">
-                            <NarratorPanel film={projectPath || storyBible.title || ''} shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} shotClipSeconds={(shot) => resolveShotSeconds(videoModel, shot)} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
+                            <NarratorPanel film={projectPath || storyBible.title || ''} shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} shotClipSeconds={(shot) => resolveShotSeconds(videoModel, shot)} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot), shot.videoUrl) : undefined)} />
                         </div>
                         <div className="fl-col">
                             <DialogueRoutePanel shots={shotPrompts} storyBible={storyBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} projectPath={projectPath} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} modelId={endpointSpeakingModel(videoModel)} modelName={filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel} references={references} speakingOptions={{ customProtocol: videoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined, klingAudio: klingGenerateAudio, ltxAudio: ltxGenerateAudio, catalogAudio: Boolean(getFalVideoCatalogEntry(videoModel)?.audioField) }} />
@@ -1280,7 +1290,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                         <ToolGroup title="Quality checks">
                             {canGenerateFilming && (
                                 <ToolRow name="Review grid" why="See every shot as a thumbnail with its progress, and compare a frame with its clip.">
-                                    <ShotReviewButton label="Open Review grid" shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                    <ShotReviewButton label="Open Review grid" shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onUseTake={(shotNumber, kind, url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shotNumber ? withTakeInUse(entry, kind, url) : entry)))} onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                 </ToolRow>
                             )}
                             <div className="fl-checkbuttons">
@@ -2045,6 +2055,11 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                     <div className="w-full h-full relative group">
                                                                         <ClipVideo src={shot.videoUrl} controls className="w-full h-full object-cover" shotLabel={`Shot ${shot.shot}`} />
                                                                         <div className="absolute top-2 right-2 bg-danger-fill text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
+                                                                        <div className="absolute top-9 left-2 z-10 flex gap-1">
+                                                                            {(['Large view', 'Compare takes'] as const).map((label) => (
+                                                                                <ShotTakesButton key={label} shot={shot} kind="video" compare={label === 'Compare takes'} label={label} className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-white" onUse={(url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? withTakeInUse(entry, 'video', url) : entry)))} />
+                                                                            ))}
+                                                                        </div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
                                                                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">
                                                                                 <button

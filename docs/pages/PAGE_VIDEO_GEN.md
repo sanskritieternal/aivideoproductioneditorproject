@@ -8,6 +8,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Choose a **Video Engine**, a format, a duration and a **Resolution** (480p, 720p, 1080p, 1440p or 2160p).
 - Add a **Start Frame**, end frame, audio or other references when the model supports them.
 - Open **Guides, References & Advanced Controls** for model settings.
+- The built-in **Veo 3.1** and **Veo 3.1 Fast** cannot take element reference pictures: with one added, nothing is sent and the page says so.
 - With a **VEO Studio online** model (your own endpoint), add a start frame (Veo 3.1 Lite also takes an end frame), or use **Add as Element Ref** on library pictures: up to 3 with Veo 3.1 Lite (8 seconds), up to 10 with Omni 10. Use frames or element references, not both. A frame of another shape is cut to the clip's shape from the middle.
 - With another OpenAI-compatible video endpoint of your own, you can add one start frame.
 - Use library images with **Use as Start** or **Use as End**.
@@ -15,6 +16,8 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Turn on **Use the open project's film look**.
 - Try **Burst Frame** to get 20 settings from one start image.
 - Burst Frame fits its prompt to the model you picked. For MiniMax it is short (at most 2,000 characters), and if the model cannot make 5 seconds, the clip length changes to the nearest one it can.
+- With the model on **Auto**, the page says under the price which model it would use. Auto only uses models whose key you have added; if none can do the job it says which key is needed and sends nothing.
+- With two or more results, **Compare clips** shows two side by side.
 
 ## Steps
 1. Write in **What should the video show?**
@@ -41,3 +44,4 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - With a VEO Studio endpoint, you can enter an old job ID to fetch a result without generating again.
 - The camera choices are remembered for the page. They are added to your prompt when you generate, and the **Prompt for ...** box under the prompt shows the result. A movement can carry a note (for example "may not work") from tests with video models. The notes are only advice. Burst Frame sends its own prompt unchanged, so the camera box is hidden there.
 - The film look switch needs an open project.
+- **Unfinished paid jobs**: if the app stops waiting for a job (the connection drops, it takes too long, or the app is closed), the job is listed under **Activity**. Press **Fetch** there to bring the result into the Media Bin. Jobs stay listed for a day.

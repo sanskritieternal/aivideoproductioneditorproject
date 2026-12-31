@@ -1239,6 +1239,170 @@
     "docs/reference/AREAS_INDEX.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-30_152509",
+   "time": "2026-12-30T09:55:09.281Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "80557939",
+   "counts": {
+    "new": 1,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/reference/02-script-generator.md",
+    "docs/reference/AREAS_INDEX.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-30_162413",
+   "time": "2026-12-30T10:54:13.737Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "00a1dea3",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/reference/29-photo.md",
+    "docs/reference/AREAS_INDEX.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-30_170308",
+   "time": "2026-12-30T11:33:08.144Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "ab8f4d87",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 6
+   },
+   "files": [
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-30_171443",
+   "time": "2026-12-30T11:44:43.817Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "f069ef6f",
+   "counts": {
+    "new": 1,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/reference/20-nodes.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-30_172050",
+   "time": "2026-12-30T11:50:50.261Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "085d9f2d",
+   "counts": {
+    "new": 27,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCENE_TEMPLATE.md",
+    "docs/reference/01-project-work.md",
+    "docs/reference/02-script-generator.md",
+    "docs/reference/03-microdrama.md",
+    "docs/reference/04-dashboard.md",
+    "docs/reference/09-library.md",
+    "docs/reference/14-scriptflow.md",
+    "docs/reference/18-images.md",
+    "docs/reference/19-video.md",
+    "docs/reference/20-nodes.md",
+    "docs/reference/21-set-design.md",
+    "docs/reference/22-scene-map.md",
+    "docs/reference/25-voice.md",
+    "docs/reference/26-sound.md",
+    "docs/reference/27-scene-wall.md",
+    "docs/reference/28-edit.md",
+    "docs/reference/30-upscale.md",
+    "docs/reference/34-review.md",
+    "docs/reference/36-review-requests.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-30_184240",
+   "time": "2026-12-30T13:12:40.160Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "13c386b1",
+   "counts": {
+    "new": 2,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCENE_TEMPLATE.md",
+    "docs/reference/01-project-work.md",
+    "docs/reference/02-script-generator.md",
+    "docs/reference/03-microdrama.md",
+    "docs/reference/04-dashboard.md",
+    "docs/reference/09-library.md",
+    "docs/reference/14-scriptflow.md",
+    "docs/reference/18-images.md",
+    "docs/reference/19-video.md",
+    "docs/reference/20-nodes.md",
+    "docs/reference/21-set-design.md",
+    "docs/reference/22-scene-map.md",
+    "docs/reference/25-voice.md",
+    "docs/reference/26-sound.md",
+    "docs/reference/27-scene-wall.md",
+    "docs/reference/28-edit.md",
+    "docs/reference/30-upscale.md",
+    "docs/reference/34-review.md",
+    "docs/reference/36-review-requests.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-31_080314",
+   "time": "2026-12-31T02:33:14.901Z",
+   "version": "4.0.21",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "7c9dbaae",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/reference/AREAS_INDEX.md"
+   ],
+   "warnings": 0
   }
  ]
 }

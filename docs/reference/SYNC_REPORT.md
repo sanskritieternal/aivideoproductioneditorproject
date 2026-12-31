@@ -6,8 +6,12 @@ What changed in the app source since the previous sync. The time and commit of e
 |---|---|
 | New | 0 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
+
+## Changed
+
+- `enum:Workspace`
 
 ## Counts
 
@@ -16,7 +20,7 @@ What changed in the app source since the previous sync. The time and commit of e
 | Script-package bible fields | 125 |
 | Record shapes | 156 |
 | Enumerations | 66 |
-| Catalog entries | 1439 |
+| Catalog entries | 1465 |
 | Agent tools | 63 |
 | Package files | 6 |
-| Snapshot items | 3274 |
+| Snapshot items | 3305 |

@@ -1,3 +1,4 @@
+import { screenOrder } from '../utils/shotOrder.ts';
 // Animatic: the storyboard pictures played in order with a time on each, so the pacing of a film can be judged before any clip is made (audit C-038, L-20).
 // Pure: takes the shots and returns a plan; the player draws it.
 
@@ -49,7 +50,7 @@ export const planAnimatic = (shots: AnimaticShotInput[], options: AnimaticOption
   const frames: AnimaticFrame[] = [];
   const skipped: number[] = [];
   let cursor = 0;
-  for (const shot of [...shots].sort((a, b) => a.shot - b.shot)) {
+  for (const shot of screenOrder(shots)) {
     if (!shot.imageUrl) { skipped.push(shot.shot); continue; }
     const length = shotSeconds(shot, options);
     frames.push({

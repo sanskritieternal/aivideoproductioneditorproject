@@ -271,7 +271,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 |---|---|---|
 | `shot` | number |  |
 | `shotId?` | string | A stable id given once; the shot number can change when shots are renumbered (Release 1b). |
-| `mediaBaseline?` | { image?: { hash: string; media: string }; video?: { hash: string; media: string } } | What the picture and the clip were made from when they appeared, to tell when they are out of date. |
+| `mediaBaseline?` | { image?: { hash: string; media: string }; video?: { hash: string; media: string }; voice?: { hash: string; media: string } } | What the picture and the clip were made from when they appeared, to tell when they are out of date. `voice`: set by an import that changes the line of a recorded shot. |
 | `filmLookOverride?` | import('./services/shotFilmLook').FilmLookOverride | This shot leaves the project's film look or changes its strength, with a reason (APP-150). |
 | `sceneNumber?` | number |  |
 | `sceneShotNumber?` | number |  |
@@ -312,6 +312,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `chainedFromTake?` | number |  |
 | `aiFeedback?` | string |  |
 | `cinematographyCritique?` | CinematographyCritique |  |
+| `chainParts?` | { key: string; mediaIds: string[] } | The paid clips of a long shot that did not finish, kept in Media to be used again. |
 | `videoUrl?` | string |  |
 | `videoVersions?` | string[] |  |
 | `archivedVideoVersions?` | string[] | Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). |
@@ -366,6 +367,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `plannedTransition?` | string | Planned transition into the next shot, e.g. "cross fade, 1 s" (a note for the edit). |
 | `creativeDNAOverride?` | CreativeDNAShotOverride |  |
 | `continuityRefinedPrompt?` | string |  |
+| `continuityRefinedFor?` | string | The settings the refined prompt was made with; another look and it is not used. |
 | `continuityRefinementSummary?` | string |  |
 | `continuityRefinementPasses?` | number |  |
 | `filmingContinuityRefinedPrompt?` | string |  |

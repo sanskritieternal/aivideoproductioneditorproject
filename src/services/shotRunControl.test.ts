@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { beginShotRun, stopShotRun, isShotRunOpen, isShotStopRequested, getRunningShotKeys, shotRunKey, isShotStoppedError, subscribeShotRuns } from './shotRunControl.ts';
-import { activeRunSignalCount } from './providerAbort.ts';
 import { getSoleRunKey } from './shotRunKey.ts';
 import { startTask, getTasks } from './taskCenter.ts';
 
@@ -54,23 +53,18 @@ test('a later run of the same shot is not stopped by an earlier Stop', () => {
   assert.equal(isShotRunOpen(key), false);
 });
 
-test('the run signal reaches provider requests only while it is the single open run', () => {
-  const before = activeRunSignalCount();
+test('a provider job is tied to a shot only while it is the single open run, and Stop aborts only that run\'s signal', () => {
   const a = beginShotRun(shotRunKey('video', 11));
-  assert.equal(activeRunSignalCount(), before + 1);
   assert.equal(getSoleRunKey(), a.key);
   const b = beginShotRun(shotRunKey('video', 12));
-  // Two shots at once: nothing is aborted globally and no job is tied to a shot.
-  assert.equal(activeRunSignalCount(), before);
   assert.equal(getSoleRunKey(), null);
   stopShotRun(a.key);
+  assert.equal(a.signal.aborted, true);
   assert.equal(b.isStopped(), false);
   assert.equal(b.signal.aborted, false);
   a.end();
-  assert.equal(activeRunSignalCount(), before + 1);
   assert.equal(getSoleRunKey(), b.key);
   b.end();
-  assert.equal(activeRunSignalCount(), before);
   assert.equal(getSoleRunKey(), null);
 });
 

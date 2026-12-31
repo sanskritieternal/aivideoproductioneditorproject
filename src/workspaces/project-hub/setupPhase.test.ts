@@ -51,7 +51,9 @@ test('the Autonomous run gets the pause rule from the hub prefs, and the Setup p
   assert.match(hook, /beforeStep: \(step\) =>/);
   assert.match(hook, /shouldPauseBefore\(mode, step\)/);
   assert.match(hub, /onRunAutonomous=\{onRunAutonomous\}/);
-  assert.match(app, /onRunAutonomous=\{\(paths\) => \{ void autonomousRun\.run\(paths\); \}\}/);
+  // The Setup page starts it in the background with the desktop app, else in this window; both get the pause rule (plan 109).
+  assert.match(app, /onRunAutonomous=\{\(paths\) => \{ void \(inBackground \? remoteAutonomous\.run\(paths\) : autonomousRun\.run\(paths\)\); \}\}/);
+  assert.match(read('src/hooks/useRemoteAutonomous.ts'), /pauseBefore: STEPS\.filter\(\(\[, paid\]\) => shouldPauseBefore\(mode, \{ paid \}\)\)/);
 });
 
 test('picture size, seconds and aspect ratio are saved with the project', () => {
@@ -64,7 +66,7 @@ test('a long shot is filmed as chained clips only when the project asks for it, 
   assert.match(films, /if \(!storyBible\.chainLongShots\) return null;/);
   assert.match(films, /planLongShot\(getVideoDurationConfig\(videoModel\), wantedSeconds\(shot, Number\(videoDurationSeconds\) \|\| 5\)\)/);
   assert.match(films, /const plan = options\?\.segment \? null : longShotPlanFor\(shotNumber\);/);
-  assert.match(films, /generateShotVideoOnce\(shotNumber, run, \{ \.\.\.options, segment: \{ seconds: plan\.segments\[index\], startFrameUrl \} \}\)/);
+  assert.match(films, /generateShotVideoOnce\(shotNumber, run, \{ \.\.\.options, segment: \{ seconds: plan\.segments\[index\], startFrameUrl, index, count: plan\.segments\.length \} \}\)/);
   assert.match(films, /if \(!ok\) \{ restore\(\); return false; \}/);
   assert.match(films, /await pickChainFrame\(made\)/);
   assert.match(films, /joinChainedClips\(pieces, plan\.total\)/);
@@ -76,9 +78,9 @@ test('a long shot is filmed as chained clips only when the project asks for it, 
 test('the Autonomous run has pause-on-problem and the finishing tools, wired through the hub', () => {
   const tools = read('src/services/projectAgentTools.ts');
   for (const name of ['project_record_narration', 'project_build_soundtrack', 'project_assemble_rough_cut']) assert.match(tools, new RegExp(`name: '${name}'`));
-  assert.match(hub, /recordNarration: async \(\{ check \}\)/);
+  assert.match(hub, /recordNarration: async \(\{ check, isCancelled \}\)/);
   assert.match(hub, /assembleRoughCut: async \(\{ check \}\)/);
-  assert.match(hub, /buildSoundtrack: async \(\{ check \}\)/);
+  assert.match(hub, /buildSoundtrack: async \(\{ check, isCancelled \}\)/);
   assert.match(read('src/hooks/useAutonomousRun.ts'), /onProblem: async \(problem\)/);
   assert.match(hub, /stopOnRateLimit: setupPrefs\.limitHitMode === 'stop'/);
 });

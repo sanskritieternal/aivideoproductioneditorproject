@@ -18,7 +18,8 @@ import { hashText } from '../utils/hashText.ts';
 
 /** `image` (clips only): the key of the starting picture when the clip was made. It is kept apart from the hash so a save, which renames the picture, does not look like a new picture. */
 export type MediaBaseline = { hash: string; media: string; image?: string };
-export type ShotTracking = { image?: MediaBaseline; video?: MediaBaseline };
+/** `voice`: written only when an import changes the line of a shot that holds a recording: the line that recording was made for. */
+export type ShotTracking = { image?: MediaBaseline; video?: MediaBaseline; voice?: MediaBaseline };
 
 /** What a picture is made from. Notes (description) are not an input; the prompt is. */
 const IMAGE_INPUTS = [
@@ -87,12 +88,22 @@ const mediaKey = mediaKeyOf;
  * What to write into project.json: the baseline's media keys follow the paths the pictures and clips were SAVED under (the saver
  * names them itself), so after a reload the key of the loaded address matches and the out-of-date mark survives.
  */
-export const baselineForSavedPaths = (baseline: ShotTracking | undefined, paths: { imagePath?: string | null; videoPath?: string | null }): ShotTracking | undefined => {
+export const baselineForSavedPaths = (baseline: ShotTracking | undefined, paths: { imagePath?: string | null; videoPath?: string | null; voicePath?: string | null }): ShotTracking | undefined => {
   if (!baseline) return baseline;
   const next: ShotTracking = {};
   if (baseline.image && paths.imagePath) next.image = { hash: baseline.image.hash, media: mediaKeyOf(paths.imagePath) };
   if (baseline.video && paths.videoPath) next.video = { ...baseline.video, media: mediaKeyOf(paths.videoPath), ...(baseline.video.image && paths.imagePath ? { image: mediaKeyOf(paths.imagePath) } : {}) };
-  return next.image || next.video ? next : undefined;
+  if (baseline.voice && paths.voicePath) next.voice = { hash: baseline.voice.hash, media: mediaKeyOf(paths.voicePath) };
+  return next.image || next.video || next.voice ? next : undefined;
+};
+
+/** The line a recording is for, as it is compared (the same folding as the import's). */
+export const spokenLineHash = (line: string | undefined): string => hashText((line ?? '').replace(/\s+/g, ' ').trim().toLowerCase());
+
+/** True when the shot's recording is known to say another line than the shot has now. A new recording is not old. */
+export const isRecordingOld = (shot: { voiceoverUrl?: string; voiceoverText?: string; mediaBaseline?: ShotTracking }): boolean => {
+  const voice = shot.mediaBaseline?.voice;
+  return Boolean(voice && shot.voiceoverUrl && voice.media === mediaKey(shot.voiceoverUrl) && voice.hash !== spokenLineHash(shot.voiceoverText));
 };
 
 export const newShotId = (random: () => number = Math.random): string => `shot_${Math.floor(random() * 2 ** 32).toString(36)}${Date.now().toString(36)}`;
@@ -118,12 +129,13 @@ export const reconcileShotTracking = (shots: ShotPrompt[], makeId: () => string 
     // clip's current inputs once; from then on an edit is caught. A clip edited before this upgrade is not flagged that one time.
     const legacyVideo = Boolean(track.video && track.video.media === videoKey && track.video.image === undefined);
     if (videoKey) nextTrack.video = track.video && track.video.media === videoKey && !legacyVideo ? track.video : videoBaselineFor(shot, videoKey);
+    if (track.voice && shot.voiceoverUrl && track.voice.media === mediaKey(shot.voiceoverUrl)) nextTrack.voice = track.voice;
     const sameTrack = JSON.stringify(nextTrack) === JSON.stringify(track);
     const needsId = !typed.shotId;
     if (sameTrack && !needsId) return shot;
     changed = true;
     const updated: WithTracking = { ...shot, shotId: typed.shotId || makeId() };
-    if (nextTrack.image || nextTrack.video) updated.mediaBaseline = nextTrack; else delete updated.mediaBaseline;
+    if (nextTrack.image || nextTrack.video || nextTrack.voice) updated.mediaBaseline = nextTrack; else delete updated.mediaBaseline;
     return updated;
   });
   return changed ? next : shots;

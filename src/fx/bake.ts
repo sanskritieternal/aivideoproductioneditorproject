@@ -16,6 +16,8 @@ import type { FxStack } from './types.ts';
 import { nativePluginId, ofxBridge, renderStackAsync } from './ofx.ts';
 import { FxRenderer } from './renderer.ts';
 import { fxFrameIndex } from './preview.ts';
+import { videoSourceForBake } from './bakeSource.ts';
+import { canPlayVideo } from '../utils/recordingOriginals.ts';
 
 export type BakeProject = { timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[]; mediaItems: MediaItem[] };
 
@@ -32,7 +34,7 @@ const bakedMedia = (media: MediaItem, id: string, url: string, extra: Partial<Me
   return copy;
 };
 
-const loadImage = (url: string) =>
+export const loadImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -47,7 +49,7 @@ const VIDEO_LOAD_TIMEOUT_MS = 30000;
  * Resolves once the first frame is decodable. Rejects on error, on timeout
  * (a stalled media request used to hang the export forever) or on abort.
  */
-const loadVideo = (url: string, signal?: AbortSignal) =>
+export const loadVideo = (url: string, signal?: AbortSignal) =>
   new Promise<HTMLVideoElement>((resolve, reject) => {
     const video = document.createElement('video');
     let settled = false;
@@ -316,9 +318,28 @@ export async function bakeFxForExport(
         continue;
       }
 
-      const video = await loadVideo(media.url, options.signal);
       const sourceIn = Math.max(0, clip.sourceIn ?? 0);
-      const sourceOut = Math.min(video.duration || Infinity, clip.sourceOut ?? sourceIn + clip.duration * (clip.speed || 1));
+      const wantedOut = clip.sourceOut ?? sourceIn + clip.duration * (clip.speed || 1);
+      const copyName = `${name}-src`;
+      const removeCopy = () => void bridge.removeSourceCopy({ folderPath: options.folderPath, name: copyName });
+      // Never the proxy: the original, or a full-size copy of the used part when the original cannot be played here.
+      const source = await videoSourceForBake(media, {
+        canPlay: canPlayVideo,
+        makeCopy: async () => {
+          report(0, 1, `Preparing the original of ${media.name}`);
+          options.signal?.addEventListener('abort', removeCopy);
+          try {
+            const made = await bridge.sourceCopy({ folderPath: options.folderPath, name: copyName, media, start: sourceIn, duration: wantedOut - sourceIn });
+            if (options.signal?.aborted) throw new DOMException('Export canceled', 'AbortError');
+            if (!made.ok || !made.url) throw new Error(made.error || `The original of ${media.name} could not be read.`);
+            return { url: made.url, offset: sourceIn };
+          } finally {
+            options.signal?.removeEventListener('abort', removeCopy);
+          }
+        },
+      });
+      const video = await loadVideo(source.url, options.signal);
+      const sourceOut = Math.min(source.offset + (video.duration || Infinity), wantedOut);
       const duration = Math.max(1 / fps, sourceOut - sourceIn);
       const frameCount = Math.max(1, Math.round(duration * fps));
       const width = even(Math.min(4096, video.videoWidth));
@@ -330,7 +351,7 @@ export async function bakeFxForExport(
         frameCount,
         audio: { media, start: sourceIn, duration },
         draw: async (localTime, _frame, frameStack) => {
-          await seek(video, Math.min(sourceOut - 1e-3, sourceIn + localTime + 0.5 / fps));
+          await seek(video, Math.min(sourceOut - 1e-3, sourceIn + localTime + 0.5 / fps) - source.offset);
           const frameIndex = fxFrameIndex(sourceIn + localTime, fps);
           if (native) return canvasPixels(await renderStackAsync(video, frameStack, { width, height, frameIndex, keyframeTime: localTime }));
           renderer.render(video, frameStack, { frameIndex, time: localTime, quality: 'full', width, height });
@@ -344,6 +365,7 @@ export async function bakeFxForExport(
       report(frameCount, frameCount, `FX: ${media.name}`);
       video.removeAttribute('src');
       video.load();
+      if (source.copy) removeCopy();
     }
   } finally {
     renderer.dispose();

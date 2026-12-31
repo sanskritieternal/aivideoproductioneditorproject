@@ -123,6 +123,8 @@ type AiProps = {
 };
 
 export const AiColoristPalette: React.FC<AiProps> = ({ filters, onCommit, getFrame }) => {
+  // The filters as they are now: an answer that arrives late changes only what it set (audit F-0254).
+  const filtersRef = useRef(filters); filtersRef.current = filters;
   const [busy, setBusy] = useState<string | false>(false);
   const [result, setResult] = useState<{ analysis: string; suggestions: Array<{ name: string; description?: string; filters: Partial<ClipFilters> }> } | null>(null);
   const [prompt, setPrompt] = useState('');
@@ -155,13 +157,13 @@ export const AiColoristPalette: React.FC<AiProps> = ({ filters, onCommit, getFra
       <div className="cp-fieldrow">
         <input ref={refInput} type="file" accept="image/*" style={{ display: 'none' }} onChange={async (event) => { const file = event.target.files?.[0]; if (file) setReference({ base64: await fileToBase64(file), mimeType: file.type || 'image/jpeg', name: file.name }); event.currentTarget.value = ''; }} />
         <button type="button" className="cp-btn cp-btn--outline" onClick={() => refInput.current?.click()} data-automation-id="color.ai.referenceUpload">Upload Still</button>
-        <button type="button" className="cp-btn cp-btn--outline" disabled={!reference || Boolean(busy)} data-automation-id="color.ai.match" onClick={() => reference && void run('Matching reference…', async ({ base64, mimeType }) => { const r = await matchReferenceGrade(base64, mimeType, reference.base64, reference.mimeType); onCommit({ ...filters, ...r.filters }); })}>Match Look</button>
+        <button type="button" className="cp-btn cp-btn--outline" disabled={!reference || Boolean(busy)} data-automation-id="color.ai.match" onClick={() => reference && void run('Matching reference…', async ({ base64, mimeType }) => { const r = await matchReferenceGrade(base64, mimeType, reference.base64, reference.mimeType); onCommit({ ...filtersRef.current, ...r.filters }); })}>Match Look</button>
         <span className="cp-note" style={{ padding: 0 }}>{reference ? reference.name : 'A frame from a film or a favorite still.'}</span>
       </div>
       <div className="cp-section">Describe look</div>
       <div className="cp-fieldrow">
         <input className="cp-input" style={{ flex: 1 }} value={prompt} placeholder="e.g. cool, neon-lit night" onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { event.stopPropagation(); }} data-automation-id="color.ai.prompt" />
-        <button type="button" className="cp-btn cp-btn--outline" disabled={!prompt || Boolean(busy)} data-automation-id="color.ai.applyPrompt" onClick={() => void run('Applying look…', async ({ base64, mimeType }) => { const r = await gradeImageFromPrompt(base64, mimeType, prompt); onCommit({ ...filters, ...r.filters }); })}>Apply</button>
+        <button type="button" className="cp-btn cp-btn--outline" disabled={!prompt || Boolean(busy)} data-automation-id="color.ai.applyPrompt" onClick={() => void run('Applying look…', async ({ base64, mimeType }) => { const r = await gradeImageFromPrompt(base64, mimeType, prompt); onCommit({ ...filtersRef.current, ...r.filters }); })}>Apply</button>
       </div>
     </div>
   );

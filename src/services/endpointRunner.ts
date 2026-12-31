@@ -9,6 +9,8 @@
  * The key is only ever sent to the origin of the endpoint's own base URL. A
  * result link that points somewhere else is fetched without it.
  */
+import { forgetJob } from './providerJobLedger.ts';
+import { keepJob } from './paidJobs.ts';
 import { endpointFormat, endpointMedia, endpointTakesAudio, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
@@ -365,7 +367,10 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
 
   let state = readState(parseJson(endpoint, sent.result, mapping.errorField, options.apiKey));
   if (state.status === 'failed') throw new Error(state.message);
+  let keptKey = '';
   if (state.status === 'pending') {
+    const kept = state.id ? keepJob({ provider: 'endpoint', id: state.id, model: endpoint.id, media, label: request.prompt, statusUrl: resolveEndpointPath(sent.baseUrl, renderTemplate(mapping.statusPath!, { ...sent.values, jobId: encodeURIComponent(state.id) })) }) : null;
+    keptKey = kept ? `endpoint:${state.id}` : '';
     try {
     state = await waitForCustomVideoJob(state, async (id) => {
       const url = resolveEndpointPath(sent.baseUrl, renderTemplate(mapping.statusPath!, { ...sent.values, jobId: encodeURIComponent(id) }));
@@ -382,9 +387,14 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
         await cancelVeoJob(sent.baseUrl, media === 'video' ? 'videos' : 'images', state.id, sent.headers, options.http).catch(() => false);
       }
       throw error;
+    } finally {
+      kept?.stop();
     }
   }
-  if (state.videoBase64) return asMedia(endpoint, media, state.videoBase64);
+  if (state.videoBase64) {
+    if (keptKey) forgetJob(keptKey);
+    return asMedia(endpoint, media, state.videoBase64);
+  }
 
   const target = resolveResultUrl(sent.baseUrl, state.videoUrl!);
   options.onProgress?.(`Downloading from ${endpoint.label}…`);
@@ -392,6 +402,7 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   // The host is named (never the signed link): a result on a host the desktop app does not allow fails here.
   if (!downloaded.ok) throw new Error(`${endpoint.label}: the download from ${new URL(target.url).hostname} returned HTTP ${downloaded.status}${downloaded.text ? `: ${withoutKey(downloaded.text, options.apiKey).slice(0, 160)}` : ''}.`);
   if (!downloaded.base64) throw new Error(`${endpoint.label}: the download did not return a media file.`);
+  if (keptKey) forgetJob(keptKey);
   return asMedia(endpoint, media, downloaded.base64, downloaded.contentType);
 };
 

@@ -4,6 +4,7 @@
 // Order: find the clips on the Timeline, keep only the shots the Music setting builds, ask once about clips that may already
 // have the model's music, plan the pieces, skip the ones already on the Timeline, make and place them, then set the planned transitions.
 
+import { projectSerial } from './lateResults.ts';
 import type React from 'react';
 import type { MediaItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -147,8 +148,9 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   const placed: PlacedSound[] = [];
   let failed = 0;
   let lastError = '';
+  const startedIn = projectSerial();
   for (let index = 0; index < items.length; index += 1) {
-    if (cancel.current) break;
+    if (cancel.current || projectSerial() !== startedIn) break;
     const item = items[index];
     setBusy?.(`Making ${item.kind === 'music' ? 'music' : 'sound effect'} ${index + 1} of ${items.length}`);
     task?.update({ progress: index / items.length, message: `${index + 1} of ${items.length}: ${soundItemName(item)}` });

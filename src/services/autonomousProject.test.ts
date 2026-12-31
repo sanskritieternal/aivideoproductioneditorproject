@@ -210,3 +210,64 @@ test('a project path written with other slashes, case or a closing slash is the 
   assert.equal(samePath('F:\\Films\\QA Realm\\', 'f:/films/qa realm'), true);
   assert.equal(samePath('F:\\films\\a', 'F:\\films\\b'), false);
 });
+
+test('Stop sends no further shot from the group that is running (audit F-0082)', async () => {
+  const { deps, state, wasExported } = makeDeps();
+  let stopped = false;
+  const sent: number[] = [];
+  state.shotPrompts.forEach((shot) => { shot.imageUrl = 'f'; });
+  state.references = [];
+  deps.chunkSize = 8;
+  // The editor's shot loop asks before every shot whether to go on, as project_generate_shot_videos does.
+  deps.tools.project_generate_shot_videos = async ({ shots, __isCancelled }: { shots: number[]; __isCancelled?: () => boolean }) => {
+    for (const shot of shots) {
+      if (__isCancelled?.()) break;
+      sent.push(shot);
+      stopped = true;
+    }
+    return { results: [] };
+  };
+  deps.isCancelled = () => stopped;
+  deps.checkpoint = async () => { if (stopped) throw new Error('Stopped'); };
+  const result = await runAutonomousProject('/p', deps) as { ok: boolean };
+  assert.equal(result.ok, false);
+  assert.deepEqual(sent, [1]);
+  assert.equal(wasExported(), false);
+});
+
+test('opening another project holds the run: nothing more is sent until this one is open again (audit F-0009)', async () => {
+  const { deps, state, wasExported } = makeDeps();
+  state.shotPrompts.forEach((shot) => { shot.imageUrl = 'f'; });
+  state.references = [];
+  deps.chunkSize = 2;
+  const sent: number[] = [];
+  const held: string[] = [];
+  deps.tools.project_generate_shot_videos = async ({ shots, __isCancelled }: { shots: number[]; __isCancelled?: () => boolean }) => {
+    for (const shot of shots) {
+      if (__isCancelled?.()) break;
+      sent.push(shot);
+      state.shotPrompts.find((entry) => entry.shot === shot)!.videoUrl = 'v';
+      if (sent.length === 1) state.projectPath = '/other';
+    }
+    return { results: [] };
+  };
+  deps.onProblem = async (problem) => {
+    held.push(problem.step);
+    assert.equal(sent.length, held.length === 1 ? 1 : sent.length);
+    if (problem.step === 'project') { state.projectPath = '/p'; return 'retry'; }
+    return 'retry';
+  };
+  assert.equal(await runAutonomousProject('/p', deps), true);
+  assert.equal(held[0], 'project');
+  assert.deepEqual(sent, [1, 3, 4, 5, 2]);
+  assert.equal(wasExported(), true);
+});
+
+test('one step is one batch: each group is told what the step already sent', async () => {
+  const { deps } = makeDeps();
+  const seen: unknown[] = [];
+  const inner = deps.tools.project_generate_shot_images;
+  deps.tools.project_generate_shot_images = async (args: any) => { seen.push(args.__runItems); return { ...(await inner(args) as object), submitted: (args.__runItems || 0) + args.shots.length }; };
+  await runAutonomousProject('/p', deps);
+  assert.deepEqual(seen, [0, 2, 4]);
+});

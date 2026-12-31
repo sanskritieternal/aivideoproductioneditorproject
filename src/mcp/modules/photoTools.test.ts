@@ -142,7 +142,10 @@ test('open, layers, adjustments, smart filters, history and export over MCP', as
       assert.equal((await mcp.call('photo_selection_set', good)).ok, true, JSON.stringify(good));
       assert.deepEqual(page.calls.at(-1)!.args, good);
     }
+    // A paid request needs the agent's confirm (audit F-0045).
     await mcp.call('photo_generative_fill', { prompt: 'Himmel', model: 'flux-2-pro' });
+    assert.equal(page.calls.some((c) => c.name === 'fill'), false);
+    await mcp.call('photo_generative_fill', { prompt: 'Himmel', model: 'flux-2-pro', confirm: true });
     assert.equal(page.calls.find((c) => c.name === 'fill')!.args.prompt, 'Himmel');
 
     const listed = await mcp.call('photo_layers_list');

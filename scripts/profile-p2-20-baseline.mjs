@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { cpus, homedir, release, tmpdir, totalmem } from 'node:os';
+import { cpus, release, tmpdir, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { expandP220Fixture, P2_20_FIXTURE_PROFILE } from './lib/p2-20-large-fixture.mjs';
@@ -13,7 +14,7 @@ const outputDir = resolve(root, 'docs/ui-audit/results/p2-20-performance');
 const reportLabel = String(process.env.P2_20_REPORT_LABEL || 'baseline').replace(/[^a-z0-9_-]/gi, '-');
 const repetitions = Math.max(1, Math.min(10, Number(process.env.P2_20_REPETITIONS || 3)));
 const workspaces = ['PROJECT', 'EDIT', 'NODES', 'MOODBOARD', 'SCENE_MAP'];
-const discoveryPath = join(homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const discoveryPath = process.env.STUDIO_CONNECT_FILE;
 
 if (!existsSync(executablePath)) throw new Error(`Build the Windows package first: ${executablePath}`);
 if (!existsSync(join(sourceProject, 'project.json'))) throw new Error(`Large-project fixture is missing: ${sourceProject}`);

@@ -138,6 +138,8 @@ export type ProjectSetupPrefs = {
   runMode?: RunMode;
   pauseMode?: PauseMode;
   limitHitMode?: LimitHitMode;
+  /** The money this project may spend in all (Setup, or the series' "Amount per episode"). 0 or left out = no limit of its own. */
+  spendLimit?: number;
   /** Pictures and clips at once for this project only (Setup, "Only for this project"); a kind left out follows the account's number. */
   lanes?: { image?: number; video?: number };
   /** "Save and go" was pressed: the Setup step counts as done. */
@@ -159,6 +161,7 @@ export const sanitizeSetupPrefs = (raw: unknown): ProjectSetupPrefs => {
   if (input.runMode === 'manual' || input.runMode === 'autonomous') out.runMode = input.runMode;
   if (input.pauseMode === 'never' || input.pauseMode === 'step' || input.pauseMode === 'spend') out.pauseMode = input.pauseMode;
   if (input.limitHitMode === 'slow' || input.limitHitMode === 'stop') out.limitHitMode = input.limitHitMode;
+  if (Number.isFinite(Number(input.spendLimit)) && Number(input.spendLimit) > 0) out.spendLimit = Number(input.spendLimit);
   if (input.lanes && typeof input.lanes === 'object') {
     const lanes: { image?: number; video?: number } = {};
     for (const kind of ['image', 'video'] as const) {

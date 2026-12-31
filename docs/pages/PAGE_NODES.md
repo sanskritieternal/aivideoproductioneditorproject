@@ -42,3 +42,12 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - **Locked** stops the graph from running.
 - **VEO jobs** shows a summary of VEO Studio jobs.
 - A Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K or 4K). Left on the model default it makes the same pictures as before. Seedream makes 2K or 4K, so 1K becomes 2K. Other models have no size choice.
+
+## While a run works
+
+- Every paid picture, clip or sound goes to Media as soon as it arrives, also the ones in the middle of a chain.
+- **Stop after step** sends nothing more once the step that is running ends.
+- You can open another page: the run goes on, and its progress and Stop are there when you come back. Opening another project stops the run before its next step; a result already asked for is saved in the project that asked.
+- **Prepare retry (resume)** keeps what was already made. Moving boxes does not count as a change to the graph.
+- An **Output** box takes a picture, a clip or a sound.
+- A model that cannot take a connected picture stops before anything is sent and says so.

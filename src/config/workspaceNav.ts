@@ -64,6 +64,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'DASHBOARD', name: 'Dashboard', description: 'Overview of recent projects and activity', icon: HomeIcon },
       { id: 'PROJECTS', name: 'Projects', description: 'Browse, open, rename or delete projects', icon: FolderIcon },
       { id: 'DISTRIBUTION', name: 'Distribution', description: 'Every platform a project posts to, with its time and state', icon: ListIcon },
+      { id: 'RUNS', name: 'Runs', description: 'Work running in the background, in every project', icon: ListIcon },
       { id: 'PROJECT', name: 'Project work', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
       { id: 'SERIES', name: 'Series', description: 'Seasons, world, cast and episodes of a long story', icon: LayersIcon },

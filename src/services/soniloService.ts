@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import type { MediaItem, UsageEntry } from '../types';
 import { usageFields, type UsageTag } from '../utils/usageTracker.ts';
 import { trackTask } from './taskCenter.ts';
@@ -472,11 +473,11 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
     const deadline = now() + pollTimeoutMs;
     for (;;) {
       if (deps.isCancelled?.()) throw new Error('Cancelled.');
-      const response = await fetchImpl(`${baseUrl}${SONILO_TASKS_PATH}/${encodeURIComponent(taskId)}`, {
+      const response = await retryCheck(() => fetchImpl(`${baseUrl}${SONILO_TASKS_PATH}/${encodeURIComponent(taskId)}`, {
         headers: {
           Authorization: `Bearer ${key}`,
         },
-      });
+      }) as Promise<Response>, { sleep });
       if (response.status === 404) {
         // Task status is available for SFX tasks only; a 404 means the id
         // is wrong (or belongs to a music generation) and retrying the same
@@ -539,7 +540,15 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
     const taskId = await submitTask(form, key);
 
     input.onStatus?.('Sonilo: sound effects in progress...');
-    const body = await pollTask(taskId, key);
+    const kept = keepJob({ provider: 'sonilo', id: taskId, model: 'sonilo-sfx', media: 'audio', label: 'Sonilo sound effects', statusUrl: `${baseUrl}${SONILO_TASKS_PATH}/${encodeURIComponent(taskId)}` });
+    let body: SoniloTaskBody;
+    try {
+      body = await pollTask(taskId, key);
+    } catch (error) {
+      kept.stop();
+      throw error;
+    }
+    if (body.status === 'failed') kept.done();
 
     if (body.status === 'failed') {
       const err = body.error;
@@ -555,7 +564,11 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
     }
 
     input.onStatus?.('Sonilo: downloading audio...');
-    const { blob: audioBlob, extension } = await downloadAudioArtifact(taskId, audio);
+    const { blob: audioBlob, extension } = await downloadAudioArtifact(taskId, audio).catch((error) => {
+      kept.stop();
+      throw error;
+    });
+    kept.done();
     const audioUrl = createObjectUrl(audioBlob);
 
     let duration: number | undefined;

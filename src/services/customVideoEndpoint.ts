@@ -1,3 +1,4 @@
+import { retryCheck } from './paidJobs.ts';
 export type CustomVideoJobState = {
   status: 'pending' | 'complete' | 'failed';
   id?: string;
@@ -62,7 +63,13 @@ export const waitForCustomVideoJob = async (
     if (!current.id) throw new Error('The custom video server returned a pending job without an ID.');
     options.onProgress?.(current.message || `Rendering video (${attempt + 1}/${maxPolls})...`);
     await sleep(intervalMs);
-    current = await poll(current.id);
+    const id = current.id;
+    try {
+      current = await retryCheck(() => poll(id), { sleep });
+    } catch (error) {
+      if (error instanceof Error && !error.message.includes(id)) error.message = `${error.message} (job ${id})`;
+      throw error;
+    }
   }
   if (current.status === 'pending') throw new Error('The custom video server did not finish before the polling limit.');
   if (current.status === 'failed') throw new Error(current.message || 'Custom video generation failed.');

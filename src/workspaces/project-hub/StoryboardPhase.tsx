@@ -1,4 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the StoryboardPhase block of the render. Everything it reads comes in as props.
+import { VersionsButton } from '../../components/VersionsButton';
+import { withTakeInUse } from '../../utils/shotTakes';
 import { formatCinemascopeLabel } from './aspectRatio';
 import { priceChip } from '../../services/priceLine';
 import { PriceLine } from '../../components/PriceLine';
@@ -498,7 +500,7 @@ export type StoryboardPhaseProps = {
   openLibraryPicker: (target: LibraryTarget) => void;
   openRelightForShot: (shotNumber: number) => void;
   openShotCompare: (shot: ShotPrompt) => void;
-  previewStoryboardPrompt: (shot: ShotPrompt) => string;
+  previewStoryboardText: (shot: ShotPrompt) => { prompt: string; later: string[] };
   previousShotMap: Map<number, ShotPrompt>;
   projectPath: string;
   pushUiStatus: (message: string) => void;
@@ -614,7 +616,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
   openLibraryPicker,
   openRelightForShot,
   openShotCompare,
-  previewStoryboardPrompt,
+  previewStoryboardText,
   previousShotMap,
   projectPath,
   pushUiStatus,
@@ -716,7 +718,8 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" laneKind="image" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
-                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <VersionsButton kind="shot-list" projectPath={projectPath} shots={shotPrompts} setShotPrompts={setShotPrompts} />
+                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onUseTake={(shotNumber, kind, url) => setShotPrompts((previous) => previous.map((entry) => (entry.shot === shotNumber ? withTakeInUse(entry, kind, url) : entry)))} onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {
@@ -1170,7 +1173,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                         height={236}
                                                                         className="w-full h-full"
                                                                         initialImage={shot.sketchUrl || shot.imageUrl}
-                                                                        onSave={(dataUrl) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: dataUrl, isSketching: false } : s))}
+                                                                        onSave={(dataUrl) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: dataUrl } : s))}
                                                                     />
                                                                     <button
                                                                         onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isSketching: false } : s))}
@@ -1178,6 +1181,14 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                     >
                                                                         Done
                                                                     </button>
+                                                                    {shot.sketchUrl && (
+                                                                        <button
+                                                                            onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sketchUrl: undefined, isSketching: false } : s))}
+                                                                            className="absolute top-2 left-2 text-xs bg-raised text-danger px-2 py-1 rounded"
+                                                                        >
+                                                                            Remove sketch
+                                                                        </button>
+                                                                    )}
                                                                 </div>
                                                             ) : (
                                                                 <>
@@ -1536,7 +1547,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                             />
                                                                         </div>
                                                                     </div>
-                                                                    <PromptPreview modelId={referenceImageModel} modelLabel={referenceModelName(referenceImageModel)} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
+                                                                    {(() => { const preview = previewStoryboardText(shot); return <PromptPreview modelId={referenceImageModel} modelLabel={referenceModelName(referenceImageModel)} prompt={preview.prompt} kind="image" final={{ later: preview.later }} />; })()}
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
                                                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle flex items-center gap-1">

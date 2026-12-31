@@ -2,6 +2,7 @@ import { parseCubeLut } from '../utils/lut';
 import { checkSha256, normalizeSha256 } from '../utils/sha256Check';
 import type { CubeLut } from '../types';
 import { MAX_INSTALL_LUTS, pluginLutId } from './pluginAssetState';
+import { createPluginStore, type LutBackend } from './pluginStore';
 
 /**
  * Plugin registry: install packs from GitHub (or a manifest URL), keep them in
@@ -92,35 +93,41 @@ export const subscribePlugins = (listener: () => void) => {
   };
 };
 
-export const loadInstalledPlugins = (): PluginRecord[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(INSTALLED_PLUGINS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((entry) => entry && typeof entry.id === 'string') : [];
-  } catch {
-    return [];
-  }
+const lutBackend = (): LutBackend<CubeLut> | null => {
+  if (typeof indexedDB === 'undefined') return null;
+  const run = <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+    const open = indexedDB.open('ai-video-plugin-luts', 1);
+    open.onupgradeneeded = () => { open.result.createObjectStore('luts', { keyPath: 'id' }); };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const transaction = db.transaction('luts', mode);
+      const request = work(transaction.objectStore('luts'));
+      transaction.oncomplete = () => { db.close(); resolve(request.result); };
+      transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('The browser database refused the LUT.')); };
+    };
+  });
+  return {
+    getAll: () => run('readonly', (store) => store.getAll()),
+    put: (id, lut) => run('readwrite', (store) => store.put({ id, lut })),
+    remove: (id) => run('readwrite', (store) => store.delete(id)),
+  };
 };
 
-const saveInstalledPlugins = (plugins: PluginRecord[]) => {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(INSTALLED_PLUGINS_STORAGE_KEY, JSON.stringify(plugins));
-  } catch (error) {
-    console.warn('Could not persist plugins', error);
-  }
-  notify();
-};
+const store = createPluginStore<CubeLut, PluginRecord>(INSTALLED_PLUGINS_STORAGE_KEY, () => (typeof window === 'undefined' ? null : window.localStorage), lutBackend(), () => notify());
+void store.hydrate().catch((error) => console.warn('Could not read the plugin LUTs', error));
+
+export const loadInstalledPlugins = (): PluginRecord[] => store.load();
 
 export const getInstalledPluginLuts = () =>
   loadInstalledPlugins()
     .filter((plugin) => plugin.enabled)
-    .flatMap((plugin) => plugin.luts.map((entry) => ({ ...entry, pluginId: plugin.id, pluginName: plugin.name })));
+    .flatMap((plugin) => plugin.luts.filter((entry) => entry.lut).map((entry) => ({ ...entry, pluginId: plugin.id, pluginName: plugin.name })));
 
 export const removePlugin = (id: string) => {
-  saveInstalledPlugins(loadInstalledPlugins().filter((plugin) => plugin.id !== id));
+  const removed = store.read().find((plugin) => plugin.id === id);
+  store.write(store.read().filter((plugin) => plugin.id !== id));
+  void store.forget((removed?.luts ?? []).map((entry) => entry.id));
 };
 
 /** Fetch one .cube file from an installed plugin and make it selectable in Color. */
@@ -142,20 +149,20 @@ export const addPluginLut = async (pluginId: string, assetId: string): Promise<{
   }
   const entry = { id: pluginLutId(pluginId, assetId), name: asset.name.replace(/\.cube$/i, ''), lut };
   // Read again: the list may have changed while the file was downloading.
-  saveInstalledPlugins(loadInstalledPlugins().map((record) => (
+  await store.save(store.read().map((record) => (
     record.id === pluginId ? { ...record, luts: [...record.luts.filter((item) => item.id !== entry.id), entry] } : record
   )));
   return { id: entry.id, name: entry.name };
 };
 
 export const removePluginLut = (pluginId: string, lutId: string) => {
-  saveInstalledPlugins(loadInstalledPlugins().map((record) => (
+  store.write(store.read().map((record) => (
     record.id === pluginId ? { ...record, luts: record.luts.filter((item) => item.id !== lutId) } : record
   )));
 };
 
 export const setPluginEnabled = (id: string, enabled: boolean) => {
-  saveInstalledPlugins(loadInstalledPlugins().map((plugin) => (plugin.id === id ? { ...plugin, enabled } : plugin)));
+  store.write(store.read().map((plugin) => (plugin.id === id ? { ...plugin, enabled } : plugin)));
 };
 
 // ---------------------------------------------------------------------------
@@ -389,8 +396,8 @@ export const installPlugin = async (preview: PluginPreview, onStatus?: (message:
     readme: preview.readme,
     source: preview.source,
   };
-  const existing = loadInstalledPlugins().filter((plugin) => plugin.id !== record.id);
-  saveInstalledPlugins([...existing, record]);
+  const existing = store.read().filter((plugin) => plugin.id !== record.id);
+  await store.save([...existing, record]);
   return record;
 };
 
@@ -398,6 +405,6 @@ export const updatePlugin = async (plugin: PluginRecord, onStatus?: (message: st
   const source = plugin.repo ? `https://github.com/${plugin.repo.owner}/${plugin.repo.name}` : plugin.homepage;
   const preview = await inspectGitHubPlugin(source, onStatus);
   const record = await installPlugin(preview, onStatus);
-  saveInstalledPlugins(loadInstalledPlugins().map((entry) => (entry.id === record.id ? { ...record, installedAt: plugin.installedAt, updatedAt: new Date().toISOString(), enabled: plugin.enabled } : entry)));
+  await store.save(store.read().map((entry) => (entry.id === record.id ? { ...record, installedAt: plugin.installedAt, updatedAt: new Date().toISOString(), enabled: plugin.enabled } : entry)));
   return record;
 };

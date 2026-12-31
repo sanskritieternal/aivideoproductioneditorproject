@@ -534,7 +534,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                 </div>
                                 <ExtraAssetsSection
                                     extraAssets={storyBible.extraAssets || null}
-                                    onChange={(next) => setStoryBible((prev) => ({ ...prev, extraAssets: next }))}
+                                    onChange={(update) => setStoryBible((prev) => ({ ...prev, extraAssets: update(prev.extraAssets || { assets: [] }) }))}
                                     references={references}
                                     shotPrompts={shotPrompts}
                                     storyTitle={storyBible.title}

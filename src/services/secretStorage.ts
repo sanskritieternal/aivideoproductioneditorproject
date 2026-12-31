@@ -27,6 +27,9 @@ const SECRET_KEY_PATTERNS: RegExp[] = [
   // A custom endpoint's key and a custom video server's auth value are kept in slots of their own (customEndpoints.ts, customVideoAdapter.ts).
   /^custom_endpoint_key_[A-Za-z0-9_.:-]+$/,
   /^custom_video_adapter_auth_v1$/,
+  // The speech key and the own voice server's key had names that matched nothing above (audit F-0466).
+  /^azure_speech_key$/,
+  /^voice_studio_server_key_v1$/,
   /^cloud_(?:dropbox|google)_auth_v1$/,
   /^cloud_client_config_v1$/,
   /^cloud_oauth_(?:verifier|state)_v1$/,

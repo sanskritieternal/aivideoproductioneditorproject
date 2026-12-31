@@ -25,7 +25,7 @@ Scene Map is for planning where people and cameras are in a scene and how they m
 3. Press **Character** (F) and **Camera** (C) and click to place them.
 4. Move the playhead, drag a character or camera, and press K to save the position.
 5. Open **Shot List** and check each shot.
-6. Press **Send all to storyboard**, or use **Export**.
+6. Press **Send all to storyboard**, or use **Export**. Each send takes a new camera picture of every shot, except a picture you saved with the Frame button. A shot keeps its link when Storyboard shots are inserted or renumbered.
 
 ## Plan the light
 1. Open **Lighting**. Choose a light and press **Add light**. It points at the first person.

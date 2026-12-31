@@ -11,6 +11,7 @@ import { VIDEO_RESOLUTION_LADDER, isVideoResolution } from '../config/videoResol
 import { AUDIO_POLICIES, isAudioPolicy } from './audioPolicy.ts';
 import { snapshotProjectNow } from './projectService.ts';
 import { beginBatchGuard } from './batchGuard.ts';
+import { checkSpend } from './spendGuard.ts';
 import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
 import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
 import { findingLine, planFindings, ruleShotOf } from './cameraRuleChecks.ts';
@@ -89,6 +90,7 @@ export const shortError = (error: unknown, max = 400) => {
 };
 
 const asString = (value: unknown) => (typeof value === 'string' ? value : undefined);
+const asCancelCheck = (value: unknown) => (typeof value === 'function' ? value as () => boolean : undefined);
 const asStringArray = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 
@@ -967,7 +969,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         paths: strList('Absolute paths of individual package files, instead of or in addition to folderPath.'),
         files: { type: 'array', items: { type: 'object', properties: { name: str('File name, e.g. "02_Production_Bible.md" — the name decides what the file is read as.'), text: str('Full file contents.') }, required: ['name', 'text'] }, description: 'Package files passed inline, for agents that cannot give the editor a path.' },
         apply: { type: 'boolean', description: 'true = write the package into the project. Default false = preview only.' },
-        replaceShots: { type: 'boolean', description: 'With apply: drop storyboard shots the package does not list. Default false (keep them, merge by shot number).' },
+        replaceShots: { type: 'boolean', description: 'With apply: drop storyboard shots the package does not list. Default false (keep them). Shots are matched by scene heading and line, or by number for a package without scene headings.' },
       },
     },
   },
@@ -1171,7 +1173,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_plan_outfits',
-    description: 'Let the editor plan a character\'s outfits from the script (its own wardrobe planner) and render them from the base reference. Use project_upsert_outfits instead to design them yourself.',
+    description: 'Let the editor plan a character\'s outfits from the script (its own wardrobe planner) and render them from the base reference. Use project_upsert_outfits instead to design them yourself. Spends provider credits.',
     parameters: { type: 'object', properties: { referenceName: str('Character name.'), referenceId: str('Character id.'), count: num('How many outfits (1–8).') } },
   },
   {
@@ -1266,7 +1268,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_review_continuity',
-    description: 'Visual continuity review of rendered frames: a vision model compares each frame with the frames before and after it ON SCREEN and with the cast, outfit and location references — identity, wardrobe colours, props, location, lighting, 180° screen direction, eyelines, staging, text, framing. Returns a score, issues, a concrete promptFix and, when the shot needs the other side of the room, reverseAngle {yaw}. The review is stored on the shot card.',
+    description: 'Visual continuity review of rendered frames: a vision model compares each frame with the frames before and after it ON SCREEN and with the cast, outfit and location references — identity, wardrobe colours, props, location, lighting, 180° screen direction, eyelines, staging, text, framing. Returns a score, issues, a concrete promptFix and, when the shot needs the other side of the room, reverseAngle {yaw}. The review is stored on the shot card. Spends provider credits.',
     parameters: { type: 'object', properties: { shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers with frames.' } }, required: ['shots'] },
   },
   {
@@ -1285,17 +1287,17 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_generate_reference_angle',
-    description: 'Render one new view of a location (or character/prop) from a camera yaw and store it with the reference\'s angles — e.g. yaw 180 for the reverse side of a room for a reverse shot. Shots with that cameraYaw then render against this view.',
+    description: 'Render one new view of a location (or character/prop) from a camera yaw and store it with the reference\'s angles — e.g. yaw 180 for the reverse side of a room for a reverse shot. Shots with that cameraYaw then render against this view. Spends provider credits.',
     parameters: { type: 'object', properties: { referenceName: str('Reference name.'), referenceId: str('Reference id.'), yaw: num('Camera yaw in degrees, -180..180 (180 = reverse).'), note: str('What the new view must show.') }, required: ['yaw'] },
   },
   {
     name: 'project_generate_character_sheet',
-    description: 'Render a three-view reference sheet for a cast member: full-body front with the face hidden, full-body back, and a front close-up, on seamless grey. Uses the base image as identity when there is one. Storyboard frames then use the sheet as this character\'s reference.',
+    description: 'Render a three-view reference sheet for a cast member: full-body front with the face hidden, full-body back, and a front close-up, on seamless grey. Uses the base image as identity when there is one. Storyboard frames then use the sheet as this character\'s reference. Spends provider credits.',
     parameters: { type: 'object', properties: { referenceName: str('Character name.'), referenceId: str('Character id.'), model: str('Optional: seedream-v5-pro-fal-edit (default), nano-banana-2-fal-edit, gpt-image-2-fal-edit, or "project" for the project reference model.') } },
   },
   {
     name: 'project_creature_workshop',
-    description: 'Build a creature the way a creature shop does: (1) sculpt it in grey clay (shape only), (2) photograph a real face to borrow (an animal or person), (3) shoot a macro swatch of a real material for each body part, (4) combine clay + face + swatches in Seedream 5.0 Pro as a plain flash makeup-test photo. Fields you pass are saved on the character first; then the steps run in order. Each step is a paid picture.',
+    description: 'Build a creature the way a creature shop does: (1) sculpt it in grey clay (shape only), (2) photograph a real face to borrow (an animal or person), (3) shoot a macro swatch of a real material for each body part, (4) combine clay + face + swatches in Seedream 5.0 Pro as a plain flash makeup-test photo. Fields you pass are saved on the character first; then the steps run in order. Each step is a paid picture. Spends provider credits.',
     parameters: {
       type: 'object',
       properties: {
@@ -1363,7 +1365,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_generate_reference_image',
-    description: 'Render (or re-render) the image of one character, location, product or prop with the selected image model (or the one you pass). An existing image is used as the base, so instruction can describe a change ("same face, add a leather jacket").',
+    description: 'Render (or re-render) the image of one character, location, product or prop with the selected image model (or the one you pass). An existing image is used as the base, so instruction can describe a change ("same face, add a leather jacket"). Spends provider credits.',
     parameters: {
       type: 'object',
       properties: {
@@ -1409,7 +1411,7 @@ export type ProjectAgentState = {
 export type ProjectAgentAutomation = {
   writeProjectScript: (payload: { prompt: string; length?: any; mode?: 'fast' | 'slow' }) => Promise<{ detail: string }>;
   improveProjectScript: (payload?: { instruction?: string }) => Promise<{ detail: string }>;
-  generateProjectConcepts: (payload?: { limit?: number }) => Promise<{ detail: string }>;
+  generateProjectConcepts: (payload?: { limit?: number; isCancelled?: () => boolean }) => Promise<{ detail: string }>;
   generateEnvironmentAngles: (payload?: { environmentName?: string }) => Promise<{ detail: string }>;
   runDirectorPass: () => Promise<{ detail: string }>;
   applyDirectorTreatment: () => Promise<{ detail: string }>;
@@ -1424,8 +1426,8 @@ export type ProjectAgentAutomation = {
   generateShotImage: (payload: { shot: number }) => Promise<{ detail: string }>;
   generateShotVideo: (payload: { shot: number }) => Promise<{ detail: string }>;
   /** The finishing steps of an Autonomous run (autonomousFinish.ts). `check` only reports what is waiting. */
-  recordNarration?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
-  buildSoundtrack?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  recordNarration?: (payload: { check?: boolean; isCancelled?: () => boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
+  buildSoundtrack?: (payload: { check?: boolean; isCancelled?: () => boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   assembleRoughCut?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   renderFinalVideo?: (payload: { check?: boolean }) => Promise<{ pending: number; detail?: string; problem?: string }>;
   generateReferenceImage: (payload: { referenceId: string; instruction?: string }) => Promise<{ detail: string }>;
@@ -2366,10 +2368,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         for (let attempt = 0; attempt < 30 && (await ctx.automation('storyboard')).getStoryboardOptions().autoRefine !== args.autoRefine; attempt += 1) await ctx.settle();
       }
       const results = [];
+      // "Most items per batch": one request is one batch; a caller that sends a step in parts says what it already sent.
+      let submitted = Math.max(0, Math.floor(Number(args.__runItems) || 0));
       for (const shot of shots) {
         if (typeof args.__isCancelled === 'function' && args.__isCancelled()) break;
         const before = state().shotPrompts.find((entry) => entry.shot === shot);
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
+        const limit = checkSpend({ runItems: submitted });
+        if (!limit.ok) { results.push({ shot, ok: false, error: limit.reason }); continue; }
+        submitted += 1;
         try {
           const bindings = await ctx.automation('storyboard');
           const { detail } = await withTimeout(
@@ -2387,7 +2394,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           results.push({ shot, ok: false, model: imageModelLabel, error: shortError(error) });
         }
       }
-      return { results, model: imageModelLabel, hint: 'Use project_view_image to look at a frame.' };
+      return { results, submitted, model: imageModelLabel, hint: 'Use project_view_image to look at a frame.' };
     },
 
     project_review_continuity: async (args: Record<string, unknown>) => {
@@ -2532,12 +2539,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_record_narration: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
       if (!bindings.recordNarration) throw new Error('This editor cannot record the narration from here.');
-      return bindings.recordNarration({ check: args.check === true });
+      return bindings.recordNarration({ check: args.check === true, isCancelled: asCancelCheck(args.__isCancelled) });
     },
     project_build_soundtrack: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
       if (!bindings.buildSoundtrack) throw new Error('This editor cannot build the soundtrack from here.');
-      return bindings.buildSoundtrack({ check: args.check === true });
+      return bindings.buildSoundtrack({ check: args.check === true, isCancelled: asCancelCheck(args.__isCancelled) });
     },
     project_render_final_video: async (args: Record<string, unknown>) => {
       const bindings = await ctx.automation('filming');
@@ -2574,11 +2581,16 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         }
       }
       const results = [];
+      // "Most items per batch": one request is one batch; a caller that sends a step in parts says what it already sent.
+      let submitted = Math.max(0, Math.floor(Number(args.__runItems) || 0));
       try {
       for (const shot of shots) {
         if (typeof args.__isCancelled === 'function' && args.__isCancelled()) break;
         const before = state().shotPrompts.find((entry) => entry.shot === shot);
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
+        const limit = checkSpend({ runItems: submitted });
+        if (!limit.ok) { results.push({ shot, ok: false, error: limit.reason }); continue; }
+        submitted += 1;
         try {
           const bindings = await ctx.automation('filming');
           const { detail } = await withTimeout(
@@ -2604,7 +2616,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       } finally {
         if (restoreAutoRefine) await restoreAutoRefine().catch(() => undefined);
       }
-      const base = { results, model: videoModelLabel };
+      const base = { results, submitted, model: videoModelLabel };
       return appliedAutoRefine === undefined ? base : { ...base, autoRefine: appliedAutoRefine };
     },
 
@@ -2630,7 +2642,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (!task || !phaseFor[task]) throw new Error(`task must be one of ${Object.keys(phaseFor).join(', ')}.`);
       const bindings = await ctx.automation(phaseFor[task]);
       switch (task) {
-        case 'concepts': return bindings.generateProjectConcepts({ limit });
+        case 'concepts': return bindings.generateProjectConcepts({ limit, isCancelled: asCancelCheck(args.__isCancelled) });
         case 'environment_angles': return bindings.generateEnvironmentAngles({ environmentName: asString(args.environmentName) });
         case 'director_pass': return bindings.runDirectorPass();
         case 'apply_director_treatment': return bindings.applyDirectorTreatment();
@@ -2646,7 +2658,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
   };
 
-  return withBackgroundJobs(tools, () => ctx.getState().shotPrompts);
+  return withBackgroundJobs(tools, () => ctx.getState().shotPrompts, () => ctx.getState().projectPath);
 };
 
 
@@ -2679,6 +2691,7 @@ const jobSize = (tool: string, args: Record<string, unknown>) => {
 export const withBackgroundJobs = (
   tools: Record<string, (args: any) => Promise<unknown>>,
   getShots: () => ShotPrompt[],
+  getProjectPath: () => string | null = () => null,
 ): Record<string, (args: any) => Promise<unknown>> => {
   const jobs = new Map<string, AgentJob>();
   const wrapped: Record<string, (args: any) => Promise<unknown>> = { ...tools };
@@ -2710,7 +2723,11 @@ export const withBackgroundJobs = (
           throw new Error(`Shot(s) ${shots.filter((shot) => busyJob.shots?.includes(shot)).join(', ')} are already rendering in job ${busyJob.id}; wait for it (project_job_status) before re-rendering them.`);
         }
       }
-      if (!background) { const result = await run(args); await saveSoon(); return result; }
+      // Once another project is open, a generation started here sends nothing more (audit F-0011).
+      const startedIn = getProjectPath();
+      const asked = asCancelCheck(args.__isCancelled);
+      const left = () => Boolean(startedIn) && getProjectPath() !== startedIn;
+      if (!background) { const result = await run({ ...args, __isCancelled: () => left() || Boolean(asked?.()) }); await saveSoon(); return result; }
       const current = getShots();
       const job: AgentJob = {
         id: `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2722,7 +2739,7 @@ export const withBackgroundJobs = (
       };
       jobs.set(job.id, job);
       const endGuard = beginBatchGuard();
-      run({ ...args, __isCancelled: () => job.cancelRequested === true }).then((result) => {
+      run({ ...args, __isCancelled: () => left() || job.cancelRequested === true }).then((result) => {
         job.status = job.cancelRequested ? 'cancelled' : 'done';
         job.result = result;
         return saveSoon();

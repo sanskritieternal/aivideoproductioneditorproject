@@ -1,6 +1,35 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-contextBridge.exposeInMainWorld('electron', {
+// Background runs (plan 109). A run window gets no agent connection, so it cannot take over the editor window's.
+const isRunWindow = new URLSearchParams(window.location.search).has('run');
+const listen = (channel, handler) => {
+  const listener = (_event, payload) => handler(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+};
+const runs = {
+  start: (payload) => ipcRenderer.invoke('runs:start', payload),
+  list: () => ipcRenderer.invoke('runs:list'),
+  control: (payload) => ipcRenderer.invoke('runs:control', payload),
+  setLanes: (counts) => ipcRenderer.send('runs:lanes', counts),
+  onChanged: (handler) => listen('runs:changed', handler),
+  onAsk: (handler) => listen('runs:ask', handler),
+  answer: (payload) => ipcRenderer.send('runs:answer', payload),
+  workerInfo: () => ipcRenderer.invoke('runs:workerInfo'),
+  workerReady: () => ipcRenderer.send('runs:workerReady'),
+  onExecute: (handler) => listen('runs:execute', handler),
+  onAbort: (handler) => listen('runs:abort', handler),
+  reportRequest: (request) => ipcRenderer.send('runs:request', request),
+  publish: (payload) => ipcRenderer.invoke('runs:publish', payload),
+  progress: (payload) => ipcRenderer.send('runs:progress', payload),
+  onPauseRequest: (handler) => listen('runs:pauseRequest', handler),
+  resolve: (payload) => ipcRenderer.invoke('runs:resolve', payload),
+  spent: (spent) => ipcRenderer.send('runs:spent', spent),
+  onSpent: (handler) => listen('runs:spent', handler),
+};
+
+const api = {
+  runs,
   app: {
     // Fired when the window is about to close so the renderer can save the open project first
     // (autosave is debounced; without this, closing the app shortly after an edit could lose
@@ -12,6 +41,9 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('app:beforeClose', handler);
     },
     confirmReadyToClose: () => ipcRenderer.send('app:readyToClose'),
+    stillClosing: () => ipcRenderer.send('app:stillClosing'),
+    cancelClose: () => ipcRenderer.send('app:closeCancelled'),
+    askClose: (payload) => ipcRenderer.invoke('app:askClose', payload),
   },
   media: {
     stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
@@ -48,6 +80,7 @@ contextBridge.exposeInMainWorld('electron', {
     probeFolder: (payload) => ipcRenderer.invoke('project:probe', payload),
     initFolder: (payload) => ipcRenderer.invoke('project:init', payload),
     saveProject: (payload) => ipcRenderer.invoke('project:save', payload),
+    downloadPicture: (payload) => ipcRenderer.invoke('project:downloadPicture', payload),
     loadProject: (payload) => ipcRenderer.invoke('project:load', payload),
     listProjectHistory: (payload) => ipcRenderer.invoke('project:historyList', payload),
     mediaScan: (payload) => ipcRenderer.invoke('project:mediaScan', payload),
@@ -61,6 +94,7 @@ contextBridge.exposeInMainWorld('electron', {
     statProject: (payload) => ipcRenderer.invoke('project:stat', payload),
     readProjectFile: (payload) => ipcRenderer.invoke('project:readProjectFile', payload),
     writeProjectFile: (payload) => ipcRenderer.invoke('project:writeProjectFile', payload),
+    copyProjectFile: (payload) => ipcRenderer.invoke('project:copyProjectFile', payload),
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
     trashFolder: (payload) => ipcRenderer.invoke('project:trashFolder', payload),
     statSummary: (payload) => ipcRenderer.invoke('project:statSummary', payload),
@@ -90,6 +124,8 @@ contextBridge.exposeInMainWorld('electron', {
     bakeDir: (payload) => ipcRenderer.invoke('fx:bakeDir', payload),
     resolveSource: (payload) => ipcRenderer.invoke('fx:resolveSource', payload),
     bakeImage: (payload) => ipcRenderer.invoke('fx:bakeImage', payload),
+    sourceCopy: (payload) => ipcRenderer.invoke('fx:sourceCopy', payload),
+    removeSourceCopy: (payload) => ipcRenderer.invoke('fx:removeSourceCopy', payload),
     bakeVideoBegin: (payload) => ipcRenderer.invoke('fx:bakeVideoBegin', payload),
     bakeVideoFrame: (payload) => ipcRenderer.invoke('fx:bakeVideoFrame', payload),
     bakeVideoEnd: (payload) => ipcRenderer.invoke('fx:bakeVideoEnd', payload),
@@ -336,8 +372,15 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('localModels:progress', handler);
     },
   },
+  /** The "local only" switch (electron/local-only.js). */
+  localOnly: {
+    get: () => ipcRenderer.invoke('localOnly:get'),
+    set: (value) => ipcRenderer.invoke('localOnly:set', value),
+  },
   studioTools: {
     register: (tools) => ipcRenderer.invoke('studioTools:register', tools),
+    /** Read or set whether agents get the small tool list. */
+    smallList: (value) => ipcRenderer.invoke('studioTools:smallList', value),
     onCall: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('studioTools:call', handler);
@@ -448,4 +491,11 @@ contextBridge.exposeInMainWorld('electron', {
     setup: (payload) => ipcRenderer.invoke('surfaceMaps:setup', payload),
     process: (payload) => ipcRenderer.invoke('surfaceMaps:process', payload),
   },
-});
+};
+
+if (isRunWindow) {
+  // Without this the run window registers as the window agent tools act in.
+  delete api.studioTools;
+  delete api.studioConnect;
+}
+contextBridge.exposeInMainWorld('electron', api);

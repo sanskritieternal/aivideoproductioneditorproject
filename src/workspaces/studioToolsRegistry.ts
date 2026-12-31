@@ -52,6 +52,8 @@ export type StudioToolEntry = {
   modes?: readonly UIMode[];
   /** Prefixes of the MCP tools that operate this screen (for the page index). */
   mcpPrefixes?: readonly string[];
+  /** Stays open (hidden) once visited, so work running on it goes on while another page is shown. */
+  keepAlive?: boolean;
   /** Lazy import of the screen: `() => import('../reel/ReelMakerWorkspace')`. */
   load: () => Promise<{ default: React.ComponentType<StudioToolProps> }>;
 };
@@ -91,6 +93,7 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: [],
     load: () => import('../explainer/ExplainerWorkspace'),
+    keepAlive: true,
   },
   {
     id: 'AI_CLIPPING',

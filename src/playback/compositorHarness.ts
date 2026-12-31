@@ -224,7 +224,8 @@ export function buildScenarios(): Scenario[] {
         steps: [{ playhead: 1, isPlaying: false }, { playhead: 2, isPlaying: true }, { playhead: 5, isPlaying: false }, { playhead: 5.5, isPlaying: false }],
     });
     scenarios.push({
-        ...plain, name: 'text overlays',
+        // Title sizes are written for 1080 lines, so this one draws at 1080.
+        ...plain, name: 'text overlays', width: 1920, height: 1080,
         clips: [
             baseClip('c1', 'V1', 'm1', 0, 4),
             baseClip('t1', 'V2', 'i1', 0.5, 3.5, {

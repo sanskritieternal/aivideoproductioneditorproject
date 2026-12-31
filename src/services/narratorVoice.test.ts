@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estimateSpeechSeconds, isNarratorVoice, modelVoiceWarning, shotsToRecord } from './narratorVoice.ts';
+import { characterLinesNote, estimateSpeechSeconds, isNarratorVoice, modelVoiceWarning, shotsToRecord } from './narratorVoice.ts';
 
 const shots = (count: number, extra: Record<string, unknown> = {}) => Array.from({ length: count }, (_, index) => ({ shot: index + 1, voiceoverText: `Line ${index + 1}.`, ...extra }));
 
@@ -30,4 +30,16 @@ test('a narrator voice needs a known provider', () => {
 test('speech length is estimated from the word count', () => {
   assert.equal(estimateSpeechSeconds('one two three four five'), 2);
   assert.equal(estimateSpeechSeconds(''), 0);
+});
+
+test('a line said on screen is not recorded by the narrator, also when all are redone', () => {
+  const shots = [
+    { shot: 1, voiceoverText: 'The farm woke early.', speakerType: 'narrator' },
+    { shot: 2, voiceoverText: 'Where is my hat?', speakerType: 'character' },
+    { shot: 3, voiceoverText: 'Nobody knew.' },
+  ];
+  assert.deepEqual(shotsToRecord(shots).map((s) => s.shot), [1, 3]);
+  assert.deepEqual(shotsToRecord(shots, true).map((s) => s.shot), [1, 3]);
+  assert.match(characterLinesNote(shots), /^1 character line is left out/);
+  assert.equal(characterLinesNote(shots.slice(0, 1)), '');
 });

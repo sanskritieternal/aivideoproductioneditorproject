@@ -23,6 +23,8 @@ The Voice page turns text into speech. You can add the clips to Media, to the ti
 6. For storyboard shots, use **Record missing lines**, then **Place under shots**.
 
 ## Good to know
+- Your script, the clips and a batch that is still running stay when you open another page. **Stop** is there when you come back, and each clip goes into the voice history as soon as it is made. The typed script is also kept after a restart.
+- A dub is made as one clip per line, so **Place the dub** can find each line.
 - The bar at the top holds the engine tabs, **Character voices** and **Speak**, so the main button is always in the same place.
 - Edge, Windows, Local, speaker tools and offline transcription need the desktop app.
 - Edge voices need no key but use an unofficial Microsoft service that can change.

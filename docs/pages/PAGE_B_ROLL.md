@@ -33,3 +33,5 @@ B-roll is the extra picture you see while someone speaks. This page finds free s
 - Both services let you use the videos for free, but each has its own rules. Read the licence that is linked under the results.
 - Simple English words find the most.
 - An AI clip goes to the media bin first. Put it on the timeline from the list **In this project**.
+
+When you open another project, the lines and their times are cleared. A clip that is still being made goes to the project you asked for it in.

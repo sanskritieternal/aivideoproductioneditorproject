@@ -32,7 +32,7 @@ export const outputFolderFor = (scriptFolder: string) => `${trimSlash(trimSlash(
 
 const projectFolderReader = (): ScriptFolderReader => ({
   hasShots: async (path) => {
-    try { return Boolean((await loadProjectFromFolder(path)).projectHub?.shotPrompts?.length); } catch { return false; }
+    try { return Boolean((await loadProjectFromFolder(path, { listing: true })).projectHub?.shotPrompts?.length); } catch { return false; }
   },
   listDir: async (dirPath) => {
     const listDir = (window.electron as { mediaBrowse?: { listDir?: (payload: { dirPath: string }) => Promise<{ ok: boolean; entries?: Array<{ name: string; path: string; isDir: boolean }> }> } } | undefined)?.mediaBrowse?.listDir;
@@ -62,10 +62,49 @@ export const buildOutputReport = (info: { projectPath: string; scriptFolder: str
   ].join('\n');
 };
 
+/** Saves a run's pictures, clips and report next to its script folder. */
+export const exportAutonomousOutput: AutonomousDeps['exportOutput'] = async ({ projectPath, scriptFolder, shots, references, log }) => {
+  const outputDir = outputFolderFor(scriptFolder);
+  // This run's pictures and clips go into a folder of their own (APP-1142); the report is also kept in Output itself, newest first.
+  const runDir = outputRunFolder(outputDir, new Date());
+  for (const shot of shots) {
+    const label = `shot-${String(shot.shot).padStart(3, '0')}`;
+    const frame = shot.imageUrl || shot.startFrameUrl;
+    if (frame) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
+    if (shot.videoUrl) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
+  }
+  const report = buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() });
+  await writeProjectMetaFile(runDir, 'run_report.md', report);
+  await writeProjectMetaFile(outputDir, 'run_report.md', report);
+};
+
+/** The script folder is found in the project; it is asked for only when the project has neither shots nor script files. */
+export const prepareScriptFolders = async (paths: string[]): Promise<{ ready: string[]; links: Record<string, string> }> => {
+  const links = readLinks();
+  const ready: string[] = [];
+  const skipped: string[] = [];
+  for (const path of paths) {
+    if (!links[path]) {
+      const found = await resolveScriptFolder(path, projectFolderReader());
+      if (found) { ready.push(path); links[path] = found; writeLinks(links); continue; }
+      notify(`This project has no script yet. Choose its script folder:\n${path}`);
+      const picked = await selectProjectFolder();
+      if (!picked) { skipped.push(path); continue; }
+      links[path] = picked;
+      writeLinks(links);
+    }
+    ready.push(path);
+  }
+  if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
+  return { ready, links };
+};
+
 type RunnerRefs = {
   tools: AutonomousDeps['tools'];
   getState: AutonomousDeps['getState'];
 };
+
+const STOP_NOTICE = 'Stopping: nothing more is sent. A picture or clip already sent to the provider may still be finished and charged.';
 
 export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const [snapshot, setSnapshot] = useState<AutonomousQueueSnapshot | null>(null);
@@ -86,23 +125,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const run = useCallback(async (paths: string[]) => {
     setBusy(true);
     try {
-      // The script folder is found in the project; it is asked for only when the project has neither shots nor script files.
-      const links = readLinks();
-      const ready: string[] = [];
-      const skipped: string[] = [];
-      for (const path of paths) {
-        if (!links[path]) {
-          const found = await resolveScriptFolder(path, projectFolderReader());
-          if (found) { ready.push(path); links[path] = found; writeLinks(links); continue; }
-          notify(`This project has no script yet. Choose its script folder:\n${path}`);
-          const picked = await selectProjectFolder();
-          if (!picked) { skipped.push(path); continue; }
-          links[path] = picked;
-          writeLinks(links);
-        }
-        ready.push(path);
-      }
-      if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
+      const { ready } = await prepareScriptFolders(paths);
       if (!ready.length) return;
 
       // A run is already going: the new projects join its list and run after the ones before them.
@@ -144,6 +167,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
             getState,
             scriptFolderFor: (projectPath) => readLinks()[projectPath] || null,
             checkpoint: () => checkpoint(path),
+            isCancelled: () => stopRef.current || stoppedProjectsRef.current.has(path),
             // Project Setup's "Pause for my OK": the choice saved for this project decides whether the run waits here.
             beforeStep: (step) => {
               const mode = readProjectHubUiPrefs(path.trim().toLowerCase()).setup?.pauseMode ?? 'step';
@@ -165,20 +189,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
               setHoldReason(null);
               return ended() ? 'stop' : 'retry';
             },
-            exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
-              const outputDir = outputFolderFor(scriptFolder);
-              // This run's pictures and clips go into a folder of their own (APP-1142); the report is also kept in Output itself, newest first.
-              const runDir = outputRunFolder(outputDir, new Date());
-              for (const shot of shots) {
-                const label = `shot-${String(shot.shot).padStart(3, '0')}`;
-                const frame = shot.imageUrl || shot.startFrameUrl;
-                if (frame) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
-                if (shot.videoUrl) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
-              }
-              const report = buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() });
-              await writeProjectMetaFile(runDir, 'run_report.md', report);
-              await writeProjectMetaFile(outputDir, 'run_report.md', report);
-            },
+            exportOutput: exportAutonomousOutput,
           });
         },
       });
@@ -192,9 +203,16 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
 
   const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
   const resume = useCallback(() => { holdRef.current = false; setHoldReason(null); queueRef.current?.resume(); }, []);
-  const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; setHoldReason(null); queueRef.current?.stop(); }, []);
+  const stop = useCallback(() => {
+    if (['running', 'pausing'].includes(queueRef.current?.snapshot().status ?? '')) notify(STOP_NOTICE, { tone: 'info' });
+    stopRef.current = true; holdRef.current = false; setHoldReason(null); queueRef.current?.stop(); }, []);
   const retryProject = useCallback((path: string) => { stoppedProjectsRef.current.delete(path); queueRef.current?.retryProject(path); }, []);
-  const stopProject = useCallback((path: string) => queueRef.current?.stopProject(path) ?? false, []);
+  const stopProject = useCallback((path: string) => {
+    const working = queueRef.current?.snapshot().projects.find((item) => item.path === path)?.status === 'running';
+    const stopped = queueRef.current?.stopProject(path) ?? false;
+    if (stopped && working) notify(STOP_NOTICE, { tone: 'info' });
+    return stopped;
+  }, []);
   const holdProject = useCallback((path: string) => queueRef.current?.holdProject(path) ?? false, []);
   const releaseProject = useCallback((path: string) => queueRef.current?.releaseProject(path) ?? false, []);
   const relinkScriptFolder = useCallback(async (path: string) => {

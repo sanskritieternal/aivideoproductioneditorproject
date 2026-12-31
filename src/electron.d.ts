@@ -35,7 +35,7 @@ declare global {
                 confirmReadyToClose: () => void;
             };
             brandKits?: {
-                load: () => Promise<{ kits: unknown[] }>;
+                load: () => Promise<{ kits: unknown[]; damaged?: boolean }>;
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };
@@ -270,6 +270,8 @@ declare global {
             fx?: {
                 bakeDir: (payload: { folderPath: string; name: string; extension?: string }) => Promise<{ ok: boolean; dir?: string; path?: string; url?: string; error?: string }>;
                 resolveSource: (payload: { folderPath: string; media: unknown }) => Promise<{ ok: boolean; path?: string; error?: string }>;
+                sourceCopy: (payload: { folderPath: string; name: string; media: unknown; start: number; duration: number }) => Promise<{ ok: boolean; path?: string; url?: string; error?: string }>;
+                removeSourceCopy: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean; error?: string }>;
                 bakeImage: (payload: { folderPath: string; name: string; bytes: Uint8Array; ext?: 'png' | 'exr' }) => Promise<{ ok: boolean; path?: string; url?: string; error?: string }>;
                 bakeVideoBegin: (payload: { folderPath: string; name: string; width: number; height: number; fps: number; audioMedia?: unknown; audioStart?: number; audioDuration?: number }) => Promise<{ ok: boolean; sessionId?: string; error?: string }>;
                 bakeVideoFrame: (payload: { sessionId: string; pixels: Uint8Array }) => Promise<{ ok: boolean; error?: string }>;
@@ -472,7 +474,7 @@ declare global {
                     version?: string | null;
                     error?: string | null;
                 }>;
-                setup: (payload: { repoPath?: string | null }) => Promise<{
+                setup: (payload: { repoPath?: string | null; byAgent?: boolean }) => Promise<{
                     ready: boolean;
                     available: boolean;
                     repoPath?: string | null;
@@ -482,6 +484,7 @@ declare global {
                     error?: string | null;
                 }>;
                 process: (payload: {
+                    byAgent?: boolean;
                     repoPath: string;
                     projectPath?: string | null;
                     source: {
@@ -530,7 +533,7 @@ declare global {
                     depthGradientReady?: boolean;
                     error?: string | null;
                 }>;
-                setup: (payload: { repoPath?: string | null }) => Promise<{
+                setup: (payload: { repoPath?: string | null; byAgent?: boolean }) => Promise<{
                     ready: boolean;
                     available: boolean;
                     repoPath?: string | null;
@@ -542,6 +545,7 @@ declare global {
                     error?: string | null;
                 }>;
                 process: (payload: {
+                    byAgent?: boolean;
                     repoPath?: string | null;
                     projectPath?: string | null;
                     source: {

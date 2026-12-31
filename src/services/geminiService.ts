@@ -1,3 +1,4 @@
+import { usablePrompt } from './aiAnswer.ts';
 import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, type FunctionDeclaration } from "@google/genai";
 import { GEMINI_MODEL } from '../data/modelLifecycle.ts';
 import { interactionMedia, nanoBanana3Request, omniVideoRequest, speechRequest, speechWavBytes } from './geminiInteractions.ts';
@@ -1232,6 +1233,7 @@ export const editImage = async (prompt: string, image: { base64: string; mimeTyp
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
+                recordUsage({ provider: 'gemini', model, kind: 'image', units: 1, unitLabel: 'image', note: 'Gemini image edit' });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `edit-${Date.now()}`,
@@ -1514,7 +1516,8 @@ export const runChat = async (
     tools?: FunctionDeclaration[],
     systemInstruction?: string,
     /** `backend: 'local'` answers with the local model; a `model` with the Gemini backend forces that Gemini model. */
-    options?: { backend?: 'gemini' | 'local'; model?: string },
+    /** `images` go with the last message the user typed. */
+    options?: { backend?: 'gemini' | 'local'; model?: string; images?: { mimeType: string; data: string }[] },
 ): Promise<GenerateContentResponse> => {
     const useLocal = options?.backend === 'local';
     if (useLocal && !isLocalLlmReady()) throw new Error('No local model is set up. Choose one in Local AI, or pick another provider.');
@@ -1593,6 +1596,12 @@ export const runChat = async (
             return null;
         })
         .filter(Boolean);
+    if (options?.images?.length) {
+        const typed = [...contents].reverse().find((entry) => entry.role === 'user' && entry.parts.some((part: any) => typeof part.text === 'string'));
+        const imageParts = options.images.map((image) => ({ inlineData: image }));
+        if (typed) typed.parts = [...typed.parts, ...imageParts];
+        else contents.push({ role: 'user', parts: imageParts });
+    }
 
     let model: string;
     let config: any = {};
@@ -3747,22 +3756,11 @@ const generateImageWithReferencesInner = async (
         }
     }
 
-    // Fallback logic if the first attempt fails
-    console.warn("Image generation with references failed. Retrying without references as a fallback.");
-    try {
-        const fallbackImage = await generateImageWithNanoInner(prompt, {
-            aspectRatio: config?.aspectRatio || '16:9',
-            imageSize: config?.imageSize || '1K',
-            model: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : undefined,
-            usage: config?.usage,
-        });
-        // Prepend name to indicate it's a fallback
-        fallbackImage.name = `(fallback)_${fallbackImage.name}`;
-        return fallbackImage;
-    } catch (fallbackError) {
-        console.error("Fallback image generation also failed:", fallbackError);
-        throw new Error("Image generation failed.");
-    }
+    // No picture came back. The words alone are not sent again: that would drop the references and the sketch, change the
+    // chosen model and be paid for a second time (audit F-0394).
+    const said = candidate?.content?.parts?.map((part) => part.text || '').join(' ').trim().slice(0, 300);
+    const reason = said || response.promptFeedback?.blockReason || candidate?.finishReason || 'no reason given';
+    throw new Error(`The model returned no picture (${reason}). Nothing was sent without your references; change the prompt, the pictures or the model and try again.`);
 };
 
 export const generateImageWithReferences = (
@@ -3786,7 +3784,7 @@ export const generateMotionPromptForShot = async (
     const content = buildMotionPromptRequest(script, shotNumber, shotDescription, stylePrompt, aspectRatioGuidance);
 
     if (shouldUseReplicateForGoogleModels()) {
-        return generateTextWithGemini3ProReplicate(content);
+        return usablePrompt(await generateTextWithGemini3ProReplicate(content), 'motion prompt');
     }
 
     const ai = getAiClient();
@@ -3794,7 +3792,7 @@ export const generateMotionPromptForShot = async (
         model: GEMINI_TEXT_MODEL_PRO,
         contents: content,
     }));
-    return response.text;
+    return usablePrompt(response.text, 'motion prompt');
 };
 
 export const getAudioSuggestions = async (timelineClips: any[], mediaItems: MediaItem[]): Promise<string> => {
@@ -4226,6 +4224,7 @@ export const generateMoviePoster = async (bible: StoryBible, references: Referen
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
+                recordUsage({ provider: 'gemini', model: 'gemini-3-pro-image', kind: 'image', units: 1, unitLabel: 'image', note: 'Movie poster' });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `poster-${Date.now()}`,

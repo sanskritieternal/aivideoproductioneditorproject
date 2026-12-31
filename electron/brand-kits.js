@@ -103,19 +103,30 @@ const sanitizeKits = (value, root, exists = fs.existsSync) => {
   return kits;
 };
 
-const readKits = (root) => {
+/** The stored list: null when there is none yet, `damaged` when the file is there and cannot be read. */
+const parseKits = (root) => {
+  let text;
+  try { text = fs.readFileSync(path.join(root, FILE_NAME), 'utf8'); } catch (error) { return { kits: null, damaged: error.code !== 'ENOENT' }; }
   try {
-    const parsed = JSON.parse(fs.readFileSync(path.join(root, FILE_NAME), 'utf8'));
-    return sanitizeKits(parsed && parsed.kits, root);
-  } catch {
-    return [];
-  }
+    const parsed = JSON.parse(text);
+    if (parsed && Array.isArray(parsed.kits)) return { kits: parsed.kits, damaged: false };
+  } catch { /* damaged */ }
+  return { kits: null, damaged: true };
+};
+
+const readKits = (root) => sanitizeKits(parseKits(root).kits || [], root);
+
+/** True once a damaged list has been met: its kits' folders are on disk and in no list, so nothing may be cleaned up. */
+const hasSetAside = (root) => {
+  try { return fs.readdirSync(root).some((name) => name.startsWith(`${FILE_NAME}.bad`)); } catch { return false; }
 };
 
 const writeKits = (root, kits) => {
   const clean = sanitizeKits(kits, root);
   fs.mkdirSync(root, { recursive: true });
   const file = path.join(root, FILE_NAME);
+  // A damaged list is kept aside, never written over (audit F-0132).
+  if (parseKits(root).damaged) fs.copyFileSync(file, `${file}.bad-${Date.now()}`);
   const temp = `${file}.tmp`;
   fs.writeFileSync(temp, JSON.stringify({ version: 1, kits: clean }, null, 2), 'utf8');
   fs.renameSync(temp, file);
@@ -154,6 +165,7 @@ const importAsset = ({ root, kitId, slot, sourcePath, now = Date.now() }) => {
 
 /** Removes files in kit folders that no kit refers to any more, and folders of deleted kits. */
 const pruneFiles = (root, kits) => {
+  if (hasSetAside(root)) return 0;
   const keep = new Set();
   for (const kit of kits) {
     for (const logo of kit.logos) keep.add(path.resolve(logo.path));
@@ -179,7 +191,7 @@ const pruneFiles = (root, kits) => {
 const register = ({ ipcMain, app, dialog, BrowserWindow }) => {
   const root = () => path.join(app.getPath('userData'), DIR_NAME);
   const fail = (error) => ({ ok: false, error: error instanceof Error ? error.message : String(error) });
-  ipcMain.handle('brandKits:load', async () => ({ kits: readKits(root()) }));
+  ipcMain.handle('brandKits:load', async () => ({ kits: readKits(root()), damaged: parseKits(root()).damaged }));
   ipcMain.handle('brandKits:save', async (_event, payload) => {
     try {
       const kits = writeKits(root(), payload && payload.kits);

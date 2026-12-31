@@ -1,4 +1,8 @@
+import { withVoiceover } from '../utils/shotTakes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { takeSpend } from '../services/spendGuard';
+import { useKept, useKeptRef } from '../services/pageDrafts';
+import { projectSerial } from '../services/lateResults';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -128,6 +132,7 @@ type Clip = {
 };
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
+type OnMade = (text: string, item: MediaItem, engine: string) => void;
 
 const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', sarvam: 'Sarvam', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
 const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -144,16 +149,18 @@ const Slider: React.FC<{ label: string; value: number; min: number; max: number;
 
 const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, onAddToTimeline, onSwitchToEdit, onOpenSettings, studioContext, references, setReferences, initialText, onConsumeInitialText }) => {
   const [settings, setSettings] = useState<VoiceSettings>(() => loadVoiceSettings());
-  const [text, setText] = useState('');
-  const [split, setSplit] = useState<ClipSplit>('paragraphs');
-  const [clips, setClips] = useState<Clip[]>([]);
+  // The script, the clips and a running batch are kept outside the page, per project, so another page does not lose them (audit F-0107).
+  const [text, setText] = useKept('voice', 'text', '', true);
+  const [split, setSplit] = useKept<ClipSplit>('voice', 'split', 'paragraphs', true);
+  const [clips, keepClips] = useKept<Clip[]>('voice', 'clips', () => []);
   // Every finished clip is also kept in the voice history (desktop app): once per media item, so a take that is chosen again is not saved twice.
   const [historyKey, setHistoryKey] = useState(0);
-  const historySaved = useRef(new Set<string>());
-  useEffect(() => {
+  const historySaved = useKeptRef('voice', 'historySaved', new Set<string>());
+  // Saved as each clip is made, also when the page is closed by then: this is not an effect of the page.
+  const saveHistory = (list: Clip[]) => {
     const bridge = window.electron?.voiceHistory;
     if (!bridge) return;
-    const todo = clipsToSave(clips, historySaved.current);
+    const todo = clipsToSave(list, historySaved.current);
     if (!todo.length) return;
     for (const { item } of todo) historySaved.current.add(item.id);
     void (async () => {
@@ -166,8 +173,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       }
       setHistoryKey((key) => key + 1);
     })();
-  }, [clips]);
-  const [busy, setBusy] = useState<string | null>(null);
+  };
+  const setClips = (next: React.SetStateAction<Clip[]>) => keepClips((previous) => {
+    const value = typeof next === 'function' ? next(previous) : next;
+    saveHistory(value);
+    return value;
+  });
+  const [busy, setBusy] = useKept<string | null>('voice', 'busy', null);
   const [edgeVoices, setEdgeVoices] = useState<EdgeVoice[]>([]);
   const [edgeError, setEdgeError] = useState<string | null>(null);
   const [elevenVoices, setElevenVoices] = useState<ElevenVoice[]>([]);
@@ -198,7 +210,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     void fetchSpeechModels().then((list) => { if (alive) setSpeechModelList(list); });
     return () => { alive = false; };
   }, [settings.engine]);
-  const cancelRef = useRef(false);
+  const cancelRef = useKeptRef('voice', 'cancel', false);
   const scriptFileRef = useRef<HTMLInputElement | null>(null);
   const edgeReady = isEdgeAvailable();
   const [backup, setBackup] = useState<BackupSettings>(() => loadBackupSettings());
@@ -232,19 +244,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [convertVoiceId, setConvertVoiceId] = useState('');
   const [convertNoise, setConvertNoise] = useState(false);
   const [dialogueOptions, setDialogueOptions] = useState<DialogueOptions>(() => loadDialogueOptions());
-  const batchCounter = useRef(0);
+  const batchCounter = useKeptRef('voice', 'batch', 0);
   /** The clip being dubbed: the dub script is in the text box and each of its lines remembers when the original was said. */
-  const [dub, setDub] = useState<DubState | null>(null);
-  const [dubSummary, setDubSummary] = useState<string | null>(null);
+  const [dub, setDub] = useKept<DubState | null>('voice', 'dub', null);
+  const [dubSummary, setDubSummary] = useKept<string | null>('voice', 'dubSummary', null);
   const [dubOriginal, setDubOriginal] = useState<OriginalSoundMode>(() => loadOriginalSoundMode());
   const [dubFit, setDubFit] = useState<DubFitMode>(() => loadDubFitMode());
   /** The dub lines on the Timeline from the last "Place the dub": placing again replaces them, and the original sound follows the choice. */
-  const dubPlaced = useRef<{ clipIds: string[]; windows: Array<{ start: number; end: number }> } | null>(null);
+  const dubPlaced = useKeptRef<{ clipIds: string[]; windows: Array<{ start: number; end: number }> } | null>('voice', 'dubPlaced', null);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
   /** What the last batch asked of the voices and what it reused, for the message after it. */
   const statsRef = useRef<SpeakStats>({ calls: 0, reused: 0 });
   /** The voice settings each clip was made with, by media id, so "New take" speaks with the same voice. */
-  const usedSettings = useRef(new Map<string, VoiceSettings>());
+  const usedSettings = useKeptRef('voice', 'usedSettings', new Map<string, VoiceSettings>());
 
   useEffect(() => saveVoiceSettings(settings), [settings]);
   useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
@@ -547,6 +559,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   /** Speaks one line (pauses, [[shown|spoken]], long text cut at sentence ends) with the pronunciation list, and notes which voice made it. */
   const speakLine = async (value: string, chosen: VoiceSettings, take = 0): Promise<MediaItem> => {
+    if (engineIsPaid(chosen.engine) && pendingVoiceCalls(value, chosen, { pronunciations }) > 0) await takeSpend('voice');
     const item = await speakScripted(value, chosen, {
       pronunciations,
       take,
@@ -557,7 +570,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   };
 
   /** Makes the clips with the chosen engine, then follows the backup rule if the free Edge voices are down. */
-  const runBatchFlexible = async (texts: string[], label: string, speakerBatch?: SpeakerBatch): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
+  const runBatchFlexible = async (texts: string[], label: string, speakerBatch?: SpeakerBatch, onMade?: OnMade): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
     cancelRef.current = false;
     setBusy(`${label} 0 of ${texts.length}…`);
     const target = await backupTarget();
@@ -584,7 +597,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       backupSettings: target,
       primaryFor: speakerBatch ? (index) => ({ ...settings, voice: speakerBatch.voices[index] || settings.voice }) : undefined,
       backupFor,
-      synth: (value, chosen) => speakLine(value, chosen as VoiceSettings),
+      synth: async (value, chosen) => {
+        const item = await speakLine(value, chosen as VoiceSettings);
+        onMade?.(value, item, (chosen as VoiceSettings).engine);
+        return item;
+      },
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
       concurrency: settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled: () => cancelRef.current,
@@ -602,8 +619,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
    * Makes the clips. A line with a character's locked voice (`fixed[index]`) is spoken with that voice and engine on its own;
    * the others follow the page's engine, voice and backup rule, exactly as before.
    */
-  const runBatch = async (texts: string[], label: string, speakerBatch?: SpeakerBatch, fixed?: Array<VoiceSettings | null>): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
-    if (!fixed || fixed.every((entry) => !entry)) return runBatchFlexible(texts, label, speakerBatch);
+  const runBatch = async (texts: string[], label: string, speakerBatch?: SpeakerBatch, fixed?: Array<VoiceSettings | null>, onMade?: OnMade): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
+    if (!fixed || fixed.every((entry) => !entry)) return runBatchFlexible(texts, label, speakerBatch, onMade);
     cancelRef.current = false;
     const results: Array<ClipResult<MediaItem>> = texts.map(() => ({ ok: false, error: 'Not made.', engine: settings.engine }));
     const fixedIndexes = fixed.map((entry, index) => (entry ? index : -1)).filter((index) => index >= 0);
@@ -618,6 +635,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         try {
           const item = await speakLine(texts[index], chosen);
           results[index] = { ok: true, item, engine: chosen.engine };
+          onMade?.(texts[index], item, chosen.engine);
         } catch (error) {
           results[index] = { ok: false, error: errorText(error), engine: chosen.engine };
         }
@@ -631,6 +649,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       outcome = await runBatchFlexible(
         flexIndexes.map((index) => texts[index]), label,
         speakerBatch ? { speakers: flexIndexes.map((index) => speakerBatch.speakers[index]), voices: flexIndexes.map((index) => speakerBatch.voices[index]) } : undefined,
+        onMade,
       );
       outcome.results.forEach((result, position) => { results[flexIndexes[position]] = result; });
     }
@@ -694,7 +713,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const speakerBatch: SpeakerBatch | undefined = lineSpeakers
       ? { speakers: lineSpeakers, voices: scriptLines.map((line) => voiceForLine(line, speakerVoices, settings.voice)) }
       : undefined;
-    const outcome = await runBatch(pieces, 'Making clips', speakerBatch, fixed);
+    const outcome = await runBatch(pieces, 'Making clips', speakerBatch, fixed, (value, item, engine) => setClips((previous) => {
+      const waiting = previous.find((clip) => clip.batch === batchNumber && clip.status === 'making' && clip.raw === value);
+      return waiting ? previous.map((clip) => (clip === waiting ? { ...clip, status: 'done', item, engine, voice: usedSettings.current.get(item.id), takes: [item], take: 0 } : clip)) : previous;
+    }));
     setClips((previous) => previous.map((clip) => {
       const index = batch.findIndex((entry) => entry.id === clip.id);
       if (index < 0) return clip;
@@ -1037,13 +1059,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       : `${lines} will be recorded: ${[pageLines ? `${pageLines} with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName})` : '', `${characterLines} in their character's voice`].filter(Boolean).join(' and ')}.${paidCount ? ` ${paidCount === 1 ? 'One recording uses' : `${paidCount} recordings use`} provider credits.` : ''}`;
     if (!(await confirmAction(question, { title: 'Voice the storyboard?', confirmLabel: `Record ${todo.length}` }))) return;
     statsRef.current = { calls: 0, reused: 0 };
+    const startedIn = projectSerial();
     const outcome = await runBatch(todo.map((shot) => String(shot.voiceoverText).trim()), 'Recording lines', undefined, fixed);
+    if (projectSerial() !== startedIn) { notify('Another project is open, so the recordings were not put on any shot. They are in the voice history.', { tone: 'warning' }); return; }
     outcome.results.forEach((result, index) => {
       if (!('item' in result)) return;
       const shot = todo[index];
       const named = { ...result.item, name: `Shot ${shot.shot} narration.${result.item.name.split('.').pop() || 'mp3'}` };
       onAddGeneratedMedia(named);
-      setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, voiceoverUrl: named.url, voiceoverDurationSeconds: named.duration ?? entry.voiceoverDurationSeconds } : entry)));
+      setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, ...withVoiceover(entry, named.url), voiceoverDurationSeconds: named.duration ?? entry.voiceoverDurationSeconds } : entry)));
     });
     report(outcome, 'storyboard line');
   };
@@ -1712,7 +1736,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
             names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub} fit={dubFit} onFit={setDubFit} trim={trimQuiet} onTrim={setTrimQuiet}
             original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles} onKeepVoices={(plans) => void keepSpeakerVoices(plans)}
-            onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
+            onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); setSplit('lines'); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />
           <VoiceTranslateBox
             text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} fitFor={dubFitFor} engine={settings.engine} voice={settings.voice} sourceCode={dub?.language}

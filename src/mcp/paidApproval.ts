@@ -11,9 +11,19 @@
  *
  * No approver is installed in tests and headless runs, where paid tools behave as before. The editor installs one at start-up.
  */
-import { checkSpend, describeSpendStatus, recordSpend } from '../services/spendGuard.ts';
+import { checkSpend, describeSpendStatus, moneyLimitOn, recordSpend, spendPrice } from '../services/spendGuard.ts';
 
-export type PaidApprover = (info: { tool: string; limitsOn: boolean }) => Promise<boolean>;
+export type PaidApprover = (info: { tool: string; limitsOn: boolean; /** A money limit is on and the price of this call is not known: the answer covers this one call. */ once?: boolean }) => Promise<boolean>;
+
+/**
+ * The project tools that spend. They are not module tools, so the editor wraps them with this list (audit F-0037).
+ * paidTools.test.ts fails when a project tool says it spends and is missing here.
+ */
+export const PAID_PROJECT_TOOLS: ReadonlySet<string> = new Set([
+  'project_generate', 'project_generate_outfits', 'project_plan_outfits', 'project_generate_shot_images', 'project_generate_shot_videos',
+  'project_generate_reference_image', 'project_generate_reference_angle', 'project_generate_character_sheet', 'project_creature_workshop',
+  'project_review_videos', 'project_review_continuity', 'project_record_narration', 'project_build_soundtrack',
+]);
 
 let approver: PaidApprover | null = null;
 let approvedForSession = false;
@@ -22,6 +32,10 @@ let asking = false;
 let refused = false;
 /** Rises when the approver is replaced, so an answer to an older question counts for nothing. */
 let generation = 0;
+/** One-call answers for calls whose price is not known: given, and not yet used. */
+const granted = new Set<string>();
+const refusedOnce = new Set<string>();
+let askingOnce = '';
 
 export const setPaidToolApprover = (next: PaidApprover | null): void => {
   approver = next;
@@ -29,6 +43,9 @@ export const setPaidToolApprover = (next: PaidApprover | null): void => {
   asking = false;
   refused = false;
   generation += 1;
+  granted.clear();
+  refusedOnce.clear();
+  askingOnce = '';
 };
 
 export const resetPaidApprovalForTests = (): void => setPaidToolApprover(null);
@@ -53,9 +70,12 @@ const ask = (question: PaidApprover, tool: string): void => {
  * Called by the tool executor for a paid tool whose `confirm` is true, just before it runs.
  * Returns ok:false with a message the agent can pass on to the user.
  */
-export const gatePaidTool = async (tool: string): Promise<PaidGateResult> => {
-  const spend = checkSpend({ provider: tool });
+export const gatePaidTool = async (tool: string, options: { model?: unknown; /** The work behind the tool checks and counts the money itself (the project tools). */ countedInside?: boolean } = {}): Promise<PaidGateResult> => {
+  // Priced by the model the call names (audit F-0086); a tool name has no price.
+  const model = typeof options.model === 'string' && spendPrice(options.model) !== null ? options.model : undefined;
+  const spend = checkSpend({ provider: model });
   if (!spend.ok) return { ok: false, message: spend.reason };
+  if (approver && !options.countedInside && !model && moneyLimitOn()) return gateOneCall(approver, tool);
   if (approver && !approvedForSession) {
     if (refused) {
       // Told once without opening the question again; a later call asks anew.
@@ -65,6 +85,23 @@ export const gatePaidTool = async (tool: string): Promise<PaidGateResult> => {
     if (!asking) ask(approver, tool);
     return { ok: false, approval: 'waiting', message: `Waiting for approval in the editor: a dialog there asks the user to allow agent-started paid tools. ${tool} did NOT run, nothing was spent, and this call will not run later. Ask the user to answer the dialog, and call ${tool} again after they have allowed it.` };
   }
-  recordSpend({ provider: tool });
+  if (!options.countedInside) recordSpend({ provider: model });
   return { ok: true };
+};
+
+/** A call the money limit cannot count: the person says yes to this one call, then the agent sends it again. */
+const gateOneCall = (question: PaidApprover, tool: string): PaidGateResult => {
+  if (granted.delete(tool)) {
+    recordSpend({});
+    return { ok: true };
+  }
+  if (refusedOnce.delete(tool)) return { ok: false, approval: 'refused', message: `The user did not allow this call, so ${tool} did not run and nothing was spent.` };
+  if (!askingOnce) {
+    askingOnce = tool;
+    const asked = generation;
+    void new Promise<boolean>((resolve) => resolve(question({ tool, limitsOn: true, once: true })))
+      .then((allowed) => allowed === true, () => false)
+      .then((allowed) => { if (asked !== generation) return; askingOnce = ''; (allowed ? granted : refusedOnce).add(tool); });
+  }
+  return { ok: false, approval: 'waiting', message: `Waiting for approval in the editor: a money limit is set and the price of ${tool} is not known, so the user has to allow each call. ${tool} did NOT run and nothing was spent. Ask the user to answer the dialog, then call ${tool} again.` };
 };

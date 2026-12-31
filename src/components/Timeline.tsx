@@ -1,3 +1,4 @@
+import { sourceSeconds } from '../services/clipLength';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { EffectType, TimelineClip, MediaItem, TimelineTrack, WaveformCache } from '../types';
 import { VideoIcon, AudioIcon, ScissorsIcon, MagnetIcon, LockIcon, UnlockIcon, MuteIcon, WandSparklesIcon, ZoomInIcon, ZoomOutIcon, FitViewIcon, SoloIcon, LayersIcon, TrashIcon, SkipBackIcon, SkipForwardIcon } from './icons';
@@ -245,7 +246,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
   }, []);
   useEffect(() => { updateVisibleHorizontalRange(); }, [containerWidth, pxPerSec, updateVisibleHorizontalRange]);
   const getMediaForItem = (mediaId: string) => mediaItems.find((media) => media.id === mediaId);
-  const getMediaDuration = (mediaId: string, fallback = 5) => Math.max(MIN_CLIP_DURATION, getMediaForItem(mediaId)?.duration || fallback);
+  const getMediaDuration = (mediaId: string, fallback = 5) => Math.max(MIN_CLIP_DURATION, sourceSeconds(getMediaForItem(mediaId), fallback));
 
   const [trimmingState, setTrimmingState] = useState<{
     clipId: string;

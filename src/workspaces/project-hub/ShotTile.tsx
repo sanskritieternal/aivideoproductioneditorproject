@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ShotPrompt } from '../../types';
-import { shotStaleness } from '../../services/shotIdentity';
+import { isRecordingOld, shotStaleness } from '../../services/shotIdentity';
 import { clearBatchFailure, useBatchFailure } from '../../services/batchFailures';
 import { FilmIcon } from '../../components/icons';
 import { videoReviewFor } from '../../utils/videoReview';
@@ -62,6 +62,7 @@ export const ShotTile: React.FC<{
                     {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
                     {!busy && mode === 'storyboard' && score !== null && <span className="pk-chip" title="Cinematography score">{score}%</span>}
                     {!busy && stale.image && image && <span className="pk-chip pk-chip--warn" title="The prompt, camera, lens, characters or place changed after this picture was made. Make it again to match.">Out of date</span>}
+                    {!busy && isRecordingOld(shot) && <span className="pk-chip pk-chip--warn" title="The spoken line changed after this recording was made. Record it again to match.">Recording out of date</span>}
                     {!busy && !stale.image && stale.video && <span className="pk-chip pk-chip--warn" title="The motion or the starting picture changed after this clip was made. Film it again to match.">Clip out of date</span>}
                     {!busy && chain?.chained && !chain.outOfDate && <span className="pk-chip pk-chip--accent" title="This clip started from the end of the clip before it.">Chained</span>}
                     {!busy && hasVideo && chain?.outOfDate && !stale.video && <span className="pk-chip pk-chip--warn" title="The clip before this one changed. Film it again to match.">Clip out of date</span>}

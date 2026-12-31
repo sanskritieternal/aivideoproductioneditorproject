@@ -6,7 +6,7 @@
  */
 import { registerStudioToolModule, str, type StudioTool } from '../toolModules.ts';
 import { describeSpendStatus } from '../../services/spendGuard.ts';
-import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
+import { CONFIRM_PROP, confirmSpending, requireConfirm } from '../paidGuard.ts';
 import {
   MAX_CONCURRENCY, addBulkPrompts, getBulkQueue, parsePromptImport, requeueRows, setBulkQueue, summarizeRows,
   type BulkKind, type BulkRow, type BulkSettings, type ImportFormat, type ImportedPrompt,
@@ -73,6 +73,7 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
+        ...CONFIRM_PROP,
         prompts: { type: 'array', items: { type: 'string' } },
         text: { type: 'string', description: 'Pasted lines, CSV or JSON' },
         format: { type: 'string', enum: ['auto', 'lines', 'csv', 'json'], description: 'Default auto' },
@@ -96,6 +97,8 @@ const tools: StudioTool[] = [
       }
       if (typeof args.aspectRatio === 'string') overrides.aspectRatio = args.aspectRatio;
       if (typeof args.seconds === 'number') overrides.seconds = Math.round(args.seconds);
+      // A running queue picks new rows up and generates them (audit F-0140).
+      if (getBulkRunState() !== 'idle') await confirmSpending('bulk_queue_add', args, `Adding ${prompts.length} row(s) to a running Bulk queue`);
       const rows = addBulkPrompts(prompts, overrides);
       return { added: rows.length, rows: rows.map(rowView), ...overview() };
     },
@@ -107,6 +110,7 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
+        ...CONFIRM_PROP,
         ids: { type: 'array', items: { type: 'string' } },
         numbers: { type: 'array', items: { type: 'number' } },
         status: { type: 'string', enum: ['queued', 'done', 'error', 'all'] },
@@ -122,6 +126,7 @@ const tools: StudioTool[] = [
       const targets = pick(getBulkQueue().rows, args).filter((row) => row.status !== 'running');
       if (!targets.length) throw new Error('No row matches. Pass ids, numbers or status.');
       if (typeof args.prompt === 'string' && targets.length > 1) throw new Error('A new prompt can be set on one row at a time.');
+      if (getBulkRunState() !== 'idle') await confirmSpending('bulk_queue_update', args, `Changing ${targets.length} row(s) of a running Bulk queue`);
       const ids = targets.map((row) => row.id);
       setBulkQueue((previous) => {
         let rows = previous.rows.map((row) => {
@@ -230,6 +235,7 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
+        ...CONFIRM_PROP,
         action: { type: 'string', enum: ['pause', 'resume', 'stop', 'stop_row', 'hold_row', 'release_row'] },
         number: { type: 'number', description: 'Row number, for stop_row, hold_row and release_row.' },
       },
@@ -237,6 +243,7 @@ const tools: StudioTool[] = [
     },
     handler: async (args) => {
       const action = str(args, 'action');
+      if (action === 'resume' || (action === 'release_row' && getBulkRunState() !== 'idle')) await confirmSpending('bulk_queue_control', args, 'Letting the Bulk queue generate again');
       if (action === 'pause') pauseBulkQueue();
       else if (action === 'resume') resumeBulkQueue();
       else if (action === 'stop') stopBulkQueue();

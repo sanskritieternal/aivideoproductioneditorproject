@@ -1,3 +1,4 @@
+import { agentCalling } from './agentCall.ts';
 export type CorridorKeyStatus = {
   ready: boolean;
   available: boolean;
@@ -54,7 +55,7 @@ export const getCorridorKeyStatus = async (repoPath?: string | null): Promise<Co
 };
 
 export const setupCorridorKeyEnvironment = async (repoPath?: string | null): Promise<CorridorKeyStatus> => {
-  return getCorridorKeyApi().setup({ repoPath });
+  return getCorridorKeyApi().setup({ repoPath, byAgent: agentCalling() });
 };
 
 export const runCorridorKey = async (request: {
@@ -64,5 +65,5 @@ export const runCorridorKey = async (request: {
   alpha: CorridorKeyPayload;
   options?: CorridorKeyOptions;
 }): Promise<CorridorKeyResult> => {
-  return getCorridorKeyApi().process(request);
+  return getCorridorKeyApi().process({ ...request, byAgent: agentCalling() });
 };

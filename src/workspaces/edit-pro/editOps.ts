@@ -5,6 +5,8 @@
  * reused by agents. All functions return new arrays; inputs are never mutated.
  */
 
+import { sliceKeyframes } from '../../fx/keyframes.ts';
+
 export type EditClip = {
     id: string;
     trackId: string;
@@ -40,10 +42,8 @@ export function splitClipAt<T extends EditClip>(clip: T, at: number, rightId: st
     const left: T = { ...clip, end: at, sourceIn: sIn, sourceOut: sourceAt, duration: sourceAt - sIn };
     const right: T = { ...clip, id: rightId, start: at, sourceIn: sourceAt, sourceOut: sOut, duration: sOut - sourceAt };
     if (clip.keyframes) {
-        left.keyframes = clip.keyframes.filter((frame) => frame.time <= offset + EPS);
-        right.keyframes = clip.keyframes
-            .filter((frame) => frame.time >= offset - EPS)
-            .map((frame) => ({ ...frame, id: `${frame.id}-r`, time: Math.max(0, frame.time - offset) }));
+        left.keyframes = sliceKeyframes(clip.keyframes, 0, offset);
+        right.keyframes = sliceKeyframes(clip.keyframes, offset).map((frame) => ({ ...frame, id: `${frame.id}-r` }));
     }
     return [left, right];
 }
@@ -58,7 +58,7 @@ function cropClip<T extends EditClip>(clip: T, from: number, to: number): T {
     const next: T = { ...clip, start: from, end: to, sourceIn: newIn, sourceOut: newOut, duration: newOut - newIn };
     if (clip.keyframes && headCut > 0) {
         const offset = headCut * speed;
-        next.keyframes = clip.keyframes.filter((frame) => frame.time >= offset - EPS).map((frame) => ({ ...frame, time: frame.time - offset }));
+        next.keyframes = sliceKeyframes(clip.keyframes, offset);
     }
     return next;
 }

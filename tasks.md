@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 132 |
-| Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 996 (listed at the end) |
+| Tracker rows (APP, GEN) | 43 |
+| Owner list (O-, L-) | 141 |
+| Plans in future-improvements/ | 11 of 92 |
+| Completed or closed tracker rows | 1123 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,6 +35,12 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
+| APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
+| APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
+| APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
+| APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
+| APP-1261 | App | Improvement | Script reading, shot size words and stage camera words still have separate copies | Pending |  |
+| APP-1262 | App | Bug | Trimming the start of a clip on the Sound page does not move its keyframes with it | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -66,6 +72,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
+| APP-1220 | App | Improvement | World "never" rules and shot type wording still change what is sent | On hold |  |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
@@ -205,9 +212,18 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
+| L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
+| L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
+| L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | You chose only the three faults for now; do the merges first, App.tsx last |
+| L-48 | Open | Move the Series page's Season run into the background too, and give runs a priority control | Season run still works in the open editor and waits when another project is open. The scheduler already orders by prior… |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
 | O-350 | Open | Run the footage check of plan 108 (Series, After the episode, Footage check) on a finished episode video once your Gemini key has quota again: it has a Gemini model watch the cut and compare it with… | Waiting for working Gemini quota; the key in your profile was out of quota on 2026-12-30. Never run, so unit-tested onl… |
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
+| O-353 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Pushed and in a pull request; not merged or released. Not seen working, because they need a paid AI call or a native wi… |
+| O-354 | Open | Check the Wave 2 audit fixes with real providers and by hand, before release | Confirm one real request for each changed model field (upscale size fields on Crystal, Clarity and Topaz; the video sha… |
+| O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
+| O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
+| O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
 
 ## 3. Plans in future-improvements/
 
@@ -234,6 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
 | [107-more-text-and-picture-check-models.md](future-improvements/107-more-text-and-picture-check-models.md) Plan 107: one place to choose models, and more models for text and picture chec… | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/models-in-one-place (stages 1 to 5c's registry; stage 6, the live checks with the owner's keys, is not done: see tracker/OWNER_TODO.md). Candidate CLIs are not added… |
 | [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at… |
+| [109-background-runs.md](future-improvements/109-background-runs.md) Plan 109: Background runs that stay with their project | Built or merged (check the file for leftovers) | Built 2026-12-31 on branch feature/background-runs, not released. Checked live with a stand-in picture provider. Tracker: APP-1279, APP-1280; owner rows O-360, L-48; audit F-0009, F-0011. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
@@ -309,7 +326,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>996 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1123 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -573,19 +590,143 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1150 | Completed | Season run: "Write missing scripts" never worked for an episode with no project: the run tried to make the project first, and a project nee… |
 | APP-1151 | Completed | The finished video of an episode run is named after another project again: Lantern Quay Episode 1 was rendered as QA Realm Test -delete me-… |
 | APP-1152 | Completed | The final video of an autonomous run has no series intro and end card: the Series Recap step sets an intro (2 s) and an end card (3 s), the… |
+| APP-1153 | Completed | Inserting or renumbering shots, then saving twice, overwrote one shot's pictures, clips, frames or voice with another's |
+| APP-1154 | Completed | One media file that had been deleted or moved made every save of the project fail |
+| APP-1155 | Completed | Removing a photo from a numbered list (outfit photos, angles, takes), then saving twice, destroyed a different photo |
+| APP-1156 | Completed | Removed or archived pictures, clips, sketches and voice came back after the project was reopened |
+| APP-1157 | Completed | After a reopen, narration recordings could not be matched to their shots |
+| APP-1158 | Completed | One web picture on the Moodboard made the project impossible to save |
+| APP-1159 | Completed | Deleting a copy of an uploaded Moodboard picture, or undoing a delete, broke the picture and every later save |
 | APP-116 | Completed | Creating a new project while another is open renamed the open project (found in a test; not diagnosed) |
+| APP-1160 | Completed | After a model import or camera recording in Set Design Classic, leaving the page made every save fail |
+| APP-1161 | Completed | After Mixdown as WAV on Windows the project could not be saved |
+| APP-1162 | Completed | Some Replicate pictures were kept only as a link that expires after about an hour, which later broke saving |
+| APP-1163 | Completed | Arrows between Moodboard items were never saved |
+| APP-1164 | Completed | A finished 3D or world job wrote the old set back over newer work, or into another project |
+| APP-1165 | Completed | Choose Project Folder, then Not now, overwrote the other project in that folder |
+| APP-1166 | Completed | Choose Project Folder cleared nodes, set design, scene map and more from a project that was never saved |
+| APP-1167 | Completed | Closing the window threw work away when the save failed or the project was never saved |
+| APP-1168 | Completed | The Projects page kept only eight films and dropped older ones without a word |
+| APP-1169 | Completed | Stop on an Autonomous run let the rest of the current group (up to 8 shots) keep generating and billing |
 | APP-117 | Completed | More lighting presets: about 20 new lights from the 36 lighting styles list |
+| APP-1170 | Completed | Next: Storyboard on the Concept step wrote a new shot list over the present one |
+| APP-1171 | Completed | PDF to Moodboard replaced the script without asking |
+| APP-1172 | Completed | Running Analyze Script again deleted existing place and character cards with their pictures |
+| APP-1173 | Completed | A new shot list for one scene undid work done in other scenes while it ran |
+| APP-1174 | Completed | An inpainted picture was lost on reopen, and a second inpaint threw away the first |
+| APP-1175 | Completed | Generate Outfits replaced all outfits of a character without asking |
+| APP-1176 | Completed | Running script analysis again replaced Scene Wall notes and hand-made shot cards |
+| APP-1177 | Completed | Two marketing pictures at once lost the first and left its button blocked |
+| APP-1178 | Completed | A new export deleted the earlier file of the same name before it started |
+| APP-1179 | Completed | Export with effects hung forever when a clip's sound was shorter than its picture or FFmpeg stopped early |
 | APP-118 | Completed | More camera movements: 34 new ones from the camera motion library |
+| APP-1180 | Completed | An agent's reply was lost when you left the chat or switched conversation while it worked |
+| APP-1181 | Completed | Leaving the Images page threw away the prompt, references and moodboard |
+| APP-1182 | Completed | Everything in Reel Maker was lost on opening another page |
+| APP-1183 | Completed | Leaving ScriptFlow while it wrote or filmed lost the results |
+| APP-1184 | Completed | A running batch or generation kept going after you opened another project and wrote into that project's shots |
+| APP-1185 | Completed | An Autonomous run could carry on inside another project after it waited for you |
+| APP-1186 | Completed | The Voice page lost the typed script and running clips when another page was opened |
+| APP-1187 | Completed | A dub with one speaker was spoken as one clip and could not be placed |
+| APP-1188 | Completed | Record narrator and the Autonomous run read the characters own lines in the narrator voice |
+| APP-1189 | Completed | Leaving Explainer Videos stopped its run and lost what was being made |
 | APP-119 | Completed | More Genre chips and decade Era chips on the World page |
+| APP-1190 | Completed | Explainer deleted paid pictures, clips and voice with no question |
+| APP-1191 | Completed | Photo documents were never saved and closing the app dropped them |
+| APP-1192 | Completed | Closing a Photo tab threw the document away without asking |
+| APP-1193 | Completed | Ctrl+W on the Photo page could close the whole app |
+| APP-1194 | Completed | One click on a template or campaign design replaced the design with no question and no undo |
+| APP-1195 | Completed | Previs Frames to Storyboard replaced hand drawn sketches without asking |
+| APP-1196 | Completed | Installing a LUT plugin could delete picture histories and still say installed |
+| APP-1197 | Completed | Batches, single pictures and Concept renders could pass the spending limit or count nothing |
+| APP-1198 | Completed | Agent and MCP tools could spend without your approval |
+| APP-1199 | Completed | Series and project spending limits were not real limits |
 | APP-120 | Completed | Character sheet: 32 expressions instead of 8 |
+| APP-1200 | Completed | Explainer and settings could overwrite or re-buy work |
+| APP-1201 | Completed | Nodes runs lost or re-bought paid results, and dropped connected pictures |
+| APP-1202 | Completed | Long shots repeated the line and threw away paid clips; vertical projects got wide clips; Veo used a reference as the first frame |
+| APP-1203 | Completed | Upscale: size not requested, paid results lost, queue lost on leaving, Cancel not reaching the provider |
+| APP-1204 | Completed | Directing and storyboard: wrong card picked, locks skipped, sketch saved on mouse leave, settings overwritten, shot order, old refined prom… |
+| APP-1205 | Completed | Scene Map: wrong shot after renumbering, blockout drag undoes changes, old camera picture resent |
+| APP-1206 | Completed | Edit: Auto Cut segments play the wrong part, stills cannot be lengthened, one drag fills Undo |
+| APP-1207 | Completed | Compositing: trim and speed ignored, trim added twice in After Effects view, wrong frames rendered |
+| APP-1208 | Completed | Export differs from preview: title size and animation, zero values read as 100, effects baked from the proxy |
+| APP-1209 | Completed | Import: library video cut to 5 seconds, large file cannot be collected into the project |
 | APP-121 | Completed | A film look layer next to the art style (colour, tone, texture, atmosphere, lens), from the Film Visual Styles Master Coverage |
+| APP-1210 | Completed | Series choices do not reach the episode: format, folder, Setup boxes, carried looks, stages, final video ending |
+| APP-1211 | Completed | Script Generator: AI fill replaces a chosen look; a revised film puts media on the wrong shots |
+| APP-1212 | Completed | Typing changed under your hands: spaces and commas eaten, letters lost in boxes |
+| APP-1216 | Completed | A sentence with "without", "never", "close-up" or "says" was taken as a keep-out list, a shape hint or a banner and moved or dropped |
+| APP-1217 | Completed | The Storyboard prompt preview was not what was sent; own style, shot type and lighting presets sent nothing on the Images page |
+| APP-1218 | Completed | A refused request was sent again without references, shape, length or sound |
+| APP-1219 | Completed | Midjourney sent a softer prompt without asking; a two-word AI answer replaced the shot action as the motion prompt |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
+| APP-1222 | Completed | One failed status check or a time limit lost a paid job (VEO Studio, Sonilo, Sonauto, BytePlus, custom endpoints, MachGen, Higgsfield, LTX,… |
+| APP-1223 | Completed | A clip arriving after Stop waiting, a presenter video and finished character-swap parts were thrown away |
+| APP-1224 | Completed | Many paid buttons ignored the spending limit or did not count (Explainer, voice lines, ScriptFlow, Sound page, Create Images and Videos, re… |
+| APP-1225 | Completed | Agent tools could start paid work without asking (running Bulk queue, AutoCut fillers, concept pictures, online text models); Quick Scan up… |
+| APP-1226 | Completed | Cost lines were wrong or missing (poster and Gemini edits not recorded, campaign said no cost, limit stop shown as success, no note on larg… |
+| APP-1227 | Completed | Pictures, clips, sounds and pictures of a sheet made for one project could land in the project opened meanwhile |
+| APP-1228 | Completed | A slow AI answer replaced work done while it was running (Set Design, Previs, sound cues, colour look, character sheets, topics) |
+| APP-1229 | Completed | After shots were inserted, running jobs, exported clips, review scores, previs shots and chapter times used the old shot numbers |
 | APP-123 | Closed | Voice research: all 43 features are now built in full or in the part meant for the editor; 17 are only partly built |
+| APP-1230 | Completed | An export job queued in one project could render with the other project's timeline |
+| APP-1231 | Completed | Overlapping saves could leave a project with no project.json; a project with only its backup counted as missing |
+| APP-1232 | Completed | "Delete files too" could move a whole Documents or media folder |
+| APP-1233 | Completed | Restore Earlier Version lost unsaved edits; the error screen said "Project saved." when nothing was saved |
+| APP-1234 | Completed | A damaged key file, voice history list or brand kit list led to other keys, clips or logos being lost |
+| APP-1235 | Completed | ScriptFlow and Music Video work was shared by all projects; unsaved compositions came back in new projects |
+| APP-1236 | Completed | A large picture in the assistant filled the app storage |
+| APP-1237 | Completed | Redone start frames and voices overwrote old files; each autosave read every media file again |
+| APP-1238 | Completed | An agent could make the green-screen or surface-map tool run code from any folder with no question |
+| APP-1239 | Completed | Looking at another project for its pictures moved the agents' working folder to it |
 | APP-124 | Completed | `voice_dialogue_place` answered with the start and end of an unused layout when lines were given starts of their own, and put a line withou… |
+| APP-1240 | Completed | The Azure speech key, own voice server key and Hugging Face token were stored as plain text |
+| APP-1241 | Completed | VITE_ values, keys included, were built into the app and the website |
+| APP-1242 | Completed | The assistant could approve its own paid Studio Agent step |
+| APP-1243 | Completed | Buttons and keys that lead to a page the UI mode hides threw you back to Project work |
+| APP-1244 | Completed | Ctrl+S was shown in the menu and did nothing |
+| APP-1245 | Completed | Ctrl +, - and 0 never reached the pages in the desktop app |
+| APP-1246 | Completed | Small text was 11.4 to 12.2 px, under the 13 px floor |
+| APP-1247 | Completed | The Cut page showed tool keys that did nothing and had no way to delete a clip |
+| APP-1248 | Completed | Space and Enter did not press a focused button on the Import and Photo pages |
+| APP-1249 | Completed | Journeys that lose work had no tests together: save twice, leave during a run, limit with an agent, folder choice; name matching was not run |
 | APP-125 | Completed | A Guide page in the sidebar: how packages are written and imported, searchable, updated by each release |
+| APP-1250 | Completed | The screen audit passed when a page never opened |
+| APP-1251 | Completed | Test scripts wrote over the everyday editor's connection file, and the set design script could start a new project on it |
+| APP-1252 | Completed | Stop on one run also cancelled unrelated requests to providers |
+| APP-1253 | Completed | A composition render could not be cancelled |
+| APP-1254 | Completed | Models that make their own sound were treated as silent |
+| APP-1255 | Completed | Auto video in Filming planned 5 s and sent no cast pictures |
+| APP-1256 | Completed | Auto could pick a model with no key, showed the wrong price and saved the picture as made by Auto |
+| APP-1257 | Completed | Splitting or cutting a clip with keyframes changed its animation and level |
+| APP-1258 | Completed | The Sound page split copied all keyframes into both halves and left the linked picture uncut |
+| APP-1259 | Completed | Ripple Overwrite could make two sounds on one track overlap |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
+| APP-1260 | Completed | Start over, batches and the agent drew a character without the pose, framing and clothes Generate asks for |
+| APP-1263 | Completed | Gemini and local chats had no Stop, no step limit and lost the record of tools already run |
+| APP-1264 | Completed | Enter while the assistant worked started a second turn that overwrote messages |
+| APP-1265 | Completed | A picture attached for Claude Code, Codex or Gemini CLI was silently not sent |
+| APP-1266 | Completed | With the local model, an attached picture went to Gemini or the picture checker |
+| APP-1267 | Completed | Agents loaded all 913 tools |
+| APP-1268 | Completed | Tools that delete had no delete mark, and nothing made a new tool declare spend or delete |
+| APP-1269 | Completed | No way to keep the editor from going online |
 | APP-127 | Completed | Filming self-refine films a clip up to three times without saying so, and uses Gemini although another provider makes the clips |
+| APP-1270 | Completed | No large view or clip comparison for a shot; only a small picture compare window |
+| APP-1271 | Completed | Voice takes in the Shot & Take Manager were always empty |
+| APP-1272 | Completed | The New project and compare windows had no dialog role and did not close with Escape |
+| APP-1273 | Completed | The Error log did not say whether a failed step cost money |
+| APP-1274 | Completed | No way to see, compare or bring back an earlier script or shot list |
+| APP-1275 | Completed | Assets of another project could not be added to the open one, and the button Open in Edit opened Compositing |
+| APP-1276 | Completed | Older Moodboard pictures vanished from the board after the first edit |
+| APP-1277 | Completed | Node Studio and Natron setups were lost on leaving the tool or page |
+| APP-1278 | Completed | Node Studio always keyed out green, and its preview differed from Render Still |
+| APP-1279 | Completed | Batches and Autonomous runs keep working in the background when another project is open, and a running project can be opened and edited (pl… |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
+| APP-1280 | Completed | A delayed auto-save could write the project as it was when its timer was set, over a newer save |
+| APP-1281 | Completed | A held film in the Autonomous list showed as Needs you with Retry and an old waiting reason |
+| APP-1282 | Completed | "Most items per batch" does not apply to shots made by the Autonomous run or by an agent |
+| APP-1283 | Completed | Quitting while a run was working showed it as Finished after reopening, though its step never got an answer |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
@@ -1309,5 +1450,8 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-087 | Completed | The Wizard could save an out-of-date copy of the film over newer work: when the film folder finished writing (a few seconds after a step wa… |
 | GEN-088 | Completed | Channel presets: what stays the same from film to film, and the next topics |
 | GEN-089 | Completed | Restoring a backup did not bring back own topics, types and default setups |
+| GEN-090 | Completed | Changing the number of growing chapters deleted written chapters at once |
+| GEN-091 | Completed | An AI answer in the wizard threw away what was typed while it was working |
+| GEN-092 | Completed | Leaving the wizard during Run all could throw away the finished steps |
 
 </details>

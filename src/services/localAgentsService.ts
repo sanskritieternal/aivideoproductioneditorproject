@@ -1,3 +1,4 @@
+import { withAgentCall } from './agentCall.ts';
 import type { FunctionDeclaration } from '@google/genai';
 
 /**
@@ -192,7 +193,7 @@ export const registerStudioTools = (
     // A call that reaches the page only after its caller was told it timed out is dropped.
     if (expiresAt && Date.now() >= expiresAt) { api.reply({ callId, error: `${name} was not run: the editor got to it after the caller had stopped waiting.` }); return; }
     try {
-      const result = await fn(args || {}, { source: source || 'agent', contextId: contextId || undefined });
+      const result = await withAgentCall(() => fn(args || {}, { source: source || 'agent', contextId: contextId || undefined }));
       api.reply({ callId, result: result ?? { ok: true } });
     } catch (error) {
       api.reply({ callId, error: error instanceof Error ? error.message : String(error) });

@@ -1,5 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the script breakdown of the Script step (script to shots, references and Scene Wall). Moved as written, no behaviour change.
 import React from 'react';
+import { addFoundCards } from '../../services/keepWork';
 import { parseSluglinesFromScript, type SceneWallContextEntry, buildSceneWallFromProjectContext } from '../../data/sceneWallTypes';
 import { generateProductionGuidelines, analyzeScriptForReferences, analyzeScriptForSceneWallChunk } from '../../services/geminiService';
 import { ReferenceItem, CharacterOutfit, StoryBible } from '../../types';
@@ -449,39 +450,21 @@ export function useScriptBreakdown({ storyBible, updateBible, getReferenceKey, o
                 })),
             ];
 
-            const combined = [...currentRefs, ...Array.from(incomingCharacters.values()), ...incomingOtherRefs];
-            const deduped: ReferenceItem[] = [];
-            const dedupIndex = new Map<string, number>();
-
-            combined.forEach((ref) => {
-                const key = ref.type === 'character'
-                    ? `character:${characterKey(ref.name || '')}`
-                    : `${ref.type}:${getReferenceKey(ref.type, ref.name || '')}`;
-                const existingIndex = dedupIndex.get(key);
-                if (typeof existingIndex !== 'number') {
-                    dedupIndex.set(key, deduped.length);
-                    if (ref.type === 'character') {
-                        deduped.push({ ...ref, name: parseCharacterIdentity(ref.name || '').baseName || ref.name });
-                    } else {
-                        deduped.push(ref);
-                    }
-                    return;
-                }
-
-                const existing = deduped[existingIndex];
+            const keyOf = (ref: ReferenceItem) => (ref.type === 'character'
+                ? `character:${characterKey(ref.name || '')}`
+                : `${ref.type}:${getReferenceKey(ref.type, ref.name || '')}`);
+            const found = [...Array.from(incomingCharacters.values()), ...incomingOtherRefs];
+            const deduped = addFoundCards(currentRefs, found, keyOf, (existing, ref): ReferenceItem => {
                 if (existing.type === 'character' && ref.type === 'character') {
                     const mergedOutfits = mergeOutfitLists(existing.outfits, ref.outfits);
-                    deduped[existingIndex] = {
+                    return {
                         ...existing,
-                        name: parseCharacterIdentity(existing.name || ref.name).baseName || ref.name,
                         description: mergeDescriptions(existing.description, ref.description),
                         outfits: mergedOutfits.length > 0 ? mergedOutfits : existing.outfits,
                         tags: mergeTags(existing.tags, ref.tags),
                     };
-                    return;
                 }
-
-                deduped[existingIndex] = {
+                return {
                     ...existing,
                     description: mergeDescriptions(existing.description, ref.description),
                     tags: mergeTags(existing.tags, ref.tags),

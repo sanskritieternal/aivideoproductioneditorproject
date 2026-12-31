@@ -69,9 +69,13 @@ type LibraryAsset = {
   detail?: string;
   generatedBy?: string;
   createdAt?: string;
+  /** The whole card of a reference asset, for "Add to this project". */
+  card?: ReferenceItem;
 };
 
 interface AssetLibraryWorkspaceProps {
+  /** Copy an asset of another project into the open one (audit F-0124). */
+  onAddToProject?: (asset: LibraryAsset) => void;
   currentProjectName?: string | null;
   currentProjectPath?: string | null;
   mediaItems: MediaItem[];
@@ -123,6 +127,7 @@ const mapReferenceAssets = (references: ReferenceItem[], projectName: string, pr
     origin,
     detail: ref.type,
     generatedBy: ref.generatedBy,
+    card: ref,
   }));
 };
 
@@ -182,6 +187,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   references,
   shotPrompts,
   recentProjects,
+  onAddToProject,
   onEditImage,
   onEditVideo,
   onAddStockImage,
@@ -242,7 +248,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
       setLoadError(null);
       const candidates = recentProjects.filter((project) => project.path && project.path !== currentProjectPath);
       const results = await Promise.allSettled(candidates.map(async (project) => {
-        const loaded = await loadProjectFromFolder(project.path);
+        const loaded = await loadProjectFromFolder(project.path, { listing: true });
         const projectName = loaded.name || project.name || 'Untitled project';
         return [
           ...mapMediaAssets(loaded.mediaItems || [], projectName, project.path, 'recent'),
@@ -619,7 +625,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
                           {asset.origin === 'recent' && <span className="lib-card__origin">{asset.projectName}</span>}
                           <div className="lib-card__hover">
                             {(asset.kind === 'image' || asset.kind === 'reference') && asset.url && onEditImage && <button type="button" className="lib-card__action" onClick={(e) => { e.stopPropagation(); onEditImage(asset); }} title="Edit in Photo"><EditIcon className="w-3.5 h-3.5" /></button>}
-                            {asset.kind === 'video' && asset.url && !isArchiveAsset(asset) && onEditVideo && <button type="button" className="lib-card__action" onClick={(e) => { e.stopPropagation(); onEditVideo(asset); }} title="Open in Edit"><EditIcon className="w-3.5 h-3.5" /></button>}
+                            {asset.kind === 'video' && asset.url && !isArchiveAsset(asset) && onEditVideo && <button type="button" className="lib-card__action" onClick={(e) => { e.stopPropagation(); onEditVideo(asset); }} title="Open in Composite"><EditIcon className="w-3.5 h-3.5" /></button>}
                             {asset.url && <a href={asset.url} download className="lib-card__action" onClick={(e) => e.stopPropagation()} title="Download"><DownloadIcon className="w-3.5 h-3.5" /></a>}
                           </div>
                         </div>
@@ -652,8 +658,9 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
             <div className="lib-inspector__actions">
               {selected.url && <button type="button" className="app-button app-primary text-xs" onClick={() => setQuickLook({ url: selected.url!, name: selected.name, kind: selected.kind })}>Quick look</button>}
               {(selected.kind === 'image' || selected.kind === 'reference') && selected.url && onEditImage && <button type="button" className="app-button app-secondary text-xs" onClick={() => onEditImage(selected)}>Edit in Photo</button>}
-              {selected.kind === 'video' && selected.url && !isArchiveAsset(selected) && onEditVideo && <button type="button" className="app-button app-secondary text-xs" onClick={() => onEditVideo(selected)}>Open in Edit</button>}
+              {selected.kind === 'video' && selected.url && !isArchiveAsset(selected) && onEditVideo && <button type="button" className="app-button app-secondary text-xs" onClick={() => onEditVideo(selected)}>Open in Composite</button>}
               {(selected.kind === 'image' || selected.kind === 'reference') && selected.url && !isArchiveAsset(selected) && !isSvgPicture(selected) && onAddGeneratedMedia && <button type="button" className="app-button app-secondary text-xs" title="Turn this picture into an SVG with your fal.ai key. Shows the price first." data-testid="library-convert-to-svg" onClick={() => setSvgSource({ id: selected.id, name: selected.name, type: 'image', url: selected.url!, source: 'upload' })}>Convert to SVG</button>}
+              {selected.origin === 'recent' && onAddToProject && (selected.card || (selected.url && !isArchiveAsset(selected) && selected.kind !== 'reference')) && <button type="button" className="app-button app-primary text-xs" data-testid="library-add-to-project" onClick={() => onAddToProject(selected)}>Add to this project</button>}
               {selected.url && <a href={selected.url} download className="app-button app-tertiary text-xs">Download</a>}
             </div>
           </div>

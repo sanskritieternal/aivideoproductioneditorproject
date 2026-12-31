@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { findInlinedSecrets } from './scripts/check-release-env.mjs';
 import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
 import react from '@vitejs/plugin-react';
@@ -22,9 +23,19 @@ const collaborationHosts = (env: Record<string, string>): Plugin => ({
   },
 });
 
+// Every way of building, not only the release script: a filled key would ship to everyone (audit F-0401).
+const noInlinedSecrets = (mode: string): Plugin => ({
+  name: 'no-inlined-secrets',
+  apply: 'build',
+  buildStart() {
+    const found = findInlinedSecrets(loadEnv(mode, __dirname, 'VITE_'));
+    if (found.length) this.error(`These variables would be written into the app and shipped to everyone: ${found.join(', ')}. Remove them (keys belong in Settings), then build again.`);
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), collaborationHosts(loadEnv(mode, __dirname, 'VITE_')), guideSyncDev(__dirname)],
+  plugins: [react(), noInlinedSecrets(mode), collaborationHosts(loadEnv(mode, __dirname, 'VITE_')), guideSyncDev(__dirname)],
   base: './', // Crucial for Electron to load assets from the file system
   define: {
     'process.env': {}, // Polyfill process.env to prevent crashes in renderer

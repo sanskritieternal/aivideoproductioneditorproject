@@ -1,5 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): drawing the marketing pictures (poster, thumbnail and so on) of the Marketing step. Moved as written, no behaviour change.
 import { buildExtraAssetPrompt } from '../../data/extraAssetTypes';
+import { takeSpend } from '../../services/spendGuard';
+import { referenceModelName } from './modelCatalogs';
 import { CUSTOM_ENDPOINT_PREFIX } from '../../services/customEndpoints';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointImageInput } from '../../services/endpointPages';
@@ -75,6 +77,8 @@ export function useMarketingImages({ references, shotPrompts, storyBible, market
 
     /** Makes the picture, then trims it to the exact shape picked when the model could only give a near one (APP-734). */
     const generateMarketingImage = async (asset: ExtraAsset): Promise<MediaItem> => {
+        // Held to the spending limits and counted, like every other picture (audit F-0088).
+        await takeSpend(referenceModelName(marketingImageModel));
         const image = await generateMarketingImageRaw(asset);
         const target = marketingShape(asset.aspectRatio).number;
         try {

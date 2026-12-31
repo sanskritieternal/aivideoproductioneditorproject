@@ -1,7 +1,9 @@
 /** The questions the series builder asks the chosen text model, and how the answers are read (plan 103, ADD-05). Pure. */
 import { cleanStarts, splitParagraphs } from './episodeBreaks.ts';
+import { castForEpisode } from './episodeCast.ts';
 import { genreNotes } from './genreCards.ts';
 import { findEpisode, looksInEpisode } from './series.ts';
+import { seriesShape, shapeOf } from './seriesShape.ts';
 import type { Ask } from './scriptChecklist.ts';
 import { asList, asText, findQuote, readJson } from './textMatch.ts';
 import type { Series, SeriesEpisode, StoryReport, StorySource } from './types.ts';
@@ -30,7 +32,7 @@ export const numberedStory = (text: string, budget: number = STORY_BUDGET): { te
 };
 
 export const REPORT_SCHEMA = object({ suits: { type: 'STRING', enum: ['well', 'partly', 'poorly'] }, why: S, episodes: N, strengths: listOf(S), risks: listOf(object({ risk: S, fix: S, quote: S })) });
-export const reportPrompt = (source: StorySource, seconds: number, genreId: string): string => `Say whether this story suits a micro drama series: vertical video, episodes of about ${seconds} seconds, each ending with an open question. Be honest; a story can be good and still not suit.
+export const reportPrompt = (source: StorySource, seconds: number, genreId: string, format?: string): string => `Say whether this story suits a ${shapeOf(format).vertical ? 'micro drama series: vertical video' : `drama series: ${shapeOf(format).format} video`}, episodes of about ${seconds} seconds, each ending with an open question. Be honest; a story can be good and still not suit.
 Look at: conflict that can be seen, number of people and places, how much happens only in thoughts, how often something changes, and what costs a lot to film.
 Answer in simple English: suits (well, partly or poorly), why (two sentences), episodes (how many episodes the story carries), strengths (at most 4), risks (at most 5, each with a fix and with quote: one line copied exactly from the story that shows the risk, or empty).
 ${genreNotes(genreId)}
@@ -56,7 +58,7 @@ export const readReport = (source: string, answer: string, now: string): StoryRe
 };
 export const askReport = async (series: Series, ask: Ask, now: string): Promise<StoryReport> => {
   if (!series.source?.text.trim()) throw new Error('Import a story first.');
-  return readReport(series.source.text, await ask(reportPrompt(series.source, series.episodeSeconds, series.genreId), REPORT_SCHEMA), now);
+  return readReport(series.source.text, await ask(reportPrompt(series.source, series.episodeSeconds, series.genreId, series.setup?.format), REPORT_SCHEMA), now);
 };
 
 const PLAN = { title: S, goal: S, hook: S, turn: S, payoff: S, cliffhanger: S, openSecrets: listOf(S) };
@@ -67,7 +69,7 @@ const readPlan = (value: unknown): EpisodePlan => {
 };
 
 export const BREAKS_SCHEMA = object({ episodes: listOf(object({ startsAt: N, ...PLAN })) });
-export const breaksPrompt = (text: string, count: number, seconds: number, genreId: string): string => `Divide this story into about ${count} episodes of a micro drama of about ${seconds} seconds each. The paragraphs have numbers in brackets. Keep the order of the story. Start each new episode right after a moment that leaves a question open.
+export const breaksPrompt = (text: string, count: number, seconds: number, genreId: string, format?: string): string => `Divide this story into about ${count} episodes of a ${shapeOf(format).kind} of about ${seconds} seconds each. The paragraphs have numbers in brackets. Keep the order of the story. Start each new episode right after a moment that leaves a question open.
 For each episode give: startsAt (the number of its first paragraph; the first episode starts at 1), title, goal (what the main person wants), hook (first seconds), turn (what changes), payoff (what the viewer gets), cliffhanger (the open question at the end), openSecrets (what the viewer or a person still does not know).
 Write in simple English. Use only what is in the story.
 ${genreNotes(genreId)}
@@ -89,16 +91,19 @@ export const readBreaks = (text: string, answer: string): { starts: number[]; pl
 };
 export const askBreaks = async (series: Series, count: number, ask: Ask): Promise<{ starts: number[]; plans: EpisodePlan[] }> => {
   if (!series.source?.text.trim()) throw new Error('Import a story first.');
-  return readBreaks(series.source.text, await ask(breaksPrompt(series.source.text, count, series.episodeSeconds, series.genreId), BREAKS_SCHEMA));
+  return readBreaks(series.source.text, await ask(breaksPrompt(series.source.text, count, series.episodeSeconds, series.genreId, series.setup?.format), BREAKS_SCHEMA));
 };
 
-const castNotes = (series: Series, episode?: SeriesEpisode): string => series.cast.map((member) => {
+const castNotes = (series: Series, episodeId?: string): string => {
+  const { cast, episode } = episodeId ? castForEpisode(series, episodeId) : { cast: series.cast, episode: undefined };
+  return cast.map((member) => {
   const looks = episode ? looksInEpisode(member, episode).map(({ look, fromScene }) => `${look.name}${fromScene > 1 ? ` from scene ${fromScene}` : ''}`).join(', ') : '';
   return `- ${member.name} (${member.kind}): ${member.description || 'no description'}${member.facts ? ` Facts: ${member.facts}` : ''}${looks ? ` Look: ${looks}.` : ''}`;
-}).join('\n');
+  }).join('\n');
+};
 
 /** An idea without a text becomes a season plan. */
-export const ideaPrompt = (series: Series, count: number): string => `Plan a micro drama season of ${count} episodes of about ${series.episodeSeconds} seconds from this idea. Every episode moves the story on and ends with an open question; the last one answers the main question.
+export const ideaPrompt = (series: Series, count: number): string => `Plan a ${seriesShape(series).kind} season of ${count} episodes of about ${series.episodeSeconds} seconds from this idea. Every episode moves the story on and ends with an open question; the last one answers the main question.
 For each episode give startsAt (1, 2, 3 and so on), title, goal, hook, turn, payoff, cliffhanger and openSecrets. Write in simple English.
 ${genreNotes(series.genreId)}
 ${castNotes(series)}
@@ -122,13 +127,14 @@ export const scriptPrompt = (series: Series, episodeId: string): string => {
   const { season, episode, number } = found;
   const at = season.episodes.findIndex((entry) => entry.id === episodeId);
   const before = season.episodes[at - 1];
-  return `Write the script of episode ${number} of the micro drama "${series.title}". It plays for about ${series.episodeSeconds} seconds, so about ${Math.round(series.episodeSeconds * 2.2)} words together. Vertical 9:16, few people in one frame.
+  const shape = seriesShape(series, episode);
+  return `Write the script of episode ${number} of the ${shape.kind} "${series.title}". It plays for about ${series.episodeSeconds} seconds, so about ${Math.round(series.episodeSeconds * 2.2)} words together. ${shape.words}${shape.vertical ? ', few people in one frame' : ''}.
 Dialogue in ${LANGUAGES[series.language] ?? series.language}. Scene headings and actions in the same language or in English, as is usual for that language. Use the form: INT. or EXT. PLACE - TIME, action lines, NAME, dialogue.
 Keep every name, fact and look below unchanged. Do not reveal an open secret.
 ${genreNotes(series.genreId)}
 World: ${[series.world, worldPromptText(series, episode).text].filter(Boolean).join('\n') || 'as in the story'}
 People, places and things:
-${castNotes(series, episode) || '- as in the story'}
+${castNotes(series, episodeId) || '- as in the story'}
 ${before?.cliffhanger ? `The episode before ended with: ${before.cliffhanger}\n` : ''}Goal: ${episode.goal}
 Hook: ${episode.hook}
 Turn: ${episode.turn}

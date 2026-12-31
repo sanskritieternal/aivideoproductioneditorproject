@@ -22,6 +22,8 @@ Explainer Videos turns a narration into a video. Pictures are drawn on to your v
 7. Press **Add to the project**.
 
 ## Good to know
+- You can open other pages while pictures or clips are being made: the work goes on and is saved as it arrives.
+- Choosing another language, **Plan again**, another style or another shape asks first when it would discard finished pictures, clips or voice. After a change to the narration, **Plan again** keeps what was made for the scenes whose words did not change.
 - Making the video and saving your work need the desktop app.
 - The voice uses the free Edge voices, or a voice endpoint of your own.
 - If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.

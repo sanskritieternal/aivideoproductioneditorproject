@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import './isolate-connect.mjs';
 import { _electron as electron } from 'playwright-core';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = process.cwd();
@@ -18,7 +19,7 @@ const cases = [
   { id: 'compact-dark', theme: 'dark', width: 900, height: 620 },
 ];
 const results = [];
-const discoveryPath = join(homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const discoveryPath = process.env.STUDIO_CONNECT_FILE;
 
 const connectToApp = async (pid) => {
   for (let attempt = 0; attempt < 100; attempt += 1) {

@@ -16,8 +16,10 @@ import {
 } from '../../workspaces/export-pro/deliveryModel.ts';
 import { queueSummary } from '../../workspaces/export-pro/exportState.ts';
 import type { SettingsSection } from '../../workspaces/export-pro/commands.ts';
+import { getExtra } from '../projectExtras.ts';
 import { dispatchExportCommand, getExportState } from '../../workspaces/export-pro/exportStore.ts';
 import { hasLiveCommand, invokeLiveCommand } from '../liveCommands.ts';
+import { exportLength } from '../../series/timelineBridge.ts';
 import { registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
 const SECTIONS: SettingsSection[] = ['video', 'audio', 'effects', 'metadata', 'interchange', 'still', 'sequence', 'audioOnly'];
@@ -173,11 +175,17 @@ export const EXPORT_TOOL_MODULE: StudioToolModule = {
             parameters: { type: 'object', properties: { kinds: { type: 'array', items: { type: 'string', enum: DESTINATION_KINDS } } } },
             handler: (args, ctx) => {
                 const kinds = Array.isArray(args.kinds) ? (args.kinds as unknown[]).map(asKind) : undefined;
-                const before = new Set(getExportState().queue.map((job) => job.id));
-                dispatchExportCommand('export.queue.add', { kinds }, jobCtx(ctx));
-                const added = getExportState().queue.filter((job) => !before.has(job.id));
-                if (added.length === 0) throw new Error('No destination enabled — pass kinds or enable one with export_settings_set.destinations.');
-                return { jobIds: added.map((job) => job.id), jobs: added.map(jobSummary) };
+                const add = (timelineDuration: number) => {
+                    const before = new Set(getExportState().queue.map((job) => job.id));
+                    dispatchExportCommand('export.queue.add', { kinds }, { ...jobCtx(ctx), timelineDuration });
+                    const added = getExportState().queue.filter((job) => !before.has(job.id));
+                    if (added.length === 0) throw new Error('No destination enabled — pass kinds or enable one with export_settings_set.destinations.');
+                    return { jobIds: added.map((job) => job.id), jobs: added.map(jobSummary) };
+                };
+                // A series episode is exported with its intro and end card, which the saved timeline does not hold.
+                const { timelineClips, mediaItems } = ctx.getState();
+                const episode = getExtra(ctx, 'storyBible')?.seriesEpisode;
+                return episode ? exportLength(episode, timelineClips, mediaItems).then(add) : add(timelineDuration(ctx));
             },
         },
         {

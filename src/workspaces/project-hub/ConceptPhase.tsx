@@ -476,7 +476,7 @@ export type ConceptPhaseProps = {
   handleGenerateAllCharacterOutfits: () => Promise<void>;
   handleGenerateAllPrompts: () => Promise<void>;
   handleGenerateAllReferenceAngles: (referenceType: ReferenceItem["type"]) => Promise<void>;
-  handleGenerateCharacterOutfits: (characterId: string, options?: { count?: number; }) => Promise<void>;
+  handleGenerateCharacterOutfits: (characterId: string, options?: { count?: number; }) => Promise<unknown>;
   handleGenerateCharacterProfile: (characterId: string) => Promise<void>;
   handleGenerateCharacterSwimsuitBase: (characterId: string) => Promise<void>;
   handleGenerateEnvironmentWorld: (referenceId: string) => Promise<void>;
@@ -506,7 +506,7 @@ export type ConceptPhaseProps = {
   referenceModelLabel: string;
   references: ReferenceItem[];
   referenceStylePrompt: (type: ReferenceItem["type"]) => string;
-  regenerateReferenceImage: (referenceId: string, options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; }) => Promise<void>;
+  regenerateReferenceImage: (referenceId: string, options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; characterBase?: boolean; }) => Promise<void>;
   removeAgeVariant: (referenceId: string, variantId: string) => void;
   removeGarmentPieceReference: (characterId: string, outfit: CharacterOutfit, category: GarmentCategory, url: string) => void;
   removeOutfitReference: (characterId: string, outfit: CharacterOutfit, url: string) => void;
@@ -710,12 +710,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </>
                                         )}
                                         <button
-                                            onClick={() => {
-                                                if (canGenerateStoryboard) {
-                                                    void handleGenerateStoryboard();
-                                                }
-                                                setActivePhase('storyboard');
-                                            }}
+                                            onClick={() => setActivePhase('storyboard')}
                                             className={`app-button ${references.every((ref) => ref.imageUrl || ref.voiceOnly) && references.length > 0 ? 'app-primary' : 'app-secondary'} phase-next`}
                                         >
                                             Next: Storyboard <span aria-hidden="true">→</span>
@@ -1199,24 +1194,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
-                                                    onRegenerateImage={async (id) => {
-                                                        setReferences(prev => prev.map(r => r.id === id ? { ...r, isGenerating: true } : r));
-                                                        try {
-                                                            const prepared = (await ensureReferencePrompt(id)) || ref;
-                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel, stylePrompt: referenceStylePrompt('character') });
-                                                            const { image, angleUrls } = await generateReferenceImageWithAngles(
-                                                                ref,
-                                                                imagePrompt,
-                                                                referenceAspectRatio,
-                                                                ref.imageUrl || undefined
-                                                            );
-                                                            const finalImage = await finalizeReferenceImage(ref, image, angleUrls);
-                                                            setReferences(prev => prev.map(r => r.id === id ? { ...r, ...applyReferenceVersion(r, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, undefined, finalImage.extraVersions), isGenerating: false } : r));
-                                                        } catch (e) {
-                                                            setReferences(prev => prev.map(r => r.id === id ? { ...r, isGenerating: false } : r));
-                                                            handleError(e);
-                                                        }
-                                                    }}
+                                                    onRegenerateImage={(id) => regenerateReferenceImage(id, { characterBase: true })}
                                                     onUpload={handleReferenceUpload}
                                                     onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
                                                     onRemove={(id) => setReferences(prev => prev.filter(r => r.id !== id))}

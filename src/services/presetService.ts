@@ -16,6 +16,20 @@ const STORAGE_KEYS = {
     LIGHTING: 'custom_lighting_presets',
 };
 
+/**
+ * The words of an own style, shot type or light saved with "Add Custom". Every place that sends a picked preset looks here too, so
+ * what is shown as chosen is what is sent (audit F-0208).
+ */
+export const customPresetPrompt = (kind: keyof typeof STORAGE_KEYS, id: string | null | undefined): string => {
+    if (!id?.startsWith('custom-')) return '';
+    try {
+        const stored: Preset[] = JSON.parse(localStorage.getItem(STORAGE_KEYS[kind]) || '[]');
+        return stored.find((preset) => preset.id === id)?.prompt?.trim() || '';
+    } catch {
+        return '';
+    }
+};
+
 export const usePresets = (
     storageKey: string,
     defaultPresets: Preset[]

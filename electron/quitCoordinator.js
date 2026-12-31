@@ -9,6 +9,15 @@ function createQuitCoordinator({ requestSave, performClose, timeoutMs = 8000, se
   let approved = false;
   let timeoutId = null;
 
+  const armTimeout = () => {
+    clearPendingTimeout();
+    timeoutId = setTimeoutFn(() => {
+      timeoutId = null;
+      approved = true;
+      performClose();
+    }, timeoutMs);
+  };
+
   const clearPendingTimeout = () => {
     if (timeoutId !== null) {
       clearTimeoutFn(timeoutId);
@@ -26,13 +35,16 @@ function createQuitCoordinator({ requestSave, performClose, timeoutMs = 8000, se
     requestClose() {
       if (approved) return true;
       requestSave();
-      clearPendingTimeout();
-      timeoutId = setTimeoutFn(() => {
-        timeoutId = null;
-        approved = true;
-        performClose();
-      }, timeoutMs);
+      armTimeout();
       return false;
+    },
+    /** The renderer says it is still saving, or waiting for the user's answer: the wait starts again. */
+    keepWaiting() {
+      if (!approved && timeoutId !== null) armTimeout();
+    },
+    /** The user chose to keep the window open. */
+    cancel() {
+      if (!approved) clearPendingTimeout();
     },
     /** Call when the renderer reports it is done saving (or had nothing to save). */
     confirmReady() {

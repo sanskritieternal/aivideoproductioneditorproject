@@ -243,7 +243,8 @@ const localDetect: StudioTool = {
   handler: async (args, ctx) => {
     if (args.mode === 'filler') requireConfirm(args, 'edit_autocut_local_detect (filler)');
     const { confirm: _confirm, ...rest } = args;
-    return (await invokeLiveCommand('edit_autocut.action', { action: 'local_detect', args: rest }, { openWorkspace: () => openAutoCut(ctx), workspace: 'EDIT', timeoutMs: 10000 })) as Record<string, unknown>;
+    // Without a mode the panel's own would be used, which may be the paid one: an agent gets the free silence detection.
+    return (await invokeLiveCommand('edit_autocut.action', { action: 'local_detect', args: { mode: 'silence', ...rest } }, { openWorkspace: () => openAutoCut(ctx), workspace: 'EDIT', timeoutMs: 10000 })) as Record<string, unknown>;
   },
 };
 

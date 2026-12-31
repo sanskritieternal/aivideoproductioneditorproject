@@ -1,3 +1,4 @@
+import { splitIntoParts } from '../services/clipLength';
 import React, { useState, useEffect, useRef, useCallback, useMemo, useReducer } from 'react';
 import {
     AgentApplyBatchSummary,
@@ -310,11 +311,8 @@ const renderLibraryContent = (activeTab: LibraryTabId, props: any): React.ReactN
                         onAddMediaItems={props.onAddMediaItems}
                         onAddClips={(clips: TimelineClip[]) => props.onAddClips(clips)}
                         onSplitClipWithSegments={(clipId: string, segments: VideoSegment[]) => {
-                            const clip = props.timelineClips.find((c: TimelineClip) => c.id === clipId);
-                            if (clip && segments.length > 0) {
-                                const seg = segments[0];
-                                props.onUpdateClip({ ...clip, sourceIn: seg.startTime, sourceOut: seg.endTime, duration: seg.endTime - seg.startTime });
-                            }
+                            // One clip per kept part, in one change, so one Undo brings the whole clip back.
+                            if (segments.length > 0) props.onBatchUpdateClips(splitIntoParts(props.timelineClips as TimelineClip[], clipId, segments, Date.now()));
                         }}
                     />
             );

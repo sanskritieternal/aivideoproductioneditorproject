@@ -37,6 +37,7 @@ export type Workspace =
   | 'AI_ASSISTANT'
   | 'REVIEW'
   | 'REQUESTS'
+  | 'RUNS'
   | 'MOODBOARD'
   | 'BRAND_KIT'
   | 'PLUGINS'
@@ -1930,8 +1931,8 @@ export type ShotPrompt = {
   shot: number;
   /** A stable id given once; the shot number can change when shots are renumbered (Release 1b). */
   shotId?: string;
-  /** What the picture and the clip were made from when they appeared, to tell when they are out of date. */
-  mediaBaseline?: { image?: { hash: string; media: string }; video?: { hash: string; media: string } };
+  /** What the picture and the clip were made from when they appeared, to tell when they are out of date. `voice`: set by an import that changes the line of a recorded shot. */
+  mediaBaseline?: { image?: { hash: string; media: string }; video?: { hash: string; media: string }; voice?: { hash: string; media: string } };
   /** This shot leaves the project's film look or changes its strength, with a reason (APP-150). */
   filmLookOverride?: import('./services/shotFilmLook').FilmLookOverride;
   sceneNumber?: number;
@@ -1994,6 +1995,8 @@ export type ShotPrompt = {
   isSketching?: boolean;
   aiFeedback?: string;
   cinematographyCritique?: CinematographyCritique;
+  /** The paid clips of a long shot that did not finish, kept in Media to be used again. */
+  chainParts?: { key: string; mediaIds: string[] };
   videoUrl?: string;
   videoVersions?: string[];
   /** Clips archived off the Shot & Take Manager's take grid; not shown with videoVersions, never deleted (plan 101). */
@@ -2075,6 +2078,8 @@ export type ShotPrompt = {
   plannedTransition?: string;
   creativeDNAOverride?: CreativeDNAShotOverride;
   continuityRefinedPrompt?: string;
+  /** The settings the refined prompt was made with; another look and it is not used. */
+  continuityRefinedFor?: string;
   continuityRefinementSummary?: string;
   continuityRefinementPasses?: number;
   filmingContinuityRefinedPrompt?: string;
@@ -2155,6 +2160,8 @@ export type NodeJobStep = {
 };
 
 export type NodeJobRecord = {
+  /** The media id of every paid box result, by node id, so a resume does not pay for it again. */
+  boxResults?: Record<string, string>;
   id: string;
   graphFingerprint: string;
   status: NodeJobStatus;
@@ -2524,7 +2531,9 @@ export interface ElectronProjectApi {
   selectFile: () => Promise<string | null>;
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
-  saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
+  /** A picture from any public https site, fetched by the main process so it can be kept in the project. */
+  downloadPicture?: (payload: { url: string }) => Promise<{ data: Uint8Array; mime: string }>;
+  saveProject: (payload: { folderPath: string; project: any; assets?: any[]; expect?: string[] }) => Promise<{ ok: boolean; missing?: string[] }>;
   mediaScan?: (payload: { folderPath: string }) => Promise<ProjectMediaReport>;
   mediaCleanup?: (payload: { folderPath: string; paths: string[] }) => Promise<{ stamp: string | null; moved: string[]; skipped: Array<{ path: string; reason: string }> }>;
   mediaTrashList?: (payload: { folderPath: string }) => Promise<Array<{ stamp: string; movedAt: string; files: string[] }>>;
@@ -2543,6 +2552,8 @@ export interface ElectronProjectApi {
   statProjectPath?: (payload: { folderPath: string; relativePath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | null>;
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
+  /** Copies a file on disk into the project without reading it into the page. */
+  copyProjectFile?: (payload: { folderPath: string; relativePath: string; sourcePath: string }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
   trashFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }>;
   statSummary?: (payload: { folderPath: string }) => Promise<{

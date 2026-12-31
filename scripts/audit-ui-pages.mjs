@@ -454,3 +454,9 @@ for (const size of SIZES) {
 await browser.close();
 writeFileSync(resolve(OUT_DIR, 'results.json'), JSON.stringify(results, null, 2));
 console.log(`Wrote ${results.length} results to ${OUT_DIR}`);
+// A page that never opened was not looked at, so the audit does not pass (audit WP-38).
+const unopened = results.filter((entry) => entry.missing || entry.failed);
+if (unopened.length) {
+  console.error(`FAILED: ${unopened.length} page(s) never opened: ${[...new Set(unopened.map((entry) => `${entry.page} ${entry.theme ?? ''} ${entry.size ?? ''}`.trim()))].join(', ')}`);
+  process.exitCode = 1;
+}

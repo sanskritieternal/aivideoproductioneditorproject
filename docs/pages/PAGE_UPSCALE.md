@@ -32,3 +32,11 @@ Use this page to raise the resolution of pictures and clips, and compare the res
 - **Upscale to 8K** under a finished picture or clip on the Make Image and Make Video pages opens this page with that file, the 8K size and, for a clip, the Bria Video model already chosen.
 - In the Calm single sidebar style the picture gets more room: the side panels are narrower. Nothing else changes.
 - An SVG picture cannot be upscaled: it is already lines and shapes. The page says so and does not queue it. Use a PNG, JPEG or WebP picture.
+
+
+## While jobs run
+
+- You can open another page: the queue, inputs and previews stay, and jobs go on. A result goes to the Media Bin of the project that queued it.
+- The keys for every step are checked before anything is paid. If a later step fails or you press **Cancel**, the last finished paid result is kept in the Media Bin.
+- **Cancel** tells the provider to stop where it can; a step already sent may still be charged.
+- If the model sends back a smaller file than you asked for, the page says the rest was only stretched.

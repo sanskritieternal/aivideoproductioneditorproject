@@ -2,7 +2,7 @@
 import { buildMusicInfo } from './musicInfo.ts';
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
 import { providerFetch } from './providerAbort.ts';
-import { ReplicateHttpError, nextModelOnly, nextShapeOnly, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
+import { ReplicateHttpError, nextModelOnly, nextShapeOnly, keepingRequest, sameRequest, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
 import type { LikenessConsent } from './aiChange.ts';
@@ -306,8 +306,9 @@ const ensureDisplayableFileUrl = async (url: string, opts?: { forceDownload?: bo
     return registerBlobUrl(blob);
 };
 
-const ensureDisplayableImageUrl = async (url: string, opts?: { forceDownload?: boolean }): Promise<string> => {
-    return ensureDisplayableFileUrl(url, opts);
+// Replicate deletes a result about an hour after it was made, so a picture is always downloaded at once (F-0095).
+const ensureDisplayableImageUrl = async (url: string): Promise<string> => {
+    return ensureDisplayableFileUrl(url, { forceDownload: true });
 };
 
 const parseAspectRatio = (aspectRatio: string) => {
@@ -422,25 +423,25 @@ const byokTransport = (model: string, input: any): ReplicateTransport => {
     };
 };
 
-const directTransport = (model: string, input: any, token: string): ReplicateTransport => {
+const directTransport = (model: string, input: any, token: string, signal?: AbortSignal): ReplicateTransport => {
     const request = replicateCreateRequest(model, input);
     const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
     return {
         create: async () => {
-            const response = await providerFetch(proxyUrl(request.url), { method: 'POST', headers, body: JSON.stringify(request.body) });
+            const response = await providerFetch(proxyUrl(request.url), { method: 'POST', headers, body: JSON.stringify(request.body), signal });
             if (response.ok) return response.json();
             const errorText = await response.text().catch(() => '');
             throw new ReplicateHttpError(`Replicate API Error (${response.status}): ${errorText}${providerKeyHint('Replicate', token, response.status)}`, response.status);
         },
         check: async (url) => {
-            const response = await providerFetch(proxyUrl(url), { headers });
+            const response = await providerFetch(proxyUrl(url), { headers, signal });
             if (response.ok) return response.json();
             throw new ReplicateHttpError(`Replicate Polling Error: ${response.statusText || response.status}`, response.status);
         },
     };
 };
 
-const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean, onCreated?: (cancel: () => void) => void): Promise<any> => {
+const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean, onCreated?: (cancel: () => void) => void, signal?: AbortSignal): Promise<any> => {
     const token = getReplicateKeyOptional();
     const managed = !token && shouldUseByokProxy('replicate');
     if (!token && !managed) {
@@ -449,7 +450,7 @@ const runReplicateInner = async (model: string, input: any, isCancelled?: () => 
     return runReplicateJob({
         model,
         input,
-        transport: token ? directTransport(model, input, token) : byokTransport(model, input),
+        transport: token ? directTransport(model, input, token, signal) : byokTransport(model, input),
         maxChecks: replicateMaxChecks(model),
         isCancelled,
         // Lets Stop on a shot tell Replicate to drop the prediction (plan 99). Plain fetch: the run's own abort signal must not cancel this request.
@@ -493,7 +494,10 @@ const replicateTaskKind = (model: string): TaskKind => WAIT_BY_MODEL.get(model)?
 /** A model that is not in the list (a person's own model) may be anything, so it gets the video wait. */
 const replicateMaxChecks = (model: string): number => WAIT_BY_MODEL.get(model)?.[1] ?? VIDEO_CHECKS;
 
-const runReplicate = async (model: string, input: any): Promise<any> => {
+/** Whether this person can call Replicate at all, checked before a paid chain starts. */
+export const hasReplicateAccess = () => Boolean(getReplicateKeyOptional()) || shouldUseByokProxy('replicate');
+
+const runReplicate = async (model: string, input: any, stopRequested?: () => boolean, signal?: AbortSignal): Promise<any> => {
     const kind = replicateTaskKind(model);
     let cancelled = false;
     let cancelPrediction: (() => void) | undefined;
@@ -508,13 +512,17 @@ const runReplicate = async (model: string, input: any): Promise<any> => {
         // kept running (and billing) to completion in the background.
         cancel: () => { cancelled = true; cancelPrediction?.(); },
     });
+    // The page's own Cancel reaches the provider too (audit F-0103).
+    const watch = stopRequested ? setInterval(() => { if (!cancelled && stopRequested()) { cancelled = true; cancelPrediction?.(); } }, 500) : undefined;
     try {
-        const output = await runReplicateInner(model, input, () => cancelled, (cancel) => { cancelPrediction = cancel; if (cancelled) cancel(); });
+        const output = await runReplicateInner(model, input, () => cancelled, (cancel) => { cancelPrediction = cancel; if (cancelled) cancel(); }, signal);
         task.complete();
         return output;
     } catch (error) {
         task.fail(error);
         throw error;
+    } finally {
+        if (watch) clearInterval(watch);
     }
 };
 
@@ -655,7 +663,7 @@ export const generateSpeechWithMinimax = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.MINIMAX_SPEECH_02_HD, payload);
+            const output = await runReplicate(MODELS.MINIMAX_SPEECH_02_HD, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestAudioUrl(output) || pickBestImageUrl(output);
             const audioUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
             const item: MediaItem = {
@@ -697,7 +705,7 @@ export const generateMusicWithLyria2 = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.LYRIA_2, payload);
+            const output = await runReplicate(MODELS.LYRIA_2, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestAudioUrl(output) || pickBestImageUrl(output);
             const audioUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
             const item: MediaItem = {
@@ -745,9 +753,9 @@ export const generateImageWithRunwayGen4Turbo = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.RUNWAY_GEN4_TURBO, payload);
+            const output = await runReplicate(MODELS.RUNWAY_GEN4_TURBO, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
-            const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+            const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
                 id: `gen4-turbo-${Date.now()}`,
                 name: `gen4_turbo_${prompt.slice(0, 15)}.png`,
@@ -788,7 +796,7 @@ export const generateDepthMapWithDpt = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(model, payload);
+            const output = await runReplicate(model, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
             const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
@@ -828,7 +836,7 @@ export const removeBackgroundWithRembg = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.REMBG, payload);
+            const output = await runReplicate(MODELS.REMBG, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
             const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
@@ -868,7 +876,7 @@ export const restoreFaceWithGfpgan = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.GFPGAN, payload);
+            const output = await runReplicate(MODELS.GFPGAN, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
             const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
@@ -908,7 +916,7 @@ export const restoreFaceWithRestoreFormer = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.RESTOREFORMER, payload);
+            const output = await runReplicate(MODELS.RESTOREFORMER, payload, undefined, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
             const imageUrl = await ensureDisplayableImageUrl(rawUrl);
             const item: MediaItem = {
@@ -937,7 +945,7 @@ export const restoreFaceWithRestoreFormer = async (
 
 export const interpolateVideoWithRife = async (
     video: { base64: string; mimeType: string },
-    opts?: { usage?: UsageTag }
+    opts?: { usage?: UsageTag; isCancelled?: () => boolean }
 ): Promise<MediaItem> => {
     const dataUri = `data:${video.mimeType};base64,${video.base64}`;
     const payloads = [
@@ -948,7 +956,7 @@ export const interpolateVideoWithRife = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.RIFE, payload);
+            const output = await runReplicate(MODELS.RIFE, payload, opts?.isCancelled, opts?.usage?.signal);
             const rawUrl = pickBestImageUrl(output);
             const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
             const item: MediaItem = {
@@ -988,7 +996,7 @@ export const separateAudioWithDemucs = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.DEMUCS, payload);
+            const output = await runReplicate(MODELS.DEMUCS, payload, undefined, opts?.usage?.signal);
             const urls = collectAudioUrls(output);
             if (urls.length === 0) {
                 const fallbackUrl = pickBestAudioUrl(output) || pickBestImageUrl(output);
@@ -1113,7 +1121,7 @@ export const generateModelWithRodin = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.RODIN_3D, payload);
+            const output = await runReplicate(MODELS.RODIN_3D, payload, undefined, opts?.usage?.signal);
             const modelUrl =
                 (output && typeof output === 'object' && (output as any).model) ||
                 (output && typeof output === 'object' && (output as any).mesh) ||
@@ -1165,7 +1173,7 @@ export const generateImageWithFlux = async (
     if (typeof opts?.loraScale === 'number') {
         payload.lora_scale = opts.loraScale;
     }
-    const output = await runReplicate(MODELS.FLUX_PRO, payload);
+    const output = await runReplicate(MODELS.FLUX_PRO, payload, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const imageUrl = await ensureDisplayableImageUrl(rawUrl);
@@ -1217,7 +1225,7 @@ export const generateImageWithFluxKlein = async (
 
     let output: any;
     try {
-        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, initialPayload);
+        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, initialPayload, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
@@ -1234,7 +1242,7 @@ export const generateImageWithFluxKlein = async (
             fallbackPayload.lora_scale = opts.loraScale;
         }
         if (dataUri) fallbackPayload.image = dataUri;
-        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, fallbackPayload);
+        output = await runReplicate(MODELS.FLUX_2_KLEIN_9B_BASE, sameRequest(cancelCheck, initialPayload, fallbackPayload), undefined, opts?.usage?.signal);
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1287,7 +1295,7 @@ export const generateImageWithFlux2Turbo = async (
 
     let output: any;
     try {
-        output = await runReplicate(MODELS.FLUX_2_TURBO, initialPayload);
+        output = await runReplicate(MODELS.FLUX_2_TURBO, initialPayload, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         const { width, height } = aspectRatioToSize(aspectRatio, 1024);
@@ -1304,7 +1312,7 @@ export const generateImageWithFlux2Turbo = async (
             fallbackPayload.lora_scale = opts.loraScale;
         }
         if (dataUri) fallbackPayload.image = dataUri;
-        output = await runReplicate(MODELS.FLUX_2_TURBO, fallbackPayload);
+        output = await runReplicate(MODELS.FLUX_2_TURBO, sameRequest(cancelCheck, initialPayload, fallbackPayload), undefined, opts?.usage?.signal);
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -1353,14 +1361,14 @@ export const generateImageWithZTurbo = async (
 
     let output: any;
     try {
-        output = await runReplicate(modelId, { ...basePayload, width, height });
+        output = await runReplicate(modelId, { ...basePayload, width, height }, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
-        output = await runReplicate(modelId, basePayload);
+        output = await runReplicate(modelId, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload), undefined, opts?.usage?.signal);
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-turbo-${Date.now()}`,
@@ -1402,11 +1410,11 @@ export const generateImageWithZImage = async (
 
     let output: any;
     try {
-        output = await runReplicate(modelId, { ...basePayload, width, height });
+        output = await runReplicate(modelId, { ...basePayload, width, height }, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         try {
-            output = await runReplicate(modelId, basePayload);
+            output = await runReplicate(modelId, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload), undefined, opts?.usage?.signal);
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
             if (msg.includes('404')) {
@@ -1417,7 +1425,7 @@ export const generateImageWithZImage = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-image-${Date.now()}`,
@@ -1467,14 +1475,14 @@ export const generateImageWithZTurboImg2Img = async (
 
     let output: any;
     try {
-        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, { ...basePayload, width, height });
+        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, { ...basePayload, width, height }, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
-        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, basePayload);
+        output = await runReplicate(MODELS.Z_IMAGE_TURBO_IMG2IMG, sameRequest(cancelCheck, { ...basePayload, width, height }, basePayload), undefined, opts?.usage?.signal);
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `z-turbo-img2img-${Date.now()}`,
@@ -1505,6 +1513,7 @@ export const generateImageWithGptImage15 = async (
     const imageInput = referenceImages && referenceImages.length > 0
         ? referenceImages.map((img) => `data:${img.mimeType};base64,${img.base64}`)
         : null;
+    const asked: Record<string, unknown> = { prompt, width, height, ...(imageInput ? { image_input: imageInput } : {}) };
     let output: any;
     try {
         const payload: Record<string, any> = {
@@ -1515,7 +1524,7 @@ export const generateImageWithGptImage15 = async (
         if (imageInput) {
             payload.image_input = imageInput;
         }
-        output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+        output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload, undefined, opts?.usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         try {
@@ -1527,7 +1536,7 @@ export const generateImageWithGptImage15 = async (
             if (imageInput) {
                 payload.image = imageInput[0];
             }
-            output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+            output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload), undefined, opts?.usage?.signal);
         } catch (cancelCheck) {
             nextShapeOnly(cancelCheck);
             const size = `${width}x${height}`;
@@ -1539,7 +1548,7 @@ export const generateImageWithGptImage15 = async (
                 if (imageInput) {
                     payload.image_input = imageInput;
                 }
-                output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+                output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload), undefined, opts?.usage?.signal);
             } catch (cancelCheck) {
                 nextShapeOnly(cancelCheck);
                 const payload: Record<string, any> = {
@@ -1549,13 +1558,13 @@ export const generateImageWithGptImage15 = async (
                 if (imageInput) {
                     payload.image = imageInput[0];
                 }
-                output = await runReplicate(MODELS.GPT_IMAGE_1_5, payload);
+                output = await runReplicate(MODELS.GPT_IMAGE_1_5, sameRequest(cancelCheck, asked, payload), undefined, opts?.usage?.signal);
             }
         }
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gpt-image-1.5-${Date.now()}`,
@@ -1646,9 +1655,9 @@ export const generateImageWithGemini3ProReplicate = async (
     let output: any;
     let lastError: any;
     let usedModel = MODELS.NANO_BANANA_PRO;
-    for (const payload of nanoPayloads) {
+    for (const payload of keepingRequest(nanoPayloads)) {
         try {
-            output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
+            output = await runReplicate(MODELS.NANO_BANANA_PRO, payload, undefined, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextModelOnly(error);
@@ -1657,9 +1666,9 @@ export const generateImageWithGemini3ProReplicate = async (
 
     if (!output) {
         usedModel = MODELS.GEMINI_3_PRO_IMAGE;
-        for (const payload of geminiPayloads) {
+        for (const payload of keepingRequest(geminiPayloads)) {
             try {
-                output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
+                output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload, undefined, opts?.usage?.signal);
                 break;
             } catch (error) {
                 lastError = nextShapeOnly(error);
@@ -1671,7 +1680,7 @@ export const generateImageWithGemini3ProReplicate = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gemini-3-pro-${Date.now()}`,
@@ -1725,9 +1734,9 @@ export const generateImageWithNanoBananaPro = async (
 
     let output: any;
     let lastError: any;
-    for (const payload of payloads) {
+    for (const payload of keepingRequest(payloads)) {
         try {
-            output = await runReplicate(MODELS.NANO_BANANA_PRO, payload);
+            output = await runReplicate(MODELS.NANO_BANANA_PRO, payload, undefined, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -1739,7 +1748,7 @@ export const generateImageWithNanoBananaPro = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `nano-banana-${Date.now()}`,
@@ -1805,9 +1814,9 @@ export const generateImageWithGemini3ProReplicateOnly = async (
 
     let output: any;
     let lastError: any;
-    for (const payload of payloads) {
+    for (const payload of keepingRequest(payloads)) {
         try {
-            output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload);
+            output = await runReplicate(MODELS.GEMINI_3_PRO_IMAGE, payload, undefined, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -1819,7 +1828,7 @@ export const generateImageWithGemini3ProReplicateOnly = async (
     }
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `gemini-3-pro-${Date.now()}`,
@@ -1865,9 +1874,9 @@ export const generateImageWithQwenImage = async (
         inputPayload.image = dataUri;
     }
 
-    const output = await runReplicate(MODELS.QWEN_IMAGE_2512, inputPayload);
+    const output = await runReplicate(MODELS.QWEN_IMAGE_2512, inputPayload, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `qwen-2512-${Date.now()}`,
@@ -1902,7 +1911,7 @@ export const generateImageWithSeedream = async (
         aspect_ratio: normalizedRatio,
         max_images: 1,
         sequential_image_generation: "disabled"
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const imageUrl = await ensureDisplayableImageUrl(rawUrl);
@@ -1943,7 +1952,7 @@ export const generateImageWithSeedreamReferences = async (
         max_images: 1,
         sequential_image_generation: "disabled",
         image_input: imageInput
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const imageUrl = await ensureDisplayableImageUrl(rawUrl);
@@ -2005,9 +2014,9 @@ export const generateImageWithWan27ImagePro = async (
         input.seed = Math.round(opts.seed);
     }
 
-    const output = await runReplicate(MODELS.WAN_2_7_IMAGE_PRO, input);
+    const output = await runReplicate(MODELS.WAN_2_7_IMAGE_PRO, input, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `wan27-image-pro-${Date.now()}`,
@@ -2041,7 +2050,7 @@ export const inpaintWithNanoBanana = async (
         resolution,
         output_format: 'png',
         safety_filter_level: 'block_only_high'
-    });
+    }, undefined, opts?.usage?.signal);
 
     const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
@@ -2076,7 +2085,7 @@ export const inpaintWithFlux2Pro = async (
         resolution,
         output_format: 'png',
         safety_tolerance: 2
-    });
+    }, undefined, opts?.usage?.signal);
 
     const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
@@ -2107,9 +2116,9 @@ export const inpaintWithZTurboInpaint = async (
         prompt,
         image: maskedImageDataUrl,
         output_format: 'png',
-    });
+    }, undefined, opts?.usage?.signal);
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `z-turbo-inpaint-${Date.now()}`,
         name: `z_turbo_inpaint_${prompt.slice(0, 15)}.png`,
@@ -2130,12 +2139,14 @@ export const inpaintWithZTurboInpaint = async (
 };
 
 type UpscaleImageOptions = {
+    isCancelled?: () => boolean;
     scale?: number;
     resolution?: string;
     usage?: UsageTag;
 };
 
 type UpscaleVideoOptions = {
+    isCancelled?: () => boolean;
     scale?: number;
     resolution?: string;
     usage?: UsageTag;
@@ -2158,6 +2169,11 @@ const buildUpscalePayloads = (basePayloads: any[], opts?: UpscaleImageOptions | 
     // Most specific payloads first: the caller stops at the first one the model accepts,
     // so trying the bare base payload first would silently drop the requested size.
     basePayloads.forEach((base) => {
+        // The upscalers publish different field names; the first request carries them all, and unknown ones are ignored (audit F-0100).
+        if (scaleValue !== undefined) {
+            const upscale_factor = scaleValue > 4 ? '6x' : scaleValue > 2 ? '4x' : '2x';
+            push({ ...base, scale: scaleValue, scale_factor: scaleValue, upscale_factor, ...(resolutionValue ? { resolution: resolutionValue, target_resolution: resolutionValue } : {}) });
+        }
         if (scaleValue !== undefined && resolutionValue) {
             push({ ...base, scale: scaleValue, resolution: resolutionValue });
             push({ ...base, upscale: scaleValue, target_resolution: resolutionValue });
@@ -2191,7 +2207,7 @@ export const upscaleImage = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.REAL_ESRGAN, payload);
+            output = await runReplicate(MODELS.REAL_ESRGAN, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2205,7 +2221,7 @@ export const upscaleImage = async (
         id: `upscale-${Date.now()}`,
         name: `upscaled_image.png`,
         type: 'image',
-        url: output, // Replicate URL
+        url: await ensureDisplayableImageUrl(output),
         source: 'generated'
     };
     recordUsage({
@@ -2238,7 +2254,7 @@ export const upscaleImageWithCrystal = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CRYSTAL_UPSCALER, payload);
+            output = await runReplicate(MODELS.CRYSTAL_UPSCALER, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2248,7 +2264,7 @@ export const upscaleImageWithCrystal = async (
         throw lastError || new Error('Crystal upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `crystal-upscale-${Date.now()}`,
         name: `crystal_upscaled.png`,
@@ -2286,7 +2302,7 @@ export const upscaleImageWithClarity = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CLARITY_UPSCALER, payload);
+            output = await runReplicate(MODELS.CLARITY_UPSCALER, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2296,7 +2312,7 @@ export const upscaleImageWithClarity = async (
         throw lastError || new Error('Clarity upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `clarity-upscale-${Date.now()}`,
         name: `clarity_upscaled.png`,
@@ -2337,7 +2353,7 @@ export const upscaleImageWithTopaz = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.TOPAZ_UPSCALER, payload);
+            output = await runReplicate(MODELS.TOPAZ_UPSCALER, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2347,7 +2363,7 @@ export const upscaleImageWithTopaz = async (
         throw lastError || new Error('Topaz upscale failed.');
     }
 
-    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output), { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(pickBestImageUrl(output));
     const item: MediaItem = {
         id: `topaz-upscale-${Date.now()}`,
         name: `topaz_upscaled.png`,
@@ -2385,7 +2401,7 @@ export const upscaleVideoWithCrystal = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.CRYSTAL_VIDEO_UPSCALER, payload);
+            output = await runReplicate(MODELS.CRYSTAL_VIDEO_UPSCALER, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2433,7 +2449,7 @@ export const upscaleVideoWithBria = async (
         desired_increase: briaScaleFactor(opts?.scale),
         output_container_and_codec: 'mp4_h264',
         preserve_audio: true,
-    });
+    }, opts?.isCancelled, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 
@@ -2482,7 +2498,7 @@ export const upscaleVideoWithTopaz = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            output = await runReplicate(MODELS.TOPAZ_VIDEO_UPSCALER, payload);
+            output = await runReplicate(MODELS.TOPAZ_VIDEO_UPSCALER, payload, opts?.isCancelled, opts?.usage?.signal);
             break;
         } catch (error) {
             lastError = nextShapeOnly(error);
@@ -2538,10 +2554,9 @@ export const editImageWithFlux = async (prompt: string, image: { base64: string,
         inputPayload.mask = maskUri;
     }
 
-    const output = await runReplicate(MODELS.FLUX_FILL, inputPayload);
+    const output = await runReplicate(MODELS.FLUX_FILL, inputPayload, undefined, opts?.usage?.signal);
 
-    let imageUrl = output;
-    if (Array.isArray(output)) imageUrl = output[0];
+    const imageUrl = await ensureDisplayableImageUrl(Array.isArray(output) ? output[0] : output);
 
     const item: MediaItem = {
         id: `flux-edit-${Date.now()}`,
@@ -2588,10 +2603,10 @@ export const editImageWithQwen = async (
         go_fast: opts?.goFast ?? true,
         output_format: opts?.outputFormat || 'webp',
         output_quality: opts?.outputQuality ?? 95,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `qwen-edit-${Date.now()}`,
@@ -2646,10 +2661,10 @@ export const editImageWithFireRed = async (
         true_cfg_scale: opts?.trueCfgScale ?? 4,
         num_inference_steps: opts?.numInferenceSteps ?? 40,
         seed: opts?.seed,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
-    const imageUrl = await ensureDisplayableImageUrl(rawUrl, { forceDownload: true });
+    const imageUrl = await ensureDisplayableImageUrl(rawUrl);
 
     const item: MediaItem = {
         id: `firered-edit-${Date.now()}`,
@@ -2703,7 +2718,7 @@ export const editImageWithQwenMultiAngle = async (
         input.num_outputs = opts.numOutputs;
     }
 
-    const output = await runReplicate(MODELS.QWEN_EDIT_MULTIANGLE, input);
+    const output = await runReplicate(MODELS.QWEN_EDIT_MULTIANGLE, input, undefined, opts?.usage?.signal);
     let urls = normalizeImageUrls(output);
     if (urls.length === 0) {
         const fallback = pickBestImageUrl(output);
@@ -2715,7 +2730,7 @@ export const editImageWithQwenMultiAngle = async (
 
     const uniqueUrls = Array.from(new Set(urls));
     const displayUrls = await Promise.all(
-        uniqueUrls.map((url) => ensureDisplayableImageUrl(url, { forceDownload: true }))
+        uniqueUrls.map((url) => ensureDisplayableImageUrl(url))
     );
 
     recordUsage({
@@ -2759,14 +2774,14 @@ export const generateVideoWithVeoReplicate = async (
     let output: any;
     onProgress?.('Starting Veo on Replicate...');
     try {
-        output = await runReplicate(modelId, basePayload);
+        output = await runReplicate(modelId, basePayload, undefined, usage?.signal);
     } catch (cancelCheck) {
         nextShapeOnly(cancelCheck);
         const fallbackPayload: Record<string, any> = { prompt };
         if (imageUri) {
             fallbackPayload.image = imageUri;
         }
-        output = await runReplicate(modelId, fallbackPayload);
+        output = await runReplicate(modelId, sameRequest(cancelCheck, basePayload, fallbackPayload), undefined, usage?.signal);
     }
 
     const rawUrl = pickBestImageUrl(output);
@@ -2806,7 +2821,7 @@ export const generateVideoWithWanI2V = async (
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     // The schema takes 81 to 121 frames; buildWanI2VInput clamps into that range (5 to 7 s at 16 fps).
-    const output = await runReplicate(MODELS.WAN_2_2_I2V_FAST, buildWanI2VInput(prompt, dataUri, opts));
+    const output = await runReplicate(MODELS.WAN_2_2_I2V_FAST, buildWanI2VInput(prompt, dataUri, opts), undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -2849,7 +2864,7 @@ export const generateVideoWithSeedance = async (
         input.image = imageUri;
     }
 
-    const output = await runReplicate(MODELS.SEEDANCE_1_5_PRO, input);
+    const output = await runReplicate(MODELS.SEEDANCE_1_5_PRO, input, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 
@@ -2907,7 +2922,7 @@ export const generateVideoWithWanAnimateReplace = async (
         merge_audio: opts?.mergeAudio ?? true,
         go_fast: opts?.goFast ?? true,
         seed: opts?.seed,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -2950,7 +2965,7 @@ export const generateVideoWithOmniHuman = async (
     const output = await runReplicate(MODELS.OMNI_HUMAN, {
         image: imageUri,
         audio: audioUri,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3003,7 +3018,7 @@ export const generateVideoWithKling26 = async (
         aspect_ratio: opts?.aspectRatio || '16:9',
         duration: opts?.duration || 5,
         generate_audio: opts?.generateAudio ?? true,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3042,7 +3057,7 @@ export const generateVideoWithKling = async (
 ): Promise<MediaItem> => {
     const dataUri = `data:${image.mimeType};base64,${image.base64}`;
     const klingSeconds = pickKlingTurboDuration(opts?.durationSeconds);
-    const output = await runReplicate(MODELS.KLING_V2_5_TURBO_PRO, buildKlingTurboInput(prompt, dataUri, klingSeconds));
+    const output = await runReplicate(MODELS.KLING_V2_5_TURBO_PRO, buildKlingTurboInput(prompt, dataUri, klingSeconds), undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3089,7 +3104,7 @@ export const generateVideoWithKlingMotionControl = async (
         mode: opts?.mode || 'std',
         keep_original_sound: opts?.keepOriginalSound ?? true,
         character_orientation: opts?.characterOrientation || 'image',
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3131,7 +3146,7 @@ export const generateOpenPose = async (
         use_openpose: opts?.useOpenpose ?? true,
         include_face: opts?.includeFace ?? true,
         include_hands: opts?.includeHands ?? true,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const imageUrl = await ensureDisplayableFileUrl(rawUrl);
@@ -3172,7 +3187,7 @@ export const generateVideoWithLtx = async (
         duration: opts?.duration || 6,
         resolution: opts?.resolution || '1080p',
         generate_audio: opts?.generateAudio ?? true,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3230,7 +3245,7 @@ export const generateVideoWithLtx23Fast = async (
         fps: opts?.fps || 24,
         loop: opts?.loop ?? false,
         seed: opts?.seed,
-    });
+    }, undefined, opts?.usage?.signal);
 
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
@@ -3305,7 +3320,7 @@ export const generateVideoWithLtx23Pro = async (
         seed: opts?.seed,
     };
 
-    const output = await runReplicate(MODELS.LTX_2_3_PRO, input);
+    const output = await runReplicate(MODELS.LTX_2_3_PRO, input, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 
@@ -3348,7 +3363,7 @@ export const generateVideoWithLtxAudioToVideo = async (
     const audioUri = `data:${audio.mimeType};base64,${audio.base64}`;
     // The model takes audio, image, prompt and guidance_scale only: the clip is as long as the audio and its size is the model's own.
     const input = buildLtxAudioInput(audioUri, { imageDataUri: imageUri, prompt: opts?.prompt });
-    const output = await runReplicate(MODELS.LTX_AUDIO_TO_VIDEO, input);
+    const output = await runReplicate(MODELS.LTX_AUDIO_TO_VIDEO, input, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 
@@ -3401,7 +3416,7 @@ export const generateVideoWithPVideo = async (
         imageDataUri: imageUri, audioDataUri: audioUri, durationSeconds: safeDuration, aspectRatio: opts?.aspectRatio,
         resolution: opts?.resolution, fps: opts?.fps, draftMode: opts?.draftMode, promptUpsampling: opts?.promptUpsampling, seed: opts?.seed,
     });
-    const output = await runReplicate(MODELS.P_VIDEO, input);
+    const output = await runReplicate(MODELS.P_VIDEO, input, undefined, opts?.usage?.signal);
     const rawUrl = pickBestImageUrl(output);
     const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
 

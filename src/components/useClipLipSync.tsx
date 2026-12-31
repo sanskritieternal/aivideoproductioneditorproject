@@ -1,4 +1,5 @@
 /** Lip sync for a clip on the timeline: the choices, the job, and the new take put in the clip's place (plan 103, ADD-01). */
+import { takeHandSpend } from '../services/spendGuard';
 import React, { useRef, useState } from 'react';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import { putTakeInClip, runLipSync, voicesUnderClip, type LipSyncRequest } from '../services/lipSyncRun';
@@ -26,7 +27,7 @@ export const useClipLipSync = (host: Host): { open: (clipId: string) => void; di
   const start = (request: LipSyncRequest, startedOn: TimelineClip) => {
     const add = host.onAddGeneratedMedia;
     notify('Lip sync started. Activity shows its progress, and you can keep editing.');
-    runLipSync(request).then((result) => {
+    takeHandSpend('fal').then(() => runLipSync(request)).then((result) => {
       add(result.item);
       const now = latest.current;
       const next = now && putTakeInClip(now.timelineClips.find((entry) => entry.id === startedOn.id), { mediaId: request.source.mediaId, start: request.source.start, seconds: request.source.seconds }, result);

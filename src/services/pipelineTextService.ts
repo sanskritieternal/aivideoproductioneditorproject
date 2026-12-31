@@ -7,7 +7,7 @@ import {
   isLocalServable,
   setLocalLlmConfig,
 } from './localLlmService.ts';
-import { resolveTextTarget } from './customEndpoints.ts';
+import { resolveTextTarget, validateEndpointBaseUrl } from './customEndpoints.ts';
 import { emitModelChoiceChanged } from './modelChoiceEvents.ts';
 
 const LEGACY_KEY = 'pipeline_text_provider';
@@ -123,6 +123,15 @@ export const setPipelineTextSelection = (selection: PipelineTextSelection): Pipe
 };
 
 /** Kept for saved preferences and callers introduced before P1-10. */
+/** True when a text request with this choice is billed by an outside service (not this computer, not a subscription agent). */
+export const isPaidTextSelection = (selection: PipelineTextSelection): boolean => {
+  if (selection.providerId === 'gemini-api') return true;
+  const remote = selection.remoteProviderId ? resolveTextTarget(selection.remoteProviderId) : undefined;
+  if (!remote) return false;
+  const checked = validateEndpointBaseUrl(remote.baseUrl);
+  return !(checked.ok && checked.local);
+};
+
 export const getPipelineTextProvider = (): 'default' | 'codex' => getPipelineTextSelection().providerId === 'codex-agent' ? 'codex' : 'default';
 export const setPipelineTextProvider = (provider: 'default' | 'codex') => setPipelineTextSelection(
   provider === 'codex' ? { providerId: 'codex-agent' } : (getLocalLlmConfig().textProvider === 'local'

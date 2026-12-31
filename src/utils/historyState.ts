@@ -6,6 +6,8 @@ export type HistoryState<T> = {
   future: T[];
   /** When the present was last changed, for joining quick changes (typing) into one step. */
   at?: number;
+  /** What the last change touched, when joining is by key. */
+  key?: string;
 };
 
 export const createHistoryState = <T>(initialState: T): HistoryState<T> => ({
@@ -33,14 +35,15 @@ export const pushHistoryState = <T>(
   update: SetStateAction<T>,
   limit: number = DEFAULT_HISTORY_LIMIT,
   /** Changes closer together than `ms` become one undo step. */
-  join?: { ms: number; now: number },
+  /** With a `key`, only changes with the same key are joined; a null key never is. */
+  join?: { ms: number; now: number; key?: string | null },
 ): HistoryState<T> => {
   const next = resolveHistoryUpdate(state.present, update);
   if (Object.is(next, state.present)) {
     return state;
   }
-  if (join && state.past.length > 0 && state.at !== undefined && join.now - state.at < join.ms) {
-    return { past: state.past, present: next, future: [], at: join.now };
+  if (join && join.key !== null && state.past.length > 0 && state.at !== undefined && join.now - state.at < join.ms && state.key === join.key) {
+    return { past: state.past, present: next, future: [], at: join.now, ...(join.key ? { key: join.key } : {}) };
   }
   const past = [...state.past, state.present];
   if (past.length > limit) past.splice(0, past.length - limit);
@@ -49,6 +52,7 @@ export const pushHistoryState = <T>(
     present: next,
     future: [],
     ...(join ? { at: join.now } : {}),
+    ...(join?.key ? { key: join.key } : {}),
   };
 };
 

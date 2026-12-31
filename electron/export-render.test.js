@@ -325,3 +325,16 @@ test('delivery: the AI label is drawn into the picture and the comment is in the
     };
     assert.ok(Math.abs(corner(paths[0]) - corner(paths[1])) > 15, 'the corner looks different with the label');
 });
+
+test('a second export of the same name keeps the first file, and a failed one leaves nothing (audit F-0031)', { skip: !hasFfmpeg, timeout: 120000 }, async () => {
+    const { dir, project } = makeFixture();
+    const delivery = { outputKind: 'video', audio: { enabled: false } };
+    const first = await renderTimeline(dir, project, { ...baseSettings, filename: 'film.mp4', delivery });
+    const firstBytes = fs.readFileSync(first);
+    const second = await renderTimeline(dir, project, { ...baseSettings, filename: 'film.mp4', delivery });
+    const plain = await renderTimeline(dir, project, { ...baseSettings, filename: 'film.mp4' });
+    assert.deepEqual([first, second, plain].map((file) => path.basename(file)), ['film.mp4', 'film-2.mp4', 'film-3.mp4']);
+    await assert.rejects(renderTimeline(dir, { ...project, timelineClips: [{ ...project.timelineClips[0], mediaId: 'gone' }] }, { ...baseSettings, filename: 'film.mp4', delivery }));
+    assert.deepEqual(fs.readFileSync(first), firstBytes);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'exports')).sort(), ['film-2.mp4', 'film-3.mp4', 'film.mp4']);
+});

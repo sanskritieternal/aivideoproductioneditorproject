@@ -7,6 +7,7 @@
  */
 
 import type { EngineSource } from './mixEngine.ts';
+import { fileUrlOf } from '../../../utils/fileUrl.ts';
 
 export const ENGINE_SAMPLE_RATE = 48000;
 
@@ -27,9 +28,6 @@ const toBase64 = (bytes: Uint8Array): string => {
   for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   return btoa(binary);
 };
-
-const toFileUrl = (absolutePath: string): string =>
-  `file://${absolutePath.split('/').map((part) => encodeURIComponent(part)).join('/')}`;
 
 export const createBrowserRuntime = (): SoundRuntime => ({
   decode: async (media) => {
@@ -54,8 +52,9 @@ export const createBrowserRuntime = (): SoundRuntime => ({
     const api = (globalThis as { window?: { electron?: { project?: { writeProjectFile?: (p: unknown) => Promise<unknown> } } } }).window?.electron?.project;
     if (!api?.writeProjectFile) throw new Error('Saving files is available only in the desktop app.');
     await api.writeProjectFile({ folderPath: projectPath, relativePath, data: toBase64(bytes), encoding: 'base64' });
-    const absolute = `${projectPath.replace(/\/+$/, '')}/${relativePath}`;
-    return { path: absolute, url: toFileUrl(absolute) };
+    // A Windows folder is written with backslashes; an address built from it as it is was no address at all (F-0008).
+    const absolute = `${projectPath.replace(/\\/g, '/').replace(/\/+$/, '')}/${relativePath}`;
+    return { path: absolute, url: fileUrlOf(absolute) };
   },
   createObjectUrl: (bytes, mimeType) => {
     const copy = new Uint8Array(bytes.byteLength);

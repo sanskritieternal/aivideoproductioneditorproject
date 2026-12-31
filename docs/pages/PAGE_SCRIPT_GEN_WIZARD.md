@@ -12,7 +12,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 - Under each free-text box of the brief the app shows a grey example that follows the niche (a cartoon example for Cartoon, a documentary example for a factual niche). The boxes sit on one even grid.
 - A run started from a written description (Runs page) shows "From your description" at the top of the first page: your words, what the app understood, what came from the niche's default setup and what could not be used.
 - Step 6 offers the extras of the Library. YouTube metadata is built in, and the Library also has ready-made extras for TikTok, Instagram Reels, YouTube Shorts, Facebook, X, LinkedIn, Threads, Pinterest, a blog article, a newsletter, WhatsApp and Telegram. Tick the ones you want in the brief's Extras box.
-- Fill the brief yourself or with "Fill empty fields with AI" or "Redo all with AI".
+- Fill the brief yourself or with "Fill empty fields with AI" or "Redo all with AI". "Fill empty fields" keeps a look that you or your channel already chose. "Redo all" may change it.
 - Collect and tick research sources and verified facts. A book or manuscript with no web page is accepted when you write its edition and page.
 - Build the production bible, then the script and shots.
 - Check the files and fix errors.
@@ -27,8 +27,11 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 5. Approve the research, bible, script and shots in turn.
 6. At step 5, press "Approve the package".
 7. At step 7, choose the target and import. When the film has its own folder, step 7 starts on "Create a new project" in that folder, named after the film, so you are not asked for a folder again. A project with unsaved work starts on "Update the open project".
+8. When you import a changed film into the same project, shots are matched by their scene and spoken line, so pictures, clips and recordings stay with their own words when scenes are added, removed or moved. Step 7 lists the shots that get a new line, and the shots the film no longer has. Those are kept after the film unless you tick "Remove these shots from the storyboard". A recording made for an old line shows "Recording out of date" on the shot, and "Record the narrator" makes it again.
 
 ## Good to know
+
+- In step 6 you can type tags, hashtags and lists with spaces, commas and new lines. The list is tidied when you leave the box.
 - The run name and **Back to Runs** are in the bar at the top. The steps and their approve buttons are unchanged.
 - Each step opens only after the earlier one is approved. "Reopen it" lets you change an approved step.
 - AI buttons need a working text model, or the MCP agent route set in Generator settings.
@@ -39,3 +42,6 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 - Writing files as a folder and creating a new project folder need the desktop app.
 - Import brings in text and plans. Reference pictures and shot frames that do not exist yet are made later in the project.
 - The steps bar, the brief form and the Check panel use the same look as the other pages. Nothing was removed; each step still opens only after the one before is approved.
+- **Run all** goes on when you open another page. When you come back it still shows as running, and the same film cannot be run twice at once.
+- What you type while the AI is writing is kept: its answer replaces only the part you asked it to draft.
+- **Chapters in the growing beat** is applied when you press Enter or leave the box. Before it removes a chapter with something written in it, the app names it and asks.

@@ -6,7 +6,7 @@
 import { getSharedFxRenderer } from '../../fx/renderer';
 import { resolveParamsAtTime } from '../../fx/registry';
 import type { CompBlendMode, CompNode, Composition } from './compModel';
-import { createNode, evaluationOrder, getNode, paramsAt } from './compModel';
+import { createNode, evaluationOrder, getNode, mediaStreamOf, mediaTimeAt, paramsAt } from './compModel';
 import { hasPendingCompJobs, settleCompJobs } from './compAsync';
 import { depthNodeImage, gradientDepth } from './depthNode';
 import { renderScene3d, type Scene3dObject } from './render3d';
@@ -42,7 +42,8 @@ function overBackground(img: FImg, css: string): FImg {
   return out;
 }
 
-export type MediaResolver = (mediaId: string, timeSeconds: number) => CanvasImageSource | null;
+/** `stream` (see mediaStreamOf) tells apart two places in one file that are shown at the same time. */
+export type MediaResolver = (mediaId: string, timeSeconds: number, stream?: number) => CanvasImageSource | null;
 
 const BLEND: Record<CompBlendMode, GlobalCompositeOperation> = {
   normal: 'source-over',
@@ -169,7 +170,7 @@ export function renderCompositionFloat(comp: Composition, timeSeconds: number, r
 
     switch (node.type) {
       case 'media': {
-        const source = active && node.mediaId ? resolveMedia(node.mediaId, timeSeconds - (node.inPoint ?? 0) + num(p.aeSourceOffset, 0)) : null;
+        const source = active && node.mediaId ? resolveMedia(node.mediaId, mediaTimeAt(node, timeSeconds), mediaStreamOf(comp, node)) : null;
         // EXR media: scene-linear float pixels (chosen layer) go straight into the float pipeline.
         const exr = source ? floatSourceOf(source) : null;
         if (exr) {

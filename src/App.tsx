@@ -1,11 +1,18 @@
 
+import { copyCardFor, nameTaken } from './services/reuseCard';
+import { modelMayApprove, userMessageSerial } from './services/agentCall';
+import { forgetKept } from './services/pageDrafts';
+import { storageKeyFor } from './workspaces/fusion-shared/compPersist';
 import { formatDayTime } from './utils/formatDay';
+import { draftProjectKey, setDraftProject } from './services/pageDrafts';
 import { runState } from './services/runStatus';
 import { LIKENESS_ANSWERS, checkLikeness } from './services/aiChange';
 import { setPriceRates } from './services/priceLine';
 import { GEMINI_MODEL } from './data/modelLifecycle';
 import { OMNI_DURATIONS, omniSeconds } from './services/geminiInteractions';
-import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
+import { photoEditor } from './workspaces/photo-pro/editorStore';
+import { photoDocs } from './workspaces/photo-pro/photoDocs';
+import { rememberDesign, replaceQuestion } from './services/designUndo';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import { isSvgPicture } from './services/convertToSvg';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
@@ -17,7 +24,9 @@ import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/proje
 import { reconcileShotTracking } from './services/shotIdentity';
 import { resolveSourceEditTrack } from './workspaces/cut-pro/sourceEditTrack';
 import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
-import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
+import { sourceSeconds } from './services/clipLength';
+import { dragStepKey } from './services/dragStep';
+import { remapLinkedShotNumbers, remapReviewShotLinks, remapPrevisShotNumbers, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -101,7 +110,19 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
-import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
+import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
+import { writeLateResults } from './services/lateResultsWrite';
+import { useBackgroundRuns } from './hooks/useBackgroundRuns';
+import { runBridge } from './services/runBridge.ts';
+import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
+import RunBanner from './components/RunBanner';
+import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
+import { getConceptRun } from './services/conceptRun';
+import { getRunningShotKeys } from './services/shotRunControl';
+import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
+import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
+import { setSpendAsker, setSpendProject } from './services/spendGuard';
+import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
@@ -197,6 +218,7 @@ import {
     probeProjectFolder,
     initializeProjectFolder,
     saveProjectToFolder,
+    describeMissingFiles,
     loadProjectFromFolder,
     snapshotProjectNow,
     openProjectFolder,
@@ -329,6 +351,7 @@ const AvatarWorkspace = lazy(() => import('./workspaces/AvatarWorkspace'));
 const AnalysisWorkspace = lazy(() => import('./workspaces/AnalysisWorkspace'));
 const ReviewWorkspace = lazy(() => import('./workspaces/ReviewWorkspace'));
 const RequestsWorkspace = lazy(() => import('./workspaces/RequestsWorkspace'));
+const RunsWorkspace = lazy(() => import('./workspaces/RunsWorkspace'));
 const CompositingWorkspace = lazy(() => import('./workspaces/CompositingWorkspace'));
 const DashboardWorkspace = lazy(() => import('./workspaces/DashboardWorkspace'));
 const ProjectsTableView = lazy(() => import('./workspaces/ProjectsTableView'));
@@ -351,7 +374,7 @@ const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'
 const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
 import type { SeriesProject } from './series/SeriesBuilder';
 // plan 108 follow-up: intro and end card on the real timeline
-import { packagedClips, packMediaItem, packTimelineClip, planForEpisode } from './series/timelineBridge';
+import { packagedClips, packKey, packMediaItem, packPending, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
 import { heldReason, waitForAutonomousEnd } from './series/autonomousWait.ts';
@@ -883,6 +906,12 @@ function App() {
         setShowSettings(true);
     }, []);
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
+
+    // A spending limit with a model of unknown price stops and asks here (audit F-0010).
+    useEffect(() => {
+        setSpendAsker((question) => confirmAction(question, { title: /price of/.test(question) ? 'Price not known' : 'Spending limit reached', confirmLabel: 'Run it' }));
+        return () => setSpendAsker(null);
+    }, []);
     // The 3D library panel (Set Design) links to its key fields in Settings.
     useEffect(() => {
         const open = (event: Event) => openSettingsAt((event as CustomEvent<SettingsSection | undefined>).detail || 'libraries3d');
@@ -906,10 +935,16 @@ function App() {
     // Every change is logged as a console warning, which the main process copies to diagnostics.log, with the cause when the caller names one.
     const workspaceCauseRef = useRef<{ cause: string; at: number } | null>(null);
     const previousWorkspaceRef = useRef<Workspace>('DASHBOARD');
+    const hiddenPageReasonRef = useRef<(workspace: Workspace) => string | null>(() => null);
     const setActiveWorkspace = useCallback((next: Workspace | ((previous: Workspace) => Workspace), cause?: unknown) => {
         // Local AI has no page of its own any more: every way in (the sidebar, the Activity drawer, an agent tool) opens Settings, On this computer.
         if (next === 'LOCAL_AI') { openSettingsAt('local'); return; }
         if (typeof cause === 'string' && cause) workspaceCauseRef.current = { cause, at: Date.now() };
+        // A page the mode hides is not opened and then left again: say which mode has it (audit F-0469).
+        if (typeof next === 'string') {
+            const reason = hiddenPageReasonRef.current(next);
+            if (reason) { notify(reason, { tone: 'warning', key: 'page-hidden' }); return; }
+        }
         setActiveWorkspaceState(next);
     }, [openSettingsAt]);
     useEffect(() => {
@@ -965,7 +1000,7 @@ function App() {
         canUndoTimelineClips,
         canRedoTimelineClips,
         resetTimelineClips,
-    ] = useHistoryState<TimelineClip[]>([]);
+    ] = useHistoryState<TimelineClip[]>([], undefined, 1000, dragStepKey);
     const [timelineTracks, setTimelineTracks] = useState<TimelineTrack[]>(INITIAL_TRACKS);
     const [sequenceMarkers, setSequenceMarkers] = useState<SequenceMarker[]>([]);
     /** Module data published to MCP and saved with the project (compositions, soundMix …). */
@@ -1131,6 +1166,10 @@ function App() {
         setIsAssistantVisible(true);
     }, []);
     const [projectPath, setProjectPath] = useState<string | null>(null);
+    // The open project's own spending limit (audit F-0075).
+    useEffect(() => { setSpendProject(projectPath); }, [projectPath]);
+    // What is typed on a page is kept for the project it was typed in.
+    useEffect(() => { setDraftProject(draftProjectKey(projectPath, 'unsaved')); }, [projectPath]);
     const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
     // A picture run belongs to the project it was started in.
@@ -1162,6 +1201,7 @@ function App() {
     // Mirrors isAutoSaving for use inside async functions (saveProjectAt's wait loop below),
     // where a closed-over state value would be stale across awaits.
     const isAutoSavingRef = useRef(false);
+    const reportedMissingRef = useRef('');
     const [isProjectLoading, setIsProjectLoading] = useState(false);
     const [projectRecovery, setProjectRecovery] = useState<{
         source: string;
@@ -1212,20 +1252,25 @@ function App() {
         setStoryBibleWithHistory(nextStoryBible);
     }, [setStoryBibleWithHistory]);
     // Plan 108: a project made from a series episode gets the series intro and end card in its export (the saved timeline is not changed).
-    const [seriesPackPlan, setSeriesPackPlan] = useState<PackagingPlan | null>(null);
+    // Kept with the episode it was read for, so another project's intro is never used and an export waits for its own.
+    const [seriesPack, setSeriesPack] = useState<{ key: string; plan: PackagingPlan | null }>({ key: '', plan: null });
     const seriesLinkSeriesId = storyBible.seriesEpisode?.seriesId;
     const seriesLinkEpisodeId = storyBible.seriesEpisode?.episodeId;
     const seriesLinkSeconds = storyBible.seriesEpisode?.episodeSeconds;
     useEffect(() => {
         // Read as soon as the project is open, not only on the Export page: an autonomous run makes the final video before anyone opens that page (APP-1152).
         // It is read again each time the page changes, so a change to the intro or end card is picked up when the Export page is opened.
-        if (!seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPackPlan(null); return undefined; }
+        const key = packKey({ seriesId: seriesLinkSeriesId, episodeId: seriesLinkEpisodeId });
+        if (!seriesLinkSeriesId || !seriesLinkEpisodeId) { setSeriesPack({ key, plan: null }); return undefined; }
         let off = false;
         getSeriesStore().get(seriesLinkSeriesId)
-            .then((series) => { if (!off) setSeriesPackPlan(planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds)); })
-            .catch(() => { if (!off) setSeriesPackPlan(null); });
+            .then((series) => { if (!off) setSeriesPack({ key, plan: planForEpisode(series, seriesLinkEpisodeId, seriesLinkSeconds) }); })
+            .catch(() => { if (!off) setSeriesPack({ key, plan: null }); });
         return () => { off = true; };
     }, [activeWorkspace, seriesLinkSeriesId, seriesLinkEpisodeId, seriesLinkSeconds]);
+    const seriesPackLink = { seriesId: seriesLinkSeriesId, episodeId: seriesLinkEpisodeId };
+    const seriesPackPending = packPending(seriesPackLink, seriesPack.key);
+    const seriesPackPlan = seriesPack.key === packKey(seriesPackLink) ? seriesPack.plan : null;
     const exportPackaged = useMemo(() => {
         if (!seriesPackPlan) return null;
         const made = packagedClips(timelineClips, mediaItems, seriesPackPlan);
@@ -1240,6 +1285,55 @@ function App() {
         // Every change to the shots passes through here, so each shot always has its id and up-to-date out-of-date tracking (Release 1b).
         setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
+    // A result that arrives after its project was closed goes into that project, not the open one (audit F-0011).
+    /** Studio tools that stay open once visited (see `keepAlive` in the registry). */
+    const keptToolsRef = useRef(new Set<string>());
+    const [nodesRunning, setNodesRunning] = useState(false);
+    const [upscaleHasWork, setUpscaleHasWork] = useState(false);
+    const lateRef = useRef<LateResults | null>(null);
+    lateRef.current ??= createLateResults({
+        writeSaved: (folder, changes) => writeLateResults(folder, changes, (shots) => reconcileShotTracking(normalizeShotPromptList(shots))),
+        onSaved: (folder) => notify(`A result that arrived after you switched project was saved into ${folder}.`, { tone: 'info', key: 'late-saved' }),
+        onLost: (folder, error) => notify(folder
+            ? `A result for ${folder} could not be saved: ${error instanceof Error ? error.message : String(error)}`
+            : 'A result arrived for a project that was never saved, so it was dropped.', { tone: 'warning', sticky: true }),
+    });
+    const late = lateRef.current;
+    const [projectOwner, setProjectOwner] = useState<ProjectOwner>(() => late.owner());
+    // The setters the project page gets, tied to the project it is drawn for.
+    const liveSettersRef = useRef({ setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration });
+    liveSettersRef.current = { setStoryBible, setShotPrompts, setReferences, setMediaItems, setProjectCollaboration };
+    mediaKeeper.bind = () => {
+        const keep = late.bind(late.owner(), 'mediaItems', (value: unknown) => (liveSettersRef.current.setMediaItems as (next: unknown) => void)(value));
+        return (item) => keep((previous: unknown[]) => [...previous, item]);
+    };
+    const ownedSetters = useMemo(() => {
+        const bound = <K extends keyof typeof liveSettersRef.current>(name: K, field: string) => (
+            late.bind(projectOwner, field, ((value: unknown) => (liveSettersRef.current[name] as (next: unknown) => void)(value))) as (typeof liveSettersRef.current)[K]
+        );
+        return {
+            setStoryBible: bound('setStoryBible', 'storyBible'),
+            setShotPrompts: bound('setShotPrompts', 'shotPrompts'),
+            setReferences: bound('setReferences', 'references'),
+            setMediaItems: bound('setMediaItems', 'mediaItems'),
+            setProjectCollaboration: bound('setProjectCollaboration', 'collaboration'),
+        };
+    }, [late, projectOwner]);
+    /** Stops the batches of the project that is being left, and says what waits there. */
+    const holdOpenRuns = () => {
+        const waiting = holdBatchesOf(projectPath || '');
+        if (waiting && projectPath) notify(`${waiting} item${waiting === 1 ? ' waits' : 's wait'} in ${projectName || projectPath}. Open it and press Resume.`, { tone: 'info' });
+    };
+    /** A never-saved project cannot receive late results, so it asks while something is still being made. False: stay. */
+    const settleUnsavedWork = async (): Promise<boolean> => {
+        if (projectPath || !(hasRunningBatch() || getConceptRun().running || getRunningShotKeys().length > 0 || hasPendingWork(shotPrompts) || hasPendingWork(references))) return true;
+        const answer = await chooseAction('Something is still being made for this project, and it has no folder yet. Save it first to keep the result.', { title: 'Project not saved', confirmLabel: 'Save first', extraLabel: 'Switch anyway', cancelLabel: 'Cancel' });
+        if (answer !== 'confirm') return answer === 'extra';
+        const saved = await saveProjectAt(undefined, { throwOnError: false });
+        if (saved) late.named(saved.folderPath);
+        return Boolean(saved);
+    };
+
     // Shots remember the id of each reference they name; a rename of a reference changes the names in exactly the slots that hold its id.
     const referenceNamesRef = useRef<ReferenceNames>(new Map());
     useEffect(() => {
@@ -1260,7 +1354,9 @@ function App() {
         if (changes.size === 0) return;
         setReviewData((previous) => remapReviewShotLinks(previous, changes));
         setSceneMapState((previous) => remapLinkedShotNumbers(previous, changes));
+        setSetDesignState((previous) => remapLinkedShotNumbers(previous, changes));
         setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
+        setPrevisState((previous) => remapPrevisShotNumbers(previous, changes));
         amendStoryBible((previous) => {
             const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
             return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
@@ -1316,6 +1412,13 @@ function App() {
         (workspace: Workspace) => allowedWorkspaceSet.has(workspace),
         [allowedWorkspaceSet],
     );
+    hiddenPageReasonRef.current = (workspace) => {
+        if (canAccessWorkspace(workspace)) return null;
+        const mode = (['advanced', 'pro'] as UIMode[]).find((entry) => getAllowedWorkspacesForMode(entry).includes(workspace));
+        return mode && !getAllowedWorkspacesForMode(uiMode).includes(workspace)
+            ? `That page is part of ${UI_MODE_META[mode].label} mode. Change the mode to open it.`
+            : null;
+    };
     const getPreferredHistoryDomain = useCallback((direction: 'undo' | 'redo'): AppHistoryDomain | null => {
         return selectAppHistoryDomain({
             activeWorkspace,
@@ -2295,6 +2398,10 @@ function App() {
         if (approvalMode === 'every_action') setStudioAgentApprovalBundle(null);
         setStartupPreferences((current) => ({ ...current, studioAgentApprovalMode: approvalMode }));
     }, []);
+
+    const approvalAskedAtRef = useRef<number | null>(null);
+    const askedApprovalId = studioAgentState.pendingApproval?.taskId ?? null;
+    useEffect(() => { approvalAskedAtRef.current = askedApprovalId === null ? null : userMessageSerial(); }, [askedApprovalId]);
 
     const approveStudioAgentAction = useCallback(async () => {
         const pendingApproval = studioAgentState.pendingApproval;
@@ -3288,6 +3395,17 @@ ${recoveredPath}`, {
     }, [activeProfileId, profiles]);
 
     useEffect(() => {
+        // Ctrl+S saves the project from any page; the Photo page takes it first for its own export (audit F-0441).
+        const onSaveKey = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 's') return;
+            event.preventDefault();
+            if (!event.repeat) void saveProjectAtRef.current();
+        };
+        window.addEventListener('keydown', onSaveKey);
+        return () => window.removeEventListener('keydown', onSaveKey);
+    }, []);
+
+    useEffect(() => {
         if (canAccessWorkspace(activeWorkspace)) return;
         const fallbackWorkspace = allowedWorkspaces.includes('PROJECT')
             ? 'PROJECT'
@@ -3357,7 +3475,7 @@ ${recoveredPath}`, {
                 ...entry,
                 lastSavedAt: entry.lastSavedAt ?? existing?.lastSavedAt ?? null,
             };
-            const next = [merged, ...prev.filter(item => item.path !== entry.path)].slice(0, 8);
+            const next = withRecentProject(prev, merged);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
@@ -3398,7 +3516,7 @@ ${recoveredPath}`, {
         setRecentProjects(prev => {
             const source = prev.find(item => item.path === path);
             const entry: RecentProject = { path: copy.path, name: copy.name, lastOpened: now, lastSavedAt: source?.lastSavedAt ?? null, projectGroup: source?.projectGroup, projectSubgroup: source?.projectSubgroup };
-            const next = [entry, ...prev.filter(item => item.path !== copy.path)].slice(0, 8);
+            const next = withRecentProject(prev, entry);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
@@ -3510,6 +3628,12 @@ ${recoveredPath}`, {
             // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
             // incoming cloud sync), where saving first would defeat the point of the reload.
             // A project opened read-only (saved by a newer editor) has nothing of ours to save, so switching away asks nothing.
+            if (!opts?.skipSaveCurrent && !(await settleUnsavedWork())) return;
+            // Results that arrive from here until the new project is in place wait, so none lands between.
+            // A run result being put into this project finishes first; later ones wait until the new one is in place (plan 109).
+            await runBridge.idle?.();
+            runBridge.switching = true;
+            late.hold();
             if (!opts?.skipSaveCurrent && projectPath && !projectNewerVersion) {
                 const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
                     const msg = e instanceof Error ? e.message : String(e);
@@ -3532,9 +3656,14 @@ ${recoveredPath}`, {
                 ? selectedPath.replace(/[/\\][^/\\]+$/, '')
                 : selectedPath;
             setIsProjectLoading(true);
+            await late.flush(folderPath);
             const project = await loadProjectFromFolder(folderPath);
+            if (folderPath !== projectPath) {
+                holdOpenRuns();
+                setProjectOwner(late.moveTo(folderPath));
+            }
             // Photo documents belong to the project that is being left.
-            if (folderPath !== projectPath) resetPhotoEditor();
+            if (folderPath !== projectPath) { await photoDocs.flush(); photoDocs.drop(); }
             setProjectRecovery(project.recovery || null);
             setProjectNewerVersion(project.schemaStatus?.state === 'newer' ? { fileVersion: project.schemaStatus.fileVersion, supported: project.schemaStatus.supported } : null);
             dismissNoticesByKey(REMOVED_NOTICE_KEY);
@@ -3656,6 +3785,8 @@ ${recoveredPath}`, {
             const msg = e instanceof Error ? e.message : String(e);
             notify(`Project load failed: ${msg}`);
         } finally {
+            runBridge.switching = false;
+            late.release();
             setIsProjectLoading(false);
             isHydratingRef.current = false;
         }
@@ -3668,46 +3799,17 @@ ${recoveredPath}`, {
             const folderPath = await selectProjectFolder();
             if (!folderPath) return;
             const probe = await probeProjectFolder(folderPath);
-            if (probe.exists) {
-                const shouldLoad = await confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' });
-                if (shouldLoad) {
-                    await handleLoadProject(folderPath);
-                    return;
-                }
-            }
-            await initializeProjectFolder(folderPath);
-            if (!projectPath) {
-                // Chats started before the project had a folder belong to it from now on.
-                const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
-                const assistantStore = loadAssistantConversationStore(localStorage);
-                if (assistantStore.projects[assistantProjectId] && !assistantStore.projects[targetAssistantProjectId]) {
-                    const movedStore = transferAssistantProject(assistantStore, assistantProjectId, targetAssistantProjectId, storyBible.title || 'Untitled Project', 'move');
-                    const sourceThreads = assistantStore.projects[assistantProjectId]?.threads || [];
-                    const targetThreads = movedStore.projects[targetAssistantProjectId]?.threads || [];
-                    const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
-                    transferStudioAgentHandoffs(localStorage, assistantProjectId, targetAssistantProjectId, threadIdMap, 'move');
-                    saveAssistantConversationStore(localStorage, movedStore);
-                }
-            }
-            setProjectFileWritten(false);
-            setProjectPath(folderPath);
-            setProjectName(storyBible.title || 'Untitled Project');
-            setLastAgentApplyBatch(null);
-            setProjectCollaboration(DEFAULT_PROJECT_COLLABORATION);
-            setProjectSync(DEFAULT_PROJECT_SYNC);
-            setProjectSyncStatus({ state: 'idle' });
-            setUsageLedger(INITIAL_USAGE_LEDGER);
-            setCostSettings(DEFAULT_COST_SETTINGS);
-            setNodeGraph(null);
-            setSetDesignState(null);
-            setSceneMapState(null);
-            setPrevisState(null);
-            setSceneWallState(null);
-            setWorldGenState(null);
-            setCueTimelineState(EMPTY_CUE_TIMELINE_STATE);
-            setChoreographyState(EMPTY_CHOREOGRAPHY_STATE);
-            setAuteurScriptState(EMPTY_AUTEUR_SCRIPT_STATE);
-            setVideoGenSeed(null);
+            await applyFolderChoice({
+                folder: folderPath,
+                holdsProject: probe.exists,
+                openFolder: projectPath,
+                readOnly: Boolean(projectNewerVersion),
+                confirmLoad: () => confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' }),
+                load: (folder) => handleLoadProject(folder),
+                firstSave: (folder) => saveProjectAt(folder),
+                saveOpen: () => saveProjectAt(),
+                saveAs: (folder) => saveProjectAt(folder, { asNew: true }),
+            });
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             notify(`Project folder setup failed: ${msg}`);
@@ -3755,10 +3857,14 @@ It may have been moved or deleted.`);
                 }
                 return false;
             }
+            if (!(await settleUnsavedWork())) return false;
+            late.hold();
             if (projectPath && !projectNewerVersion) {
                 await saveProjectAt(undefined, { throwOnError: true });
             }
+            await photoDocs.flush();
             handleCloseProject();
+            late.release();
             const trimmedName = name.trim() || 'Untitled Project';
             resetStoryBible({
                 ...INITIAL_BIBLE,
@@ -3793,6 +3899,7 @@ It may have been moved or deleted.`);
             return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
+            late.release();
             notify(`Could not create the new project: ${msg}`);
             return false;
         }
@@ -3984,7 +4091,7 @@ It may have been moved or deleted.`);
             setIsProjectSaving(true);
             const collaborationForSave = buildCollaborationForSave();
             const savedName = opts?.name || projectName || storyBible.title || 'Untitled Project';
-            const { savedAt } = await saveProjectToFolder(
+            const { savedAt, missing } = await saveProjectToFolder(
                 folderPath,
                 {
                     storyBible,
@@ -4017,6 +4124,8 @@ It may have been moved or deleted.`);
                 savedName,
                 opts?.asNew ? projectPath || undefined : undefined,
             );
+            reportedMissingRef.current = missing.join('\n');
+            if (missing.length) notify(describeMissingFiles(missing));
             const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
             if (targetAssistantProjectId !== sourceAssistantProjectId) {
                 const currentAssistantStore = loadAssistantConversationStore(localStorage);
@@ -4092,14 +4201,21 @@ It may have been moved or deleted.`);
     // recent edits could be silently lost. Aborts the close (keeping the project open) if the
     // save fails, instead of discarding unsaved work anyway.
     const handleCloseProjectFromMenu = async () => {
-        if (projectPath && !projectNewerVersion) {
-            const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
-                notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
-                return null;
-            });
-            if (!saved) return;
+        if (!(await settleUnsavedWork())) return;
+        late.hold();
+        try {
+            if (projectPath && !projectNewerVersion) {
+                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                    notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
+                    return null;
+                });
+                if (!saved) return;
+            }
+            await photoDocs.flush();
+            handleCloseProject();
+        } finally {
+            late.release();
         }
-        handleCloseProject();
     };
 
     const handleCloseProject = () => {
@@ -4107,6 +4223,11 @@ It may have been moved or deleted.`);
             window.clearTimeout(autosaveTimerRef.current);
             autosaveTimerRef.current = null;
         }
+        holdOpenRuns();
+        photoDocs.drop();
+        setProjectOwner(late.moveTo(null));
+        // Compositions of work that was never saved end with it (audit F-0157).
+        localStorage.removeItem(storageKeyFor(null));
         setProjectPath(null);
         const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
         localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
@@ -4125,6 +4246,7 @@ It may have been moved or deleted.`);
         setRealtimeStatus('DISCONNECTED');
         setProjectHubActivePhase(null);
         setProjectHubRequestedPhase(null);
+        setSequenceMarkers([]);
         setProjectHubActiveShotNumber(null);
         setLatestAgentActivity(null);
         resetShotPrompts([]);
@@ -4183,7 +4305,7 @@ It may have been moved or deleted.`);
         isAutoSavingRef.current = true;
         try {
             const collaborationForSave = buildCollaborationForSave();
-            const { savedAt } = await saveProjectToFolder(
+            const { savedAt, missing } = await saveProjectToFolder(
                 projectPath,
                 {
                     storyBible,
@@ -4216,6 +4338,9 @@ It may have been moved or deleted.`);
                 projectName || storyBible.title || 'Untitled Project',
             );
             lastAutoSaveRef.current = Date.now();
+            // Auto-save says it once; it says it again only when the list changes.
+            if (missing.length && missing.join('\n') !== reportedMissingRef.current) notify(describeMissingFiles(missing));
+            reportedMissingRef.current = missing.join('\n');
             setLastAutoSavedAt(savedAt);
             setProjectFileWritten(true);
             suppressAutosaveRef.current = true;
@@ -4316,7 +4441,9 @@ It may have been moved or deleted.`);
             window.clearTimeout(autosaveTimerRef.current);
         }
         autosaveTimerRef.current = window.setTimeout(() => {
-            runAutoSave();
+            autosaveTimerRef.current = null;
+            // The state at the time it fires, not when it was set: a newer save must never be overwritten with older state.
+            autosaveRetryRef.current?.();
         }, autosaveSettings.debounceMs);
     }, [projectPath, projectRecovery, projectNewerVersion, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
@@ -4607,7 +4734,7 @@ It may have been moved or deleted.`);
 
     const getMediaDurationById = (mediaId: string, fallback = 5) => {
         const media = mediaItems.find((item) => item.id === mediaId);
-        return Math.max(MIN_TIMELINE_CLIP_DURATION, media?.duration || fallback);
+        return Math.max(MIN_TIMELINE_CLIP_DURATION, sourceSeconds(media, fallback));
     };
 
     const normalizeClipTiming = (clip: TimelineClip): TimelineClip => {
@@ -5215,6 +5342,7 @@ It may have been moved or deleted.`);
             throw new Error('Subtitle generation needs a video or audio clip.');
         }
 
+        const transcribedFor = projectSerial();
         const audio = await getBase64FromUrl(media.url);
         const timedTranscript = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: media.duration });
         const mediaDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || clip.sourceOut || clip.duration || 5);
@@ -5278,7 +5406,9 @@ It may have been moved or deleted.`);
         ));
 
         setMediaItems((prev) => [...prev, sharedMedia]);
-        setTimelineClips([...timelineClips, ...subtitleClips]);
+        // Edits made while the words were being written stay (audit F-0172).
+        if (projectSerial() !== transcribedFor) return;
+        setTimelineClips((previous) => [...previous, ...subtitleClips]);
         setActiveTrackId(track.id);
         setSelectedClipId(subtitleClips[0]?.id || null);
         setPlayheadPosition(clip.start);
@@ -5532,6 +5662,7 @@ It may have been moved or deleted.`);
             const needsCollection = !importedItem || importedItem.url === asset.url;
             if (needsCollection) {
                 try {
+                    if (mappedType === 'video') notify(`Copying ${asset.name || 'the video'} into the project…`, { tone: 'info', key: 'collect-media' });
                     const collected = await collectMediaIntoProject({
                         folderPath: projectPath,
                         item: {
@@ -5586,6 +5717,8 @@ It may have been moved or deleted.`);
                         url: prepared.previewUrl,
                         sourceUrl: prepared.sourceUrl,
                         proxyPreview: prepared.proxyPreview || undefined,
+                        // The true length, so the clip is not cut to the 5 second stand-in (audit F-0035).
+                        duration: prepared.durationSeconds || importedItem.duration,
                         originUrl: importedItem.originUrl || asset.url,
                     };
                     setMediaItems(prev => prev.map((item) => item.id === importedItem!.id ? importedItem! : item));
@@ -5665,6 +5798,19 @@ It may have been moved or deleted.`);
             sourceIn: asset.trimInSeconds,
             sourceOut: asset.trimOutSeconds,
         });
+    };
+
+    /** A card (with outfits, voice and locks) or a media file of another project, copied into the open one. */
+    const addLibraryAssetToProject = async (asset: LibraryAsset & { card?: ReferenceItem }) => {
+        if (!asset.card) {
+            await handleImportLibraryAsset(asset, { collectToProject: Boolean(projectPath && window.electron?.project) });
+            notify(`${asset.name || 'The file'} is in this project now.`, { tone: 'success' });
+            return;
+        }
+        const card = asset.card;
+        if (nameTaken(references, card) && !(await confirmAction(`This project already has "${card.name}". Add the one from ${asset.projectName} as a second card?`, { title: 'Name already used', confirmLabel: 'Add a second card' }))) return;
+        setReferences((previous) => [...previous, copyCardFor(previous, card, `ref-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`)]);
+        notify(projectPath ? `${card.name} is in this project now. Its files are copied into the project folder with the next save.` : `${card.name} is in this project now. Save the project to copy its files into the project folder.`, { tone: 'success' });
     };
 
     const handleSmartFill = () => {
@@ -5986,7 +6132,7 @@ It may have been moved or deleted.`);
     };
 
     const updateClipFilters = (clipId: string, filters: TimelineClip['filters']) => {
-        setTimelineClips(timelineClips.map(c => c.id === clipId ? { ...c, filters } : c));
+        setTimelineClips((previous) => previous.map(c => c.id === clipId ? { ...c, filters } : c));
     };
 
     const applyCssEffectToClip = (clipId: string, effect: EffectType) => {
@@ -8000,7 +8146,10 @@ It may have been moved or deleted.`);
                 message: `${target.label}: ${result.message}`,
             };
         },
-        approveStudioAgentAction: async () => approveStudioAgentAction(),
+        // A model cannot say yes for the user: something must have been sent since the step asked (audit F-0399).
+        approveStudioAgentAction: async () => (modelMayApprove(approvalAskedAtRef.current)
+            ? approveStudioAgentAction()
+            : { success: false, needsApproval: true, message: 'Not approved: tell the user what is waiting and ask them to answer or press Approve.' }),
         rejectStudioAgentAction: ({ reason }: { reason?: string }) => {
             return rejectStudioAgentAction(reason);
         },
@@ -8323,9 +8472,20 @@ It may have been moved or deleted.`);
     aiToolExecutorRef.current = scopedAiToolExecutor;
     const ensureProjectHubAutomationRef = useRef(ensureProjectHubAutomation);
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
+    // Whether a project that was never saved holds anything, for the question asked when the window closes.
+    // Photo documents are saved in the project folder by themselves. A project written by a newer version is not touched.
+    useEffect(() => { void photoDocs.useFolder(projectNewerVersion ? null : projectPath); }, [projectPath, projectNewerVersion]);
+    const hasUnsavedWorkRef = useRef<() => boolean>(() => false);
+    hasUnsavedWorkRef.current = () => photoEditor.getSnapshot().sessions.length > 0 || hasAddedWork([
+        [storyBible, INITIAL_BIBLE], [references, []], [shotPrompts, []], [avatars, []], [mediaItems, []], [timelineClips, []],
+        [nodeGraph, null], [designCanvasState, null], [setDesignState, null], [sceneMapState, null], [previsState, null],
+        [sceneWallState, null], [worldGenState, null], [cueTimelineState, EMPTY_CUE_TIMELINE_STATE],
+        [choreographyState, EMPTY_CHOREOGRAPHY_STATE], [auteurScriptState, EMPTY_AUTEUR_SCRIPT_STATE], [mcpExtras, {}],
+    ]);
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
     const projectPathRef = useRef(projectPath);
+    useEffect(() => { if (projectPath) late.named(projectPath); }, [late, projectPath]);
     // Read by agent flows that save the open project before switching: a read-only (newer-format) project has nothing to save.
     const projectNewerVersionRef = useRef(projectNewerVersion);
     projectNewerVersionRef.current = projectNewerVersion;
@@ -8383,15 +8543,41 @@ It may have been moved or deleted.`);
         // this file and merges with — hence the cast, same workaround used elsewhere in this
         // file for the same pre-existing conflict.
         const api = (window as any).electron?.app as
-            | { onBeforeClose: (cb: () => void) => () => void; confirmReadyToClose: () => void }
+            | {
+                onBeforeClose: (cb: () => void) => () => void;
+                confirmReadyToClose: () => void;
+                stillClosing?: () => void;
+                cancelClose?: () => void;
+                askClose?: (payload: { message: string; detail: string }) => Promise<CloseAnswer>;
+            }
             | undefined;
         if (!api) return;
+        let closing = false;
         return api.onBeforeClose(() => {
+            if (closing) return;
+            closing = true;
+            // The desktop app closes by itself after a few seconds of silence; a long save and the question below are not silence.
+            api.stillClosing?.();
+            const heartbeat = window.setInterval(() => api.stillClosing?.(), 2000);
             void (async () => {
+                let outcome: 'close' | 'stay' = 'close';
                 try {
-                    if (projectPathRef.current) await saveProjectAtRef.current(undefined, { throwOnError: false });
+                    outcome = await decideClose({
+                        folder: projectPathRef.current,
+                        readOnly: Boolean(projectNewerVersionRef.current),
+                        hasWork: () => hasUnsavedWorkRef.current(),
+                        save: async () => Boolean(await saveProjectAtRef.current(undefined, { throwOnError: false })),
+                        ask: async (reason) => (await api.askClose?.(reason === 'save-failed'
+                            ? { message: 'The project could not be saved.', detail: 'Closing now loses the changes since the last save.' }
+                            : { message: 'This project has not been saved.', detail: 'Closing now loses everything in it.' })) ?? 'close',
+                    });
                 } finally {
-                    api.confirmReadyToClose();
+                    window.clearInterval(heartbeat);
+                    closing = false;
+                    if (outcome === 'close') await lateRef.current?.flush();
+                    if (outcome === 'close') await photoDocs.flush();
+                    if (outcome === 'close') api.confirmReadyToClose();
+                    else api.cancelClose?.();
                 }
             })();
         });
@@ -8480,6 +8666,27 @@ It may have been moved or deleted.`);
         tools: projectAgentExecutor,
         getState: () => projectAgentStateRef.current as ProjectAgentState,
     }));
+
+    // With the desktop app the Projects page starts runs in the background, so their project can be opened and edited (plan 109).
+    const remoteAutonomous = useRemoteAutonomous(() => projectAgentStateRef.current?.projectPath || null);
+    const inBackground = Boolean((window as any).electron?.runs);
+
+    useBackgroundRuns({
+        projectPath, shotPrompts, references, mediaItems, usageLedger, setShotPrompts, setReferences, setMediaItems, setUsageLedger,
+        save: async () => Boolean(await saveProjectAt(undefined, { throwOnError: false })),
+        openProject: async (folder) => Boolean(await handleLoadProject(folder, { skipSaveCurrent: true })),
+        showPage: async (page) => { await ensureProjectHubAutomation(page); },
+        tidyShots: (shots) => reconcileShotTracking(normalizeShotPromptList(shots)),
+        agent: () => ({ tools: projectAgentExecutor, getState: () => projectAgentStateRef.current as ProjectAgentState }),
+        parts: () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger }),
+        replaceParts: (parts, changed) => {
+            const set: Record<string, (value: any) => void> = {
+                storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
+                timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
+            };
+            for (const part of changed) if ((parts as Record<string, unknown>)[part] !== undefined) set[part]?.((parts as Record<string, unknown>)[part]);
+        },
+    });
 
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
     const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
@@ -8617,8 +8824,13 @@ It may have been moved or deleted.`);
             };
         }
         for (const [name, run] of Object.entries(projectAgentExecutor)) {
-            executor[name] = (args: Record<string, unknown>, meta?: { contextId?: string }) => {
+            executor[name] = async (args: Record<string, unknown>, meta?: { contextId?: string }) => {
                 assertAssistantToolScope(meta);
+                // Project tools that spend need the person's yes like every other paid tool (audit F-0037). "check: true" only counts.
+                if (PAID_PROJECT_TOOLS.has(name) && args?.check !== true) {
+                    const gate = await gatePaidTool(name, { countedInside: true });
+                    if (!gate.ok) return { ok: false, message: gate.message, ...(gate.approval ? { approval: gate.approval } : {}) };
+                }
                 return (run as Function)(args);
             };
         }
@@ -9795,18 +10007,19 @@ It may have been moved or deleted.`);
 
         const renderProjectHub = (teamMode: boolean) => (
             <ProjectHubWorkspace
+                        key={projectOwner.id}
                         chatPanel={teamMode ? undefined : projectChatPanel}
                         teamMode={teamMode}
                         storyBible={storyBible}
-                        setStoryBible={setStoryBible}
+                        setStoryBible={ownedSetters.setStoryBible}
                         projectPath={projectPath}
                         projectName={projectName}
-                        onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
+                        onRunAutonomous={(paths) => { void (inBackground ? remoteAutonomous.run(paths) : autonomousRun.run(paths)); }}
                         onSendPicturesToUpscale={sendPicturesToUpscale}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
                         projectCollaboration={projectCollaboration}
-                        setProjectCollaboration={setProjectCollaboration}
+                        setProjectCollaboration={ownedSetters.setProjectCollaboration}
                         syncStatus={projectSyncStatus}
                         activeProfileName={activeProfile?.name || user?.name || ''}
                         onReloadProject={handleReloadProject}
@@ -9823,7 +10036,7 @@ It may have been moved or deleted.`);
                         shotPrompts={shotPrompts}
                         timelineClipCount={timelineClips.length}
                         studioContext={mcpContextRef.current}
-                        setShotPrompts={setShotPrompts}
+                        setShotPrompts={ownedSetters.setShotPrompts}
                         onRoughCutReady={async (newMedia) => {
                             if (!newMedia.length) return;
                             // Clips from an earlier export: filming a shot again and exporting again swaps its clip.
@@ -9871,9 +10084,10 @@ Or add the new clips after the last one?`,
                         }}
                         apiKeyReady={apiKeyReady}
                         setApiKeyReady={setApiKeyReady}
-                        setMediaItems={setMediaItems}
+                        mediaItems={mediaItems}
+                        setMediaItems={ownedSetters.setMediaItems}
                         references={references}
-                        setReferences={setReferences}
+                        setReferences={ownedSetters.setReferences}
                         recentProjects={recentProjects}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onCreateNewProject={handleCreateNewProject}
@@ -9995,6 +10209,7 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
+            case 'RUNS': return <RunsWorkspace openProject={(folder) => { void handleLoadProject(folder); }} />;
             case 'DISTRIBUTION': return (
                 <DistributionWorkspace
                     recentProjects={recentProjects}
@@ -10012,9 +10227,9 @@ Or add the new clips after the last one?`,
                     onDuplicateProject={handleDuplicateRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
                     onCreateNewProject={handleCreateNewProject}
-                    onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
-                    autonomousState={autonomousRun.projectStates}
-                    autonomousControl={autonomousRun.snapshot ? {
+                    onRunAutonomous={(paths) => { void (inBackground ? remoteAutonomous.run(paths) : autonomousRun.run(paths)); }}
+                    autonomousState={inBackground && !autonomousRun.snapshot ? remoteAutonomous.projectStates : autonomousRun.projectStates}
+                    autonomousControl={inBackground && !autonomousRun.snapshot && remoteAutonomous.control ? { ...remoteAutonomous.control, onRelink: autonomousRun.relinkScriptFolder } : autonomousRun.snapshot ? {
                         status: autonomousRun.snapshot.status,
                         pauseReason: autonomousRun.holdReason || autonomousRun.snapshot.pauseReason,
                         waiting: runState(autonomousRun.snapshot.status, autonomousRun.holdReason) === 'waiting',
@@ -10067,6 +10282,7 @@ Or add the new clips after the last one?`,
                     references={references}
                     shotPrompts={shotPrompts}
                     recentProjects={recentProjects}
+                    onAddToProject={(asset) => { void addLibraryAssetToProject(asset); }}
                     onEditImage={(asset) => {
                         if (!asset.url) return;
                         setPhotoSeedImage(asset.url);
@@ -10079,7 +10295,7 @@ Or add the new clips after the last one?`,
                     }}
                     onAddStockImage={(item) => setMediaItems((prev) => [...prev, item])}
                     onAddMedia={handleAddMedia}
-                    onAddGeneratedMedia={(item) => setMediaItems((prev) => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems((prev) => [...prev, item])}
                 />
             );
             case 'SHOT_MANAGER': return (
@@ -10138,7 +10354,7 @@ Or add the new clips after the last one?`,
                     mediaItems={mediaItems}
                     projectName={projectName || storyBible.title}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
                 />
             );
@@ -10153,7 +10369,7 @@ Or add the new clips after the last one?`,
                     setIsAssistantVisible={setIsAssistantVisible}
                     onGenerateVideoFromReference={() => { }}
                     onEditReferenceImage={() => { }}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onUpdateMediaItem={(item) => setMediaItems((prev) => prev.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry))}
                     onAddMediaItems={addMediaItems}
                     onAddClips={addTimelineClips}
@@ -10168,7 +10384,7 @@ Or add the new clips after the last one?`,
                     projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10187,7 +10403,7 @@ Or add the new clips after the last one?`,
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10209,7 +10425,7 @@ Or add the new clips after the last one?`,
                     soundMix={mcpExtras.soundMix}
                     onSoundMixChange={handleSoundMixChange}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10219,29 +10435,14 @@ Or add the new clips after the last one?`,
                     currentProjectPath={projectPath}
                 />
             );
-            case 'NODES': return (
-                <NodeWorkspace
-                    key={projectPath || 'unsaved-nodes'}
-                    nodeGraph={nodeGraph}
-                    onNodeGraphChange={setNodeGraph}
-                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
-                    apiKeyReady={apiKeyReady}
-                    mediaItems={mediaItems}
-                    references={references}
-                    shotPrompts={shotPrompts}
-                    onUpdateShotPrompts={setShotPrompts}
-                    recentProjects={recentProjects}
-                    currentProjectName={projectName || storyBible.title}
-                    currentProjectPath={projectPath}
-                />
-            );
+            // Rendered beside the page area (see keptToolsRef), where it stays while a run works.
+            case 'NODES': return null;
             case 'SET_DESIGN': return (
                 <SetDesignWorkspace
                     setDesign={setDesignState}
                     onChange={setSetDesignState}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
@@ -10285,40 +10486,27 @@ Or add the new clips after the last one?`,
                 <WorldGenerationWorkspace
                     worldGen={worldGenState}
                     onChange={setWorldGenState}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onSendToSetDesign={handleSendWorldMeshToSetDesign}
                 />
             );
-            case 'UPSCALE': return (
-                <UpscaleWorkspace
-                    seed={upscaleSeed}
-                    onConsumeSeed={() => setUpscaleSeed(null)}
-                    apiKeyReady={apiKeyReady}
-                    costRates={effectiveCostRates}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
-                    mediaItems={mediaItems}
-                    references={references}
-                    shotPrompts={shotPrompts}
-                    recentProjects={recentProjects}
-                    currentProjectName={projectName || storyBible.title}
-                    currentProjectPath={projectPath}
-                />
-            );
+            // Rendered beside the page area (see keptToolsRef), where it keeps its queue.
+            case 'UPSCALE': return null;
             case 'PHOTO': return (
                 <PhotoWorkspace
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     seedImageUrl={photoSeedImage}
                     onConsumeSeed={() => setPhotoSeedImage(null)}
                 />
             );
-            case 'AVATAR': return <AvatarWorkspace swapSeed={swapSeed} avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])} />;
+            case 'AVATAR': return <AvatarWorkspace swapSeed={swapSeed} avatars={avatars} mediaItems={mediaItems} references={references} onUpdateAvatars={setAvatars} onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])} />;
             case 'TRIM': return <TrimWorkspace {...commonProps} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'POST': return <PostWorkspace {...commonProps} onUpdateFilters={updateClipFilters} storyBible={storyBible} onSwitchToEdit={() => setActiveWorkspace('EDIT')} />;
             case 'COMPOSITING': return (
                 <CompositingWorkspace
                     {...commonProps}
                     apiKeyReady={apiKeyReady}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10328,6 +10516,8 @@ Or add the new clips after the last one?`,
                     onConsumeSeed={() => setCompositingSeedVideo(null)}
                     currentProjectPath={projectPath}
                     compositionsExtra={mcpExtras.compositions}
+                    graphsExtra={mcpExtras.compositingGraphs}
+                    onGraphsChange={(change) => setMcpExtras(prev => ({ ...prev, compositingGraphs: change(prev.compositingGraphs) }))}
                     onCompositionsChange={(store) => setMcpExtras(prev => ({ ...prev, compositions: store }))}
                 />
             );
@@ -10452,9 +10642,14 @@ Or add the new clips after the last one?`,
                     campaigns={mcpExtras.brandCampaigns}
                     onCampaignsChange={handleCampaignsChange}
                     mediaItems={mediaItems}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => [...prev, item])}
                     onExportDesign={handleExportDesignCanvas}
-                    onOpenDesign={(design) => { setDesignCanvasState(design); setActiveWorkspace('DESIGN'); }}
+                    onOpenDesign={async (design) => {
+                        const question = replaceQuestion(designCanvasState);
+                        if (question && !(await confirmAction(question, { title: 'Open this design?', confirmLabel: 'Replace' }))) return;
+                        rememberDesign(designCanvasState);
+                        setDesignCanvasState(design); setActiveWorkspace('DESIGN');
+                    }}
                 />
             );
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
@@ -10508,13 +10703,16 @@ Or add the new clips after the last one?`,
                 <ScriptFlowWorkspace
                     shotPrompts={shotPrompts}
                     setShotPrompts={setShotPrompts}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     studioContext={mcpContextRef.current}
                     onOpenProject={() => setActiveWorkspace('PROJECT')}
                     onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
                     references={references}
                     onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
                     onOpenSettings={() => setShowSettings(true)}
+                    saved={mcpExtras.scriptFlow}
+                    onSave={(value) => setMcpExtras(prev => ({ ...prev, scriptFlow: value }))}
+                    projectOpen={Boolean(projectPath)}
                 />
             );
             case 'AUTEUR_SCRIPT_STUDIO': return (
@@ -10527,7 +10725,7 @@ Or add the new clips after the last one?`,
             );
             case 'BULK_QUEUE': return (
                 <BulkQueueWorkspace
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     studioContext={mcpContextRef.current}
                     onOpenMedia={() => setActiveWorkspace('IMPORT')}
                     onOpenSettings={() => setShowSettings(true)}
@@ -10537,7 +10735,7 @@ Or add the new clips after the last one?`,
                 <VoiceStudioWorkspace
                     shotPrompts={shotPrompts}
                     setShotPrompts={setShotPrompts}
-                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     onAddToTimeline={(item) => {
                         setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
                         appendMediaToTimeline(item, { startTime: playheadPosition });
@@ -10559,16 +10757,18 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
-            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
+            case 'EXPORT': return <ExportWorkspace mediaItems={exportPackaged?.media ?? mediaItems} timelineClips={exportPackaged?.clips ?? timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} packPending={seriesPackPending} />;
             default: {
                 // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
                 const studioTool = findStudioTool(activeWorkspace);
                 if (studioTool) {
+                    // A kept tool is rendered beside the page area, where it stays when another page is shown.
+                    if (studioTool.keepAlive) return null;
                     return (
                         <StudioToolHost
                             tool={studioTool}
                             studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
-                            onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                            onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                             onOpenSettings={() => setShowSettings(true)}
                             onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
                             onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
@@ -10718,7 +10918,7 @@ Or add the new clips after the last one?`,
                 auxiliaryContent={(
                     <div className="app-activity-grid">
                         <div className="app-activity-grid__full">
-                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} />
+                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} onFetched={(item) => setMediaItems((prev) => (prev.some((entry) => entry.id === item.id) ? prev : [...prev, item]))} />
                         </div>
                         <PresenceBar
                             presence={realtimePresence}
@@ -10786,7 +10986,16 @@ Or add the new clips after the last one?`,
                 <ProjectHistoryDialog
                     folderPath={projectPath}
                     onClose={() => setShowProjectHistory(false)}
-                    onRestored={async () => { await handleLoadProject(projectPath, { skipSaveCurrent: true }); }}
+                    onBeforeRestore={async () => {
+                        const saved = await saveProjectAtRef.current(undefined, { throwOnError: true });
+                        if (!saved) throw new Error('The open project was not saved, so nothing was restored.');
+                    }}
+                    onRestored={async () => {
+                        // Copies held outside the project file must not come back over the restored one.
+                        localStorage.removeItem(storageKeyFor(projectPath));
+                        forgetKept('scriptflow');
+                        await handleLoadProject(projectPath, { skipSaveCurrent: true });
+                    }}
                 />
             )}
             {showMediaHealth && projectPath && (
@@ -10867,10 +11076,71 @@ Or add the new clips after the last one?`,
                             onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
                             onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
                         >
+                            {!showSettings && activeWorkspace !== 'RUNS' && <RunBanner projectPath={projectPath} />}
                             <Suspense fallback={<div className="pk-empty" role="status" aria-live="polite">Opening page…</div>}>
                                 {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                             </Suspense>
                         </WorkspaceErrorBoundary>
+                        {/* The Upscale page keeps its queue and results while another page is shown (audit F-0102). */}
+                        {(activeWorkspace === 'UPSCALE' && !(!showOnboarding && showSettings && !settingsPopup)) || upscaleHasWork ? (
+                            <div style={{ display: activeWorkspace === 'UPSCALE' && !(!showOnboarding && showSettings && !settingsPopup) ? 'contents' : 'none' }}>
+                                <Suspense fallback={null}>
+                                    <UpscaleWorkspace
+                    seed={upscaleSeed}
+                    onConsumeSeed={() => setUpscaleSeed(null)}
+                    apiKeyReady={apiKeyReady}
+                    costRates={effectiveCostRates}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onHasWorkChange={setUpscaleHasWork}
+                    mediaItems={mediaItems}
+                    references={references}
+                    shotPrompts={shotPrompts}
+                    recentProjects={recentProjects}
+                    currentProjectName={projectName || storyBible.title}
+                    currentProjectPath={projectPath}
+                />
+                                </Suspense>
+                            </div>
+                        ) : null}
+                        {/* A Nodes run keeps the page alive (audit F-0040): its progress and Stop are there on return. */}
+                        {(activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup)) || nodesRunning ? (
+                            <div style={{ display: activeWorkspace === 'NODES' && !(!showOnboarding && showSettings && !settingsPopup) ? 'contents' : 'none' }}>
+                                <Suspense fallback={null}>
+                                    <NodeWorkspace
+                    key={projectPath || 'unsaved-nodes'}
+                    nodeGraph={nodeGraph}
+                    onNodeGraphChange={setNodeGraph}
+                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
+                    onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onRunningChange={setNodesRunning}
+                    apiKeyReady={apiKeyReady}
+                    mediaItems={mediaItems}
+                    references={references}
+                    shotPrompts={shotPrompts}
+                    onUpdateShotPrompts={setShotPrompts}
+                    recentProjects={recentProjects}
+                    currentProjectName={projectName || storyBible.title}
+                    currentProjectPath={projectPath}
+                />
+                                </Suspense>
+                            </div>
+                        ) : null}
+                        {(() => {
+                            const shownToolId = (!showOnboarding && showSettings && !settingsPopup) ? null : activeWorkspace;
+                            if (shownToolId && findStudioTool(shownToolId)?.keepAlive) keptToolsRef.current.add(shownToolId);
+                            return [...keptToolsRef.current].map((id) => (
+                                <div key={id} style={{ display: id === shownToolId ? 'contents' : 'none' }}>
+                                    <StudioToolHost
+                                        tool={findStudioTool(id)!}
+                                        studio={{ context: mcpContextRef.current, tools: projectAgentExecutor }}
+                                        onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                                        onOpenSettings={() => setShowSettings(true)}
+                                        onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                                        onAddToTimeline={(item) => { setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item])); appendMediaToTimeline(item, { startTime: playheadPosition }); }}
+                                    />
+                                </div>
+                            ));
+                        })()}
                     </main>
                     {isPostPage(activeWorkspace) && (
                         <PostPageBar

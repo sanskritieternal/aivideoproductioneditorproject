@@ -11,6 +11,7 @@ Use this page to turn your timeline into finished files. It has the same name, E
 - Export the entire sequence or an In/Out range.
 - Add overlays, timecode, brand kit logos, captions or an output LUT.
 - Queue several jobs.
+- For a project made from a series episode, the series intro and end card are part of every export. Right after such a project is opened the page shows "Reading the series intro and end card..." for a moment; add and render work when it is done.
 
 ## Steps
 1. Add clips to the timeline and save the project in a folder.
@@ -22,6 +23,8 @@ Use this page to turn your timeline into finished files. It has the same name, E
 
 ## Good to know
 - FFmpeg rendering needs the desktop app. By default files go to the project's exports folder.
+- Titles in the exported file are drawn the same way as in the monitor: the same size on the frame, place, slide and fade, keyframes, scale, blur and **auto contrast**. Export draws them first (the job shows **Drawing titles**), so a film with many or moving titles takes a little longer. Auto contrast checks the picture under a title four times a second. Titles are laid over the finished picture, also over clips on a higher track.
+- A clip with effects on a video that plays from a smaller preview copy is rendered from your original. If the computer cannot play the original (for example a ProRes .mov), a full-size copy of the used part is made first.
 - A title or overlay with transparency (for example a lower third) keeps its see-through background in the export. The export uses the original file you imported when it sits next to the project copy. Baked effect frames are reused only when nothing in the film has changed since the last job in the same run.
 - In a browser you can use **Fast (browser)** (WebM without audio), a PNG still or interchange files.
 - Interchange formats include FCPXML 1.10, OpenTimelineIO, Nuke and Natron. Import into other tools is not verified for all of them, and FCPXML is not for Premiere Pro.
@@ -39,3 +42,6 @@ Use this page to turn your timeline into finished files. It has the same name, E
 - A picture that cannot be read (a damaged file) stops the export before it renders, and the message names the file. Replace the picture and export again.
 - Rendering does not use AI credits.
 - In the **Premiere** layout the preview is first: it is the large part on the left, with Range, Scaling, In and Out, the summary and the preflight list under it. **Destinations** and the **Settings** of the chosen destination sit on the right, one above the other. In a narrow window they stack under the preview. The **DaVinci** layout keeps its three columns.
+- An export never writes over an earlier file. If the name is taken it gets a number (`name-2.mp4`; a picture sequence gets a new folder). A failed or cancelled export leaves what was there.
+
+A job in the queue belongs to the project it was added in. If another project is open when it should render, it does not render: it says which project it came from. Open that project and press Retry.

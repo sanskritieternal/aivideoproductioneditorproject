@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActionBar } from '../components/calm/CalmParts';
 import StudioConnectPanel from '../components/StudioConnectPanel';
 import { listStudioToolModules, subscribeStudioToolModules } from '../mcp/toolModules';
@@ -26,6 +26,9 @@ const McpWorkspace: React.FC<McpWorkspaceProps> = ({ otherTools }) => {
   const modulesChanged = useSyncExternalStore(subscribe, revision);
   const [query, setQuery] = useState('');
   const [flag, setFlag] = useState<McpFlagFilter>('all');
+  const bridge = typeof window !== 'undefined' ? (window as any).electron?.studioTools : undefined;
+  const [smallList, setSmallList] = useState(false);
+  useEffect(() => { void bridge?.smallList?.().then((value: boolean) => setSmallList(value)); }, [bridge]);
   const catalog = useMemo(
     () => buildMcpCatalog(listStudioToolModules(), otherTools),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,6 +44,16 @@ const McpWorkspace: React.FC<McpWorkspaceProps> = ({ otherTools }) => {
         <ActionBar title="MCP" hint="Connect Claude, Codex or any MCP client to this editor, and see what it can do here." />
 
         <div className="app-card p-4"><StudioConnectPanel /></div>
+
+        {bridge?.smallList && (
+          <label className="app-card p-4 flex items-start gap-3">
+            <input type="checkbox" data-testid="mcp-small-list" checked={smallList} onChange={(event) => { void bridge.smallList(event.target.checked).then((value: boolean) => setSmallList(value)); }} />
+            <span>
+              <strong>Give agents a small tool list</strong>
+              <span className="app-page__note block">Agents get a few core tools and find the others when they need them, which saves their memory and cost. Start the agent again after changing this. The list below still shows every tool.</span>
+            </span>
+          </label>
+        )}
 
         <header className="app-page__head">
           <div>

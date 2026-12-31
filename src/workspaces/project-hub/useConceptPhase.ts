@@ -1,5 +1,7 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the state and handlers of the Concept step (references, age variants, environments and worlds, outfits, character sheets, angles, image models). Moved as written, no behaviour change.
 import { forgetApproval } from '../../services/wordRulesGate';
+import { keepReplacedCopy } from '../../services/keepWork';
+import { chooseAction } from '../../services/appDialogs';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { type CreatureStep } from '../../components/CharacterSheetTabs';
 import { notify } from '../../services/appDialogs';
@@ -18,7 +20,7 @@ import { isProtected } from '../../services/referenceApproval';
 import { baseImageForRegeneration } from '../../services/referencePromptRules';
 import { findNameCollision, renameReferenceInShots } from '../../services/referenceRename';
 import { editImageWithQwenMultiAngle, generateImageWithSeedreamReferences, editImageWithFireRed, generateImageWithWan27ImagePro, generateImageWithRunwayGen4Turbo, generateImageWithZTurboImg2Img } from '../../services/replicateService';
-import { checkSpend, recordSpend } from '../../services/spendGuard';
+import { takeSpend } from '../../services/spendGuard';
 import { generateVeoStudioImage } from '../../services/veoStudioImage';
 import { getWorldAssetUrls, generateWorldFromText, MarbleModel, hasWorldLabsApiKey, generateWorldFromImageViews, generateWorldFromImageUrl } from '../../services/worldLabsService';
 import { getWorldModelGeneratedBy, normalizeWorldModelId, getWorldModelLabel, type AnyWorldModelId } from '../../services/worldModelProviderRegistry';
@@ -33,11 +35,13 @@ import { DEFAULT_SHEET_MODEL, DEFAULT_CLAY_MODEL, type SheetPictureSpec } from '
 import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAGE_KEY, referenceModelName, ADDED_IMAGE_MODELS_WITH_REFERENCES, type ReferenceImageModel, type MarketingImageModel } from './modelCatalogs';
 import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, endpointFallbackModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
 import { getGarmentCategoryLabel } from './referenceOptions';
+import { lockedMessage } from '../../services/referenceApproval';
 import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 
 export type UseConceptPhaseInputs = {
+    projectPath?: string | null;
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     references: ReferenceItem[];
     setError: (value: string | null) => void;
@@ -76,7 +80,7 @@ export type UseConceptPhaseInputs = {
     generateAllConceptsInternal: (sourceReferences?: ReferenceItem[], options?: { allowModelFallback?: boolean; }) => Promise<{ generatedCount: number; error: string; reusedCount?: undefined; alreadyComplete?: undefined; fallbackCount?: undefined; } | { generatedCount: number; reusedCount: number; alreadyComplete: boolean; error?: undefined; fallbackCount?: undefined; } | { generatedCount: number; fallbackCount: number; error: string; reusedCount?: undefined; alreadyComplete?: undefined; }>;
 };
 
-export function useConceptPhase({ setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
+export function useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
     const updateCharacterOutfit = (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => {
         setReferences(prev => prev.map(ref => {
             if (ref.id !== characterId) return ref;
@@ -218,7 +222,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
 
     const regenerateReferenceImageOnce = async (
         referenceId: string,
-        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean } | undefined,
+        options: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean; characterBase?: boolean } | undefined,
         run: ShotRun,
     ) => {
         const target = references.find((ref) => ref.id === referenceId);
@@ -226,14 +230,17 @@ export function useConceptPhase({ setReferences, references, setError, reference
             throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
         }
         // A locked reference is the one the person signed off: it is not regenerated until it is unlocked.
-        if (target && isProtected(target)) {
-            throw new Error(`"${target.name || 'This reference'}" is locked. Unlock it (Approval on its card) before making a new picture.`);
-        }
+        if (target && isProtected(target)) throw new Error(lockedMessage(target));
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
         try {
-            const basePrompt = composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
+            // A character is drawn from one prompt however it is started: pose, framing, plain background and clothes (audit F-0407).
+            // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed while an age typed
+            // only in the Age field is not yet read (owner row L-43).
+            const basePrompt = reference.type === 'character'
+                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
+                : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
             // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
             const imagePrompt = reference.type === 'prop' || reference.type === 'product'
@@ -272,7 +279,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
     // Every start of a reference picture goes through here, so Stop on its card (or in a batch) can end it (plan 99).
     const regenerateReferenceImage = async (
         referenceId: string,
-        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean }
+        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean; batch?: boolean; unattended?: boolean; characterBase?: boolean }
     ) => {
         if (!options?.batch) forgetApproval(`reference:${referenceId}`);
         const run = beginShotRun(shotRunKey('image', referenceId));
@@ -358,6 +365,8 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const loaded = await Promise.all(slots.map(async (slot) => [slot, await getBase64FromUrl(views[slot]!)] as const));
         const images = Object.fromEntries(loaded) as Partial<Record<EnvironmentViewSlot, { base64: string; mimeType: string }>>;
         const viewNote = `${slots.length} view${slots.length === 1 ? '' : 's'} (${slots.join(', ')})`;
+        // A 3D build is a paid job like a picture (audit F-0088).
+        await takeSpend(ENVIRONMENT_3D_ENGINES.find((option) => option.id === engine)?.short || engine);
 
         if (engine === 'marble-views') {
             if (!hasWorldLabsApiKey()) throw new Error('Add your World Labs API key in Settings to build explorable worlds.');
@@ -442,6 +451,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
         setError(`Generating ${name} with ${getWorldModelLabel(modelId)}...`);
 
         try {
+            await takeSpend(getWorldModelLabel(modelId));
             const world = publicImageUrl
                 ? await generateWorldFromImageUrl(
                     name,
@@ -733,12 +743,13 @@ export function useConceptPhase({ setReferences, references, setError, reference
 
     /** Generates and stores angles for one reference; returns how many angles it now has. */
     const generateAndStoreReferenceAngles = async (reference: ReferenceItem) => {
+        if (isProtected(reference)) throw new Error(lockedMessage(reference));
         setReferences(prev => prev.map(ref => ref.id === reference.id ? { ...ref, isGeneratingAngles: true } : ref));
         try {
             const { finalImage, angleMeta } = await generateAnglesForReference(reference);
             setReferences(prev => prev.map(ref => ref.id === reference.id ? {
                 ...ref,
-                ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, angleModelLabel(resolveAngleModel()), angleMeta),
+                ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, angleModelLabel(resolveAngleModel()), angleMeta),
                 isGeneratingAngles: false
             } : ref));
             return angleMeta.length;
@@ -1054,6 +1065,8 @@ export function useConceptPhase({ setReferences, references, setError, reference
             if (!items.length) throw new Error(`${label} returned no images.`);
             return items[0];
         };
+        // Every edit render (outfit, angle, age, garment) passes here: held to the spending limits and counted (audit F-0088).
+        await takeSpend(editModelName(model));
         if (model.startsWith('ep-')) {
             return generateWithEndpoint(model, 'image', endpointImageInput(model, { prompt, aspectRatio: modelAspectRatio, references: refs }));
         }
@@ -1234,6 +1247,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const refs = (Array.isArray(images) ? images : [images]).filter((item) => !!item?.base64);
         if (refs.length === 0) throw new Error('Angle generation needs at least one reference image.');
         const model = resolveAngleModel();
+        if (model === 'qwen-multiangle' || model === 'qwen-max-fal-edit') await takeSpend(angleModelLabel(model as AngleImageModel));
         if (model === 'qwen-multiangle') return editImageWithQwenMultiAngle(prompt, refs[0], opts);
         if (model === 'qwen-max-fal-edit') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
         const modelAspectRatio = resolveModelAspectRatio(opts?.aspectRatio || referenceAspectRatio);
@@ -1387,6 +1401,18 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const desiredCount = inferredCount
             ? Math.max(1, Math.min(Math.min(requestedCount, inferredCount), 8))
             : requestedCount;
+        // Outfits that are there hold paid pictures and uploaded photos: never swap them without a word (F-0089).
+        const oldOutfits = character.outfits ?? [];
+        let addToExisting = false;
+        if (oldOutfits.length > 0) {
+            const answer = await chooseAction(
+                `${character.name || 'This character'} already has ${oldOutfits.length} outfit${oldOutfits.length === 1 ? '' : 's'}. Add the new ones, or replace the old ones? A replaced list is copied into the project folder.`,
+                { confirmLabel: 'Replace', extraLabel: 'Add', danger: true },
+            );
+            if (answer === 'cancel') return 'cancelled' as const;
+            addToExisting = answer === 'extra';
+            if (!addToExisting) await keepReplacedCopy(projectPath, 'outfits', { character: character.name, outfits: oldOutfits });
+        }
         setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, isGeneratingOutfits: true } : ref));
         try {
             const basePrompt = composeReferencePrompt({ ...character, characterPerspective: 'full_body' }, { includeCamera: false });
@@ -1413,7 +1439,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 isGeneratingAngles: false
             }));
 
-            setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, outfits } : ref));
+            setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, outfits: addToExisting ? [...(ref.outfits ?? []), ...outfits] : outfits } : ref));
 
             for (const outfit of outfits) {
                 try {
@@ -1550,13 +1576,6 @@ export function useConceptPhase({ setReferences, references, setError, reference
     const patchReference = (id: string, updates: Partial<ReferenceItem> | ((ref: ReferenceItem) => Partial<ReferenceItem>)) =>
         setReferences((prev) => prev.map((ref) => (ref.id === id ? { ...ref, ...(typeof updates === 'function' ? updates(ref) : updates) } : ref)));
 
-    /** A paid picture of the sheet or the creature workshop is held to the same spending limits as every other render. */
-    const gateSheetSpend = (provider: string) => {
-        const gate = checkSpend({ provider });
-        if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this render.');
-        recordSpend({ provider });
-    };
-
     /** Three-view sheet: full-body front (face hidden), full-body back, front close-up. Returns the stored URL. */
     const renderCharacterSheet = async (reference: ReferenceItem, modelChoice: string = sheetImageModel): Promise<string> => {
         const firstOutfit = reference.outfits?.[0];
@@ -1570,7 +1589,6 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const chosen = modelChoice === 'project' ? referenceImageModel : modelChoice;
         // An edit model needs a picture to edit; without a base image the sheet is drawn from the description.
         const model = (!reference.imageUrl && chosen === DEFAULT_SHEET_MODEL ? DEFAULT_CLAY_MODEL : chosen) as ReferenceImageModel;
-        gateSheetSpend(model);
         const image = await generateReferenceImage(prompt, '16:9', reference.imageUrl || undefined, model, { keepBaseAsIdentity: true });
         return stabilizeReferenceImageUrl(reference, image.url);
     };
@@ -1606,21 +1624,18 @@ export function useConceptPhase({ setReferences, references, setError, reference
             : clayImageModel === 'soul-2-hf' && !hasHiggsfieldApiKey() ? DEFAULT_CLAY_MODEL : clayImageModel) as ReferenceImageModel;
         if (step === 'clay' || step === 'claySheet') {
             const prompt = step === 'clay' ? buildClaySculptPrompt(concept, creature.shapeDetails) : buildClaySheetPrompt(concept, creature.shapeDetails);
-            gateSheetSpend(clayModel);
             const image = await generateReferenceImage(prompt, step === 'clay' ? '3:4' : '16:9', undefined, clayModel);
             const url = await stabilizeReferenceImageUrl(reference, image.url);
             return step === 'clay' ? { clayUrl: url } : { claySheetUrl: url };
         }
         if (step === 'face') {
             const prompt = buildCreatureFacePrompt(creature.faceSource || `a real animal whose face suits ${concept}`, concept);
-            gateSheetSpend(photoModel);
             const image = await generateReferenceImage(prompt, '1:1', undefined, photoModel);
             return { faceUrl: await stabilizeReferenceImageUrl(reference, image.url) };
         }
         if (step === 'material') {
             const material = (creature.materials || []).find((item) => item.id === opts?.materialId);
             if (!material) throw new Error('No such material on this creature.');
-            gateSheetSpend(photoModel);
             const image = await generateReferenceImage(buildMaterialSwatchPrompt(material.material || material.part), '1:1', undefined, photoModel);
             const url = await stabilizeReferenceImageUrl(reference, image.url);
             return { materials: (creature.materials || []).map((item) => (item.id === material.id ? { ...item, url } : item)) };
@@ -1643,7 +1658,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
             extraParts: creature.extraParts,
             photoStyle: creature.photoStyle,
         });
-        gateSheetSpend('seedream-v5-pro-fal-edit');
+        await takeSpend(referenceModelName('seedream-v5-pro-fal-edit'));
         const [image] = await editImageWithFalSeedreamV5Pro(prompt, refs, { aspectRatio: creature.claySheetUrl ? '16:9' : '3:4', numOutputs: 1, outputFormat: 'png' });
         if (!image) throw new Error('Seedream 5.0 Pro returned no image.');
         return { finalUrl: await stabilizeReferenceImageUrl(reference, image.url) };
@@ -1677,6 +1692,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
         const character = references.find(ref => ref.id === characterId);
         if (!character) return;
         setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, isGeneratingAngles: true } : ref));
+        if (isProtected(character)) { setError(lockedMessage(character)); return; }
         try {
             const replaceIds = options?.replaceAngleIds?.filter(Boolean) || [];
             if (replaceIds.length > 0) {
@@ -1685,7 +1701,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
                     const { finalImage, angleMeta } = await generateAnglesForCharacter(character, options?.angles);
                     setReferences(prev => prev.map(ref => ref.id === characterId ? {
                         ...ref,
-                        ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                        ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                         isGeneratingAngles: false
                     } : ref));
                     return;
@@ -1731,7 +1747,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
             const { finalImage, angleMeta } = await generateAnglesForCharacter(character, options?.angles);
             setReferences(prev => prev.map(ref => ref.id === characterId ? {
                 ...ref,
-                ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                 isGeneratingAngles: false
             } : ref));
         } catch (error) {
@@ -1789,9 +1805,16 @@ export function useConceptPhase({ setReferences, references, setError, reference
 
     const handleGenerateSceneWallOutfits = async () => {
         const characters = references.filter((ref) => ref.type === 'character');
-        const withBaseImages = characters.filter((ref) => Boolean(ref.imageUrl));
-        if (withBaseImages.length === 0) {
+        // Like Generate All Outfits: a character that has outfits is left as it is.
+        const ready = characters.filter((ref) => Boolean(ref.imageUrl));
+        const withBaseImages = ready.filter((ref) => !ref.outfits?.length);
+        if (ready.length === 0) {
             setError('Generate at least one character base image before running outfit generation.');
+            return;
+        }
+        if (withBaseImages.length === 0) {
+            notify('Every character with a base picture already has outfits. Use Generate Outfits on a character to add or replace them.');
+            onBuildSceneWallFromContext?.();
             return;
         }
         setIsLoading(`Generating outfits for ${withBaseImages.length} character(s)...`);
@@ -1825,7 +1848,7 @@ export function useConceptPhase({ setReferences, references, setError, reference
                 reports.push({ name: character.name, asked: askedAngles, failed: failedAngles });
                 setReferences(prev => prev.map(ref => ref.id === character.id ? {
                     ...ref,
-                    ...applyReferenceVersion(ref, finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
+                    ...applyReferenceVersion(ref, ref.imageUrl || finalImage.imageUrl, finalImage.multiAngleUrls, referenceModelLabel, angleMeta),
                     isGeneratingAngles: false
                 } : ref));
             } catch (error) {

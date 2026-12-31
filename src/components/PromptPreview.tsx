@@ -41,7 +41,7 @@ const PromptPreview: React.FC<{
   const family = isAuto ? 'chosen at run time' : resolvePromptFamily(modelId, kind);
   const changed = shaped.trim() !== prompt.trim();
   const state = final ? ' · final' : changed ? ' · reshaped' : ' · as written';
-  const laterNote = final?.later.length ? ` Added while filming: ${final.later.join('; ')}.` : '';
+  const laterNote = final?.later.length ? ` Added while ${kind === 'video' ? 'filming' : 'generating'}: ${final.later.join('; ')}.` : '';
   const guide = isAuto
     ? 'Auto picks the model when you generate; the prompt is shaped for it at that moment.'
     : promptStyleGuide(modelId, kind).replace(/^Target model:[^.]*\.\s*/, '');

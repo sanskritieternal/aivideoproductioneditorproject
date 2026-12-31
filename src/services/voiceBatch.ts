@@ -1,12 +1,12 @@
 // Narration for other pages (ScriptFlow's Assemble): makes voice clips with the voice chosen on the Voice
 // page and follows the same backup rule when the free Edge voices are down.
+import { takeSpend } from './spendGuard';
 import type { MediaItem } from '../types';
 import { confirmAction } from './appDialogs';
 import { BACKUP_ENGINE_LABELS, localBackupProblem, resolveBackupSettings, runVoiceBatch, type BatchOutcome, type ClipResult, type PrimarySettings } from './voiceFallback';
 import {
   GEMINI_ALL_VOICES, VOICE_ENGINE_LABELS, edgeVoiceShortLabel, fetchEdgeVoices, fetchWindowsVoices, hasAzureCredentials, isDesktopEngineAvailable, loadAzureCredentials,
-  loadBackupSettings, loadSpeakerVoices, loadVoiceSettings, recordEdgeHealth, speakerVoiceGroup, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings,
-} from './voiceStudio';
+  loadBackupSettings, loadSpeakerVoices, loadVoiceSettings, recordEdgeHealth, speakerVoiceGroup, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings, engineIsPaid } from './voiceStudio';
 import type { CharacterLike } from './characterVoice';
 import { planCast, type CastPlan } from './voiceCast';
 import { assignBackupSpeakerVoices, type VoiceOption } from './voiceSpeakers';
@@ -73,7 +73,10 @@ export const makeNarration = async (
     target = engine === 'windows' && !resolved.voice ? { unavailable: 'no Windows voice is installed' } : resolved;
   }
   // Pauses and [[shown|spoken]] in the scene text work here too, and so does the Voice page's pronunciation list.
-  const synth = (text: string, chosen: PrimarySettings) => speakScripted(text, chosen as VoiceSettings, { pronunciations: loadPronunciations() });
+  const synth = async (text: string, chosen: PrimarySettings) => {
+    if (engineIsPaid(chosen.engine as VoiceEngine)) await takeSpend('voice');
+    return speakScripted(text, chosen as VoiceSettings, { pronunciations: loadPronunciations() });
+  };
   const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
   const results: Array<ClipResult<MediaItem>> = texts.map(() => ({ ok: false, error: 'Not made.', engine: settings.engine }));
   const fixedIndexes = texts.map((_, index) => (cast?.fixed[index] ? index : -1)).filter((index) => index >= 0);

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mergeLate } from '../utils/mergeLate';
+import { projectSerial } from '../services/lateResults';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -78,6 +80,8 @@ import SetProWorkspace from './set-pro/SetProWorkspace';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { classicSunAngles, findSunLight } from '../scene/sharedSun.ts';
 import { buildPrimitiveObject } from '../setdesign/sceneBuilder';
+import { addGeneratedModel } from '../setdesign/addGeneratedModel';
+import { setDesignBus } from '../setdesign/bus';
 import { CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, evaluateCameraPath, resolveLensFov, sortKeyframes } from '../setdesign/cameraPath';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
@@ -352,7 +356,6 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
   const assetMapRef = useRef<Map<string, THREE.Object3D>>(new Map());
   const lightMapRef = useRef<Map<string, THREE.Light>>(new Map());
   const pendingLoadsRef = useRef<Map<string, Promise<THREE.Object3D>>>(new Map());
-  const objectUrlsRef = useRef<Set<string>>(new Set());
   const hdriObjectUrlRef = useRef<string | null>(null);
   const cameraPlaybackRef = useRef<{ startedAtMs: number; startTime: number; loop: boolean } | null>(null);
   const cameraRecorderRef = useRef<MediaRecorder | null>(null);
@@ -994,8 +997,6 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
         URL.revokeObjectURL(hdriObjectUrlRef.current);
         hdriObjectUrlRef.current = null;
       }
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current.clear();
     };
   }, [applyAssetUpdate, emitChange]);
 
@@ -1029,8 +1030,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
   };
 
   const handleImportFile = async (file: File) => {
+    // Media gets this address too, so it is never released here: the save reads it from the Media item (F-0007).
     const url = URL.createObjectURL(file);
-    objectUrlsRef.current.add(url);
     const format = inferFormat(file.name);
     const mediaId = buildId();
     onAddGeneratedMedia?.({
@@ -1088,10 +1089,6 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
   const handleRemoveAsset = (id: string) => {
     const current = sceneStateRef.current;
     const removed = current.assets.find((asset) => asset.id === id);
-    if (removed?.url && removed.url.startsWith('blob:')) {
-      URL.revokeObjectURL(removed.url);
-      objectUrlsRef.current.delete(removed.url);
-    }
     emitChange({ ...current, assets: current.assets.filter((asset) => asset.id !== id) });
     if (selectedAssetId === id) {
       setSelectedAssetId(null);
@@ -1131,6 +1128,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
       const userMessage: AiDirectorMessage = { id: buildId(), role: 'user', text: prompt.trim() };
       setAiMessages(prev => [...prev, userMessage]);
       // 1. Serialize Scene
+      const directedFor = projectSerial();
       const currentState = sceneStateRef.current;
       const sceneSummary = {
         assets: currentState.assets.map(a => ({
@@ -1234,11 +1232,6 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             // Fuzzy match name or exact ID
             const target = nextState.assets.find(a => a.id === mutation.nameOrId || a.name.toLowerCase().includes(mutation.nameOrId.toLowerCase()));
             if (target) {
-              // Cleanup blobs
-              if (target.url && target.url.startsWith('blob:')) {
-                URL.revokeObjectURL(target.url);
-                objectUrlsRef.current.delete(target.url);
-              }
               nextState.assets = nextState.assets.filter(a => a.id !== target.id);
             }
             break;
@@ -1347,7 +1340,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
         }
       }
 
-      emitChange(nextState);
+      // Another film opened while the director was thinking: nothing of the old set goes into it (audit F-0371).
+      if (projectSerial() !== directedFor) return finalReply;
+      emitChange(mergeLate(currentState, nextState, sceneStateRef.current));
       setAiStatus(finalReply);
       setAiInput('');
       return finalReply;
@@ -1462,21 +1457,15 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
         }
         : await getBase64FromUrl(rodinImageUrl);
       const prompt = rodinPrompt.trim() || '3D prop asset for set design';
+      const startedFor = setDesignBus.projectKey();
       const item = await generateModelWithRodin(prompt, base);
-      onAddGeneratedMedia?.(item);
-      const asset: SetDesignAsset = {
-        id: buildId(),
-        name: item.name || 'Rodin Asset',
-        kind: 'model',
-        format: inferFormat(item.name || item.url) || 'glb',
-        url: item.url,
-        mediaId: item.id,
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 },
-      };
-      handleAddAsset(asset);
-      setStatus('3D asset added to scene.');
+      const added = await addGeneratedModel({
+        startedFor,
+        media: [item],
+        addMedia: onAddGeneratedMedia,
+        object: { url: item.url, format: inferFormat(item.name || item.url) || 'glb', name: item.name || 'Rodin Asset', mediaId: item.id },
+      });
+      setStatus(added ? '3D asset added to scene.' : 'The 3D asset was saved with the project that asked for it.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : '3D generation failed.');
     } finally {
@@ -1740,6 +1729,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
     setWorldStatus('Starting world generation...');
     setWorldViewUrl(null);
     const name = worldName.trim() || 'Set Design World';
+    const startedFor = setDesignBus.projectKey();
     try {
       let world;
       if (worldImageFile) {
@@ -1773,39 +1763,21 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
       setWorldViewUrl(assets.viewUrl);
 
       const meshId = buildId();
+      const generatedBy = getWorldModelGeneratedBy(world.model || worldModel);
       const meshItem: MediaItem = {
-        id: meshId,
-        name: `world_${world.id}_mesh.glb`,
-        type: 'image',
-        url: assets.colliderMesh,
-        source: 'generated',
-        generatedBy: getWorldModelGeneratedBy(world.model || worldModel),
+        id: meshId, name: `world_${world.id}_mesh.glb`, type: 'image', url: assets.colliderMesh, source: 'generated', generatedBy,
       };
-      onAddGeneratedMedia?.(meshItem);
-
-      handleAddAsset({
-        id: buildId(),
-        name: world.display_name || meshItem.name,
-        kind: 'model',
-        format: inferFormat(meshItem.name) || 'glb',
-        url: assets.colliderMesh,
-        mediaId: meshId,
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 },
+      const panorama: MediaItem = {
+        id: buildId(), name: `world_${world.id}_pano.jpg`, type: 'image', url: assets.panorama, source: 'generated', generatedBy,
+      };
+      const added = await addGeneratedModel({
+        startedFor,
+        media: [meshItem, panorama],
+        addMedia: onAddGeneratedMedia,
+        object: { url: assets.colliderMesh, format: inferFormat(meshItem.name) || 'glb', name: world.display_name || meshItem.name, mediaId: meshId },
       });
 
-      const panoramaId = buildId();
-      onAddGeneratedMedia?.({
-        id: panoramaId,
-        name: `world_${world.id}_pano.jpg`,
-        type: 'image',
-        url: assets.panorama,
-        source: 'generated',
-        generatedBy: getWorldModelGeneratedBy(world.model || worldModel),
-      });
-
-      setWorldStatus('World ready. Mesh added to scene.');
+      setWorldStatus(added ? 'World ready. Mesh added to scene.' : 'World ready. It was saved with the project that asked for it.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'World generation failed.';
       setWorldStatus(message);
@@ -1839,24 +1811,21 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
         }
         : await getBase64FromUrl(rodinImageUrl);
       const name = rodinPrompt.trim() || 'blockout';
+      const startedFor = setDesignBus.projectKey();
       const result = blockoutEngine === 'hunyuan3d-v3'
         ? await generate3dWithFalHunyuan3dV3(base, { name, lowPoly: blockoutLowPoly })
         : blockoutEngine === 'trellis-2'
           ? await generate3dWithFalTrellis2(base, { name })
           : await generate3dWithFalRodinV25([base], { name, prompt: rodinPrompt.trim() || undefined });
-      onAddGeneratedMedia?.(result);
-      handleAddAsset({
-        id: buildId(),
-        name: result.name,
-        kind: 'model',
-        format: 'glb',
-        url: result.meshUrl,
-        mediaId: result.id,
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 1, y: 1, z: 1 },
+      const added = await addGeneratedModel({
+        startedFor,
+        media: [result],
+        addMedia: onAddGeneratedMedia,
+        object: { url: result.meshUrl, format: 'glb', name: result.name, mediaId: result.id },
       });
-      setStatus(`${engineMeta?.label || 'Blockout'} ready. Mesh added to the scene and saved to the Library.`);
+      setStatus(added
+        ? `${engineMeta?.label || 'Blockout'} ready. Mesh added to the scene and saved to the Library.`
+        : 'The mesh was saved with the project that asked for it.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : '3D blockout failed.');
     } finally {
@@ -2002,7 +1971,6 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
       if (transformRef.current) transformRef.current.visible = true;
       const blob = new Blob(chunks, { type: mimeType });
       const url = URL.createObjectURL(blob);
-      objectUrlsRef.current.add(url);
       const item: MediaItem = {
         id: `camera-move-${Date.now()}`,
         name: `camera_move_${Date.now()}.webm`,

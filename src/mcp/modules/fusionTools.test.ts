@@ -204,3 +204,19 @@ test('Nuke exercises via MCP: list, load start (fails), load solution (passes); 
     mcp.dispose();
   }
 });
+
+test('a comp made from a trimmed, double-speed clip keeps its trim and speed (F-0018)', async () => {
+  const trimmed: TimelineClip = { ...clip, sourceIn: 1, sourceOut: 7, speed: 2 };
+  const { ctx, state } = createTestContext({ mediaItems: [media], timelineClips: [trimmed] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    await mcp.call('fusion_comp_create', { clipId: 'c1' });
+    const comp = (state.extras[COMPOSITIONS_EXTRA] as CompStore).comps[0];
+    const mediaIn = comp.nodes.find((node) => node.type === 'media')!;
+    assert.equal(mediaIn.params.aeSourceOffset, 1);
+    assert.equal(mediaIn.params.aeSpeed, 2);
+    assert.equal(comp.durationSeconds, 3);
+  } finally {
+    mcp.dispose();
+  }
+});

@@ -11,7 +11,7 @@ import { Clapperboard, FilePlus2, Redo2, Undo2, Wrench, Trash2, Copy, Film } fro
 import type { MediaItem } from '../../types';
 import type { Composition } from '../fusion-shared/compModel';
 import { getNode } from '../fusion-shared/compModel';
-import { clampTime, createCompFromMedia, createEmptyComp, getRenderRange, setRenderRange, type CompositionExt, type CompRange } from '../fusion-shared/compModelExt';
+import { clampTime, clipCompOptions, createCompFromMedia, createEmptyComp, getRenderRange, setRenderRange, type CompositionExt, type CompRange } from '../fusion-shared/compModelExt';
 import { loadStore, newerStore, saveStore, storageKeyFor, storeFromUnknown, upsertComp, type CompStore } from '../fusion-shared/compPersist';
 import { createHistory, pushHistory, redoHistory, undoHistory, type History } from '../fusion-shared/compHistory';
 import { ensureCompFx } from '../fusion-shared/compFx';
@@ -28,6 +28,7 @@ import FusionView from './FusionView';
 import NukeView from '../fusion-nuke/NukeView';
 import { isTypingTarget } from './keys';
 import { confirmAction } from '../../services/appDialogs';
+import { startTask } from '../../services/taskCenter';
 import './fusionPro.css';
 
 const AfterEffectsView = React.lazy(() => import('../fusion-ae/AfterEffectsView'));
@@ -76,7 +77,8 @@ export type CompShellProps = {
   onAddToTimeline?(item: MediaItem): void;
   /** Media and length of the selected timeline clip ("New composition from clip"). */
   clipMedia: MediaItem | null;
-  clipDuration: number | null;
+  /** Length, trim and speed of that clip (clipCompOptions). */
+  clipTiming: ReturnType<typeof clipCompOptions> | null;
   onOpenTools(): void;
   /** Project copy of the store (`extras.compositions`); the newer of it and localStorage wins on load. */
   extrasStore?: unknown;
@@ -84,7 +86,7 @@ export type CompShellProps = {
   onStoreChange?(store: CompStore): void;
 };
 
-const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, onAddGeneratedMedia, onAddToTimeline, clipMedia, clipDuration, onOpenTools, extrasStore, onStoreChange }) => {
+const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, onAddGeneratedMedia, onAddToTimeline, clipMedia, clipTiming, onOpenTools, extrasStore, onStoreChange }) => {
   useEffect(() => ensureCompFx(), []);
   const storageKey = storageKeyFor(currentProjectPath);
   const extrasRef = useRef(extrasStore);
@@ -180,8 +182,8 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       setStatus('No clip selected — select a clip in the timeline or choose media.');
       return;
     }
-    addComp(createCompFromMedia(clipMedia, { durationSeconds: clipDuration ?? undefined }));
-  }, [clipMedia, clipDuration, addComp]);
+    addComp(createCompFromMedia(clipMedia, clipTiming ?? {}));
+  }, [clipMedia, clipTiming, addComp]);
   const newFromMedia = useCallback(
     (id: string) => {
       const item = mediaItems.find((entry) => entry.id === id);
@@ -230,26 +232,39 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   const snappedTime = comp ? Math.round(time * comp.fps) / comp.fps : 0;
 
   // ------------------------------------------------------------ rendering
+  const renderStop = useRef<AbortController | null>(null);
   const renderToMedia = useCallback(
     async (target: CompositionExt | null = comp, range?: CompRange, addToTimeline = false) => {
       if (!target) throw new Error('No active composition.');
       setRendering({ frame: 0, frameCount: 1 });
       setStatus('Rendering …');
+      // A render can take many minutes, so it can be stopped (audit F-0158).
+      const stop = new AbortController();
+      renderStop.current = stop;
+      // It shows in Activity too, and can be stopped from there.
+      const task = startTask({ label: `Render ${target.name}`, kind: 'video', cancel: () => stop.abort() });
       try {
         const item = await renderCompToMedia(target, {
+          signal: stop.signal,
           mediaItems,
           projectPath: currentProjectPath,
           range: range ?? getRenderRange(target),
           time: snappedTime,
-          onProgress: (progress) => setRendering({ frame: progress.frame, frameCount: progress.frameCount }),
+          onProgress: (progress) => {
+            setRendering({ frame: progress.frame, frameCount: progress.frameCount });
+            task.update({ progress: progress.frame / Math.max(1, progress.frameCount), message: `Frame ${progress.frame} of ${progress.frameCount}` });
+          },
         });
+        task.complete();
         onAddGeneratedMedia(item);
         if (addToTimeline) onAddToTimeline?.(item);
         setLastRender(item);
         setStatus(item.type === 'video' ? `Video "${item.name}" added to Media Bin.` : `Still "${item.name}" added to Media Bin${window.electron?.fx ? '' : ' (browser: PNG only)'}.`);
         return item;
       } catch (error) {
-        setStatus(`Render failed: ${error instanceof Error ? error.message : String(error)}`);
+        setStatus(stop.signal.aborted ? 'Render cancelled. Nothing was added.' : `Render failed: ${error instanceof Error ? error.message : String(error)}`);
+        if (stop.signal.aborted) task.cancel();
+        else task.fail(error);
         throw error;
       } finally {
         setRendering(null);
@@ -491,6 +506,11 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           <button type="button" className="fsh-btn fsh-btn--primary" onClick={() => void renderToMedia().catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Render the range as video (desktop) or PNG to the media pool" data-automation-id="fusion-render-to-media">
             {rendering ? `Rendering ${rendering.frame}/${rendering.frameCount}` : 'Render → Media'}
           </button>
+          {rendering && (
+            <button type="button" className="fsh-btn" onClick={() => renderStop.current?.abort()} title="Stop this render; nothing is added to the Media Bin" data-automation-id="fusion-render-cancel">
+              Cancel
+            </button>
+          )}
           <button type="button" className="fsh-btn" onClick={() => comp && void renderExr(comp, snappedTime).catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Write the current frame as OpenEXR (half, ZIP, scene-linear) into the media pool; values above 1 are kept" data-automation-id="fusion-write-exr">
             Write EXR
           </button>

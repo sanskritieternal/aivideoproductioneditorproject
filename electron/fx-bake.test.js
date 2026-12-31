@@ -83,3 +83,48 @@ test('fx bake keeps colours: the intermediate is BT.709 and tagged', { skip: !ff
     assert.match(info, /bt709/);
   }
 });
+
+const bake = async ({ ffmpegPath, audio, frames = 96, width = 320, height = 180 }) => {
+  const folderPath = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-fx-short-'));
+  const ipc = makeIpc();
+  registerFxBakeIpc(ipc, { getFfmpegPath: () => ffmpegPath, resolveSourcePath: () => audio });
+  const begin = await ipc.invoke('fx:bakeVideoBegin', { folderPath, name: 'short', width, height, fps: 24, audioMedia: audio ? {} : null, audioDuration: frames / 24 });
+  const pixels = new Uint8Array(width * height * 4).fill(90);
+  let sent = { ok: true };
+  for (let frame = 0; frame < frames && sent.ok; frame += 1) sent = await ipc.invoke('fx:bakeVideoFrame', { sessionId: begin.sessionId, pixels });
+  const end = await ipc.invoke('fx:bakeVideoEnd', { sessionId: begin.sessionId, cancel: !sent.ok });
+  return { sent, end };
+};
+
+test('sound that ends before the picture neither hangs the bake nor cuts it short (audit F-0032)', { timeout: 120000 }, async () => {
+  const audio = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-fx-audio-')), 'two-seconds.wav');
+  execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=duration=2', audio]);
+  const { sent, end } = await bake({ ffmpegPath: ffmpegStatic, audio });
+  assert.equal(sent.ok, true);
+  assert.equal(end.ok, true, end.error);
+  const counted = execFileSync(ffmpegStatic, ['-hide_banner', '-nostats', '-i', end.path, '-map', '0:v:0', '-f', 'null', '-', '-progress', 'pipe:1'], { encoding: 'utf8' });
+  assert.equal(Number([...counted.matchAll(/^frame=(\d+)/gm)].pop()[1]), 96);
+});
+
+test('an FFmpeg that stops early fails the frame instead of waiting for ever (audit F-0032)', { timeout: 60000 }, async () => {
+  const { sent } = await bake({ ffmpegPath: process.execPath, audio: null });
+  assert.equal(sent.ok, false);
+});
+
+
+test('a source copy is the full-size original from the clip\'s start, and is removed again (audit F-0033)', { skip: !ffmpegStatic || !fs.existsSync(ffmpegStatic) }, async () => {
+  const folderPath = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-fx-copy-'));
+  const original = path.join(folderPath, 'original.mov');
+  execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=1920x1080:rate=25:duration=4', '-c:v', 'prores_ks', '-profile:v', '0', original]);
+  const ipc = makeIpc();
+  registerFxBakeIpc(ipc, { getFfmpegPath: () => ffmpegStatic, resolveSourcePath: () => original });
+
+  const made = await ipc.invoke('fx:sourceCopy', { folderPath, name: 'c-src', media: {}, start: 1, duration: 1 });
+  assert.equal(made.ok, true, made.error);
+  const info = require('child_process').spawnSync(ffmpegStatic, ['-hide_banner', '-i', made.path], { encoding: 'utf8' }).stderr;
+  assert.match(info, /Video: h264.*1920x1080/);
+  assert.match(info, /Duration: 00:00:02\.0/);
+  await ipc.invoke('fx:removeSourceCopy', { folderPath, name: 'c-src' });
+  assert.equal(fs.existsSync(made.path), false);
+  fs.rmSync(folderPath, { recursive: true, force: true });
+});

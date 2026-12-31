@@ -12,7 +12,7 @@ import type { SearchOption } from '../../components/searchSelectModel';
 import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
 import { useGenerationLanes } from '../../hooks/useGenerationLanes';
 import { GENERATION_LANES_MAX, GENERATION_LANES_MIN, getProjectLanes, hasOwnGenerationLanes, hasProjectLanes, setGenerationLanes, setProjectLane, subscribeGenerationLanes } from '../../services/generationLanes';
-import { getSpendSettings, setSpendSettings } from '../../services/spendGuard';
+import { getSpendSettings, projectSpent, setSpendSettings } from '../../services/spendGuard';
 import { fitResolution, resolutionChoices } from '../../config/videoResolutions';
 import { videoResolutionSpecForEngine } from '../../services/videoResolutionForEngine';
 import { isModelOptionVisible } from '../../services/modelPrefs';
@@ -411,6 +411,10 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                 </>
                             ) : <span className="text-[10px] text-fg-muted">no limit</span>}
                         </Row>
+                        <Row label="Limit for this project" sub="0 = none" id="setup.spend-project">
+                            <input type="number" min={0} className="app-input text-xs" style={{ width: '6rem' }} aria-label="Limit for this project" value={setupPrefs.spendLimit || 0} onChange={(event) => updateSetupPrefs({ spendLimit: Math.max(0, Number(event.target.value) || 0) })} />
+                            <span className="text-[10px] text-fg-muted">all paid work on this project stops at this amount; {projectSpent(uiPrefsScope).toFixed(2)} counted so far.</span>
+                        </Row>
                     </Card>
 
                     <Card id="setup.pictures" title="Pictures" hint="Picture models make 1K, 2K and 4K. SD, HD and 8K are set under Final picture size.">
@@ -475,6 +479,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = (props) => {
                                     ]}
                                 />
                             ) : <span className="text-[11px] text-fg-muted">Fixed by this engine</span>}
+                            {resolutionSpec && storyBible.videoResolution && resolutionSpec.options.indexOf(storyBible.videoResolution as never) > resolutionSpec.options.indexOf(resolutionSpec.default) && <span className="text-[10px] text-warn">A larger size usually costs more; its price is not known here.</span>}
                             {storyBible.videoResolution && resolutionSpec && fitResolution(resolutionSpec, storyBible.videoResolution as never).changed && <span className="text-[10px] text-warn">This engine will make {fitResolution(resolutionSpec, storyBible.videoResolution as never).resolution} instead.</span>}
                             <Linked where="Filming" />
                         </Row>

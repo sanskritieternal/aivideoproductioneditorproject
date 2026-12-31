@@ -6,6 +6,7 @@ import type { ShotPrompt } from '../types';
 import { makeShotList } from './episodeShots';
 import { RUN_STEPS, type RunStatus, type RunStepFn, type RunStepName } from './seasonRun';
 import { getRunView, IDLE_RUN, resumeRun, sayRun, startRun, stopRun, subscribeRun } from './seasonRunStore';
+import { setRunBudget } from '../services/spendGuard';
 import { projectPathOf } from './progressRead';
 import { sendProblem } from './sendEpisode';
 import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
@@ -107,7 +108,11 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       const before = await readCost();
       // The choice made on this page is the one that counts for the run: the project would otherwise keep the pause rule copied from the series Setup (APP-1138).
       writeProjectSetupPrefs(path.trim().toLowerCase(), { pauseMode: pause === 'each-step' ? 'step' : pause === 'before-spending' ? 'spend' : 'never' });
-      const result = await project.runAutonomous([path]);
+      // The run's own limit holds inside the episode too: what is left is checked before every paid call (audit F-0006).
+      const held = getRunView();
+      setRunBudget(Math.max(0, (held.cap || capNumber) - held.spent));
+      let result: Awaited<ReturnType<NonNullable<typeof project.runAutonomous>>>;
+      try { result = await project.runAutonomous([path]); } finally { setRunBudget(null); }
       const after = await readCost();
       const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
       const counted = runStepCost(before, after, planning);

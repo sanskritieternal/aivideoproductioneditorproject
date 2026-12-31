@@ -36,6 +36,10 @@ export class PhotoEditorStore {
   /** Pixel keys in use that no history state references yet. */
   readonly pinned = new Set<string>();
   clipboard: PhotoClipboard | null = null;
+  /** The history entry each document was last saved to Media or exported at. */
+  readonly kept = new Map<string, number>();
+  /** Documents read back from the project: their history does not say whether they were ever exported. */
+  private restored = new Set<string>();
   private state = emptyState(0);
   private listeners = new Set<() => void>();
   private projectMark: string | null = null;
@@ -64,6 +68,26 @@ export class PhotoEditorStore {
   setViews = (update: Update<Record<string, View>>) => this.set('views', update);
   setBusy = (update: Update<string | null>) => this.set('busy', update);
 
+  restore(sessions: PhotoSession[]) {
+    if (!sessions.length) return;
+    for (const session of sessions) this.restored.add(session.id);
+    this.setSessions((previous) => [...previous, ...sessions]);
+    this.setActiveId((previous) => previous ?? sessions[sessions.length - 1].id);
+  }
+
+  markKept(id: string | null) {
+    const session = this.state.sessions.find((entry) => entry.id === id);
+    if (session) this.kept.set(session.id, session.history.entries[session.history.index].id);
+  }
+
+  /** True when closing the document would drop work that was not saved to Media or exported. */
+  hasUnexported(id: string) {
+    const session = this.state.sessions.find((entry) => entry.id === id);
+    if (!session) return false;
+    if (this.kept.get(id) === session.history.entries[session.history.index].id) return false;
+    return session.history.entries.length > 1 || this.restored.has(id);
+  }
+
   releaseUnused() {
     const live = new Set<string>(this.pinned);
     for (const session of this.state.sessions) for (const entry of session.history.entries) docPixelKeys(entry.state, live);
@@ -73,6 +97,8 @@ export class PhotoEditorStore {
   reset = () => {
     this.pinned.clear();
     this.clipboard = null;
+    this.kept.clear();
+    this.restored.clear();
     this.state = emptyState(this.state.epoch + 1);
     this.pixels.gc(new Set());
     this.emit();

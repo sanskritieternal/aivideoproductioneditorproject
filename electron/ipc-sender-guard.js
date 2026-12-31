@@ -1,7 +1,9 @@
-const installIpcSenderGuard = (ipcMain, getTrustedWebContents) => {
+// isRunWindow: the hidden windows the app itself opens for background runs (plan 109).
+const installIpcSenderGuard = (ipcMain, getTrustedWebContents, isRunWindow = () => false) => {
   const trusted = (event) => {
     const contents = getTrustedWebContents();
-    return Boolean(contents && !contents.isDestroyed() && event.sender === contents && event.senderFrame === contents.mainFrame);
+    if (contents && !contents.isDestroyed() && event.sender === contents) return event.senderFrame === contents.mainFrame;
+    return Boolean(isRunWindow(event.sender) && event.senderFrame === event.sender.mainFrame);
   };
   const originalHandle = ipcMain.handle.bind(ipcMain);
   const originalOn = ipcMain.on.bind(ipcMain);

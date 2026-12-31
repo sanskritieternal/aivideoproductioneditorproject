@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { takeHandSpend } from '../../services/spendGuard';
 import type { ShotPrompt } from '../../types';
 import { inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint } from '../../services/replicateService';
 import { editImageWithFalNanoBanana2, editImageWithFalGrokImagine } from '../../services/falAiService';
@@ -138,6 +139,7 @@ export const ShotInpaintModal: React.FC<{
         if (!maskedDataUrl) return;
         setIsInpainting(true);
         setStatus('Inpainting...');
+        await takeHandSpend('inpaint');
         try {
             const prompt = inpaintPrompt || 'Reconstruct the masked area seamlessly.';
             const toInlineImage = (dataUrl: string) => {

@@ -1,4 +1,9 @@
+import { withVoiceover } from '../utils/shotTakes';
+import { TakeViewer } from '../components/TakeViewer';
+import { usableRefinement } from '../services/refinedPrompt';
+import { shapeFor } from '../data/videoShape';
 import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
+import { projectSerial } from '../services/lateResults';
 import { ScrollStrip } from '../components/calm/CalmParts';
 import { chosenPlatforms } from '../services/publishPlan';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
@@ -19,9 +24,9 @@ import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import AnimaticButton from './project-hub/AnimaticPlayer';
-import { checkSpend, recordSpend } from '../services/spendGuard';
+import { takeSpend, takeHandSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
-import { isProtected } from '../services/referenceApproval';
+import { isProtected, lockedMessage } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
@@ -204,6 +209,7 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { useGenerationLanes } from '../hooks/useGenerationLanes';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify, notifyRemoved } from '../services/appDialogs';
+import { keepReplacedCopy } from '../services/keepWork';
 import { writesRules } from '../services/wordRules';
 import { forgetApproval, gatePrompt, reviewBatch } from '../services/wordRulesGate';
 import { setFilmWordMode, withWritingRules } from '../services/wordRulesStore';
@@ -288,6 +294,7 @@ import { calculateProjectProgress, type ProjectProgressMetric } from '../service
 import { getExportState, subscribeExportState } from './export-pro/exportStore';
 import { DOP_ENTRY, generateImageWithHiggsfield, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
+import { pickWithKeys } from '../services/autoModelKeys';
 import { generateWorldFromImageUrl, generateWorldFromImageViews, generateWorldFromText, getWorldAssetUrls, hasWorldLabsApiKey, MarbleModel } from '../services/worldLabsService';
 import { DEFAULT_WORLD_MODEL_ID, getWorldModelGeneratedBy, getWorldModelLabel, getWorldModelOptionsForProvider, normalizeWorldModelId } from '../services/worldModelProviderRegistry';
 import { collectMediaIntoProject, loadProjectFromFolder, selectProjectFolder } from '../services/projectService';
@@ -547,6 +554,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     setShotPrompts,
     onRoughCutReady,
     studioContext,
+    mediaItems,
     setMediaItems,
     references,
     setReferences,
@@ -797,6 +805,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const requiresShotAudio = isTalkingPictureModel(videoModel) || videoModel === 'ltx-audio';
     const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-25-i2v-fal';
     const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>(() => (storedUiPrefs.aspectRatio as AspectRatioOption | undefined) || '16:9');
+    // The Kling, LTX and P-Video shape choices follow the project's frame until one is picked by hand (audit F-0104).
+    useEffect(() => {
+        const upright = referenceAspectRatio === '9:16' || referenceAspectRatio === '3:4';
+        setKlingAspectRatio(upright ? '9:16' : referenceAspectRatio === '1:1' ? '1:1' : '16:9');
+        setLtxAspectRatio(upright ? '9:16' : '16:9');
+        setPVideoAspectRatio(shapeFor(referenceAspectRatio, ['16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '1:1'] as const));
+    }, [referenceAspectRatio]);
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
     useEffect(() => {
         if (!storyBible.productionFormat) return;
@@ -818,7 +833,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [geminiFilmingContextShotId, setGeminiFilmingContextShotId] = useState<number | null>(null);
     const [geminiContinuityReviewRunning, setGeminiContinuityReviewRunning] = useState(false);
     const [videoReviewRunningShots, setVideoReviewRunningShots] = useState<number[]>([]);
-    const [visualStyle, setVisualStyle] = useState(storyBible.selectedStyle || '');
+    const [visualStyle, setVisualStyleState] = useState(storyBible.selectedStyle || '');
+    // Every way of setting the style saves it on the project, so it is still there after another page (audit F-0062).
+    const setVisualStyle = (update: React.SetStateAction<string>) => setVisualStyleState(prev => {
+        const next = typeof update === 'function' ? update(prev) : update;
+        if (next !== prev) updateBible({ selectedStyle: next });
+        return next;
+    });
     const [directorPersona, setDirectorPersona] = useState(storyBible.directorPersona || 'none');
     const [directorPersonaPromptOverride, setDirectorPersonaPromptOverride] = useState(storyBible.directorPersonaPrompt || '');
     const [shotPersonaFilter, setShotPersonaFilter] = useState<string>('all');
@@ -1627,7 +1648,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     } = useTeamPhase({ projectPath, projectSync, setProjectSync, projectCollaboration, setProjectCollaboration, activeProfileName });
 
     useEffect(() => {
-        setVisualStyle((prev) => {
+        setVisualStyleState((prev) => {
             const next = storyBible.selectedStyle || '';
             return prev === next ? prev : next;
         });
@@ -1725,6 +1746,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [activeCharacter, activeCharacterSheetId]);
 
     const handleReferenceUpload = async (id: string, file: File) => {
+        const locked = references.find(ref => ref.id === id);
+        if (locked && isProtected(locked)) { setError(lockedMessage(locked)); return; }
         const base64 = await fileToBase64(file);
         const mime = file.type || 'image/png';
         const dataUrl = `data:${mime};base64,${base64}`;
@@ -1737,7 +1760,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const generatedVideos: MediaItem[] = shotPrompts
         .filter(s => s.videoUrl)
         .map(s => ({
-            id: `video-shot-${s.shot}-${Date.now()}`,
+            id: `video-shot-${s.shot}-${Date.now()}${s.shotId ? `~${s.shotId}` : ''}`,
             name: `Shot ${s.shot}: ${s.description.slice(0, 30)}...`,
             type: 'video',
             url: s.videoUrl!,
@@ -2064,7 +2087,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setMediaItems(prev => [...prev, namedItem]);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
                 ...s,
-                voiceoverUrl: namedItem.url,
+                ...withVoiceover(s, namedItem.url),
                 voiceoverIsGenerating: false,
             } : s));
         } catch (e) {
@@ -2126,7 +2149,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const autoCandidates = REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto');
         const styleFrameCandidates = frameUrl ? autoCandidates.filter((id) => STYLE_FRAME_CONCEPT_MODELS.has(id)) : [];
         const selectedReferenceModel = requestedReferenceModel === 'auto'
-            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) || styleFrameCandidates.length > 0 }, styleFrameCandidates.length > 0 ? styleFrameCandidates : autoCandidates, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+            ? pickWithKeys(REFERENCE_MODEL_OPTIONS.filter((option) => ((styleFrameCandidates.length > 0 ? styleFrameCandidates : autoCandidates) as string[]).includes(option.id)), (available) => pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) || styleFrameCandidates.length > 0 }, available, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')), 'picture').model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
@@ -2139,6 +2162,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
+        // Every Concept picture passes here: held to the spending limits and counted (audit F-0087, F-0088).
+        await takeSpend(referenceModelName(selectedReferenceModel), { unattended: opts?.unattended });
         let image: MediaItem;
         if (selectedReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
             const references = endpointReferenceLimit(selectedReferenceModel) ? await buildMoodboardReferences(baseImageUrl) : [];
@@ -2151,7 +2176,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
                 ...(plain ? [] : midjourneyStyleRefs()),
             ];
-            const images = await generateImagesWithMidjourney(prompt, { aspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams });
+            const images = await generateImagesWithMidjourney(prompt, { aspectRatio, references: mjRefs, folderPath: projectPath, styleWeight: storyBible.styleWeight, defaultParams: storyBible.midjourneyParams, unattended: opts?.unattended });
             if (!images.length) throw new Error('Midjourney returned no images.');
             image = images[0];
         } else if (isHiggsfieldImageModel(selectedReferenceModel)) {
@@ -2362,9 +2387,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         price: picturePrice(referenceImageModel),
         visualStyle,
         render: async (scene, look) => {
-            const gate = checkSpend({ provider: referenceImageModel });
-            if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this picture.');
-            recordSpend({ provider: referenceImageModel });
             return (await generateReferenceImage(comparePrompt(scene, look), referenceAspectRatio, undefined, undefined, { plain: { never: avoidList(look) } })).url;
         },
         keepPicture: async (url, label) => {
@@ -2420,6 +2442,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
 
         const baseImage = await getBase64FromUrl(baseImageUrl);
+        await takeSpend(referenceModelName(selectedReferenceModel), { unattended: words?.unattended });
         const images = await editMultiAngleImages(prompt, baseImage);
         if (images.length === 0) {
             throw new Error('Qwen multi-angle returned no images.');
@@ -2516,7 +2539,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             generatedBy,
         };
     };
-    const { libraryAssets, libraryPicker, libraryStatus, libraryError, librarySearch, setLibrarySearch, filteredLibraryAssets, openLibraryPicker, closeLibraryPicker, handleLibrarySelect } = useLibraryPicker({ setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects });
+    const { libraryAssets, libraryPicker, libraryStatus, libraryError, librarySearch, setLibrarySearch, filteredLibraryAssets, openLibraryPicker, closeLibraryPicker, handleLibrarySelect } = useLibraryPicker({ references, setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects });
     const buildShotVersionList = (shot: ShotPrompt) => buildVersionList(shot.imageVersions, shot.imageUrl);
     const openShotCompare = (shot: ShotPrompt) => {
         const versions = buildShotVersionList(shot);
@@ -2532,15 +2555,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ? shotPrompts.find((shot) => shot.shot === compareState.shotId) || null
         : null;
     const compareVersions = compareShot ? buildShotVersionList(compareShot) : [];
-    const compareLeftIndex = compareState
-        ? Math.max(0, Math.min(compareState.leftIndex, compareVersions.length - 1))
-        : 0;
-    const compareRightIndex = compareState
-        ? Math.max(0, Math.min(compareState.rightIndex, compareVersions.length - 1))
-        : 0;
-    const compareLeftUrl = compareVersions[compareLeftIndex];
-    const compareRightUrl = compareVersions[compareRightIndex];
-
     const buildRelightSettings = (): RelightSettings => ({
         presetId: relightPresetId,
         directionId: relightDirectionId,
@@ -2591,6 +2605,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (!activeRelight) return;
         setRelightIsRunning(true);
         setRelightStatus('Relighting...');
+        await takeHandSpend(relightModel);
         try {
             const baseImage = await getBase64FromUrl(activeRelight.imageUrl);
             const relightPrompt = buildRelightPrompt(buildRelightSettings());
@@ -3068,7 +3083,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const { runScriptBreakdown } = useScriptBreakdown({ storyBible, updateBible, getReferenceKey, onChangeSceneWallState, sceneWallState, references, setReferences, shotPrompts, setShotPrompts, setIsLoading });
-    const { showMoodboard, setShowMoodboard, moodboardLinkSummary, moodboardLinkProgress, moodboardLinkReport, handleMoodboardUpload, handleMoodboardRemove, handleMoodboardClear, handleApproveMoodboardLink, handleRejectMoodboardLink, autoLinkMoodboardToConcept, handlePdfMoodboardExtract } = useMoodboard({ setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled });
+    const { showMoodboard, setShowMoodboard, moodboardLinkSummary, moodboardLinkProgress, moodboardLinkReport, handleMoodboardUpload, handleMoodboardRemove, handleMoodboardClear, handleApproveMoodboardLink, handleRejectMoodboardLink, autoLinkMoodboardToConcept, handlePdfMoodboardExtract } = useMoodboard({ projectPath, setStoryBible, shotPrompts, setShotPrompts, setReferences, moodboardItems, setError, apiKeyReady, setIsLoading, references, storyBible, applyReferenceVersion, setActivePhase, handleError, updateBible, setScriptInputMode, fetchStyleSuggestions, canAnalyzeScript, runScriptBreakdown, canUseSceneWall, sceneWallEnabled });
     const handleAnalyzeScript = async () => {
         if (!storyBible.script) return setError("No script to analyze.");
         setIsLoading("Analyzing Script for Breakdown...");
@@ -3124,7 +3139,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const cleanPreset = preset.replace(/,/g, ';');
         setVisualStyle(prev => {
             const next = prev ? `${prev}; ${cleanPreset}` : cleanPreset;
-            updateBible({ selectedStyle: next });
             return next;
         });
     };
@@ -3132,7 +3146,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // --- Concept Phase Logic ---
     const generateAllConceptsInternal = async (
         sourceReferences?: ReferenceItem[],
-        options?: { allowModelFallback?: boolean }
+        options?: { allowModelFallback?: boolean; isCancelled?: () => boolean }
     ) => {
         // A voice-only character (narrator or similar, heard but never shown) has nothing to
         // generate a base-ref image for - without this, "Generate All" gave them a generated
@@ -3165,7 +3179,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             work: async (ref) => {
                 // The person can work while this runs: take the reference as it is now, and leave out one that got a picture or is being made.
                 const latest = latestReferencesRef.current.find((r) => r.id === ref.id) || ref;
-                if (latest.imageUrl || latest.isGenerating) return;
+                if (latest.imageUrl || latest.isGenerating || options?.isCancelled?.()) return;
                 let currentRef = latest;
                 if (!currentRef.prompt) {
                     const { prompt, tags } = await generateReferenceDetails(
@@ -3227,7 +3241,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateAllConcepts = async () => generateAllConceptsInternal();
 
-    const runGenerateProjectConcepts = useCallback(async (payload?: { limit?: number }) => {
+    const runGenerateProjectConcepts = useCallback(async (payload?: { limit?: number; isCancelled?: () => boolean }) => {
         const scriptText = (storyBible.script || '').trim();
         if (!scriptText) {
             throw new Error('Write or generate a script first.');
@@ -3248,7 +3262,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? Math.max(1, Math.floor(payload.limit))
             : null;
         const scopedReferences = limit ? sourceReferences.slice(0, limit) : sourceReferences;
-        const result = await generateAllConceptsInternal(scopedReferences, { allowModelFallback: true });
+        const result = await generateAllConceptsInternal(scopedReferences, { allowModelFallback: true, isCancelled: payload?.isCancelled });
         if (result.alreadyComplete) {
             const reusedCount = result.reusedCount || scopedReferences.length;
             return {
@@ -3256,7 +3270,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 generatedCount: reusedCount,
             };
         }
-        if (!result.generatedCount) {
+        if (!result.generatedCount && !payload?.isCancelled?.()) {
             throw new Error(result.error || 'No concept images were generated.');
         }
         const fallbackCount = result.fallbackCount || 0;
@@ -3281,7 +3295,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateAllPrompts = async () => {
         setIsLoading("Writing prompts for all assets...");
+        const startedIn = projectSerial();
         for (const ref of references) {
+            if (projectSerial() !== startedIn) break;
             if (!ref.prompt || ref.prompt === ref.description) {
                 try {
                     const { prompt, tags } = await generateReferenceDetails(
@@ -3298,7 +3314,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setIsLoading(false);
     };
 
-    const { updateCharacterOutfit, updateCharacterReference, updateReferenceItem, AGE_PRESETS, addAgeVariant, removeAgeVariant, generateAgeVariant, generateAllAgeVariants, ensureReferencePrompt, updateReferenceFields, regenerateReferenceImage, buildEnvironment3d, handleBuildEnvironment3d, askAgentToBuildEnvironment, handleGenerateEnvironmentWorld, normalizeCoverageZoneLabel, toggleEnvironmentCoverageZone, addCustomEnvironmentCoverageZone, generateAndStoreReferenceAngles, handleGenerateReferenceAngles, handleGenerateAllReferenceAngles, fileToDataUrl, appendOutfitReferenceFiles, removeOutfitReference, upsertOutfitGarmentPiece, appendGarmentPieceReferenceFiles, removeGarmentPieceReference, setGarmentPieceSelectedReference, buildOutfitRenderPrompt, outfitImageModel, setOutfitImageModel, resolveOutfitModel, angleImageModel, setAngleImageModel, resolveAngleModel, angleSameLabel, environment3dEngine, setEnvironment3dEngine, sameAsImageModelLabel, renderQwenImage21, renderAddedImageModel, renderMachgenImage, generateWithLocalImageModel, editAngleImages, generateMarketingImage, handleGenerateOutfitGarmentPiece, generateOutfitImage, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateCharacterOutfits, handleRegenerateOutfitImage, sheetImageModel, setSheetImageModel, clayImageModel, setClayImageModel, renderCharacterSheet, handleGenerateCharacterSheet, runCreatureStep, handleCreatureStep, handleGenerateCharacterAngles, handleMakeSheetPicture, handleGenerateOutfitAngles, handleGenerateSceneWallOutfits, handleGenerateAllCharacterAngles, charactersMissingBase, charactersMissingOutfits, missingAgeCount, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllCharacterAges } = useConceptPhase({ setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal });
+    const { updateCharacterOutfit, updateCharacterReference, updateReferenceItem, AGE_PRESETS, addAgeVariant, removeAgeVariant, generateAgeVariant, generateAllAgeVariants, ensureReferencePrompt, updateReferenceFields, regenerateReferenceImage, buildEnvironment3d, handleBuildEnvironment3d, askAgentToBuildEnvironment, handleGenerateEnvironmentWorld, normalizeCoverageZoneLabel, toggleEnvironmentCoverageZone, addCustomEnvironmentCoverageZone, generateAndStoreReferenceAngles, handleGenerateReferenceAngles, handleGenerateAllReferenceAngles, fileToDataUrl, appendOutfitReferenceFiles, removeOutfitReference, upsertOutfitGarmentPiece, appendGarmentPieceReferenceFiles, removeGarmentPieceReference, setGarmentPieceSelectedReference, buildOutfitRenderPrompt, outfitImageModel, setOutfitImageModel, resolveOutfitModel, angleImageModel, setAngleImageModel, resolveAngleModel, angleSameLabel, environment3dEngine, setEnvironment3dEngine, sameAsImageModelLabel, renderQwenImage21, renderAddedImageModel, renderMachgenImage, generateWithLocalImageModel, editAngleImages, generateMarketingImage, handleGenerateOutfitGarmentPiece, generateOutfitImage, handleGenerateCharacterProfile, handleGenerateCharacterSwimsuitBase, handleGenerateCharacterOutfits, handleRegenerateOutfitImage, sheetImageModel, setSheetImageModel, clayImageModel, setClayImageModel, renderCharacterSheet, handleGenerateCharacterSheet, runCreatureStep, handleCreatureStep, handleGenerateCharacterAngles, handleMakeSheetPicture, handleGenerateOutfitAngles, handleGenerateSceneWallOutfits, handleGenerateAllCharacterAngles, charactersMissingBase, charactersMissingOutfits, missingAgeCount, handleGenerateAllCharacterBases, handleGenerateAllCharacterOutfits, handleGenerateAllCharacterAges } = useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal });
     // --- Storyboard Phase Logic ---
     const handleGenerateExtraShot = async () => {
         if (!storyBible.script) {
@@ -3312,7 +3328,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         if (isGeneratingExtraShot) return;
 
-        const orderedShots = [...shotPrompts].sort((a, b) => a.shot - b.shot);
+        const orderedShots = screenOrder(shotPrompts);
         const afterShot = orderedShots.find(s => s.shot === extraShotInsertAfter);
         const beforeShot = orderedShots.find(s => s.shot === extraShotInsertAfter + 1);
         const inferredSceneNumber = Number.isFinite(afterShot?.sceneNumber)
@@ -3434,11 +3450,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return;
         }
 
-        if (!scopedForFeature && shotPrompts.some((shot) => shot.imageUrl || shot.videoUrl)) {
-            const question = 'Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.';
+        const replaced = scopedForFeature
+            ? shotPrompts.filter((shot) => directorSceneScope.selectedSceneNumbers.includes(shot.sceneNumber ?? 1))
+            : shotPrompts;
+        if (replaced.length > 0) {
+            const question = scopedForFeature
+                ? `Replace the ${replaced.length} shot${replaced.length === 1 ? '' : 's'} of ${directorSceneScope.summary}? Their frames, videos and text are dropped from the list. A copy of the old list is kept in the project folder.`
+                : 'Regenerate the whole shot list? Existing shots, frames and videos will be dropped from the list. A copy of the old list is kept in the project folder. Select a scene in the strip first to redo only that scene.';
             // A second click while the question is open must not queue a second regeneration.
             if (getPendingConfirmations().some((pending) => pending.message === question)) return;
-            if (!(await confirmAction(question, { confirmLabel: 'Regenerate shot list', danger: true }))) return;
+            if (!(await confirmAction(question, { confirmLabel: 'Replace shot list', danger: true }))) return;
+            try {
+                await keepReplacedCopy(projectPath, 'shot-list', shotPrompts);
+            } catch (error) {
+                setError(`The old shot list could not be copied, so nothing was replaced: ${error instanceof Error ? error.message : String(error)}`);
+                return;
+            }
         }
         const shotListRun = ++shotListRunRef.current;
         setIsLoading(scopedForFeature
@@ -3563,7 +3590,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     voiceoverIsGenerating: false,
                 };
             });
-            setShotPrompts(scopedForFeature ? mergeShotsIntoScenes(shotPrompts, nextShotPrompts, directorSceneScope.selectedSceneNumbers) : nextShotPrompts);
+            // The run takes a while and the person works on: merge into the list as it is now, not as it was at the click (F-0061).
+            setShotPrompts(scopedForFeature ? (latest) => mergeShotsIntoScenes(latest, nextShotPrompts, directorSceneScope.selectedSceneNumbers) : nextShotPrompts);
             if (canUseSceneWall && sceneWallEnabled && onChangeSceneWallState) {
                 const nextSceneWall = buildSceneWallFromProjectContext({
                     scriptText: storyBible.script || '',
@@ -4185,8 +4213,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     }, [applyGeminiContinuityReviewToShots, references, setShotPrompts, shotPrompts, storyBible]);
 
-    const { handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt } = useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt });
-    const { normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo } = useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots });
+    const { previewStoryboardText, handleGenerateShotImage, handleRegenerateShotAngle, handleGenerateAllShotImages, applyCameraLensToAllShots, handleGenerateMotionPrompt } = useShotImageGeneration({ shotPrompts, setShotPrompts, storyBible, useGeminiContextMemory, handleSuggestGeminiContextForShot, mergeShotContextReferences, references, resolveOutfitSelectionsForShot, resolveShotReferenceImages, shotLookWords, styleLock, referenceAspectRatio, referenceImageModel, styleFrameUrl, loadStyleFrame, referenceLoraUrl, referenceLoraScale, getOutfitLabelsForShot, useStoryboardContinuityAutoRefine, stylePromptForShot, worldLook, midjourneyStyleRefs, projectPath, imageSize, styleReferences, isMultiAngleModel, editMultiAngleImages, useFalMultiAngle, renderQwenImage21, renderMachgenImage, generateWithLocalImageModel, seedreamSize, renderAddedImageModel, handleRunGeminiContinuityReview, generateReferenceAngleForYaw, pendingReverseRendersRef, projectStyle, pushUiStatus, formatShotLabel, generateReferenceImage, buildVersionList, upsertGeminiContinuityReviewNote, referenceModelLabel, upsertContinuityAutoRefineNote, handleError, setError, applyShotVersion, setActivePhase, cameraPresetId, lensPresetId, setIsLoading, getCameraMovementPreset, buildShotMotionPromptContext, videoModel, buildShotStylePrompt, buildFilmingAspectRatioGuidance, applyFilmingAspectRatioToPrompt });
+    const { previewAutoVideoEngine, normalizeKlingMultiFrameShotNumbers, updateShotKlingMultiFrameSlot, handleOpenKlingMultiFramePanel, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, getVideoDurationConfig, resolveVideoDurationSeconds, resolveShotSeconds, buildVeoElementsHintForShot, saveShotBurstFrame, shapeFilmingPrompt, lockFilmingPrompt, filmingVoiceFor, finishFilmingPrompt, filmingAudioFor, handleGenerateShotVideo } = useShotVideoGeneration({ KLING_MULTI_FRAME_SLOT_COUNT, klingMultiFrameSourceShots, setShotPrompts, setActiveKlingPanelShotId, klingAspectRatio, shotPrompts, setError, setBuildingKlingPanelShotIds, klingMultiFrameSourceMap, getShotFrameGuideSourceUrl, formatShotLabel, storyBible, pushUiStatus, handleError, videoModel, klingBindConceptElements, references, veoElementsText, veoBindConceptElements, getCameraMovementPreset, appendPromptClause, applyPersonaToPrompt, applyFilmingAspectRatioToPrompt, resolveFilmingDeliveryAspectRatio, resolveShotEffectiveAspectRatio, videoDurationSeconds, styleLock, klingGenerateAudio, ltxGenerateAudio, resolveShotVoiceCharacter, lensPresetId, LENS_PRESETS, useGeminiContextMemory, isTextOnlyVideoModel, useFilmingContinuityAutoRefine, previousShotMap, buildShotMotionPromptContext, buildShotStylePrompt, buildFilmingAspectRatioGuidance, klingMultiPromptText, klingVoiceIdsText, isKlingFalVideoModel, klingNegativePrompt, klingCfgScale, handleSuggestGeminiFilmingContextForShot, rankingSelection, rankingDefault, rankFilmingReferencesWithModel, referenceAspectRatio, klingShotType, ltxAspectRatio, ltxFps, ltxCameraMotion, pVideoAspectRatio, pVideoFps, pVideoDraftMode, pVideoPromptUpsampling, klingUseReferenceVideoForO3, handleRunGeminiContinuityReview, projectStyle, getOutfitLabelsForShot, upsertFilmingContinuityAutoRefineNote, applyGeminiContinuityReviewToShots, mediaItems: mediaItems || [], setMediaItems });
     // Seconds default (APP-933): when the video model or the project format changes, start from the project shot length snapped to the model, else the model default.
     useEffect(() => {
         // The first run keeps the length this project saved (Project Setup); a later model or format change starts from the default again.
@@ -4339,8 +4367,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             retry: () => handleGenerateAllVideos(readyShots),
             open: () => setActivePhase('filming'),
         });
+        const startedIn = projectSerial();
         for (const shot of readyShots) {
-            if (cancelled) break;
+            if (cancelled || projectSerial() !== startedIn) break;
             try {
                 batchTask.update({ message: `Filming ${formatShotLabel(shot)} · ${generatedCount + failedCount + 1} of ${readyShots.length}` });
                 const generated = await handleGenerateShotVideo(shot.shot);
@@ -4414,7 +4443,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         setIsLoading(`Re-filming ${readyShots.length} continuity-priority shots...`);
         let generatedCount = 0;
+        const startedIn = projectSerial();
         for (const shot of readyShots) {
+            if (projectSerial() !== startedIn) break;
             try {
                 await handleGenerateShotVideo(shot.shot);
                 generatedCount += 1;
@@ -4433,12 +4464,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const videos = await Promise.all(shotList
                 .filter(s => s.videoUrl)
                 .map(async s => ({
-                    id: `video-shot-${s.shot}-${Date.now()}`,
+                    id: `video-shot-${s.shot}-${Date.now()}${s.shotId ? `~${s.shotId}` : ''}`,
                     name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
                     type: 'video' as const,
                     url: s.videoUrl!,
                     // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
-                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s)) } : {}),
+                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s), s.videoUrl) } : {}),
                     source: 'generated' as const,
                     ...(s.aiChange ? { aiChange: s.aiChange } : {}),
                     duration: await getVideoDuration(s.videoUrl!)
@@ -4651,7 +4682,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     });
     const conceptBatch = useBatchRun({
         page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: pictureLanes, sharedLanes: true, stopOnRateLimit: setupPrefs.limitHitMode === 'stop',
-        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel,
+        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', shotKind: 'image', provider: referenceModelLabel, countsInside: true,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         beforeStartAsk: (queue) => reviewBatch(queue.flatMap((id) => {
             const reference = batchLiveRef.current.references.find((candidate) => candidate.id === id);
@@ -4795,7 +4826,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const handleReviewShotVideos = async (shotNumbers: number[], options: { compareVersions?: boolean; force?: boolean } = {}) => {
         setError(null);
         const failures: string[] = [];
+        const startedIn = projectSerial();
         for (const shotNumber of shotNumbers) {
+            if (projectSerial() !== startedIn) break;
             const entry = shotPrompts.find((item) => item.shot === shotNumber);
             try {
                 const result = await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, {
@@ -4840,7 +4873,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts: (update) => setShotPrompts(update), setMediaItems: (update) => setMediaItems(update), setStoryBible: (update) => setStoryBible(update),
         context: studioContext,
         exportTarget: setupPrefs.exportTarget,
-        clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined),
+        clipSourceUrl: (shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot), shot.videoUrl) : undefined),
     };
     /** Run a hub action and turn the error it would only show in the UI into a thrown error. */
     const runReportingErrors = async (action: () => Promise<unknown>) => {
@@ -4988,8 +5021,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { detail: `${outfit.name} rendered from ${character.name}'s base reference with ${outfitModelLabel(handlers.resolveOutfitModel())}.` };
             },
             planOutfits: async ({ characterId, count }) => {
-                await runReportingErrors(() => agentHandlersRef.current.handleGenerateCharacterOutfits(characterId, { count }));
-                return { detail: 'Outfits planned from the script and rendered.' };
+                let outcome: unknown;
+                await runReportingErrors(async () => { outcome = await agentHandlersRef.current.handleGenerateCharacterOutfits(characterId, { count }); });
+                return { detail: outcome === 'cancelled' ? 'Nothing changed: the user kept the outfits that are there.' : 'Outfits planned from the script and rendered.' };
             },
             generateReferenceImage: async ({ referenceId, instruction }) => {
                 await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, { promptSuffix: instruction || undefined, unattended: true }));
@@ -5088,10 +5122,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     generatedCount: result.generatedCount,
                 };
             },
-            recordNarration: async ({ check }) => {
+            recordNarration: async ({ check, isCancelled }) => {
                 const deps = finishLiveRef.current!;
                 if (check) return narrationStatus(deps);
-                const done = await recordNarrationForRun(deps);
+                const done = await recordNarrationForRun(deps, isCancelled);
                 return { pending: done.problem ? narrationStatus(deps).pending : 0, ...done };
             },
             renderFinalVideo: async ({ check }) => {
@@ -5106,7 +5140,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const done = await assembleRoughCutForRun(deps);
                 return { pending: 0, ...done };
             },
-            buildSoundtrack: async ({ check }) => {
+            buildSoundtrack: async ({ check, isCancelled }) => {
                 const live = batchLiveRef.current;
                 const shots = live.shotPrompts as ShotPrompt[];
                 const sources = getProjectMusicSources();
@@ -5122,10 +5156,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     if (missingClips()) return { pending: wanted.length, problem: 'The filmed clips are not on the Timeline yet, so the soundtrack was not built. Put them there (Filming, Assemble rough cut), then press Resume.' };
                 }
                 soundtrackCancelRef.current = false;
-                await buildSoundtrackFromCues({
-                    shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
-                    makeSound: makeCueSound,
-                });
+                const watchStop = window.setInterval(() => { if (isCancelled?.()) soundtrackCancelRef.current = true; }, 200);
+                try {
+                    await buildSoundtrackFromCues({
+                        shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, musicVolume: (batchLiveRef.current.storyBible as StoryBible).musicMix?.volume,
+                        makeSound: makeCueSound,
+                    });
+                } finally {
+                    window.clearInterval(watchStop);
+                }
                 return { pending: 0, detail: `${wanted.length} shot${wanted.length === 1 ? '' : 's'} built from their cues` };
             },
             generateStoryboardVideos: async (payload) => {
@@ -5288,22 +5327,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const currentPhaseIndex = Math.max(0, phases.findIndex((phase) => phase.id === (activeToolParent || activePhase)));
     const nextPhase = phases[currentPhaseIndex + 1] || null;
 
-    /** Same parts as the storyboard generation prompt, for the inspector preview. */
-    const previewStoryboardPrompt = (shot: ShotPrompt) => {
-        const { lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot);
-        return [
-            stylePrompt,
-            shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '',
-            shotTypePrompt,
-            lightingPrompt,
-            shot.cameraAngle ? `camera angle: ${shot.cameraAngle}` : '',
-            cameraLensPrompt,
-            buildAspectRatioPromptHint(referenceAspectRatio, lensPreset?.aspectRatioHint),
-            shot.visualTriggers && shot.visualTriggers.length > 0 ? `visual triggers: ${shot.visualTriggers.join(', ')}` : '',
-            leaveOutLine(shot.leaveOut),
-        ].filter(Boolean).join('. ');
-    };
-
     /** The text Film would send for this shot now, built by the same steps. `later` lists what is only known while filming. */
     const previewFilmingPrompt = (shot: ShotPrompt): { prompt: string; later: string[] } => {
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
@@ -5325,7 +5348,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean);
         return { prompt, later };
     };
-    promptPreviewRef.current = { image: previewStoryboardPrompt, video: (shot) => previewFilmingPrompt(shot).prompt };
+    promptPreviewRef.current = { image: (shot) => previewStoryboardText(shot).prompt, video: (shot) => previewFilmingPrompt(shot).prompt };
 
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;
@@ -5662,7 +5685,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         {/* Script Phase */}
                         {(activePhase === 'script' || activePhase === 'worldbuilding') && <h1 className="sr-only">{activePhase === 'script' ? 'Script' : 'World'}</h1>}
                         {activePhase === 'script' && (
-                            <ScriptPhase {...{ addPreset, applyPackageToSetup, apiKeyReady, autoLinkMoodboardToConcept, cameraPresetId, canAnalyzeScript, canGenerateScript, canUseSceneWall, directorPersona, directorPersonaMeta, directorPersonaPromptOverride, directorPersonas, editInstruction, handleAnalyzeScript, handleAnalyzeScriptQuality, handleAppendBeat, handleApplyPersonaPreset, handleApplyScriptDoctor, handleApproveMoodboardLink, handleDeletePersonaPreset, handleEditScriptSelection, handleGenerateScript, handleLoadPersonaPreset, handleMoodboardClear, handleMoodboardRemove, handleMoodboardUpload, handleOneClickSceneWallPdfImport, handlePdfMoodboardExtract, handleRejectMoodboardLink, handleSavePersonaPreset, handleScriptImageUpload, handleScriptSelect, handleScriptUpload, handleSuggestNextBeats, isApplyingScriptDoctor, LENS_PRESETS, lensPresetId, moodboardFileInputRef, moodboardItems, moodboardLinkProgress, moodboardLinkReport, moodboardLinkSummary, onChangeSceneWallState, pdfMoodboardInputRef, personaImportError, personaImportOpen, personaImportText, personaPresetCameraId, personaPresetLensId, personaPresetLightingId, personaPresetName, personaPresetPersonaId, personaPresets, plotSuggestions, references, sceneWallState, scriptDoctorPreview, scriptDoctorStatus, scriptFileInputRef, scriptGenerationPrompt, scriptImageInputRef, scriptInputMode, scriptLength, scriptReport, scriptSceneWallPdfInputRef, scriptTextAreaRef, scriptWritingMode, selectedScriptText, setDirectorPersona, setDirectorPersonaPromptOverride, setEditInstruction, setPersonaImportError, setPersonaImportOpen, setPersonaImportText, setPersonaPresetCameraId, setPersonaPresetLensId, setPersonaPresetLightingId, setPersonaPresetName, setPersonaPresetPersonaId, setPlotSuggestions, setReferences, setScriptGenerationPrompt, setScriptInputMode, setScriptLength, setScriptReport, setScriptWritingMode, setShotPrompts, setShowEditPopup, setShowMoodboard, setShowPresets, setStoryBible, setStyleTab, setVisualStyle, shotPrompts, showEditPopup, showMoodboard, showPresets, storyBible, styleLock, styleSuggestions, styleTab, updateBible, visualStyle, worldLook }} />
+                            <ScriptPhase {...{ addPreset, applyPackageToSetup, apiKeyReady, autoLinkMoodboardToConcept, cameraPresetId, canAnalyzeScript, canGenerateScript, canUseSceneWall, directorPersona, directorPersonaMeta, directorPersonaPromptOverride, directorPersonas, editInstruction, handleAnalyzeScript, handleAnalyzeScriptQuality, handleAppendBeat, handleApplyPersonaPreset, handleApplyScriptDoctor, handleApproveMoodboardLink, handleDeletePersonaPreset, handleEditScriptSelection, handleGenerateScript, handleLoadPersonaPreset, handleMoodboardClear, handleMoodboardRemove, handleMoodboardUpload, handleOneClickSceneWallPdfImport, handlePdfMoodboardExtract, handleRejectMoodboardLink, handleSavePersonaPreset, handleScriptImageUpload, handleScriptSelect, handleScriptUpload, handleSuggestNextBeats, isApplyingScriptDoctor, LENS_PRESETS, lensPresetId, moodboardFileInputRef, moodboardItems, moodboardLinkProgress, moodboardLinkReport, moodboardLinkSummary, onChangeSceneWallState, pdfMoodboardInputRef, personaImportError, personaImportOpen, personaImportText, personaPresetCameraId, personaPresetLensId, personaPresetLightingId, personaPresetName, personaPresetPersonaId, personaPresets, plotSuggestions, references, sceneWallState, scriptDoctorPreview, scriptDoctorStatus, scriptFileInputRef, scriptGenerationPrompt, scriptImageInputRef, scriptInputMode, scriptLength, scriptReport, scriptSceneWallPdfInputRef, scriptTextAreaRef, scriptWritingMode, selectedScriptText, setDirectorPersona, setDirectorPersonaPromptOverride, setEditInstruction, setPersonaImportError, setPersonaImportOpen, setPersonaImportText, setPersonaPresetCameraId, setPersonaPresetLensId, setPersonaPresetLightingId, setPersonaPresetName, setPersonaPresetPersonaId, setPlotSuggestions, setReferences, setScriptGenerationPrompt, setScriptInputMode, setScriptLength, setScriptReport, setScriptWritingMode, setShotPrompts, setShowEditPopup, setShowMoodboard, setShowPresets, setStoryBible, setStyleTab, setVisualStyle, shotPrompts, showEditPopup, showMoodboard, showPresets, projectPath, storyBible, styleLock, styleSuggestions, styleTab, updateBible, visualStyle, worldLook }} />
                         )}
 
                         {activePhase === 'team' && (
@@ -5748,12 +5771,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Storyboard Phase */}
                         {activePhase === 'storyboard' && (
-                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstSceneNumber, burstScenes, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardPrompt, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, scriptSceneBlocks, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstSceneNumber, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setMediaItems, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
+                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstSceneNumber, burstScenes, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardText, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, scriptSceneBlocks, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstSceneNumber, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setMediaItems, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
                         )}
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingChain, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, resolveShotSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ previewAutoVideoEngine, LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingChain, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, resolveShotSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 
@@ -5766,7 +5789,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <MarketingPhase {...{ apiKeyReady, generateMarketingImage, handleError, imageSize, marketingImageModel, references, sceneWallState, setImageSize, setMarketingImageModel, setStoryBible, shotPrompts, storyBible }} />
                         )}
                         {activePhase === 'review' && (
-                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, shotPrompts }} />
+                            <ReviewPhase {...{ setActivePhase, canAnalyzeReview, canGenerateFilming, continuityPriorityQueue, continuityPriorityRankMap, continuityReviewedShots, continuityReviewStats, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, getContinuityReviewTone, handleAnalyzeDraft, handleExportRoughCut, handleExportXml, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, reviewFeedback, setError, setShotPrompts, shotPrompts }} />
                         )}
                     </div>
                 </div>
@@ -5812,12 +5835,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         </div>
                         <div className="app-dialog__footer">
                             <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Keep current plan</button>
-                            <button type="button" className="app-button app-primary" onClick={() => {
-                                setShotPrompts(pendingDirectorApply.merged);
-                                if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
-                                setPendingDirectorApply(null);
-                                setActivePhase('storyboard');
-                            }}>Apply validated plan</button>
+                            {(pendingDirectorApply.mergedFromPlan ? ['keep', 'plan'] as const : ['keep'] as const).map((choice) => (
+                                <button key={choice} type="button" className={choice === 'keep' ? 'app-button app-primary' : 'edit-text-btn edit-text-btn--outline'} onClick={() => {
+                                    setShotPrompts(choice === 'plan' ? pendingDirectorApply.mergedFromPlan! : pendingDirectorApply.merged);
+                                    if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
+                                    setPendingDirectorApply(null);
+                                    setActivePhase('storyboard');
+                                }}>{!pendingDirectorApply.mergedFromPlan ? 'Apply validated plan' : choice === 'keep' ? 'Apply, keep my settings' : 'Apply, use the new plan'}</button>
+                            ))}
                         </div>
                     </div>
                 </div>
@@ -5825,7 +5850,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             <ShotInpaintModal
                 shot={activeInpaintShot}
                 onClose={() => setActiveInpaintShotId(null)}
-                onApply={(url, shotId) => setShotPrompts(prev => prev.map(s => s.shot === shotId ? { ...s, imageUrl: url } : s))}
+                onApply={(url, shotId) => setShotPrompts(prev => prev.map(s => s.shot === shotId ? { ...s, ...applyShotVersion(s, url, null) } : s))}
             />
             {activeRelight && (
                 <RelightModal
@@ -5859,124 +5884,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 />
             )}
             {compareState && compareShot && compareVersions.length > 1 && (
-                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
-                    <div className="w-full max-w-6xl bg-panel border border-line-strong rounded-2xl shadow-2xl overflow-hidden">
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-                            <div>
-                                <h3 className="text-lg font-bold text-fg">Compare Versions — Shot {compareShot.shot}</h3>
-                                <p className="text-xs text-fg-muted">Pick two versions to compare side by side.</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setCompareState(prev => prev ? {
-                                        ...prev,
-                                        leftIndex: prev.rightIndex,
-                                        rightIndex: prev.leftIndex,
-                                    } : prev)}
-                                    className="text-xs text-fg bg-card hover:bg-raised px-3 py-1 rounded"
-                                >
-                                    Swap
-                                </button>
-                                <button
-                                    onClick={() => setCompareState(null)}
-                                    className="text-xl text-fg-muted hover:text-fg"
-                                >
-                                    &times;
-                                </button>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-                            <div className="p-4 border-b md:border-b-0 md:border-r border-line space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <select
-                                        value={compareLeftIndex}
-                                        onChange={(e) => setCompareState(prev => prev ? { ...prev, leftIndex: Number(e.target.value) } : prev)}
-                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
-                                    >
-                                        {compareVersions.map((_, index) => (
-                                            <option key={`left-${index}`} value={index}>
-                                                Version {index + 1}{compareShot.selectedVersionIndex === index ? ' (current)' : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => {
-                                                if (!compareLeftUrl) return;
-                                                setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? {
-                                                    ...s,
-                                                    ...applyShotVersion(s, compareLeftUrl),
-                                                } : s));
-                                            }}
-                                            className="text-[10px] text-success hover:text-success font-semibold"
-                                        >
-                                            Set Current
-                                        </button>
-                                        {compareLeftUrl && (
-                                            <button
-                                                onClick={() => setFullResView({ url: compareLeftUrl, title: `Shot ${compareShot.shot} v${compareLeftIndex + 1}` })}
-                                                className="text-[10px] text-accent hover:text-accent font-semibold"
-                                            >
-                                                Full View
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-line">
-                                    {compareLeftUrl ? (
-                                        <img src={compareLeftUrl} className="w-full h-full object-contain" />
-                                    ) : (
-                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="p-4 space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <select
-                                        value={compareRightIndex}
-                                        onChange={(e) => setCompareState(prev => prev ? { ...prev, rightIndex: Number(e.target.value) } : prev)}
-                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
-                                    >
-                                        {compareVersions.map((_, index) => (
-                                            <option key={`right-${index}`} value={index}>
-                                                Version {index + 1}{compareShot.selectedVersionIndex === index ? ' (current)' : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => {
-                                                if (!compareRightUrl) return;
-                                                setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? {
-                                                    ...s,
-                                                    ...applyShotVersion(s, compareRightUrl),
-                                                } : s));
-                                            }}
-                                            className="text-[10px] text-success hover:text-success font-semibold"
-                                        >
-                                            Set Current
-                                        </button>
-                                        {compareRightUrl && (
-                                            <button
-                                                onClick={() => setFullResView({ url: compareRightUrl, title: `Shot ${compareShot.shot} v${compareRightIndex + 1}` })}
-                                                className="text-[10px] text-accent hover:text-accent font-semibold"
-                                            >
-                                                Full View
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-line">
-                                    {compareRightUrl ? (
-                                        <img src={compareRightUrl} className="w-full h-full object-contain" />
-                                    ) : (
-                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <TakeViewer
+                    title={`Shot ${compareShot.shot}`}
+                    kind="image"
+                    takes={compareVersions}
+                    currentIndex={compareState.leftIndex}
+                    compare
+                    onUse={(url) => setShotPrompts(prev => prev.map(s => s.shot === compareShot.shot ? { ...s, ...applyShotVersion(s, url) } : s))}
+                    onClose={() => setCompareState(null)}
+                />
             )}
             {activeCharacter && (
                 <CharacterSheetModal

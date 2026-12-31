@@ -1,3 +1,4 @@
+import { agentCalling } from './agentCall.ts';
 export type SurfaceMapStatus = {
   ready: boolean;
   available: boolean;
@@ -52,7 +53,7 @@ export const getSurfaceMapStatus = async (repoPath?: string | null): Promise<Sur
 };
 
 export const setupSurfaceMapEnvironment = async (repoPath?: string | null): Promise<SurfaceMapStatus> => {
-  return getSurfaceMapApi().setup({ repoPath });
+  return getSurfaceMapApi().setup({ repoPath, byAgent: agentCalling() });
 };
 
 export const runSurfaceMap = async (request: {
@@ -61,5 +62,5 @@ export const runSurfaceMap = async (request: {
   source: SurfaceMapPayload;
   options?: SurfaceMapOptions;
 }): Promise<SurfaceMapResult> => {
-  return getSurfaceMapApi().process(request);
+  return getSurfaceMapApi().process({ ...request, byAgent: agentCalling() });
 };

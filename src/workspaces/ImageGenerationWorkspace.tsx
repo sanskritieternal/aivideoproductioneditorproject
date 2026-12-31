@@ -1,4 +1,7 @@
+import { customPresetPrompt } from '../services/presetService';
+import { takeHandSpend } from '../services/spendGuard';
 import { forgetApproval, gatePrompt } from '../services/wordRulesGate';
+import { useChanged, useKept, useKeptRef } from '../services/pageDrafts';
 import { notifyRemoved } from '../services/appDialogs';
 import { putAllBack } from '../utils/removed';
 import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
@@ -96,6 +99,7 @@ import { findImageEditVariant, formatAspectRatio, resolveSupportedAspectRatio } 
 import { formatSmartModelEta, routeSmartModel, type SmartModelCandidate, type SmartModelRoute } from '../utils/smartModelRouter';
 import { structurePromptForModel } from '../utils/modelPromptGuides';
 import { pickImageModel } from '../utils/modelAutoSelect';
+import { pickWithKeys } from '../services/autoModelKeys';
 import { getProductionFormat, type ProductionFormatId } from '../data/productionFormats';
 import { adaptPromptForModel } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
@@ -998,35 +1002,40 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   );
   const storedUiPrefs = useMemo(() => readImageWorkspaceUiPrefs(uiPrefsScope), [uiPrefsScope]);
   const lastSavedPrefsScope = useRef(uiPrefsScope);
-  const [activeTab, setActiveTab] = useState<'generate' | 'moodboard' | 'relight' | 'photoreal' | 'director'>('generate');
+  const [activeTab, setActiveTab] = useKept<'generate' | 'moodboard' | 'relight' | 'photoreal' | 'director'>('images', 'activeTab', 'generate', true);
   // Director Mode State
-  const [directorScript, setDirectorScript] = useState('');
-  const [directorTreatment, setDirectorTreatment] = useState<DirectorTreatment | null>(null);
-  const [directorStatus, setDirectorStatus] = useState<string | null>(null);
-  const [isDirecting, setIsDirecting] = useState(false);
-  const [prompt, setPrompt] = useState('');
-  const [smartPromptStructure, setSmartPromptStructure] = useState(true);
-  const [customStyle, setCustomStyle] = useState('');
-  const [negativePrompt, setNegativePrompt] = useState('');
-  const [selectedStyleId, setSelectedStyleId] = useState<string>('');
-  const [selectedShotTypeId, setSelectedShotTypeId] = useState<string | null>(null);
-  const [selectedLightingId, setSelectedLightingId] = useState<string | null>(null);
-  const [aspectRatio, setAspectRatio] = useState<(typeof ASPECT_RATIOS)[number]>('16:9');
+  const [directorScript, setDirectorScript] = useKept('images', 'directorScript', '', true);
+  const [directorTreatment, setDirectorTreatment] = useKept<DirectorTreatment | null>('images', 'directorTreatment', null, true);
+  const [directorStatus, setDirectorStatus] = useKept<string | null>('images', 'directorStatus', null);
+  const [isDirecting, setIsDirecting] = useKept('images', 'isDirecting', false);
+  const [prompt, setPrompt] = useKept('images', 'prompt', '', true);
+  const [smartPromptStructure, setSmartPromptStructure] = useKept('images', 'smartPromptStructure', true, true);
+  const [customStyle, setCustomStyle] = useKept('images', 'customStyle', '', true);
+  const [negativePrompt, setNegativePrompt] = useKept('images', 'negativePrompt', '', true);
+  const [selectedStyleId, setSelectedStyleId] = useKept<string>('images', 'selectedStyleId', '', true);
+  const [selectedShotTypeId, setSelectedShotTypeId] = useKept<string | null>('images', 'selectedShotTypeId', null, true);
+  const [selectedLightingId, setSelectedLightingId] = useKept<string | null>('images', 'selectedLightingId', null, true);
+  const [aspectRatio, setAspectRatio] = useKept<(typeof ASPECT_RATIOS)[number]>('images', 'aspectRatio', '16:9', true);
+  const formatChanged = useChanged('images', 'format');
+  const formatSeen = useKeptRef('images', 'formatSeen', false);
   useEffect(() => {
-    if (!productionFormatId) return;
+    // The project's format sets the shape the first time and when it changes, not each time the page opens.
+    const changed = formatChanged([productionFormatId]);
+    if (!productionFormatId || (formatSeen.current && !changed)) return;
+    formatSeen.current = true;
     const target = getProductionFormat(productionFormatId).aspectRatio;
     if ((ASPECT_RATIOS as readonly string[]).includes(target)) setAspectRatio(target as (typeof ASPECT_RATIOS)[number]);
   }, [productionFormatId]);
-  const [imageSize, setImageSize] = useState<(typeof IMAGE_SIZES)[number]>('2K');
+  const [imageSize, setImageSize] = useKept<(typeof IMAGE_SIZES)[number]>('images', 'imageSize', '2K', true);
   const [modelId, setModelId] = useState<ImageModelId>(() => {
     if (storedUiPrefs.modelId) return storedUiPrefs.modelId;
     const preferred = getPreferredImageModel();
     return preferred && isImageModelId(preferred) ? preferred : getDefaultImageModel();
   });
-  const [smartRouterGoal, setSmartRouterGoal] = useState('');
-  const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
-  const [cameraPresetId, setCameraPresetId] = useState('auto');
-  const [lensPresetId, setLensPresetId] = useState('auto');
+  const [smartRouterGoal, setSmartRouterGoal] = useKept('images', 'smartRouterGoal', '', true);
+  const [appliedSmartRoute, setAppliedSmartRoute] = useKept<SmartModelRoute<ImageModelId> | null>('images', 'appliedSmartRoute', null);
+  const [cameraPresetId, setCameraPresetId] = useKept('images', 'cameraPresetId', 'auto', true);
+  const [lensPresetId, setLensPresetId] = useKept('images', 'lensPresetId', 'auto', true);
   const [useProjectFilmLook, setUseProjectFilmLook] = useState(() => loadUseProjectFilmLook());
   // The lenses saved as "My lenses" (APP-201), shared with the storyboard through the same saved list.
   const [customLensList, setCustomLensList] = useState(() => loadCustomLenses());
@@ -1040,34 +1049,34 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     window.addEventListener('storage', reload);
     return () => window.removeEventListener('storage', reload);
   }, []);
-  const [customCameraNote, setCustomCameraNote] = useState('');
-  const [customLensNote, setCustomLensNote] = useState('');
-  const [loraUrl, setLoraUrl] = useState('');
-  const [loraScale, setLoraScale] = useState(0.75);
-  const [trainerDestination, setTrainerDestination] = useState('');
-  const [trainerInputImagesUrl, setTrainerInputImagesUrl] = useState('');
-  const [trainerTriggerWord, setTrainerTriggerWord] = useState('TOK');
-  const [trainerType, setTrainerType] = useState<'subject' | 'style'>('subject');
-  const [trainerId, setTrainerId] = useState('');
-  const [trainerStatus, setTrainerStatus] = useState<string | null>(null);
-  const [trainerIsRunning, setTrainerIsRunning] = useState(false);
-  const [relightSourceUrl, setRelightSourceUrl] = useState('');
-  const [relightModel, setRelightModel] = useState<'gemini' | 'replicate'>('gemini');
-  const [relightPresetId, setRelightPresetId] = useState(RELIGHT_PRESETS[0]?.id || 'neutral');
-  const [relightDirectionId, setRelightDirectionId] = useState(RELIGHT_DIRECTIONS[0]?.id || 'front');
-  const [relightIntensity, setRelightIntensity] = useState(0.7);
-  const [relightSoftness, setRelightSoftness] = useState(0.6);
-  const [relightColor, setRelightColor] = useState('#ffffff');
-  const [relightEnvironment, setRelightEnvironment] = useState('');
-  const [relightNotes, setRelightNotes] = useState('');
-  const [relightStatus, setRelightStatus] = useState<string | null>(null);
-  const [relightIsRunning, setRelightIsRunning] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [generated, setGenerated] = useState<MediaItem[]>([]);
+  const [customCameraNote, setCustomCameraNote] = useKept('images', 'customCameraNote', '', true);
+  const [customLensNote, setCustomLensNote] = useKept('images', 'customLensNote', '', true);
+  const [loraUrl, setLoraUrl] = useKept('images', 'loraUrl', '', true);
+  const [loraScale, setLoraScale] = useKept('images', 'loraScale', 0.75, true);
+  const [trainerDestination, setTrainerDestination] = useKept('images', 'trainerDestination', '', true);
+  const [trainerInputImagesUrl, setTrainerInputImagesUrl] = useKept('images', 'trainerInputImagesUrl', '', true);
+  const [trainerTriggerWord, setTrainerTriggerWord] = useKept('images', 'trainerTriggerWord', 'TOK', true);
+  const [trainerType, setTrainerType] = useKept<'subject' | 'style'>('images', 'trainerType', 'subject', true);
+  const [trainerId, setTrainerId] = useKept('images', 'trainerId', '', true);
+  const [trainerStatus, setTrainerStatus] = useKept<string | null>('images', 'trainerStatus', null);
+  const [trainerIsRunning, setTrainerIsRunning] = useKept('images', 'trainerIsRunning', false);
+  const [relightSourceUrl, setRelightSourceUrl] = useKept('images', 'relightSourceUrl', '', true);
+  const [relightModel, setRelightModel] = useKept<'gemini' | 'replicate'>('images', 'relightModel', 'gemini', true);
+  const [relightPresetId, setRelightPresetId] = useKept('images', 'relightPresetId', RELIGHT_PRESETS[0]?.id || 'neutral', true);
+  const [relightDirectionId, setRelightDirectionId] = useKept('images', 'relightDirectionId', RELIGHT_DIRECTIONS[0]?.id || 'front', true);
+  const [relightIntensity, setRelightIntensity] = useKept('images', 'relightIntensity', 0.7, true);
+  const [relightSoftness, setRelightSoftness] = useKept('images', 'relightSoftness', 0.6, true);
+  const [relightColor, setRelightColor] = useKept('images', 'relightColor', '#ffffff', true);
+  const [relightEnvironment, setRelightEnvironment] = useKept('images', 'relightEnvironment', '', true);
+  const [relightNotes, setRelightNotes] = useKept('images', 'relightNotes', '', true);
+  const [relightStatus, setRelightStatus] = useKept<string | null>('images', 'relightStatus', null);
+  const [relightIsRunning, setRelightIsRunning] = useKept('images', 'relightIsRunning', false);
+  const [status, setStatus] = useKept<string | null>('images', 'status', null);
+  const [generated, setGenerated] = useKept<MediaItem[]>('images', 'generated', []);
   const [generationHistory, setGenerationHistory] = useState<GenerationHistoryEntry[]>([]);
-  const [activeJobs, setActiveJobs] = useState<GenerationJob[]>([]);
-  const [moodboard, setMoodboard] = useState<MoodboardImage[]>([]);
-  const [contextReferences, setContextReferences] = useState<ContextReferenceImage[]>([]);
+  const [activeJobs, setActiveJobs] = useKept<GenerationJob[]>('images', 'activeJobs', []);
+  const [moodboard, setMoodboard] = useKept<MoodboardImage[]>('images', 'moodboard', []);
+  const [contextReferences, setContextReferences] = useKept<ContextReferenceImage[]>('images', 'contextReferences', []);
   const moodboardRef = useRef<MoodboardImage[]>([]);
   const contextRef = useRef<ContextReferenceImage[]>([]);
   const historySkipSaveRef = useRef(false);
@@ -1075,10 +1084,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [librarySearch, setLibrarySearch] = useState('');
   const [assetPreview, setAssetPreview] = useState<{ url: string; kind: 'image' | 'video'; title?: string } | null>(null);
   const [svgSource, setSvgSource] = useState<MediaItem | null>(null);
-  const [photorealSourceUrl, setPhotorealSourceUrl] = useState('');
-  const [photorealResult, setPhotorealResult] = useState('');
-  const [photorealStatus, setPhotorealStatus] = useState<string | null>(null);
-  const [isPhotorealChecking, setIsPhotorealChecking] = useState(false);
+  const [photorealSourceUrl, setPhotorealSourceUrl] = useKept('images', 'photorealSourceUrl', '', true);
+  const [photorealResult, setPhotorealResult] = useKept('images', 'photorealResult', '', true);
+  const [photorealStatus, setPhotorealStatus] = useKept<string | null>('images', 'photorealStatus', null);
+  const [isPhotorealChecking, setIsPhotorealChecking] = useKept('images', 'isPhotorealChecking', false);
   const [comfyUrl, setComfyUrl] = useState('http://127.0.0.1:8188');
   const [comfyStatus, setComfyStatus] = useState<string | null>(null);
   const [comfyModels, setComfyModels] = useState<{ checkpoints: string[]; vae: string[]; loras: string[]; clips: string[] }>({
@@ -1166,18 +1175,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const stylePrompt = useMemo(() => {
     const preset = STYLE_PRESETS.find((p) => p.id === selectedStyleId) ?? findLibraryStylePreset(selectedStyleId);
     const custom = customStyle.trim();
-    return [preset?.prompt, custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
+    return [preset?.prompt || customPresetPrompt('STYLE', selectedStyleId), custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
   }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook, libraryStylePresets]);
 
   // A picked Library style's "Keep out of the picture" line is added to what the picture must avoid (APP-246). The text typed in the field stays as typed.
   const effectiveNegative = useMemo(() => mergeAvoid(negativePrompt, findLibraryStylePreset(selectedStyleId)?.avoid), [negativePrompt, selectedStyleId, libraryStylePresets]);
 
   const shotTypePrompt = useMemo(() => {
-    return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || '';
+    return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || customPresetPrompt('SHOT_TYPE', selectedShotTypeId);
   }, [selectedShotTypeId]);
 
   const lightingPrompt = useMemo(() => {
-    return LIGHTING_PRESETS.find((l) => l.id === selectedLightingId)?.prompt || '';
+    return LIGHTING_PRESETS.find((l) => l.id === selectedLightingId)?.prompt || customPresetPrompt('LIGHTING', selectedLightingId);
   }, [selectedLightingId]);
 
   const styleReferenceHint = useMemo(() => {
@@ -1281,27 +1290,39 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     [modelId]
   );
   const currentModelEta = formatSmartModelEta(currentSmartModelCandidate?.eta);
+  // What Auto would use: among models with a key, so the name and the price are known before the click (audit F-0211).
+  const pickAutoImage = (text: string, hasReferences: boolean) => pickWithKeys(
+    MODEL_OPTIONS.filter((option) => option.id !== 'auto' && option.id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(option.id)),
+    (available) => pickImageModel({ prompt: text, hasReferences }, available, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')),
+    'picture',
+    { everyKeyIsThere: billingMode === 'hosted' },
+  );
+  let autoImagePreview: ImageModelId | null = null;
+  if (modelId === 'auto') {
+    try { autoImagePreview = pickAutoImage(prompt, activeReferenceSource.length > 0).model; } catch { autoImagePreview = null; }
+  }
+  const pricedModelId: ImageModelId = autoImagePreview ?? modelId;
   const generationCostEstimate = useMemo(() => {
-    const pricing = IMAGE_MODEL_PRICING[modelId];
+    const pricing = pricedModelId === 'auto' ? undefined : IMAGE_MODEL_PRICING[pricedModelId];
     if (!pricing) return null;
     let units = 1;
-    if (modelId === 'gemini-flash') {
+    if (pricedModelId === 'gemini-flash') {
       units = imageSize === '4K' ? 16 : imageSize === '2K' ? 4 : 1;
-    } else if (modelId === 'nano-banana-2-fal' || modelId === 'nano-banana-2-fal-edit') {
+    } else if (pricedModelId === 'nano-banana-2-fal' || pricedModelId === 'nano-banana-2-fal-edit') {
       units = imageSize === '4K' ? 2 : imageSize === '2K' ? 1.5 : 1;
-    } else if (modelId === 'gemini-pro') {
+    } else if (pricedModelId === 'gemini-pro') {
       units = imageSize === '4K' ? 1.6 : imageSize === '2K' ? 1.3 : 1;
-    } else if (modelId === 'seedream') {
+    } else if (pricedModelId === 'seedream') {
       units = imageSize === '4K' ? 1.5 : 1;
-    } else if (modelId === 'wan-v27-image-pro-replicate') {
+    } else if (pricedModelId === 'wan-v27-image-pro-replicate') {
       units = imageSize === '4K' ? 1.8 : imageSize === '2K' ? 1.25 : 1;
-    } else if (modelId === 'qwen-21-fal' || modelId === 'qwen-21-fal-edit') {
+    } else if (pricedModelId === 'qwen-21-fal' || pricedModelId === 'qwen-21-fal-edit') {
       // $0.02 per output megapixel, rounded up: ~1 MP at 1K, ~2.4 MP (billed 3) at 2K.
       units = imageSize === '1K' ? 1 : 3;
-    } else if (modelId === 'flux-3-fal' || modelId === 'flux-3-fal-edit') {
+    } else if (pricedModelId === 'flux-3-fal' || pricedModelId === 'flux-3-fal-edit') {
       // $0.048 at 1K, $0.10 at 2K, $0.607 at 4K (per image).
       units = imageSize === '4K' ? 12.6 : imageSize === '2K' ? 2.1 : 1;
-    } else if (modelId === 'flux-3-klein-fal' || modelId === 'flux-3-klein-fal-edit') {
+    } else if (pricedModelId === 'flux-3-klein-fal' || pricedModelId === 'flux-3-klein-fal-edit') {
       units = imageSize === '4K' ? 4 : imageSize === '2K' ? 1.55 : 1;
     }
     return estimateGenerationCost({
@@ -1311,10 +1332,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       model: pricing.model,
       units,
     });
-  }, [modelId, imageSize, costRates]);
+  }, [pricedModelId, imageSize, costRates]);
   const generationCostDetail = useMemo(() => {
     if (endpointChoice) return `Sent to your endpoint ${endpointChoice.endpoint.label}. The editor does not know its price.`;
     if (modelId === 'comfyui' || LOCAL_IMAGE_MODEL_IDS.has(modelId)) return 'Runs on your computer; not billed. Download the model in Local AI first.';
+    if (modelId === 'auto' && !autoImagePreview) return 'Auto needs a key for one of its models. Add one in Settings → AI providers.';
+    if (modelId === 'auto') return `Auto would use ${MODEL_OPTIONS.find((option) => option.id === autoImagePreview)?.label || autoImagePreview} for this prompt.`;
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
     if (modelId === 'firered') return 'FireRed is a reference-first edit model and needs at least one context or moodboard image.';
     if (modelId === 'gemini-flash' && imageSize !== '1K') return `${imageSize} render applies a large output-token multiplier for Nano Banana 2.`;
@@ -1327,7 +1350,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     if (modelId === 'seedream' && imageSize === '4K') return '4K generation uses higher compute than 2K.';
     if (modelId === 'gemini-pro' && imageSize !== '1K') return `${imageSize} render applies a higher compute multiplier.`;
     return `Based on ${formatUnitSummary(generationCostEstimate.units, generationCostEstimate.unitLabel)}.`;
-  }, [generationCostEstimate, imageSize, modelId]);
+  }, [autoImagePreview, generationCostEstimate, imageSize, modelId]);
 
   const normalizeComfyUrl = (value: string) => value.trim().replace(/\/+$/, '');
   const normalizeAdapterName = (value: string, fallback: string) =>
@@ -1700,20 +1723,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   }, [moodboard]);
 
   useEffect(() => {
-    return () => {
-      moodboardRef.current.forEach((item) => URL.revokeObjectURL(item.url));
-    };
-  }, []);
-
-  useEffect(() => {
     contextRef.current = contextReferences;
   }, [contextReferences]);
-
-  useEffect(() => {
-    return () => {
-      contextRef.current.forEach((item) => URL.revokeObjectURL(item.url));
-    };
-  }, []);
 
   useEffect(() => {
     if (!isComfyUi) return;
@@ -2508,6 +2519,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const handleStartLoraTraining = async () => {
     setTrainerIsRunning(true);
     setTrainerStatus('Starting LoRA training...');
+    await takeHandSpend('replicate');
     try {
       const training = await startFastFluxLoraTraining({
         destination: trainerDestination,
@@ -2590,6 +2602,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       ...prev,
     ]);
     setStatus('Generating image...');
+    await takeHandSpend(modelId);
     try {
       setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'running' } : job)));
       const hasGeminiKey = Boolean(process.env.API_KEY || localStorage.getItem('gemini_api_key'));
@@ -2635,9 +2648,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           ? effectiveAspectRatio
           : '16:9'
       ) as '21:9' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
-      const autoPick = modelId === 'auto'
-        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
-        : null;
+      const autoPick = modelId === 'auto' ? pickAutoImage(finalPrompt, referenceImages.length > 0) : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${modelOptions.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
@@ -3198,10 +3209,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         default:
           throw new Error('Unsupported model selection.');
       }
-      const modelLabel = modelOptions.find((option) => option.id === modelId)?.label;
+      // The model that really made it, not "Auto" (audit F-0211).
+      const modelLabel = modelOptions.find((option) => option.id === resolvedModelId)?.label;
       const itemWithMeta = { ...item, generatedBy: modelLabel, prompt: shapedPrompt };
       onAddGeneratedMedia(itemWithMeta);
-      { const evidenceRecord = findModelCapability(modelId, 'image-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'text-to-image', outputType: 'image', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
+      { const evidenceRecord = findModelCapability(resolvedModelId, 'image-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'text-to-image', outputType: 'image', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setGenerationHistory((prev) => [
         {

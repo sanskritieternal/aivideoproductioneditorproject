@@ -1,3 +1,4 @@
+import { keepJob, retryCheck } from './paidJobs.ts';
 import type { MediaItem } from '../types';
 import type { CustomVideoAdapterConfig, CustomVideoInput } from './customVideoAdapter.ts';
 import { localAiBridge, localHttp } from './localLlmService.ts';
@@ -50,7 +51,9 @@ export const generateVeoStudioVideo = async (
   const sleep = options.sleep || ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const headers = { 'X-API-Key': config.authValue };
   const json = async (path: string, body?: unknown): Promise<VeoJob> => {
-    const response = await http(resolveCustomVideoUrl(config.baseUrl, path), { headers, body, timeoutMs: customVideoRequestTimeoutMs(config) });
+    const send = () => http(resolveCustomVideoUrl(config.baseUrl, path), { headers, body, timeoutMs: customVideoRequestTimeoutMs(config) });
+    // Only a status check is repeated; a submit that fails is never sent twice.
+    const response = body === undefined ? await retryCheck(send, { sleep }) : await send();
     if (!response.ok) throw new Error(`VEO Studio returned HTTP ${response.status}. Check the API Engine and account availability.`);
     try { return JSON.parse(response.text); } catch { throw new Error('VEO Studio returned invalid JSON.'); }
   };
@@ -62,15 +65,17 @@ export const generateVeoStudioVideo = async (
   });
   const id = job.job_id || input.resumeJobId;
   if (!id || typeof id !== 'string') throw new Error('VEO Studio did not return a job ID.');
+  const kept = keepJob({ provider: 'veo-studio', id, model: 'veo-studio', media: 'video', label: input.prompt, statusUrl: resolveCustomVideoUrl(config.baseUrl, `jobs/${encodeURIComponent(id)}`) });
+  try {
   for (let attempt = 0; job.done !== true && attempt < (config.maxPolls ?? 120); attempt++) {
     if (options.isCancelled?.()) throw new Error('Cancelled.');
-    if (['failed', 'cancelled', 'partial'].includes(job.status || '')) throw new Error(job.error || `VEO Studio job ${job.status}.`);
+    if (['failed', 'cancelled', 'partial'].includes(job.status || '')) { kept.done(); throw new Error(job.error || `VEO Studio job ${job.status}.`); }
     options.onProgress?.(`VEO Studio job ${id}: ${job.status || 'queued'} (${attempt + 1}/${config.maxPolls ?? 120})`);
     await sleep(config.pollIntervalMs ?? 15000);
     job = await json(`jobs/${encodeURIComponent(id)}`);
   }
   if (job.done !== true) throw new Error(`VEO Studio job ${id} is still running. The polling limit was reached; check it in VEO Studio before submitting again.`);
-  if (job.success !== true) throw new Error(job.error || 'VEO Studio generation failed.');
+  if (job.success !== true) { kept.done(); throw new Error(job.error || 'VEO Studio generation failed.'); }
   const result = job.results?.find((item) => item.download_url && (!item.status || item.status === 'completed'));
   if (!result?.download_url) throw new Error('VEO Studio completed without a downloadable video.');
   options.onProgress?.('Downloading VEO Studio video…');
@@ -82,6 +87,7 @@ export const generateVeoStudioVideo = async (
   const bytes = Uint8Array.from(atob(downloaded.base64), (character) => character.charCodeAt(0));
   if (!bytes.length) throw new Error('VEO Studio returned an empty video.');
   const extension = mimeType === 'video/webm' ? 'webm' : mimeType === 'video/quicktime' ? 'mov' : 'mp4';
+  kept.done();
   return { id: `veo-studio-${id}`, name: `veo_studio_${id}.${extension}`, type: 'video', source: 'generated',
     generatedBy: 'VEO Studio', prompt: input.prompt, duration,
     // Keep the downloaded bytes fetchable until the project collector has copied them to disk.
@@ -89,4 +95,10 @@ export const generateVeoStudioVideo = async (
     // which made successful VEO jobs impossible to save after generation.
     url: `data:${mimeType};base64,${downloaded.base64}`,
   };
+  } catch (error) {
+    if (error instanceof Error && !error.message.includes(id)) error.message = `${error.message} (VEO Studio job ${id}; fetch it from the Activity panel)`;
+    throw error;
+  } finally {
+    kept.stop();
+  }
 };

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { RecentProject } from '../types';
 import { statProjectSummary, selectProjectFolder } from '../services/projectService';
 import { FolderIcon, AddIcon, SearchIcon, TrashIcon, EditIcon, DuplicateIcon, CheckCircleIcon, XIcon } from '../components/icons';
@@ -113,11 +114,13 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [duplicating, setDuplicating] = useState<string | null>(null);
     const [duplicateNote, setDuplicateNote] = useState<{ path: string; message: string; failed: boolean } | null>(null);
     const [newProjectOpen, setNewProjectOpen] = useState(false);
+    const newProjectRef = useRef<HTMLDivElement>(null);
     const [newProjectName, setNewProjectName] = useState('');
     const [newProjectStartIn, setNewProjectStartIn] = useState<'PROJECT' | 'MICRODRAMA' | 'NODES'>('PROJECT');
     const [newProjectAutonomous, setNewProjectAutonomous] = useState(false);
     const [newProjectVoice, setNewProjectVoice] = useState<'ask' | 'provider' | 'model'>('ask');
     const [creatingProject, setCreatingProject] = useState(false);
+    useDialogFocus(newProjectRef, newProjectOpen, () => { if (!creatingProject) setNewProjectOpen(false); });
     const [createError, setCreateError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -587,7 +590,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
 
             {newProjectOpen && (
                 <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6" onClick={creatingProject ? undefined : () => setNewProjectOpen(false)}>
-                    <div className="border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ background: 'var(--app-card)', borderColor: 'var(--app-border)' }} onClick={(event) => event.stopPropagation()}>
+                    <div ref={newProjectRef} role="dialog" aria-modal="true" aria-label="New project" className="border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ background: 'var(--app-card)', borderColor: 'var(--app-border)' }} onClick={(event) => event.stopPropagation()}>
                         <div className="p-4 border-b" style={{ borderColor: 'var(--app-border)' }}>
                             <div className="font-bold" style={cellStyle}>New project</div>
                             <div className="text-xs" style={mutedStyle}>Name it, then choose where to save it.</div>

@@ -1,4 +1,5 @@
 /** Avatar page, Swap character: a saved character takes the place of a person in a clip (plan 103, ADD-02). */
+import { takeHandSpend } from '../../services/spendGuard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AvatarProfile, MediaItem, ReferenceItem } from '../../types';
 import LikenessConsentCard from '../../components/LikenessConsentCard';
@@ -110,18 +111,21 @@ const SwapTab: React.FC<Props> = ({ seed, mediaItems, references, avatars, onAdd
     const onTake = upload?.onTake;
     setBusy('Starting…');
     setResult(null);
-    runCharacterSwap({
+    takeHandSpend('fal').then(() => runCharacterSwap({
       source: { name: video.name, url: video.url, start, seconds, ...(bin && !upload ? { mediaId: bin.id } : {}) },
       people, modelId, resolution, prompt, pieces, cuts, consent: consent.consent,
       onStatus: (message) => { if (alive.current) setBusy(message); },
-    })
+    }))
       .then((item) => {
         onAddGeneratedMedia?.(item);
         const taken = onTake?.(item) ?? false;
         notify(`The swap is done. "${item.name}" is in the Media Bin${taken ? ' and is a new take of the shot' : ''}.`, { tone: 'success' });
         if (alive.current) setResult({ item, before });
       })
-      .catch((error) => notify(`The swap failed: ${error instanceof Error ? error.message : String(error)}`, { tone: 'error' }))
+      .catch((error) => {
+        (error as { parts?: MediaItem[] })?.parts?.forEach((part) => onAddGeneratedMedia?.(part));
+        notify(`The swap failed: ${error instanceof Error ? error.message : String(error)}`, { tone: 'error' });
+      })
       .finally(() => { if (alive.current) setBusy(''); });
   };
 

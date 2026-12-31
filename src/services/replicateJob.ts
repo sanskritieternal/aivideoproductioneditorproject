@@ -3,7 +3,7 @@
  * picked up later. Every prediction is billed when it is made, so a second request goes out only when the first one certainly made no job.
  */
 import { isProviderCancel } from './providerAbort.ts';
-import { findPendingJob, forgetJob, rememberJob, requestKey, unfinishedJob } from './providerJobLedger.ts';
+import { findPendingJob, forgetJob, rememberJob, requestKey, unfinishedJob, watchJob } from './providerJobLedger.ts';
 
 /** An answer from Replicate (or the team proxy in front of it) with its HTTP status. */
 export class ReplicateHttpError extends Error {
@@ -110,6 +110,7 @@ export const runReplicateJob = async (options: {
 
   const follow = async (id: string, url: string): Promise<Finished> => {
     watched.add(id);
+    const release = watchJob(key);
     try {
       const finished = await waitForJob(url, transport, maxChecks, isCancelled);
       if (!finished) throw unfinishedJob('Replicate', id, 'It was not sent again. Try the same request again later to pick up its result.', key);
@@ -120,6 +121,7 @@ export const runReplicateJob = async (options: {
       throw error;
     } finally {
       watched.delete(id);
+      release();
     }
   };
 
@@ -140,4 +142,32 @@ export const runReplicateJob = async (options: {
   const finished = await follow(id, url);
   if ('output' in finished) return finished.output;
   throw finished.error;
+};
+
+/** How many pictures a request carries, whatever the model calls the field. */
+const PICTURE_FIELDS = ['image', 'image_input', 'image_urls', 'input_image', 'input_images', 'reference_images', 'images', 'start_image', 'first_frame_image', 'end_image', 'last_frame'];
+const pictureCount = (payload: Record<string, unknown>): number =>
+  PICTURE_FIELDS.reduce((sum, key) => sum + (Array.isArray(payload[key]) ? (payload[key] as unknown[]).length : payload[key] ? 1 : 0), 0);
+
+/** The things a person chose, each under any of the names a model takes it by. */
+const CHOICES: Array<(payload: Record<string, unknown>) => boolean> = [
+  (p) => Boolean(p.aspect_ratio || p.aspectRatio || p.ratio || p.size || (p.width && p.height)),
+  (p) => Boolean(p.duration || p.duration_seconds || p.seconds),
+  (p) => Boolean(p.resolution || p.image_size || p.size),
+  (p) => p.generate_audio === false,
+  (p) => Boolean(p.lora || p.lora_weights || p.lora_url),
+];
+
+/** Whether `next` still asks for all that `full` asks for: the same pictures, shape, length, size and sound (audit F-0395). */
+export const keepsRequest = (full: Record<string, unknown>, next: Record<string, unknown>): boolean =>
+  pictureCount(next) >= pictureCount(full) && CHOICES.every((has) => !has(full) || has(next));
+
+/** The shapes worth trying: those that send everything the first one does. A reduced request is never sent by itself. */
+export const keepingRequest = <T extends Record<string, unknown>>(payloads: T[]): T[] => payloads.filter((payload) => keepsRequest(payloads[0], payload));
+
+/** The next shape after a refusal, or the provider's refusal itself when that shape would leave something out. */
+export const sameRequest = <T extends Record<string, unknown>>(error: unknown, full: Record<string, unknown>, next: T): T => {
+  nextShapeOnly(error);
+  if (!keepsRequest(full, next)) throw error;
+  return next;
 };

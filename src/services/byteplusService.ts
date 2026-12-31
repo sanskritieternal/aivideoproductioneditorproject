@@ -36,7 +36,7 @@ export const generateVideoWithByteplus = async (model: ByteplusVideoModelId, pro
   };
   const seconds = Number(buildByteplusVideoRequest(model, prompt, options).duration) || spec.minDuration;
   opts.onProgress?.(`Sending to ${spec.label}…`);
-  const fetchImpl: ByteplusFetch = (url, init) => providerFetch(url, init);
+  const fetchImpl: ByteplusFetch = (url, init) => providerFetch(url, { ...init, signal: opts.usage?.signal });
   const remote = await runByteplusVideo({ apiKey, model, prompt, options, fetchImpl });
   // The finished video is held by BytePlus for a short time only, so it is copied here; if the copy fails the address itself is used.
   let url = remote;

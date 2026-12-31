@@ -75,7 +75,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
     useSyncExternalStore(subscribeRate, rateSnapshot, rateSnapshot);
     const {
         mediaItems, timelineClips, timelineTracks, activeTrackId, selectedClipId, playheadPosition, isPlaying, waveformCache, trimMode,
-        onSelectClip, onBatchUpdateClips, onTrimModeChange, onPlayheadUpdate, onTogglePlayback, onAddTrack, onSetActiveTrack, onDropMedia,
+        onDeleteClip, onRippleDeleteClip, onSelectClip, onBatchUpdateClips, onTrimModeChange, onPlayheadUpdate, onTogglePlayback, onAddTrack, onSetActiveTrack, onDropMedia,
     } = props;
 
     const [ui, setUi] = useState<CutUiState>(loadState);
@@ -143,7 +143,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         onBatchUpdateClips(result.clips);
         onSelectClip(result.selectId);
         if (typeof result.playhead === 'number') onPlayheadUpdate(result.playhead);
-        say(label);
+        say(result.note ? `${label}. ${result.note}` : label);
         return true;
     }, [onBatchUpdateClips, onSelectClip, onPlayheadUpdate, say]);
 
@@ -315,6 +315,8 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
     };
     const commandsRef = useRef(commands);
     commandsRef.current = commands;
+    const deleteRef = useRef({ clipId: selectedClipId, remove: onDeleteClip, ripple: onRippleDeleteClip });
+    deleteRef.current = { clipId: selectedClipId, remove: onDeleteClip, ripple: onRippleDeleteClip };
 
     /* ─── Trim drags from the detail timeline ─── */
 
@@ -451,6 +453,16 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
                 case key === 'F12': claim(); run.placeOnTop(); return;
                 case key === 'F11' && event.shiftKey: claim(); run.sourceOverwrite(); return;
                 case lower === 'r' && event.shiftKey: claim(); onTrimModeChange('roll'); return;
+                case lower === 'v': claim(); onTrimModeChange('normal'); return;
+                case lower === 'r': claim(); onTrimModeChange('ripple'); return;
+                case lower === 'y': claim(); onTrimModeChange('slip'); return;
+                case lower === 'u': claim(); onTrimModeChange('slide'); return;
+                case key === 'Delete' || key === 'Backspace': {
+                    const { clipId, remove, ripple } = deleteRef.current;
+                    const run = event.shiftKey ? ripple : remove;
+                    if (clipId && run) { claim(); run(); }
+                    return;
+                }
                 case key === '\\': claim(); run.quickTransition('dissolve'); return;
                 default: return;
             }
@@ -662,6 +674,8 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
                 <span className="cutp-sep" />
                 <TrimToolIcon className="w-4 h-4 cutp-dim" />
                 <div className="cutp-seg" role="tablist" aria-label="Trim tool">
+                    <button type="button" className="cutp-btn" disabled={!selectedClipId || !onDeleteClip} onClick={() => onDeleteClip?.()} title="Delete the selected clip (Delete)" data-automation-id="cut-delete">Delete</button>
+                    <button type="button" className="cutp-btn" disabled={!selectedClipId || !onRippleDeleteClip} onClick={() => onRippleDeleteClip?.()} title="Delete and close the gap (Shift+Delete)" data-automation-id="cut-ripple-delete">Ripple delete</button>
                     {TOOLS.map((entry) => (
                         <button key={entry.mode} type="button" role="tab" aria-selected={trimMode === entry.mode} className={`cutp-btn ${trimMode === entry.mode ? 'cutp-btn--on' : ''}`} onClick={() => onTrimModeChange(entry.mode)} title={`${entry.hint} (${entry.key})`} data-automation-id={`cut-tool-${entry.mode}`}>
                             {entry.label}

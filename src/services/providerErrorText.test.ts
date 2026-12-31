@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { explainFailure, readableProviderError, shotFailureMessage, READABLE_ERROR_MAX } from './providerErrorText.ts';
+import { explainFailure, readableProviderError, shotFailureMessage, READABLE_ERROR_MAX , chargeNote } from './providerErrorText.ts';
 
 test("a child-safety refusal says what it is and drops the advice about references and sketches", () => {
   const raw = 'The prompt or image involves a minor (a child or teenager). (PUBLIC_ERROR_MINOR)';
@@ -84,4 +84,11 @@ test('a missing key is named as such, not as an unknown cause', () => {
   const advice = explainFailure('API Key is missing. Please enter your Google Gemini API Key in the settings.');
   assert.equal(advice.title, 'Key missing');
   assert.match(advice.nextStep, /Settings/);
+});
+
+test('a failure says whether it cost money only as far as that is known (audit WP-42)', () => {
+  assert.equal(chargeNote('The fal.ai API key is missing.'), 'Nothing was charged.');
+  assert.equal(chargeNote('HTTP 401 unauthorized'), 'Nothing was charged.');
+  assert.match(chargeNote('The video did not finish before the polling limit was reached.'), /may have been charged/);
+  assert.match(chargeNote('something odd happened'), /may have been charged/);
 });

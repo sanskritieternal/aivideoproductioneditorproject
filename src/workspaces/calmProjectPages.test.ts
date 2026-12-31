@@ -36,7 +36,7 @@ const PAGES: Record<string, { file: string; parts: string[]; controls: string[] 
   Library: {
     file: 'src/workspaces/AssetLibraryWorkspace.tsx',
     parts: ['ActionBar', 'EmptyState'],
-    controls: ['Upload files', 'Recent first', 'Thumbnail size', 'Unsplash stock', 'Asset packs', 'Quick look', 'Edit in Photo', 'Open in Edit', 'Download', 'Clear search', 'Sources', 'Save a project to grow the library'],
+    controls: ['Upload files', 'Recent first', 'Thumbnail size', 'Unsplash stock', 'Asset packs', 'Quick look', 'Edit in Photo', 'Open in Composite', 'Download', 'Clear search', 'Sources', 'Save a project to grow the library'],
   },
   'Brand Kit': {
     file: 'src/workspaces/BrandKitWorkspace.tsx',

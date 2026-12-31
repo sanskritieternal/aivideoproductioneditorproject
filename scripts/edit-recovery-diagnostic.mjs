@@ -255,7 +255,8 @@ export async function runDiagnostic(options = {}) {
           await saveProjectToFolder(folder, trimmedSnapshot(), 'Edit recovery diagnostic');
         } else if (scenario === 'rename-fails') {
           fsPromises.rename = async (from, to) => {
-            if (String(to).endsWith('project.json')) throw new Error('simulated: the save was interrupted after the old project file was removed');
+            // Only a refusal from Windows removes the old file before renaming (audit F-0439), so that is what is simulated.
+            if (String(to).endsWith('project.json')) throw Object.assign(new Error('simulated: the save was interrupted after the old project file was removed'), { code: 'EPERM' });
             return realRename(from, to);
           };
           let interrupted = false;

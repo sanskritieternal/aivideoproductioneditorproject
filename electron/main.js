@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage, Menu, Tray } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -21,11 +21,13 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 let studioWindow = null;
+let revealStudio = () => {};
 // Every renderer-facing IPC handler, including handlers registered by modules,
 // must originate from the Studio main frame. Helper and provider windows are untrusted.
-require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents);
+require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents, (sender) => Boolean(runHost?.isWorker(sender)));
 app.on('second-instance', () => {
   if (!studioWindow || studioWindow.isDestroyed()) return createWindow();
+  revealStudio();
   if (studioWindow.isMinimized()) studioWindow.restore();
   studioWindow.show();
   studioWindow.focus();
@@ -61,6 +63,7 @@ const logProcessMetrics = (tag) => {
 const { pathToFileURL } = require('url');
 const { watchPageLoad } = require('./page-load-watch');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
+const { downloadWebPicture } = require('./web-picture');
 const { copyProjectAsset } = require('./project-asset-copy');
 const {
   PROJECT_FILE_NAME,
@@ -72,13 +75,14 @@ const {
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
 const comfyLaunchApproval = require('./comfyui-launch-approval');
+const { createCodeGate } = require('./code-run-approval');
 const { sensitiveReadReason } = require('./sensitive-paths');
 const { createSecretStore } = require('./secret-store');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { createDevServerLoader } = require('./dev-server-loader');
-const { unsafeToTrashReason } = require('./trash-guard');
+const { unsafeToTrashReason, knownFolders, foreignEntries } = require('./trash-guard');
 const { duplicateProjectFolder } = require('./project-duplicate');
 const { createRecentProjectsStore } = require('./recent-projects-store');
 const { redactSecrets } = require('./redactSecrets');
@@ -112,6 +116,10 @@ const {
 const fontList = require('font-list');
 const midjourneyAgent = require('./midjourney-agent');
 const localAgents = require('./local-agents');
+const localOnly = require('./local-only');
+const { withProjectId } = require('./project-id');
+const { createRunHost } = require('./run-host');
+const { createRunClose } = require('./run-close');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
@@ -143,6 +151,23 @@ const ensureProjectFolders = async (rootPath) => {
   await Promise.all(
     PROJECT_FOLDERS.map((folder) => fs.mkdir(path.join(rootPath, folder), { recursive: true }))
   );
+};
+
+// Background runs (plan 109). A run window is the same app, hidden, working on the project as it was when the run started.
+let runHost = null;
+const fromRunWindow = (event) => Boolean(runHost && runHost.isWorker(event.sender));
+const createWorkerWindow = (runId) => {
+  const win = new BrowserWindow({
+    show: false, width: 1400, height: 900,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, nodeIntegration: false, contextIsolation: true, webSecurity: true, backgroundThrottling: false },
+  });
+  const url = new URL(studioWindow.webContents.getURL());
+  url.search = `?run=${runId}`;
+  url.hash = '';
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  void win.loadURL(url.toString()).catch((error) => writeDiagnostics(`run window: ${error.message}`));
+  return win;
 };
 
 function createWindow() {
@@ -183,8 +208,44 @@ function createWindow() {
   });
   ipcMain.removeAllListeners('app:readyToClose');
   ipcMain.on('app:readyToClose', () => quitCoordinator.confirmReady());
+  // A long save, or a question to the user, holds the timeout: see quitCoordinator.js.
+  ipcMain.removeAllListeners('app:stillClosing');
+  ipcMain.on('app:stillClosing', () => quitCoordinator.keepWaiting());
+  ipcMain.removeAllListeners('app:closeCancelled');
+  // Runs still working: ask whether they go on behind a tray icon (plan 109).
+  const runClose = createRunClose({
+    busy: () => Boolean(runHost?.engine.busy()),
+    ask: async () => {
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'question', buttons: ['Keep running in the background', 'Quit', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true,
+        message: 'Runs are still working.',
+        detail: 'Keep them running behind an icon near the clock, or quit. After quitting they show as interrupted, and nothing more is sent until you resume them.',
+      });
+      return ['keep', 'quit', 'cancel'][response] || 'cancel';
+    },
+    hide: () => win.hide(),
+    show: () => { if (!win.isDestroyed()) { win.show(); win.focus(); } },
+    close: () => { if (!win.isDestroyed()) win.close(); },
+    makeTray: ({ open, quit }) => {
+      const tray = new Tray(path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'));
+      tray.setToolTip('Video editor: runs are working');
+      tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open the editor', click: open }, { label: 'Quit', click: quit }]));
+      tray.on('click', open);
+      return tray;
+    },
+  });
+  revealStudio = runClose.reveal;
+  ipcMain.on('app:closeCancelled', () => { runClose.reset(); quitCoordinator.cancel(); });
+  ipcMain.removeHandler('app:askClose');
+  ipcMain.handle('app:askClose', async (_event, { message, detail }) => {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Save', 'Close anyway', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true,
+      message: String(message || ''), detail: String(detail || ''),
+    });
+    return ['save', 'close', 'cancel'][response] || 'cancel';
+  });
   win.on('close', (event) => {
-    if (!quitCoordinator.requestClose()) event.preventDefault();
+    if (runClose.intercept() || !quitCoordinator.requestClose()) event.preventDefault();
   });
 
   win.on('closed', () => {
@@ -194,6 +255,12 @@ function createWindow() {
     if (process.platform !== 'darwin') app.quit();
   });
   win.setMenuBarVisibility(false);
+  // The default menu keeps Ctrl+W (close the window) and Ctrl+R (reload) active while hidden, which drops work (audit F-0047).
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    { role: 'editMenu' },
+    { label: 'View', submenu: [{ role: 'toggleDevTools' }, { role: 'togglefullscreen' }] },
+  ]));
 
   // If the renderer process dies (crash, OOM-kill, etc.) Electron leaves the
   // BrowserWindow on screen with no content process feeding it frames, which
@@ -297,17 +364,15 @@ function createWindow() {
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   win.webContents.on('zoom-changed', resetZoom);
 
+  // Ctrl +, - and 0 are left to the pages, which have their own zoom with them (audit F-0427): the application menu has
+  // no zoom items, so the window itself does not zoom. A pinch is still stopped.
   win.webContents.on('before-input-event', (event, input) => {
-    const isZoomShortcut =
-      (input.control || input.meta) &&
-      !input.alt &&
-      (input.key === '+' || input.key === '=' || input.key === '-' || input.key === '0');
     const isPinchGesture =
       input.type === 'gesturePinchBegin' ||
       input.type === 'gesturePinchUpdate' ||
       input.type === 'gesturePinchEnd';
 
-    if (isZoomShortcut || isPinchGesture) {
+    if (isPinchGesture) {
       event.preventDefault();
       resetZoom();
     }
@@ -415,7 +480,8 @@ ipcMain.handle('project:selectFile', async () => {
 });
 
 ipcMain.handle('project:probe', async (_event, { folderPath }) => {
-  const exists = fsSync.existsSync(projectFilePath(folderPath));
+  // A project that only has its backup left is still a project: it can be recovered, and must not be written over.
+  const exists = fsSync.existsSync(projectFilePath(folderPath)) || fsSync.existsSync(projectBackupFilePath(folderPath));
   return { exists };
 });
 
@@ -425,7 +491,9 @@ ipcMain.handle('project:init', async (_event, { folderPath }) => {
   return { ok: true };
 });
 
-ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) => {
+ipcMain.handle('project:save', async (event, { folderPath, project, assets, expect }) => {
+  // A run window never writes the project: its results reach it through the editor window.
+  if (fromRunWindow(event)) return { ok: true, missing: [] };
   localAgents.noteProjectFolder(folderPath);
   await ensureProjectFolders(folderPath);
 
@@ -442,8 +510,18 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
     }
   }
 
-  await writeProjectJsonAtomic(folderPath, project);
-  return { ok: true };
+  await writeProjectJsonAtomic(folderPath, withProjectId(projectFilePath(folderPath), project));
+  // Files the project points at that this save did not write: say which are no longer there.
+  const missing = [];
+  for (const relativePath of Array.isArray(expect) ? expect : []) {
+    try { await fs.access(resolveProjectPath(folderPath, relativePath)); } catch { missing.push(relativePath); }
+  }
+  return { ok: true, missing };
+});
+
+ipcMain.handle('project:downloadPicture', async (_event, { url }) => {
+  const { bytes, mime } = await downloadWebPicture(String(url || ''));
+  return { data: bytes, mime };
 });
 
 // API keys and cloud tokens, encrypted with the OS credential store (see secret-store.js). The page loads them once at start.
@@ -455,8 +533,8 @@ const secrets = () => {
 ipcMain.handle('secrets:available', async () => secrets().available());
 // managedActive is set once at start-up, so the page cannot switch managed mode off and then read the keys in the same run.
 ipcMain.handle('secrets:loadAll', async () => keyInjection.secretsForPage(secrets().loadAll(), managedActive));
-ipcMain.handle('secrets:set', async (_event, { name, value }) => { if (keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
-ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:set', async (event, { name, value }) => { if (fromRunWindow(event) || keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:remove', async (event, { name }) => { if (fromRunWindow(event)) return { ok: true }; secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
 ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value))));if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
 
 // Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
@@ -518,7 +596,8 @@ ipcMain.handle('project:mediaRelinkApply', async (_event, { folderPath, pairs })
 // Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
 ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
 
-ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason, minIntervalMs }) => {
+ipcMain.handle('project:historySnapshot', async (event, { folderPath, reason, minIntervalMs }) => {
+  if (fromRunWindow(event)) return { ok: true, snapshot: null };
   const raw = await fs.readFile(projectFilePath(folderPath), 'utf8');
   await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
   const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual', minIntervalMs: Math.max(0, Math.min(Number(minIntervalMs) || 0, 24 * 60 * 60 * 1000)) });
@@ -536,13 +615,17 @@ ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) =>
   } catch {
     // A missing or damaged current file has nothing worth keeping; the backup copy still exists.
   }
-  await writeProjectJsonAtomic(folderPath, restored);
+  await writeProjectJsonAtomic(folderPath, withProjectId(projectFilePath(folderPath), restored));
   return { ok: true };
 });
 
-ipcMain.handle('project:load', async (_event, { folderPath }) => {
-  localAgents.noteProjectFolder(folderPath);
-  const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
+ipcMain.handle('project:load', async (event, { folderPath, listing }) => {
+  // Reading another project to list its pictures does not make it the agents' folder (audit F-0465).
+  if (!listing) localAgents.noteProjectFolder(folderPath);
+  const snapshot = runHost?.snapshotFor(event.sender);
+  const { project, recovery } = snapshot && path.resolve(snapshot.folderPath) === path.resolve(folderPath)
+    ? { project: JSON.parse(await fs.readFile(snapshot.file, 'utf8')), recovery: null }
+    : await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
     ...item,
@@ -616,6 +699,15 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
   return { ok: true };
 });
 
+// A file on disk is copied into the project here: a large video read into the page can't be turned into text (audit F-0036).
+ipcMain.handle('project:copyProjectFile', async (_event, { folderPath, relativePath, sourcePath }) => {
+  const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
+  await assertNotSensitivePath(sourcePath);
+  if (await copyProjectAsset(sourcePath, targetPath) === 'missing') throw new Error('The file to copy was not found.');
+  return { ok: true };
+});
+
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   await assertNotSensitivePath(targetPath);
@@ -630,7 +722,7 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
   return { ok: true };
 });
 
-ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
+ipcMain.handle('project:trashFolder', async (event, { folderPath }) => {
   if (!folderPath || typeof folderPath !== 'string') {
     throw new Error('A project folder path is required.');
   }
@@ -649,6 +741,7 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
     { path: app.getAppPath(), label: 'the editor itself' },
     { path: app.getPath('userData'), label: "the editor's own data" },
     { path: app.getPath('home'), label: 'your user folder' },
+    ...knownFolders(app),
   ]);
   if (unsafe) throw new Error(unsafe);
   // Sanity-check it's actually a project folder before trashing it - this is
@@ -658,6 +751,17 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
     await fs.access(path.join(folderPath, PROJECT_FILE_NAME));
   } catch {
     throw new Error('That folder does not look like a project (no project.json found).');
+  }
+  // Other files in the folder would be moved along with the project: say which, and ask.
+  const others = foreignEntries(await fs.readdir(folderPath), PROJECT_FOLDERS);
+  if (others.length) {
+    const answer = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender), {
+      type: 'warning', buttons: ['Cancel', 'Move everything'], defaultId: 0, cancelId: 0, noLink: true,
+      title: 'Other files in this folder',
+      message: 'This folder also holds files that are not part of the project. They would be moved with it.',
+      detail: `${others.slice(0, 12).join('\n')}${others.length > 12 ? `\nand ${others.length - 12} more` : ''}`,
+    });
+    if (answer.response !== 1) throw new Error('Nothing was deleted. Use "Remove from list" to keep the files.');
   }
   // shell.trashItem() is documented to use the OS recycle bin, but verified
   // (2026-11-16) to sometimes delete the folder outright on this platform
@@ -780,14 +884,15 @@ ipcMain.handle('project:duplicateProject', async (_event, { folderPath }) => {
   if (unsafe) throw new Error('This project folder holds more than a project (a whole drive, your user folder or the editor itself), so it is not copied.');
   return duplicateProjectFolder(folderPath, {
     readProject: async (folder) => parseProjectJsonAsync(await fs.readFile(path.join(folder, PROJECT_FILE_NAME), 'utf8'), PROJECT_FILE_NAME),
-    writeProject: (folder, data) => writeProjectJsonAtomic(folder, data),
+    // A copy is another project: it gets its own id on its first save.
+    writeProject: (folder, data) => writeProjectJsonAtomic(folder, { ...data, projectId: undefined }),
   });
 });
 
 // A second copy of the recent-projects list in the editor's data folder (audit A-015), for when the page's own copy is lost.
 const recentProjectsStore = createRecentProjectsStore({ dir: app.getPath('userData') });
 ipcMain.handle('project:readRecentProjects', () => recentProjectsStore.read());
-ipcMain.handle('project:writeRecentProjects', async (_event, { projects }) => ({ ok: true, count: await recentProjectsStore.write(projects) }));
+ipcMain.handle('project:writeRecentProjects', async (event, { projects }) => (fromRunWindow(event) ? { ok: true, count: 0 } : { ok: true, count: await recentProjectsStore.write(projects) }));
 
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
@@ -1131,15 +1236,28 @@ ipcMain.handle('audioMastering:process', async (_event, payload) => {
   return runAudioMasteringProcess(payload);
 });
 
+let codeGate = null;
+const allowCode = (tool, payload, verb, always = false) => {
+  if (!codeGate) {
+    codeGate = createCodeGate({
+      store: comfyLaunchApproval.createApprovalStore(path.join(app.getPath('userData'), 'approved-code-folders.json')),
+      ask: async ({ message, detail }) => (await dialog.showMessageBox(studioWindow, { type: 'warning', buttons: ['Allow', 'Refuse'], defaultId: 1, cancelId: 1, noLink: true, title: 'Run code?', message, detail })).response === 0,
+    });
+  }
+  return codeGate({ tool, launch: { command: 'uv', args: [verb], cwd: String(payload?.repoPath || '') }, byAgent: Boolean(payload?.byAgent), always });
+};
+
 ipcMain.handle('corridorKey:status', async (_event, payload) => {
   return probeCorridorKeyEnvironment(payload);
 });
 
 ipcMain.handle('corridorKey:setup', async (_event, payload) => {
+  if (!await allowCode('CorridorKey setup', payload, 'sync', true)) return { ...await probeCorridorKeyEnvironment(payload), ready: false, error: 'Not started: you did not allow it.' };
   return setupCorridorKeyEnvironment(payload);
 });
 
 ipcMain.handle('corridorKey:process', async (_event, payload) => {
+  if (!await allowCode('CorridorKey', payload, 'run')) throw new Error('Not started: you did not allow it.');
   return runCorridorKeyProcess(payload);
 });
 
@@ -1222,10 +1340,12 @@ ipcMain.handle('surfaceMaps:status', async (_event, payload) => {
 });
 
 ipcMain.handle('surfaceMaps:setup', async (_event, payload) => {
+  if (!await allowCode('surface map setup', payload, 'sync', true)) return { ...await probeSurfaceMapEnvironment(payload), ready: false, error: 'Not started: you did not allow it.' };
   return setupSurfaceMapEnvironment(payload);
 });
 
 ipcMain.handle('surfaceMaps:process', async (_event, payload) => {
+  if (!await allowCode('surface map', payload, 'run')) throw new Error('Not started: you did not allow it.');
   return runSurfaceMapProcess(payload);
 });
 
@@ -1396,7 +1516,9 @@ ipcMain.handle('comfyui:clearLogs', async () => {
 });
 
 ipcMain.handle('networkProxy:config', (event) => {
-  if (!studioWindow || event.sender !== studioWindow.webContents || event.senderFrame !== studioWindow.webContents.mainFrame || !secureNetworkProxy) {
+  const trustedFrame = (studioWindow && event.sender === studioWindow.webContents && event.senderFrame === studioWindow.webContents.mainFrame)
+    || (fromRunWindow(event) && event.senderFrame === event.sender.mainFrame);
+  if (!trustedFrame || !secureNetworkProxy) {
     throw new Error('Desktop request bridge is unavailable to this frame.');
   }
   return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
@@ -1424,7 +1546,7 @@ const saveApprovedHosts = () => {
 const fromStudioFrame = (event) => Boolean(studioWindow && event.sender === studioWindow.webContents && event.senderFrame === studioWindow.webContents.mainFrame);
 
 ipcMain.handle('networkProxy:approvedHosts', (event) => {
-  if (!fromStudioFrame(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
+  if (!fromStudioFrame(event) && !fromRunWindow(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
   return { hosts: listApprovedHosts() };
 });
 
@@ -1460,10 +1582,14 @@ ipcMain.handle('networkProxy:removeHost', (event, payload) => {
 
 app.whenReady().then(async () => {
   writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
+  // Before anything can go online.
+  localOnly.install({ app, ipcMain, session });
   loadApprovedHosts();
   startKeyInjection();
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
+  runHost = createRunHost({ app, ipcMain, createWorkerWindow, editorWindow: () => studioWindow, projectFile: projectFilePath, log: writeDiagnostics });
+  runHost.recover();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
 
   app.on('activate', () => {

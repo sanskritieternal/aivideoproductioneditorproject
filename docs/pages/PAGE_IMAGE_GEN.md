@@ -12,6 +12,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 - **Director Mode**: turn a script or scene description into a shot list with **Auto-Direct Scene**.
 - Reuse library images as a reference, moodboard, relight source or check source.
 - Send a result to video with **Animate in Video Gen**.
+- With the model on **Auto**, the page says which model it would use and what it costs. Auto only uses models whose key you have added, and the picture is saved under the model that made it.
 
 ## Steps
 1. Open the **Generate** tab.
@@ -35,3 +36,4 @@ Use the Images page to make stills and reference pictures with AI models. Result
 - Nano Banana 3 makes 1K pictures, so **Output Size** is greyed out for it and only the aspect ratio can be chosen.
 - Under each finished picture, **Upscale to 8K** opens the Upscale page with that picture and the 8K UHD size (7680 x 4320) set. No picture engine makes 8K itself. It runs on the Upscale page and has its own cost. The button is not shown in Simple mode, which has no Upscale page.
 - Under each finished picture, **Convert to SVG** turns it into a vector picture with your fal.ai key. A small window asks **Standard** (Recraft, $0.01 a picture) or **Detailed** (Unlimited-SVG, billed by length). For Detailed you pick the most it may write (4,000, 10,000 or 30,720 tokens) and the window shows the most that can cost ($0.40, $1.00 or $3.07). When it is done it shows the real cost, and says so if the drawing may be cut off. The SVG is saved as a new picture in your library, named like the original, and the original is not changed. An SVG picture does not get the Convert or Upscale buttons. Without a fal.ai key the window says so. Prices are from fal's pages and have not been checked with a real conversion yet.
+- What you type and add on this page stays when you open another page, for each project. The text and choices also stay after a restart; added pictures and running jobs stay only until you close the app.

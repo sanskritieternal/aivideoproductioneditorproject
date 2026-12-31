@@ -8,6 +8,7 @@ const { captionFontsDir } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const ffmpegStatic = require('ffmpeg-static');
 const path = require('path');
+const { reserveOutputFile, reserveOutputFolder } = require('./export-output');
 const os = require('os');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -15,6 +16,7 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
 const { needsShaping, complexTextAss } = require('./complex-text');
+const { readTitleLayer, writeTitleSequence, buildTitleOverlay } = require('./title-layer');
 const delivery = require('./export-settings');
 const colorMatrix = require('./color-matrix');
 const exportGuard = require('./export-guard');
@@ -66,18 +68,21 @@ const FILM_LUT_DELTA = {
     'bleach-bypass': { brightness: -6, contrast: 24, saturate: -55, hueRotate: 0 },
 };
 
+// 0 is a real value (black and white, a look at 0 %); only a value that is missing or not a number takes the default (audit F-0029).
+const numberOr = (value, fallback) => (value === null || value === '' || !Number.isFinite(Number(value)) ? fallback : Number(value));
+
 const normalizeClipFilters = (filters) => {
     const normalized = { ...DEFAULT_CLIP_FILTERS, ...(filters || {}) };
-    normalized.brightness = clamp(Number(normalized.brightness) || 100, 0, 200);
-    normalized.contrast = clamp(Number(normalized.contrast) || 100, 0, 200);
-    normalized.saturate = clamp(Number(normalized.saturate) || 100, 0, 200);
+    normalized.brightness = clamp(numberOr(normalized.brightness, 100), 0, 200);
+    normalized.contrast = clamp(numberOr(normalized.contrast, 100), 0, 200);
+    normalized.saturate = clamp(numberOr(normalized.saturate, 100), 0, 200);
     normalized.hueRotate = Number(normalized.hueRotate) || 0;
     normalized.grain = clamp(Number(normalized.grain) || 0, 0, 100);
     normalized.halation = clamp(Number(normalized.halation) || 0, 0, 100);
     normalized.bloom = clamp(Number(normalized.bloom) || 0, 0, 100);
     normalized.vignette = clamp(Number(normalized.vignette) || 0, 0, 100);
     normalized.lut = typeof normalized.lut === 'string' ? normalized.lut : 'none';
-    normalized.lutIntensity = clamp(Number(normalized.lutIntensity) || 100, 0, 100);
+    normalized.lutIntensity = clamp(numberOr(normalized.lutIntensity, 100), 0, 100);
     return normalized;
 };
 
@@ -105,7 +110,7 @@ const getClipEffectLayers = (clip) => {
         .map((entry, index) => ({
             id: typeof entry.id === 'string' && entry.id ? entry.id : `fx-${index + 1}`,
             effect: entry.effect,
-            intensity: clamp(Number(entry.intensity ?? 100) || 100, 0, 100),
+            intensity: clamp(numberOr(entry.intensity ?? 100, 100), 0, 100),
             enabled: entry.enabled !== false,
         }))
         .filter((entry) => typeof entry.effect === 'string' && entry.effect.length > 0);
@@ -1330,7 +1335,8 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     // The text files of title clips live in the same kind of work folder and are named by their short names, for the same reason.
     const captionsDir = deliveryJob && deliveryJob.captions ? prepareCaptionsDir(deliveryJob.captions) : null;
     const lutClipCount = (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).filter((entry) => hasCustomLut(entry.clip) && cubeLutText(entry.clip.filters.customLut)).length;
-    const workDir = captionsDir || ((hasText || lutClipCount > 0) ? prepareWorkDir() : null);
+    const titleLayer = deliveryJob?.titleLayer || null;
+    const workDir = captionsDir || ((hasText || titleLayer || lutClipCount > 0) ? prepareWorkDir() : null);
     const cmd = workDir ? ffmpeg({ cwd: workDir.dir }) : ffmpeg();
     if (workDir) { cmd.on('end', workDir.cleanup); cmd.on('error', workDir.cleanup); }
     const canvasDuration = deliveryJob ? deliveryJob.canvasDuration : renderPlan.totalDuration;
@@ -1621,6 +1627,15 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.names[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
             canvasLabel = next;
         });
+    }
+
+    // Titles the page drew itself (motion, keyframes, blur and auto contrast as in the monitor), one picture per frame.
+    if (titleLayer) {
+        const pattern = writeTitleSequence(titleLayer, workDir.dir);
+        addLocalInput(cmd, path.join(workDir.dir, pattern), [`-framerate ${titleLayer.fps}`]);
+        complexFilter.push(...buildTitleOverlay(titleLayer, { inputIndex, canvasLabel, outLabel: 'canvas_titles', width, height, conversion: colorMatrix.imageConversion(targetMatrix) }));
+        canvasLabel = 'canvas_titles';
+        inputIndex += 1;
     }
 
     // The chosen caption look, burned in over the finished picture (after any titles, before the bumpers).
@@ -2022,12 +2037,26 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         container: outputSettings.container,
         audioCodec: options.audio.codec,
     });
+    // Never over a file that is there: a numbered name, written beside it and renamed when finished (audit F-0031).
+    const sequenceFolder = options.outputKind === 'sequence' ? reserveOutputFolder(target.directory) : null;
+    if (sequenceFolder) {
+        target.directory = sequenceFolder.folder;
+        target.resultPath = sequenceFolder.folder;
+        target.outputPath = path.join(sequenceFolder.folder, path.basename(target.outputPath));
+    }
     await fs.promises.mkdir(target.directory, { recursive: true });
+    const output = sequenceFolder ? null : reserveOutputFile(target.outputPath);
+    if (output) target.outputPath = output.temp;
     const sentinelPath = options.jobId && folderPath
         ? path.join(folderPath, 'exports', delivery.cancelSentinelName(options.jobId))
         : null;
 
     applyExportCaptions({ deliveryJob, options, project, width, height });
+    const titleLayer = isAudio ? null : readTitleLayer(folderPath, project.titleLayer);
+    if (titleLayer) {
+        deliveryJob.titleLayer = titleLayer;
+        deliveryJob.textEntries = deliveryJob.textEntries.filter((entry) => !titleLayer.clipIds.has(entry.clip?.id));
+    }
 
     const soundMixEntry = await resolveSoundMixEntry({ folderPath, project, range, options, onProgress, sentinelPath });
     if (soundMixEntry) {
@@ -2107,9 +2136,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
             await runPass(encoderConfig);
         }
     } catch (error) {
-        if (error instanceof Error && error.message === delivery.CANCELLED_MESSAGE && !target.outputPath.includes('%')) {
-            await safeUnlink(target.outputPath);
-        }
+        await output?.discard();
+        sequenceFolder?.release();
         throw error;
     } finally {
         if (sentinelPath) await safeUnlink(sentinelPath);
@@ -2119,7 +2147,16 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     // The finished file is read back before it is called saved (E-011).
     const expectAudio = options.audio.enabled && Boolean(soundMixEntry || deliveryJob.audioEntries.length
         || deliveryJob.visualEntries.some((entry) => entry.hasAudio) || deliveryJob.bumpers.some((bumper) => bumper.hasAudio));
-    const warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
+    let warnings;
+    try {
+        warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: output ? output.temp : target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
+        if (output) target.resultPath = await output.publish();
+    } catch (error) {
+        await output?.discard();
+        throw error;
+    } finally {
+        sequenceFolder?.release();
+    }
     if (warnings.length && onProgress) onProgress({ stage: 'check', percent: 100, warnings, note: warnings.join(' '), jobId: options.jobId });
 
     // What the person should know about the finished file: the video encoder that really ran, and a duck setting the Sound mix ignored.
@@ -2227,15 +2264,15 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
         String(settings?.filename || `export.${outputSettings.container}`),
         outputSettings.container,
     );
-    const outputPath = path.join(folderPath, 'exports', filename);
-    const tempStyledSourcePath = path.join(folderPath, 'exports', `.tmp-base-${Date.now()}-${filename}`);
-    const renderTargetPath = styleFilter ? tempStyledSourcePath : outputPath;
-
-    const exportDir = path.dirname(outputPath);
+    const wantedPath = path.join(folderPath, 'exports', filename);
+    const exportDir = path.dirname(wantedPath);
     if (!fs.existsSync(exportDir)) {
         fs.mkdirSync(exportDir, { recursive: true });
     }
     require('./export-temp-sweep').sweepStaleExportTemps(exportDir);
+    const output = reserveOutputFile(wantedPath);
+    const tempStyledSourcePath = path.join(folderPath, 'exports', `.tmp-base-${Date.now()}-${filename}`);
+    const renderTargetPath = styleFilter ? tempStyledSourcePath : output.temp;
 
     let encoderConfig = await getEncoderPreference(
         settings?.gpuAcceleration || 'auto',
@@ -2291,21 +2328,23 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
             if (onProgress) {
                 onProgress({ stage: 'fallback', percent: 0, encoder: encoderConfig.label, note: encoderConfig.fallbackReason });
             }
-            await runBasePass(encoderConfig);
+            await runBasePass(encoderConfig).catch(async (again) => { await output.discard(); await safeUnlink(renderTargetPath); throw again; });
         } else {
+            await output.discard();
+            await safeUnlink(renderTargetPath);
             throw error;
         }
     }
 
     if (!styleFilter) {
-        return outputPath;
+        return output.publish();
     }
 
     const runStylePass = async (activeEncoder) => {
-        await safeUnlink(outputPath);
+        await safeUnlink(output.temp);
         const styleCmd = buildStyleCommand({
             sourcePath: renderTargetPath,
-            outputPath,
+            outputPath: output.temp,
             styleFilter,
             fps,
             encoderConfig: activeEncoder,
@@ -2327,15 +2366,16 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
             if (onProgress) {
                 onProgress({ stage: 'fallback', percent: 65, encoder: cpuEncoder.label, note: cpuEncoder.fallbackReason });
             }
-            await runStylePass(cpuEncoder);
+            await runStylePass(cpuEncoder).catch(async (again) => { await output.discard(); throw again; });
         } else {
+            await output.discard();
             throw error;
         }
     } finally {
         await safeUnlink(renderTargetPath);
     }
 
-    return outputPath;
+    return output.publish();
 };
 
 module.exports = {

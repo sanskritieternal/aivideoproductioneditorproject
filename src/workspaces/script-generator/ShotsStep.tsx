@@ -24,6 +24,7 @@ import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 import { listKnowledge } from '../../knowledge/registry';
 import { AUDIO_POLICIES } from '../../services/audioPolicy';
+import { mergeDrafted } from './runUpdate.ts';
 
 type Props = { run: Run; library: Library; commit: (next: RunChange, immediate?: boolean) => void };
 
@@ -80,7 +81,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
       const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await redoShotWithAi(askStructuredJson, run, key, { niche, music: library.music });
       // The answer took a while: put it on the newest run, so what was changed meanwhile is kept (GEN-087).
-      commit((latest) => withShots(latest, result.shots), true);
+      commit((latest) => withShots(latest, mergeDrafted(shotsOf(run), result.shots, shotsOf(latest))), true);
       setMessage({ tone: 'info', text: `Wrote ${label} again. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -96,9 +97,10 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
       for (let chapter = 0; chapter < script.chapters.length; chapter += 1) {
         if (!chapterShots(current, chapter).length) continue;
         setBusy(String(chapter));
+        const asked = shotsOf(current);
         const result = await draftShotsWithAi(askStructuredJson, current, chapter, { niche, music: library.music });
         current = withShots(current, result.shots);
-        commit((latest) => withShots(latest, result.shots), true);
+        commit((latest) => withShots(latest, mergeDrafted(asked, result.shots, shotsOf(latest))), true);
       }
       setMessage({ tone: 'info', text: 'Wrote the shots of every chapter again. Read them before you approve.' });
     } catch (error) {
@@ -114,7 +116,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/scriptWriterAsk');
       const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche, music: library.music });
-      commit((latest) => withShots(latest, result.shots), true);
+      commit((latest) => withShots(latest, mergeDrafted(shotsOf(run), result.shots, shotsOf(latest))), true);
       setMessage({ tone: 'info', text: `Drafted the shots of chapter ${chapter + 1}. Read them before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });

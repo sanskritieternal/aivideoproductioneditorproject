@@ -1,37 +1,36 @@
+// Audit WP-39 (F-0430): a run's Stop reaches its own requests and nobody else's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeRunSignalCount, providerFetch, registerRunSignal } from './providerAbort.ts';
+import { readFileSync } from 'node:fs';
+import { providerFetch } from './providerAbort.ts';
 
-test('cancelling a registered run aborts the requests it has open, and a finished run no longer does', async () => {
+test('stopping a run aborts its own request and leaves another one alone', async () => {
   const original = globalThis.fetch;
-  const seen: Array<AbortSignal | undefined> = [];
+  const open: Array<() => void> = [];
   globalThis.fetch = ((_input: unknown, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
-    seen.push(init?.signal ?? undefined);
     init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' })));
-    if (!init?.signal) resolve(new Response('ok'));
+    open.push(() => resolve(new Response('ok')));
   })) as typeof fetch;
   try {
     const run = new AbortController();
-    const stop = registerRunSignal(run.signal);
-    assert.equal(activeRunSignalCount(), 1);
-    const pending = providerFetch('https://example.invalid/status');
+    const mine = providerFetch('https://example.invalid/mine', { signal: run.signal });
+    const theirs = providerFetch('https://example.invalid/theirs');
     run.abort();
-    await assert.rejects(pending, /aborted/);
-    stop();
-    assert.equal(activeRunSignalCount(), 0);
-    const plain = await providerFetch('https://example.invalid/after');
-    assert.equal(await plain.text(), 'ok');
-    assert.equal(seen[1], undefined, 'with no run active the request carries no signal');
-
-    // the caller's own signal and a run signal both count
-    const own = new AbortController();
-    const other = new AbortController();
-    const stop2 = registerRunSignal(other.signal);
-    const both = providerFetch('https://example.invalid/both', { signal: own.signal });
-    own.abort();
-    await assert.rejects(both, /aborted/);
-    stop2();
+    await assert.rejects(mine, /aborted/);
+    open[1]();
+    assert.equal(await (await theirs).text(), 'ok');
   } finally { globalThis.fetch = original; }
+});
+
+test('every provider call that knows its run hands the run\'s signal on', () => {
+  for (const [file, runner] of [['replicateService.ts', 'runReplicate'], ['falAiService.ts', 'runFalQueue'], ['falAiService.ts', 'runFal']]) {
+    const blocks = readFileSync(new URL(file, import.meta.url), 'utf8').split(/^(?=export |const |async function )/m);
+    for (const block of blocks) {
+      const name = /^export const (\w+)/.exec(block)?.[1];
+      if (!name || !/\busage\b/.test(block) || !new RegExp(`await ${runner}\\(`).test(block)) continue;
+      assert.ok(block.includes('usage?.signal'), `${name} does not pass the signal`);
+    }
+  }
 });
 
 test('isProviderCancel tells a cancel from a provider failure, so a fallback does not send the request again after Stop', async () => {

@@ -785,12 +785,12 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
   {
     id: 'shot.link', label: 'Link to storyboard', group: 'Shots',
     description: 'Link a shot to a numbered storyboard shot or set its image frame. storyboardShot 0 removes the link.',
-    params: { id: text('Shot ID or code', true), storyboardShot: num('Storyboard shot number'), frameUrl: text('Frame image URL') },
+    params: { id: text('Shot ID or code', true), storyboardShot: num('Storyboard shot number'), frameUrl: text('Frame image URL'), frameAuto: bool('The picture was made by a send, so the next send makes it again') },
     run: ({ host }, p) => {
       const shot = findShot(host.stage, p.id);
       const patch: Record<string, unknown> = {};
       if (p.storyboardShot !== undefined) patch.storyboardShot = finite(p.storyboardShot, 0) > 0 ? Math.round(finite(p.storyboardShot, 1, 1, 99999)) : null;
-      if (typeof p.frameUrl === 'string') patch.frameUrl = p.frameUrl || null;
+      if (typeof p.frameUrl === 'string') { patch.frameUrl = p.frameUrl || null; patch.frameKept = Boolean(p.frameUrl) && p.frameAuto !== true && p.frameAuto !== 'true'; }
       return { host: withStage(host, { ...host.stage, shots: host.stage.shots.map((s) => (s.id === shot.id ? { ...s, ...patch } : s)) }), result: { id: shot.id } };
     },
   },

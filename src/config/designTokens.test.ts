@@ -33,7 +33,8 @@ test('no text is set smaller than the smallest size', () => {
 test('no stylesheet sets text under 13px', () => {
   const files = ['index.css', ...walk('src').filter((path) => path.endsWith('.css'))];
   const small = files.flatMap((path) => [...read(path).matchAll(/font-size:\s*([0-9]*\.?[0-9]+)(px|rem)\b/g)]
-    .filter(([, value, unit]) => Number(value) > 0 && Number(value) * (unit === 'rem' ? 16 : 1) < 13)
+    // The root size is 14px in a narrow window, so that is what one rem is worth at the least (audit F-0170).
+    .filter(([, value, unit]) => Number(value) > 0 && Number(value) * (unit === 'rem' ? 14 : 1) < 13)
     .map(([rule]) => `${path}: ${rule}`));
   assert.deepEqual(small, [], 'use var(--fs-2xs) or larger');
 });

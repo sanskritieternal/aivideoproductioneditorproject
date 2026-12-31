@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSavedField, type ChangePageStore } from '../services/savedPageState';
+import React, { useEffect, useMemo, useState } from 'react';
 import ReactFlow, { Background, Controls, Handle, MiniMap, Position } from 'reactflow';
 import type { Edge, Node, NodeProps } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -15,6 +16,8 @@ import {
 } from '../utils/natronCompositorGraph';
 
 type NatronCompositorPanelProps = {
+  saved?: unknown;
+  onSave?: ChangePageStore;
   mediaItems: MediaItem[];
   onAddGeneratedMedia: (item: MediaItem) => void;
 };
@@ -227,23 +230,15 @@ const textForBlendMode = (mode: string) => {
   return mode;
 };
 
-const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItems, onAddGeneratedMedia }) => {
+const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItems, onAddGeneratedMedia, saved, onSave }) => {
   const imageMediaItems = useMemo(() => mediaItems.filter((item) => item.type === 'image'), [mediaItems]);
-  const defaultsAppliedRef = useRef(false);
-  const [graph, setGraph] = useState<NatronCompositorGraph>(() => createNatronCompositeTemplate());
+  // Kept with the project (audit F-0148); until something is changed it is the template over the first two pictures.
+  const template = useMemo(() => createNatronCompositeTemplate({ backgroundMediaId: imageMediaItems[0]?.id || '', foregroundMediaId: imageMediaItems[1]?.id || '' }), [imageMediaItems]);
+  const [graph, setGraph] = useSavedField<NatronCompositorGraph>(saved, 'natron', template, onSave);
   const [selectedNodeId, setSelectedNodeId] = useState('merge-main');
   const [status, setStatus] = useState<string | null>(null);
   const [result, setResult] = useState<MediaItem | null>(null);
   const [isRendering, setIsRendering] = useState(false);
-
-  useEffect(() => {
-    if (defaultsAppliedRef.current || imageMediaItems.length === 0) return;
-    defaultsAppliedRef.current = true;
-    setGraph(createNatronCompositeTemplate({
-      backgroundMediaId: imageMediaItems[0]?.id || '',
-      foregroundMediaId: imageMediaItems[1]?.id || '',
-    }));
-  }, [imageMediaItems]);
 
   const settings = useMemo(() => deriveNatronCompositeSettings(graph), [graph]);
   const summary = useMemo(() => summarizeNatronGraph(graph), [graph]);

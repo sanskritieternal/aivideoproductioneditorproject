@@ -22,6 +22,10 @@ export type BrollDeps = {
   startTask: (label: string) => { update: (patch: { message?: string; progress?: number }) => void; complete: (message?: string) => void; fail: (error: unknown) => void };
   now: () => string;
   newId: () => string;
+  /** Goes up when another project is opened. */
+  project?: () => number;
+  /** An "add to the Media Bin" for the project open now, to be used when a long job ends. */
+  keepMedia?: () => ((item: MediaItem) => void) | undefined;
 };
 
 export type BrollState = {
@@ -47,6 +51,7 @@ const START: BrollState = { provider: 'pexels', orientation: 'landscape', from: 
 export const createBrollStore = (deps: BrollDeps) => {
   let state = START;
   let studio: StudioToolContext | null = null;
+  let linesOf = deps.project?.() ?? 0;
   const heard = new Map<string, ClipWord[]>();
   const listeners = new Set<() => void>();
   const set = (patch: Partial<BrollState>) => { state = { ...state, ...patch }; listeners.forEach((listener) => listener()); };
@@ -68,7 +73,15 @@ export const createBrollStore = (deps: BrollDeps) => {
   const lineNow = () => state.lines.find((line) => line.id === state.lineId);
 
   const actions = {
-    connect: (context: StudioToolContext | undefined) => { studio = context ?? null; },
+    connect: (context: StudioToolContext | undefined) => {
+      studio = context ?? null;
+      // The lines and their timeline times belong to the project they were read from (audit F-0301).
+      const now = deps.project?.() ?? 0;
+      if (now === linesOf) return;
+      linesOf = now;
+      heard.clear();
+      set({ from: null, lines: [], ideas: {}, lineId: '', results: [], searched: '' });
+    },
     setSettings: (patch: Partial<Pick<BrollState, 'provider' | 'orientation' | 'query' | 'keepSound'>>) => {
       if (patch.provider) stockProvider(patch.provider);
       const changed = (patch.provider && patch.provider !== state.provider) || (patch.orientation && patch.orientation !== state.orientation);
@@ -159,6 +172,7 @@ export const createBrollStore = (deps: BrollDeps) => {
       const wish = prompt.trim();
       if (!wish) throw new Error('Write what the clip should show.');
       deps.spend('video', routeId);
+      const keep = deps.keepMedia?.();
       const id = deps.newId();
       const task = deps.startTask(`B-roll: ${wish.slice(0, 50)}`);
       set({ making: [...state.making, { id, prompt: wish, message: 'Started' }] });
@@ -168,7 +182,7 @@ export const createBrollStore = (deps: BrollDeps) => {
           set({ making: state.making.map((entry) => (entry.id === id ? { ...entry, message } : entry)) });
         });
         const media: MediaItem = { ...item, name: wish.slice(0, 60), duration: item.duration || seconds, stockSource: { kind: 'ai', source: 'AI', id: item.id, author: model, licence: "The rules of the model's provider", address: '', addedAt: deps.now() } };
-        context.actions.addMediaItem(media);
+        if (keep) keep(media); else context.actions.addMediaItem(media);
         task.complete('The clip is in the media bin');
         return media;
       } catch (error) { task.fail(error); throw error; } finally { set({ making: state.making.filter((entry) => entry.id !== id) }); }

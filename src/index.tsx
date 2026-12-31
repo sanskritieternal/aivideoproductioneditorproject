@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
+import { installLocalOnlyFetch } from './services/localOnly';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
 import { installSecretStorage } from './services/secretStorage';
@@ -11,11 +12,19 @@ import { decideFatalErrorAction, describeError, explainError, isIgnorableWindowE
 import { confirmAction, notify } from './services/appDialogs';
 import { setPaidToolApprover } from './mcp/paidApproval';
 import { installHealthProbe } from './services/healthProbe';
+import { isolateStorage, runIdFromLocation } from './services/runWorkerGuard.ts';
+import { runBridge } from './services/runBridge.ts';
 
 // The page's policy refuses fetch() of its own blob: and data: addresses, so a clip or an image that was made as a Blob could not be read
 // back by anything that does fetch(media.url). This answers those two kinds of address from memory and leaves every other request alone.
 // It comes first, so the desktop request bridge below wraps it and not the other way round.
 installInPageUrlFetch(window);
+// A background run window (plan 109) reads the saved settings but keeps its own changes to itself, and never reopens the last session.
+if (runIdFromLocation(window.location.search)) {
+  runBridge.isWorker = true;
+  isolateStorage(Storage.prototype, window.localStorage);
+  window.localStorage.removeItem('autosave_meta_v1');
+}
 installHealthProbe();
 
 // Saved custom endpoints and added provider models join the shared model registry before anything reads it.
@@ -106,11 +115,13 @@ if (!rootElement) {
     })
     .then(() => registerCustomEndpoints())
     // A person, not the agent, allows paid tools: the dialog is in the editor and an agent cannot answer it.
-    .then(() => setPaidToolApprover(({ tool, limitsOn }) => confirmAction(
-      `An agent wants to run "${tool}", which spends provider credits.\n\n${limitsOn ? 'Your spending limits still apply.' : 'No spending limit is set. Ask the agent to stop, or set a limit, if you want one.'}\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow agent-started paid tools until you close the editor?`,
-      { title: 'Allow paid tools?', confirmLabel: 'Allow for this session', cancelLabel: 'Not now', danger: true },
+    .then(() => setPaidToolApprover(({ tool, limitsOn, once }) => confirmAction(
+      once ? `An agent wants to run "${tool}". A money limit is set and the app cannot tell what this call costs, so the limit cannot count it.\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow this one call?` : `An agent wants to run "${tool}", which spends provider credits.\n\n${limitsOn ? 'Your spending limits still apply.' : 'No spending limit is set. Ask the agent to stop, or set a limit, if you want one.'}\n\nThe request that opened this question has not run: the agent has to send it again.\n\nAllow agent-started paid tools until you close the editor?`,
+      { title: 'Allow paid tools?', confirmLabel: once ? 'Allow this call' : 'Allow for this session', cancelLabel: 'Not now', danger: true },
     )))
     .then(() => installDesktopNetworkProxy())
+    // Outermost, so a refused step never reaches the desktop request bridge.
+    .then(() => installLocalOnlyFetch())
     .then(() => import('./App'))
     .then(({ default: App }) => {
       root.render(
