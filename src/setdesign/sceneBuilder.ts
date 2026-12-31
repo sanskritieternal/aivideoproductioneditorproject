@@ -16,6 +16,8 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { findSunLight, sunFromLight, sunVector } from '../scene/sharedSun.ts';
 import type { SetDesignAsset, SetDesignCameraObject, SetDesignLight, SetDesignShading, SetDesignState } from '../types';
 import { verticalFovDeg, viewOffsetForShift } from './cameraMath.ts';
 import { TEXTURE_SIZE, drawTexture, normalizeTexture, textureKey, type TextureSpec } from './sceneTextures.ts';
@@ -553,6 +555,29 @@ export const createSetScene = (options: SetSceneOptions) => {
     entry.root.visible = !light.hidden;
   };
 
+  // Procedural sky, built the first time a set turns it on; the sun in it is the set's sun light.
+  let sky: Sky | null = null;
+  const applySky = (state: SetDesignState) => {
+    const show = !!state.world?.sky && shading === 'rendered' && pass === 'beauty' && !(state.world.hdriBackground && state.world.hdriUrl);
+    if (!show) { if (sky) sky.visible = false; return; }
+    if (!sky) {
+      sky = new Sky();
+      sky.name = 'sky';
+      sky.userData.noPick = true;
+      sky.scale.setScalar(10000);
+      const uniforms = sky.material.uniforms;
+      uniforms.turbidity.value = 8;
+      uniforms.rayleigh.value = 2;
+      uniforms.mieCoefficient.value = 0.005;
+      uniforms.mieDirectionalG.value = 0.8;
+      scene.add(sky);
+    }
+    sky.visible = true;
+    const sun = sunFromLight(findSunLight(state.lights));
+    const to = sunVector(sun && !sun.hidden ? sun : { azimuthDeg: 145, elevationDeg: sun ? -5 : 30 });
+    (sky.material.uniforms.sunPosition.value as THREE.Vector3).set(to.x, to.y, to.z);
+  };
+
   const applyLighting = (state: SetDesignState) => {
     const useSceneLights = shading === 'rendered' || pass !== 'beauty';
     const hdriUrl = state.world?.hdriUrl;
@@ -603,6 +628,7 @@ export const createSetScene = (options: SetSceneOptions) => {
       for (const light of state.lights) { keep.add(light.id); ensureLight(light); }
       for (const id of [...entries.keys()]) if (!keep.has(id)) removeEntry(id);
       applyLighting(state);
+      applySky(state);
       api.setSelection([...selection.ids], selection.active);
     },
     /** Highlight selected camera/light gizmos (meshes get an outline pass in the viewport). */

@@ -482,6 +482,8 @@ export type SetDesignState = {
   /** Output size of reference frames in pixels. */
   output?: { width: number; height: number };
   shading?: SetDesignShading;
+  /** Path of the project.json copy kept before the newer tabs first saved this set (plan 110). */
+  classicFoldCopy?: string;
   /** World/ambient colour and strength (Blender's World background). */
   world?: {
     color: string;
@@ -490,6 +492,12 @@ export type SetDesignState = {
     hdriUrl?: string;
     /** Show the environment map as background. */
     hdriBackground?: boolean;
+    /** Procedural sky, lit from the set's sun, in Rendered shading. */
+    sky?: boolean;
+    /** Exposure of Rendered shading and rendered reference frames; 1 when not set. */
+    exposure?: number;
+    /** Ambient occlusion and bloom of Rendered shading; off when not set. */
+    quality?: 'realtime' | 'cinematic' | 'final';
     hdriStrength?: number;
   };
   /** 2D blocking (Scene Map): animation tracks on asset/camera ids, shots, 180° line. Shape owned by src/scene/stageModel.ts. */

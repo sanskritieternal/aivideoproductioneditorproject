@@ -1283,6 +1283,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       categories: catMoodboard.categories,
       items: savedItems,
       ...(connectors.length ? { connectors } : {}),
+      ...(catMoodboard.oldListAdded ? { oldListAdded: true } : {}),
     };
   }
 
@@ -1704,6 +1705,7 @@ export const loadProjectFromFolder = async (folderPath: string, { listing = fals
       categorizedMoodboard: project.storyBible.categorizedMoodboard
         ? {
           categories: project.storyBible.categorizedMoodboard.categories,
+          ...(project.storyBible.categorizedMoodboard.oldListAdded ? { oldListAdded: true } : {}),
           ...(project.storyBible.categorizedMoodboard.connectors?.length ? { connectors: project.storyBible.categorizedMoodboard.connectors } : {}),
           items: (project.storyBible.categorizedMoodboard.items || []).map((item) => ({
             ...item,

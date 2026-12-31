@@ -119,7 +119,7 @@ export const normalizeSetDesignState = (raw: SetDesignState | null | undefined):
   if (!raw || typeof raw !== 'object') return createDefaultSetDesignState();
   const base = createDefaultSetDesignState();
   const view: SetDesignCamera = raw.camera
-    ? { position: vec(raw.camera.position, base.camera.position), target: vec(raw.camera.target, base.camera.target), fov: isFiniteNumber(raw.camera.fov) ? raw.camera.fov : 45 }
+    ? { ...raw.camera, position: vec(raw.camera.position, base.camera.position), target: vec(raw.camera.target, base.camera.target), fov: isFiniteNumber(raw.camera.fov) ? raw.camera.fov : 45 }
     : base.camera;
   const assets = (Array.isArray(raw.assets) ? raw.assets : []).filter(Boolean).map((asset, index) => ({
     ...asset,

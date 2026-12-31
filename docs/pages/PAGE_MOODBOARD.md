@@ -21,6 +21,8 @@ The Moodboard is a free canvas for visual references. Boards are grouped by topi
 6. To pull in references, open "Research import", enter a search or page addresses, and press "Import to board".
 
 ## Good to know
+- A project has one moodboard. Pictures added in Project work (the Script step) are on this board, under "Uncategorized". Removing or clearing them there takes them off this board; notes and text stay.
+- Pictures from an older project's separate list join the board under "Uncategorized". The old list stays in the project file as it was.
 - The search box in "Research import" searches Wikimedia Commons and needs an internet connection.
 - You can paste video addresses and tick "Extract stills from video URLs". Some sites may not allow it.
 - One import takes at most 24 images.

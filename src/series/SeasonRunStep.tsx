@@ -6,10 +6,9 @@ import type { ShotPrompt } from '../types';
 import { makeShotList } from './episodeShots';
 import { RUN_STEPS, type RunStatus, type RunStepFn, type RunStepName } from './seasonRun';
 import { getRunView, IDLE_RUN, resumeRun, sayRun, startRun, stopRun, subscribeRun } from './seasonRunStore';
-import { setRunBudget } from '../services/spendGuard';
 import { projectPathOf } from './progressRead';
 import { sendProblem } from './sendEpisode';
-import { readScript, scriptPrompt, SCRIPT_SCHEMA } from './seriesAi';
+import { writeEpisodeScript } from './seasonScript';
 import { changeEpisode, findEpisode } from './series';
 import type { StepProps } from './SeriesBuilder';
 import { Panel, useTextModel } from './seriesUi';
@@ -62,12 +61,12 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       shots = await makeShotList(current, episodeId, (script, guidelines, style, aspect) => generateShotImagePrompts(script, guidelines, style, aspect as Parameters<typeof generateShotImagePrompts>[3]));
     });
     if (!shots.length) return { cost: 0, ok: false, message: 'The shots were not made. Nothing was changed.' };
-    // The project of this episode must be the open one. Opening it does not change the page. The newest state is read from the app, not from this page.
-    const isOpen = () => project.state?.()?.storyBible.seriesEpisode?.episodeId === episodeId;
-    if (!isOpen()) { await project.open?.(path, { stay: true }); for (let wait = 0; wait < 20 && !isOpen(); wait += 1) await new Promise((resolve) => setTimeout(resolve, 500)); }
+    // An open project is filled on screen; any other one in its saved copy, so the person's work is not switched away.
     const open = project.state?.();
-    if (!open || !isOpen()) return { cost: 0.06, ok: false, message: 'The project of this episode could not be opened. Open it on the Projects page and press Resume.' };
-    project.apply({ storyBible: open.storyBible, references: open.references, shotPrompts: shots });
+    if (open && open.storyBible.seriesEpisode?.episodeId === episodeId) project.apply({ storyBible: open.storyBible, references: open.references, shotPrompts: shots });
+    else if (project.writeShots) {
+      try { await project.writeShots(path, shots); } catch (problem) { return { cost: 0.06, ok: false, message: `The shots could not be written into the project: ${problem instanceof Error ? problem.message : String(problem)}` }; }
+    } else return { cost: 0.06, ok: false, message: 'The shots need the desktop app.' };
     // The autonomous run opens the project from its folder, so wait until the shots are saved there.
     for (let wait = 0; wait < 25; wait += 1) {
       const now = await read();
@@ -75,6 +74,15 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     return { cost: 0.06, ok: false, message: 'The shots were made but the project did not save them in time. Press Resume to try again.' };
+  };
+
+  // Making a project opens it in the editor: the project the person had open is opened again straight after.
+  const sendKeepingPlace = async (episodeId: string) => {
+    const before = project?.state?.()?.path;
+    await actions.send(episodeId, { stay: true });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const after = project?.state?.()?.path;
+    if (before && after !== before) await project?.returnTo?.(before);
   };
 
   const stepFn: RunStepFn = async (episodeId, step) => {
@@ -85,17 +93,12 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (found.episode.sends.length) return { cost: 0, ok: true, message: 'The project exists.' };
       const blocked = sendProblem(fresh, episodeId);
       if (blocked) return { cost: 0, ok: false, message: blocked };
-      await actions.send(episodeId, { stay: true });
+      await sendKeepingPlace(episodeId);
       const after = (await getSeriesStore().get(series.id)) ?? fresh;
       return findEpisode(after, episodeId)?.episode.sends.length ? { cost: 0, ok: true } : { cost: 0, ok: false, message: 'The project was not made (no folder was chosen, or this window cannot make projects).' };
     }
     if (step === 'script') {
-      if (found.episode.script.trim()) return { cost: 0, ok: true, message: 'The script is there.' };
-      let written = '';
-      await text.run('Write the script', async (ask) => { written = readScript(await ask(scriptPrompt(fresh, episodeId), SCRIPT_SCHEMA)); });
-      if (!written.trim()) return { cost: 0, ok: false, message: 'The text model did not give a script.' };
-      await change((entry) => ({ ...entry, seasons: entry.seasons.map((season) => ({ ...season, episodes: season.episodes.map((episode) => (episode.id === episodeId ? { ...episode, script: written } : episode)) })) }));
-      return { cost: 0.06, ok: true };
+      return writeEpisodeScript(fresh, episodeId, found.episode.script, text.run, change);
     }
     if (step === 'setup') return { cost: 0, ok: true, message: 'Setup came with the project.' };
     if (step === 'shots') return breakIntoShots(fresh, episodeId, found.episode);
@@ -110,9 +113,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       writeProjectSetupPrefs(path.trim().toLowerCase(), { pauseMode: pause === 'each-step' ? 'step' : pause === 'before-spending' ? 'spend' : 'never' });
       // The run's own limit holds inside the episode too: what is left is checked before every paid call (audit F-0006).
       const held = getRunView();
-      setRunBudget(Math.max(0, (held.cap || capNumber) - held.spent));
-      let result: Awaited<ReturnType<NonNullable<typeof project.runAutonomous>>>;
-      try { result = await project.runAutonomous([path]); } finally { setRunBudget(null); }
+      const result = await project.runAutonomous([path], Math.max(0, (held.cap || capNumber) - held.spent));
       const after = await readCost();
       const planning = (['concept', 'storyboard', 'filming', 'review'] as RunStepName[]).reduce((sum, name) => sum + estimateStep(perEpisode, name), 0);
       const counted = runStepCost(before, after, planning);

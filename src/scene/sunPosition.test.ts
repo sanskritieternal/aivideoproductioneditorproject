@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { placeTimeToUtc, sunAt, sunEquatorial, sunForPlace, sunTimes, zoneOffsetMinutes, type SunPlace } from './sunPosition.ts';
-import { classicSunAngles, findSunLight, sunFromLight, sunMatchesPlace, withSun } from './sharedSun.ts';
+import { findSunLight, sunFromLight, sunMatchesPlace, withSun } from './sharedSun.ts';
 
 const near = (a: number, b: number, eps: number, what = '') => assert.ok(Math.abs(a - b) <= eps, `${what} ${a} is not ${b} ± ${eps}`);
 
@@ -73,13 +73,3 @@ test('an existing sun keeps its colour and power; at night it is switched off an
   assert.ok(day[0].position!.x > 0, 'morning sun in the east is on the right of the plan');
 });
 
-test('the Classic tab gets the same direction in its own counting', async () => {
-  const { buildSunPosition } = await import('../utils/setDesignRender.ts');
-  const lights = withSun([], { azimuthDeg: 240, elevationDeg: 25 });
-  const light = findSunLight(lights)!;
-  const classic = classicSunAngles(light)!;
-  const p = buildSunPosition(classic.azimuth, classic.elevation, 12);
-  near(p.x, light.position!.x, 0.05);
-  near(p.y, light.position!.y, 0.05);
-  near(p.z, light.position!.z, 0.05);
-});

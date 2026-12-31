@@ -37,7 +37,11 @@ export type PrevisProp = {
 
 export type PrevisCamera = { position: PrevisVec3; target: PrevisVec3; fov: number };
 
-export type PrevisShotSize = 'ECU' | 'CU' | 'MCU' | 'MS' | 'MLS' | 'WS' | 'EWS';
+/** The one list of previs shot sizes and camera moves: the page and the agent tools read these. */
+export const PREVIS_SIZES = ['ECU', 'CU', 'MCU', 'MS', 'MLS', 'WS', 'EWS'] as const;
+export type PrevisShotSize = (typeof PREVIS_SIZES)[number];
+export const PREVIS_MOVES = ['static', 'push', 'pull', 'truck', 'crane', 'orbit'] as const;
+export type PrevisCameraMove = (typeof PREVIS_MOVES)[number];
 
 export type PrevisActorBeat = {
   actorId: string;

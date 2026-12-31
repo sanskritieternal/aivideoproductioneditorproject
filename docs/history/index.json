@@ -1403,6 +1403,43 @@
     "docs/reference/AREAS_INDEX.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-31_161107",
+   "time": "2026-12-31T10:41:07.955Z",
+   "version": "4.0.22",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "58cc7540",
+   "counts": {
+    "new": 0,
+    "removed": 0,
+    "changed": 0
+   },
+   "files": [
+    "docs/reference/31-composite.md"
+   ],
+   "warnings": 0
+  },
+  {
+   "id": "2026-12-31_214144",
+   "time": "2026-12-31T16:11:44.725Z",
+   "version": "4.0.22",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "1b4300c9",
+   "counts": {
+    "new": 1,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/reference/21-set-design.md",
+    "docs/reference/22-scene-map.md",
+    "docs/reference/AREAS_INDEX.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

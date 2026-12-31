@@ -519,7 +519,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
               In Timeline
             </button>
           )}
-          <button type="button" className="fsh-btn" onClick={onOpenTools} title="AI tools (Keyer, Relight, Pose, Reframe, Kling, Merge Tool, Node Studio, Natron/Nuke export)" data-automation-id="fusion-open-tools">
+          <button type="button" className="fsh-btn" onClick={onOpenTools} title="AI tools (Keyer, Relight, Pose, Reframe, Kling, Merge Tool)" data-automation-id="fusion-open-tools">
             <Wrench size={13} /> Tools
           </button>
         </div>

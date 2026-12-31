@@ -82,8 +82,10 @@ export type StageAnimation = {
   tracks: Record<string, StageKeyframe[]>;
 };
 
-export type StageShotSize = 'EWS' | 'WS' | 'FS' | 'MLS' | 'MS' | 'MCU' | 'CU' | 'ECU';
-export type StageCameraMove = 'static' | 'pan' | 'tilt' | 'zoom' | 'dolly' | 'track' | 'crane' | 'handheld';
+export const SHOT_SIZES = ['EWS', 'WS', 'FS', 'MLS', 'MS', 'MCU', 'CU', 'ECU'] as const;
+export type StageShotSize = (typeof SHOT_SIZES)[number];
+export const CAMERA_MOVES = ['static', 'pan', 'tilt', 'zoom', 'dolly', 'track', 'crane', 'handheld'] as const;
+export type StageCameraMove = (typeof CAMERA_MOVES)[number];
 
 export type StageShot = {
   id: string;
@@ -234,8 +236,6 @@ export const createCharacter = (input: Partial<StageCharacter> & { id?: string }
 const SENSOR_FITS: StageSensorFit[] = ['auto', 'horizontal', 'vertical'];
 const POSTURES: StagePosture[] = ['standing', 'sitting', 'lying'];
 const EASINGS: StageEasing[] = ['linear', 'smooth', 'hold'];
-export const SHOT_SIZES: StageShotSize[] = ['EWS', 'WS', 'FS', 'MLS', 'MS', 'MCU', 'CU', 'ECU'];
-export const CAMERA_MOVES: StageCameraMove[] = ['static', 'pan', 'tilt', 'zoom', 'dolly', 'track', 'crane', 'handheld'];
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;

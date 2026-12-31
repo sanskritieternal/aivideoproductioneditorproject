@@ -1,9 +1,12 @@
 import * as pdfjsLib from 'pdfjs-dist/build/pdf.mjs';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url';
 
+import { pdfItemsToLines, type PdfItem, type PdfLine } from './pdfLayout';
+import { dropPageNumbers, isScreenplay, screenplayText } from './pdfScript';
+import { chaptersToText, importedFromPdfPages } from './scriptImport';
+
 let pdfJsConfigured = false;
 
-const SCENE_HEADING_REGEX = /^\s*(?:\d{1,4}[A-Z]?(?:[.)-])?\s+)?(INT\.?|EXT\.?|INT\/EXT\.?|EXT\/INT\.?|I\/E\.?|E\/I\.?)\b/i;
 
 export const getPdfJsLib = async (): Promise<any> => {
     if (!pdfJsConfigured) {
@@ -30,119 +33,21 @@ export const parsePdfScript = (file: File, options?: { maxPages?: number }): Pro
                 const pageLimit = options?.maxPages ?? pdf.numPages;
                 const pageCount = Math.min(pdf.numPages, pageLimit);
 
-                const allLineData: { text: string; x: number; }[] = [];
-
+                const read: PdfLine[][] = [];
                 for (let i = 1; i <= pageCount; i++) {
                     const page = await pdf.getPage(i);
                     const textContent = await page.getTextContent();
-                    if (!textContent.items || textContent.items.length === 0) {
-                        continue;
-                    }
-
-                    // Group text items into lines based on Y-coordinate
-                    const lines = new Map<number, any[]>();
-                    textContent.items.forEach((item: any) => {
-                        const y = Math.round(item.transform[5]); // Round Y to group items on the same line
-                        if (!lines.has(y)) lines.set(y, []);
-                        lines.get(y)!.push(item);
-                    });
-
-                    // Sort lines by Y-coordinate (top to bottom)
-                    const sortedY = Array.from(lines.keys()).sort((a, b) => b - a);
-
-                    for (const y of sortedY) {
-                        // Sort items within a line by X-coordinate (left to right)
-                        const items = lines.get(y)!.sort((a, b) => a.transform[4] - b.transform[4]);
-                        const text = items.map((item: any) => item.str).join('').trim();
-                        if (text) {
-                            allLineData.push({ text, x: items[0].transform[4] });
-                        }
-                    }
+                    read.push(pdfItemsToLines((textContent.items || []) as PdfItem[]));
                 }
-
-                if (allLineData.length === 0) {
+                const pages = dropPageNumbers(read.filter((lines) => lines.length));
+                if (!pages.some((lines) => lines.length)) {
                     resolve('');
                     return;
                 }
-
-                // 1. Determine common indentation levels from the document structure
-                const xCoordinates = allLineData.map(line => Math.round(line.x));
-                const xCounts = xCoordinates.reduce((acc, x) => {
-                    acc[x] = (acc[x] || 0) + 1;
-                    return acc;
-                }, {} as Record<number, number>);
-
-                const sortedX = Object.entries(xCounts).sort((a, b) => b[1] - a[1]).map(e => parseInt(e[0]));
-
-                const actionMargin = sortedX[0] || 50;
-                const dialogueMargin = sortedX.find(x => x > actionMargin + 20) || actionMargin * 2.5;
-                const characterMargin = sortedX.find(x => x > dialogueMargin + 20) || actionMargin * 3.5;
-
-                // 2. Classify and format each line with tags for the AI
-                const formattedLines: string[] = [];
-                let lastLineType: 'CHARACTER' | null = null;
-                let successfulClassifications = 0;
-
-                const ignoredSectionsRegex = /^(REFERENCES \/\/|OUTFITS \/\/|CAST LIST)/i;
-                let inIgnoredSection = false;
-
-                for (const line of allLineData) {
-                    const { text, x } = line;
-
-                    if (ignoredSectionsRegex.test(text)) {
-                        inIgnoredSection = true;
-                        continue;
-                    }
-                    if (inIgnoredSection) continue;
-
-                    const isAllUpperCase = text === text.toUpperCase() && /[A-Z]/.test(text);
-                    const headingCandidate = text.replace(/\s+/g, ' ').trim();
-                    const isSceneHeading = SCENE_HEADING_REGEX.test(headingCandidate);
-                    const isAtMargin = (targetMargin: number) => Math.abs(x - targetMargin) < 25; // Increased tolerance
-
-                    if (isSceneHeading && (isAtMargin(actionMargin) || x <= actionMargin + 45)) {
-                        const normalizedSceneHeading = headingCandidate
-                            .replace(/^\s*\d{1,4}[A-Z]?(?:[.)-])?\s+/, '')
-                            .replace(/\s+\d{1,4}[A-Z]?\s*$/, '')
-                            .replace(/^\s*INT\s*\/\s*EXT\.?/i, 'INT/EXT.')
-                            .replace(/^\s*EXT\s*\/\s*INT\.?/i, 'EXT/INT.')
-                            .replace(/\s+/g, ' ')
-                            .trim()
-                            .toUpperCase();
-                        formattedLines.push(`\n[SCENE] ${normalizedSceneHeading}`);
-                        lastLineType = null;
-                        successfulClassifications++;
-                    } else if (isAllUpperCase && isAtMargin(characterMargin) && !text.endsWith(':') && text.length < 35) {
-                        formattedLines.push(`\n[CHARACTER] ${text}`);
-                        lastLineType = 'CHARACTER';
-                        successfulClassifications++;
-                    } else if (lastLineType === 'CHARACTER' && isAtMargin(dialogueMargin)) {
-                        formattedLines.push(`[DIALOGUE] ${text}`);
-                        // lastLineType remains 'CHARACTER' for multi-line dialogue
-                        successfulClassifications++;
-                    } else if (isAtMargin(actionMargin)) {
-                        formattedLines.push(`[ACTION] ${text}`);
-                        lastLineType = null;
-                    } else {
-                        // Keep lines we can't classify (e.g., page numbers, transitions), but don't tag them
-                        formattedLines.push(text);
-                        lastLineType = null;
-                    }
-                }
-
-                const finalScript = formattedLines.join('\n');
-
-                // If structured parsing was ineffective, fall back to a simpler text extraction.
-                if (successfulClassifications < 5) {
-                    console.warn("Structured parsing was not effective, falling back to simple text extraction.");
-                    const simpleText = allLineData
-                        .map(l => l.text)
-                        .filter(text => !ignoredSectionsRegex.test(text))
-                        .join('\n');
-                    resolve(simpleText);
-                } else {
-                    resolve(finalScript);
-                }
+                // The same reading Script Flow and Voice use (scriptFileImport.ts): a screenplay keeps its lines, a book its paragraphs.
+                resolve(isScreenplay(pages)
+                    ? screenplayText(pages, { tags: true })
+                    : chaptersToText(importedFromPdfPages(file.name, pages, []).chapters));
 
             } catch (pdfError) {
                 if (pdfError && typeof pdfError === 'object' && 'name' in pdfError && (pdfError as any).name === 'PasswordException') {

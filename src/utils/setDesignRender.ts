@@ -9,6 +9,7 @@ export type RenderQuality = 'realtime' | 'cinematic' | 'final';
 export type RenderQualitySettings = {
   maxPixelRatio: number;
   ambientOcclusion: boolean;
+  /** Occlusion sizes are in metres. */
   aoKernelRadius: number;
   aoMinDistance: number;
   aoMaxDistance: number;
@@ -95,9 +96,9 @@ export const getRenderQualitySettings = (quality: RenderQuality): RenderQualityS
       return {
         maxPixelRatio: 2,
         ambientOcclusion: true,
-        aoKernelRadius: 18,
-        aoMinDistance: 0.004,
-        aoMaxDistance: 0.16,
+        aoKernelRadius: 0.5,
+        aoMinDistance: 0.01,
+        aoMaxDistance: 0.7,
         bloomStrength: 0.42,
         bloomRadius: 0.34,
         bloomThreshold: 0.82,
@@ -106,9 +107,9 @@ export const getRenderQualitySettings = (quality: RenderQuality): RenderQualityS
       return {
         maxPixelRatio: 1.5,
         ambientOcclusion: true,
-        aoKernelRadius: 10,
-        aoMinDistance: 0.005,
-        aoMaxDistance: 0.11,
+        aoKernelRadius: 0.3,
+        aoMinDistance: 0.01,
+        aoMaxDistance: 0.45,
         bloomStrength: 0.26,
         bloomRadius: 0.24,
         bloomThreshold: 0.9,
@@ -119,8 +120,8 @@ export const getRenderQualitySettings = (quality: RenderQuality): RenderQualityS
         maxPixelRatio: 1,
         ambientOcclusion: false,
         aoKernelRadius: 0,
-        aoMinDistance: 0.005,
-        aoMaxDistance: 0.1,
+        aoMinDistance: 0.01,
+        aoMaxDistance: 0.45,
         bloomStrength: 0.12,
         bloomRadius: 0.14,
         bloomThreshold: 0.96,

@@ -14,8 +14,8 @@ test('a paused Autonomous run shows as held, so the list offers Release and no o
 });
 
 test('buttons follow the state; an unknown outcome is its own retry', () => {
-  assert.deepEqual(runActions(run('running', 'submitting')), { pause: true, resume: false, cancel: true, retry: false, retryUnknown: false, remove: false });
-  assert.deepEqual(runActions(run('interrupted', 'unknown')), { pause: false, resume: true, cancel: true, retry: false, retryUnknown: true, remove: true });
+  assert.deepEqual(runActions(run('running', 'submitting')), { pause: true, next: false, resume: false, cancel: true, retry: false, retryUnknown: false, remove: false });
+  assert.deepEqual(runActions(run('interrupted', 'unknown')), { pause: false, next: false, resume: true, cancel: true, retry: false, retryUnknown: true, remove: true });
   assert.equal(runActions(run('finished', 'failed', 'applied')).retry, true);
   assert.equal(runProgress(run('running', 'applied', 'submitted', 'failed')), '1 of 3 done · 1 in progress · 1 failed');
   assert.equal(runTitle(run('running')), 'Kites · Filming');

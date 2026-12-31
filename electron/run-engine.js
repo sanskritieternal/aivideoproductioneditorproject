@@ -215,6 +215,11 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       setJob(runId, jobId, (entry) => moveJob(entry, 'cancelled', now()));
       return control(runId, (current) => settleDependencies(current, now()));
     },
+    /** "Run next": this run goes before the others for the next free place. */
+    prioritize: (runId) => {
+      const top = Math.max(0, ...store.list().map((run) => run.priority || 0));
+      return control(runId, (run) => ({ ...run, priority: top + 1 }));
+    },
     retry: (runId, options) => control(runId, (run) => retryRun(run, options, now())),
     remove: (runId) => {
       if ([...running.values()].includes(runId)) throw new Error('Cancel the run first.');

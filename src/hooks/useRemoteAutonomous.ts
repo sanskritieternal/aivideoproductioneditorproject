@@ -1,5 +1,5 @@
 // The Projects page's Autonomous controls when runs work in the background (plan 109): the same buttons, on the run list.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { notify } from '../services/appDialogs';
 import { runBridge } from '../services/runBridge.ts';
 import { samePath } from '../services/runEditor.ts';
@@ -34,7 +34,17 @@ export const useRemoteAutonomous = (openProject: () => string | null) => {
   const each = (states: string[], action: string) => view.live.filter((run) => states.includes(run.status)).forEach((run) => void control(action, run.runId));
   const forPath = (path: string) => view.live.find((run) => samePath(run.projectPath, path));
 
-  const run = async (paths: string[]) => {
+  const latestRuns = useRef(runs);
+  latestRuns.current = runs;
+  const liveFor = (paths: string[]) => autonomousStates(latestRuns.current).live.filter((found) => paths.some((path) => samePath(found.projectPath, path)));
+  /** Why one of these projects' runs waits for the person, or null while it works. */
+  const heldReason = (paths: string[]) => {
+    const found = liveFor(paths).find((entry) => ['paused', 'needs-you', 'interrupted'].includes(entry.status));
+    return found ? found.waitingReason || (found.status === 'paused' ? 'The run is paused.' : 'The run was interrupted.') : null;
+  };
+  const act = (paths: string[], action: 'resume' | 'cancel') => { liveFor(paths).forEach((found) => void control(action, found.runId)); };
+
+  const run = async (paths: string[], extra: { runBudget?: number } = {}) => {
     const { ready, links } = await prepareScriptFolders(paths);
     if (ready.length && samePath(openProject(), ready.find((path) => samePath(openProject(), path)))) await runBridge.save?.();
     for (const path of ready) {
@@ -43,7 +53,7 @@ export const useRemoteAutonomous = (openProject: () => string | null) => {
       try {
         await api().start({
           projectPath: path, projectName, type: 'autonomous', items: [{ itemId: 'project', label: projectName }],
-          options: { scriptFolder: links[path], pauseBefore: STEPS.filter(([, paid]) => shouldPauseBefore(mode, { paid })).map(([id]) => id) },
+          options: { ...extra, scriptFolder: links[path], pauseBefore: STEPS.filter(([, paid]) => shouldPauseBefore(mode, { paid })).map(([id]) => id) },
         });
       } catch (error) {
         notify(`${projectName}: ${error instanceof Error ? error.message : String(error)}`, { tone: 'warning' });
@@ -53,6 +63,8 @@ export const useRemoteAutonomous = (openProject: () => string | null) => {
 
   return {
     run,
+    heldReason,
+    act,
     projectStates: view.states,
     control: view.live.length || view.done ? {
       status: view.status,

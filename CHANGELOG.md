@@ -4,6 +4,32 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.23] - 2027-01-01
+
+### Added
+
+- The Season run's episodes are made in the background, and the Runs page can move a run ahead of the others ("Run next").
+- The assistant goes on working with its panel closed. It pauses while another project is open, and each of its turns can be undone.
+- Set Design: the newer tabs now have the sun, sky, render settings and HDRI, the camera move and storyboard camera, the AI Director, AI blockout, floor grid, material presets and "Copy Blender script".
+
+### Changed
+
+- A project has one moodboard, and there is one list of looks.
+- Node Studio and the Natron panel are removed. A saved setup becomes a composition.
+- The Set Design Classic tab is removed. Before the newer tabs first save a set, a copy of the project file is kept.
+- Script Flow and Voice read a PDF the same way Project work does.
+
+### Fixed
+
+- A converted Natron setup applies saturation before exposure and gamma, so its colours match.
+- Pressing Stop on a Season run no longer marks the waiting episode as failed.
+- A short screenplay PDF keeps its scene and character marks.
+- Set Design: AI Director changes can be undone, it works with Claude Code without an API key and says what it could not do; ambient occlusion shows at room scale; values and icons are readable in both themes.
+
+### Not checked on real providers
+
+- AI blockout (3D from a picture) was only tried with a stand-in. The background assistant was not tried with a real chat model.
+
 ## [4.0.22] - 2026-12-31
 
 ### Added

@@ -12,7 +12,7 @@ import type { LiveSetting } from '../../mcp/livePageCore';
 import type { MediaItem, TimelineClip } from '../../types';
 
 type Setter<T> = (value: T) => void;
-type Tool = { id: string; label: string; view: string; tab?: string };
+type Tool = { id: string; label: string; tab?: string };
 type SourceKind = 'none' | 'file' | 'media' | 'seed';
 
 export type CompositingAiLiveProps = {

@@ -26,6 +26,7 @@ Use the Images page to make stills and reference pictures with AI models. Result
 6. Find the result under **Latest results**.
 
 ## Good to know
+- **Visual Style** also lists your saved looks that have art style words (the same list as Project work, Saved looks), and a style you add with **Add Custom** joins that list. Only the art style words are sent here, not the film look. Removing one removes it from both places.
 - Word rules: when the open film applies them "When sending" or "Both" (Project work, Setup), a picture prompt with a listed word shows you the change before it is sent.
 - The bar at the top of the Generate tab holds **Create Image**, with the price (or "Local ComfyUI — no cost") next to it. Buttons that spend credits carry a small "credits" tag.
 - Creating images needs API keys added in Settings.

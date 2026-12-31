@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { heldReason, waitForAutonomousEnd } from './autonomousWait.ts';
+import { heldReason, waitForAutonomousEnd, waitForBackgroundEnd } from './autonomousWait.ts';
 import type { AutonomousQueueSnapshot } from '../services/autonomousQueue.ts';
 
 const P = 'F:\\a\\ep1';
@@ -54,4 +54,13 @@ test('a project that never shows up in the queue ends the wait after the grace t
 test('a run that never ends stops at the time limit', async () => {
   const result = await waitForAutonomousEnd([P], () => ({ hold: null, snapshot: snap('running', 'running') }), noSleep, { maxSeconds: 5 });
   assert.deepEqual(result, { ok: false, message: 'The autonomous run took too long.' });
+});
+
+test('a background run is waited for while it is held, and an earlier finished run does not count', async () => {
+  const run = (runId: string, status: string) => ({ runId, type: 'autonomous', projectPath: '/e1', status });
+  const states = [[run('old', 'finished')], [run('old', 'finished'), run('new', 'needs-you')], [run('new', 'running')], [run('new', 'finished')]];
+  let at = -1;
+  const result = await waitForBackgroundEnd(['/e1'], new Set(['old']), async () => states[at], (a, b) => a === b, async () => { at += 1; });
+  assert.deepEqual(result, { ok: true });
+  assert.equal(at, 3);
 });

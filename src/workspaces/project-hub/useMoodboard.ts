@@ -9,6 +9,7 @@ import { keepReplacedCopy } from '../../services/keepWork';
 import { putAllBack, takeOut } from '../../utils/removed';
 import { alignShotToConcept, buildContextReferencesFromConcept } from './conceptMatching';
 import { type ProductionPhase } from './phases';
+import { addMoodboardPictures, removeMoodboardPictures, restoreMoodboardItems } from '../../services/moodboardBoard';
 import { type MoodboardLinkReportEntry, type MoodboardImage, type MoodboardLinkRollback } from './types';
 
 export type UseMoodboardInputs = {
@@ -53,29 +54,23 @@ export function useMoodboard({ projectPath, setStoryBible, shotPrompts, setShotP
                 };
             })
         );
-        setStoryBible(prev => ({
-            ...prev,
-            moodboard: [...(prev.moodboard || []), ...additions],
-        }));
+        setStoryBible(prev => addMoodboardPictures(prev, additions));
     };
 
     const handleMoodboardRemove = (id: string) => {
-        const removed = takeOut(moodboardItems, id);
-        setStoryBible(prev => ({
-            ...prev,
-            moodboard: (prev.moodboard || []).filter(item => item.id !== id),
-        }));
+        const { removed } = removeMoodboardPictures(storyBible, [id]);
+        setStoryBible(prev => removeMoodboardPictures(prev, [id]).bible);
         setMoodboardLinkReport(prev => prev.filter(entry => entry.itemId !== id));
-        if (removed.item) notifyRemoved('Moodboard picture removed.', () => setStoryBible(prev => ({ ...prev, moodboard: removed.putBack(prev.moodboard || []) })));
+        if (removed.length) notifyRemoved('Moodboard picture removed.', () => setStoryBible(prev => restoreMoodboardItems(prev, removed)));
     };
 
     const handleMoodboardClear = () => {
-        const before = moodboardItems;
-        setStoryBible(prev => ({ ...prev, moodboard: [] }));
+        const before = removeMoodboardPictures(storyBible).removed;
+        setStoryBible(prev => removeMoodboardPictures(prev).bible);
         setMoodboardLinkSummary(null);
         setMoodboardLinkProgress(null);
         setMoodboardLinkReport([]);
-        if (before.length > 0) notifyRemoved(`Moodboard cleared: ${before.length} picture${before.length === 1 ? '' : 's'} removed.`, () => setStoryBible(prev => ({ ...prev, moodboard: putAllBack(before, prev.moodboard || []) })));
+        if (before.length > 0) notifyRemoved(`Moodboard cleared: ${before.length} picture${before.length === 1 ? '' : 's'} removed.`, () => setStoryBible(prev => restoreMoodboardItems(prev, before)));
     };
 
     const buildMoodboardLinkSummary = (entries: MoodboardLinkReportEntry[]) => {
@@ -428,10 +423,7 @@ export function useMoodboard({ projectPath, setStoryBible, shotPrompts, setShotP
                     url: item.dataUrl,
                     label: `PDF Page ${item.page}`,
                 }));
-                setStoryBible(prev => ({
-                    ...prev,
-                    moodboard: [...(prev.moodboard || []), ...additions],
-                }));
+                setStoryBible(prev => addMoodboardPictures(prev, additions));
                 setShowMoodboard(true);
                 await autoLinkMoodboardToConcept(additions.slice(0, maxPages));
             }

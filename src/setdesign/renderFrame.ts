@@ -3,9 +3,13 @@
  * Works whether or not the set design workspace is on screen (own renderer and scene).
  */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { SetDesignState } from '../types';
 import type { CaptureRequest, CaptureResult } from './agentTools.ts';
 import { buildRenderCamera, createSetScene } from './sceneBuilder.ts';
+import { createQualityPasses } from './renderQuality.ts';
 
 let renderer: THREE.WebGLRenderer | null = null;
 
@@ -39,8 +43,28 @@ export const captureSetFrame = async (request: CaptureRequest, state: SetDesignS
     gl.setPixelRatio(1);
     gl.setSize(request.width, request.height, false);
     gl.toneMapping = request.pass === 'depth' ? THREE.NoToneMapping : THREE.AgXToneMapping;
-    gl.toneMappingExposure = 1;
-    gl.render(set.scene, view);
+    // Exposure and quality belong to the Rendered look; clay and depth stay plain.
+    const rendered = shading === 'rendered' && (request.pass || 'beauty') === 'beauty';
+    gl.toneMappingExposure = rendered ? state.world?.exposure ?? 1 : 1;
+    const quality = rendered ? state.world?.quality : undefined;
+    if (quality) {
+      const composer = new EffectComposer(gl);
+      const passes = createQualityPasses(set.scene, view, request.width, request.height);
+      const output = new OutputPass();
+      try {
+        composer.addPass(new RenderPass(set.scene, view));
+        composer.addPass(passes.ssao);
+        composer.addPass(passes.bloom);
+        composer.addPass(output);
+        composer.setSize(request.width, request.height);
+        passes.apply(quality, view);
+        composer.render();
+      } finally {
+        passes.dispose();
+        output.dispose();
+        composer.dispose();
+      }
+    } else gl.render(set.scene, view);
     return { dataUrl: gl.domElement.toDataURL('image/png'), width: request.width, height: request.height };
   } finally {
     set.dispose();

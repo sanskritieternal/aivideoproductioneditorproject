@@ -11,7 +11,7 @@ import { savedParts, writeSavedParts } from '../services/lateResultsWrite';
 import { toFileUrl, writeProjectBinaryFile } from '../services/projectService';
 import { exportAutonomousOutput } from './useAutonomousRun';
 import { runBridge } from '../services/runBridge.ts';
-import { checkSpend, getSessionSpend, onSpendRecorded, recordSpend, seedSessionSpend } from '../services/spendGuard';
+import { checkSpend, getSessionSpend, onSpendRecorded, recordSpend, seedSessionSpend, seedProjectSpend, projectSpent, allowUnpriced, getAllowedUnpriced, setRunBudget, setSpendProject } from '../services/spendGuard';
 import { getGenerationLanesFor, subscribeGenerationLanes } from '../services/generationLanes.ts';
 import { onJobKept } from '../services/providerJobLedger.ts';
 import { shotRunKey, stopShotRun } from '../services/shotRunControl';
@@ -64,7 +64,12 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
       const inFlight = new Set<string>();
       const flags = { paused: false, cancelled: false };
       const autonomous = async (info: any, jobId: string) => {
-        if (info.session) seedSessionSpend(info.session);
+        if (info.session) { seedSessionSpend(info.session); (info.session.allowed || []).forEach(allowUnpriced); }
+        // This window has no open project of its own: the run's project is the one whose own limit counts here.
+        setSpendProject(info.projectPath);
+        seedProjectSpend(info.projectPath, info.session?.projectSpent);
+        // A season run's limit holds inside the run too; what is left is kept on the run, so a Resume starts from there.
+        if (typeof info.options.runBudget === 'number') setRunBudget(info.options.runBudget);
         const unspent = onSpendRecorded((spent) => api.spent(spent));
         // One file for one picture, however often it is handed over.
         const saved = new Map<string, string>();
@@ -146,7 +151,7 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     const unspent = api.onSpent(({ items, provider, projectPath }: any) => recordSpend({ items, provider, project: projectPath }));
     const unask = api.onAsk(async ({ callId, kind, run, outputs, base, made, conflict }: any) => {
       try {
-        if (kind === 'session') { api.answer({ callId, value: getSessionSpend() }); return; }
+        if (kind === 'session') { api.answer({ callId, value: { ...getSessionSpend(), allowed: getAllowedUnpriced(), projectSpent: projectSpent(run.projectPath) } }); return; }
         if (kind === 'merge') {
           api.answer({ callId, value: await serial(async () => {
             // What is on screen is saved first; the answer is always the saved copy, so both sides name files the same way.

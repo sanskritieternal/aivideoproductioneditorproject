@@ -115,6 +115,8 @@ export const createRun = (options: RunOptions): SeasonRun => {
       try { result = await runStep(episode.id, step); } catch (error) { result = { cost: 0, ok: false, message: error instanceof Error ? error.message : String(error) }; }
       stepsDone += 1;
       spent = money(spent + (Number.isFinite(result.cost) && result.cost > 0 ? result.cost : 0));
+      // Stop during a step that then gave up: the episode stays at this step, and Resume takes it again.
+      if (!result.ok && stopRequested) { status = 'stopped'; return status; }
       if (!result.ok) {
         states.set(episode.id, 'failed');
         failed.push({ episodeId: episode.id, step, message: result.message || `The step "${step}" failed.` });

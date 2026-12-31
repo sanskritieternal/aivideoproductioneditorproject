@@ -1,3 +1,4 @@
+import { boardOf } from './moodboardBoard.ts';
 import { GoogleGenAI } from '@google/genai';
 import type {
   ReferenceItem,
@@ -271,17 +272,7 @@ const buildReferenceCandidates = (shot: ShotPrompt, references: ReferenceItem[])
 };
 
 const buildMoodboardCandidates = (storyBible: StoryBible): ContextCandidate[] => {
-  const categorized = storyBible.categorizedMoodboard?.items || [];
-  const legacy = (storyBible.moodboard || []).map((item, index) => ({
-    id: item.id || `legacy-mood-${index}`,
-    url: item.url,
-    label: item.label || 'Moodboard reference',
-    categoryId: 'other',
-    query: '',
-    sourceLabel: '',
-  }));
-
-  return [...categorized, ...legacy]
+  return boardOf(storyBible).items
     .filter((item) => item.url)
     .slice(0, MAX_MOODBOARD_CANDIDATES)
     .map((item, index) => {

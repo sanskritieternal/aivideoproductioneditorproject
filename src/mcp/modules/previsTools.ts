@@ -4,7 +4,7 @@
  * registers while it is mounted; the tool opens the PREVIS page first.
  */
 import { PREVIS_LIVE } from '../../previs/mcpModel.ts';
-import { PREVIS_ACTIONS } from '../../previs/types.ts';
+import { PREVIS_ACTIONS, PREVIS_MOVES, PREVIS_SIZES } from '../../previs/types.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { registerStudioToolModule, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
@@ -16,7 +16,7 @@ const shotRef: Record<string, JsonSchema> = {
   index: { type: 'integer', minimum: 0, description: 'Shot index in the active scene (0 = first).' },
   shotId: { type: 'string' },
 };
-const SIZES = ['ECU', 'CU', 'MCU', 'MS', 'MLS', 'WS', 'EWS'];
+const SIZES = [...PREVIS_SIZES];
 
 export const PREVIS_TOOL_MODULE: StudioToolModule = {
   id: 'previs',
@@ -54,7 +54,7 @@ export const PREVIS_TOOL_MODULE: StudioToolModule = {
           durationS: { type: 'number', minimum: 0.5, maximum: 30 },
           size: { type: 'string', enum: SIZES },
           angle: { type: 'string', enum: ['eye', 'low', 'high', 'overhead'] },
-          move: { type: 'string', enum: ['static', 'push', 'pull', 'truck', 'crane', 'orbit'] },
+          move: { type: 'string', enum: [...PREVIS_MOVES] },
           description: { type: 'string' },
           subjects: { type: 'array', items: { type: 'string' }, description: 'Actor ids the camera frames.' },
           beats: { type: 'array', items: { type: 'object', properties: { actorId: { type: 'string' }, action: { type: 'string' } }, required: ['actorId', 'action'] } },

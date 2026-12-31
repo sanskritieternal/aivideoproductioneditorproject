@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { STYLE_PRESETS } from '../data/styleData';
 import { SelectionModal } from './SelectionModal';
-import { usePresets, PRESET_KEYS } from '../services/presetService';
+import { useOwnStyles } from '../services/presetService';
 import { findLibraryStylePreset, useLibraryStylePresets, useLibraryVariationPresets } from '../services/libraryStylePresets';
 
 interface StyleSelectionProps {
@@ -16,7 +16,7 @@ export const StyleSelection: React.FC<StyleSelectionProps> = ({
     const [isModalOpen, setIsModalOpen] = useState(false);
     // Need to adapt STYLE_PRESETS because they don't have 'image' property initially in some versions of the file?
     // Checking previous context: I updated styleData.ts to include images. So we are good.
-    const { allPresets, addPreset, removePreset } = usePresets(PRESET_KEYS.STYLE, STYLE_PRESETS as any[]);
+    const { allPresets, addPreset, removePreset } = useOwnStyles(STYLE_PRESETS as any[]);
 
     // The Script Generator Library's styles are one more group of the picker (APP-246).
     const libraryPresets = useLibraryStylePresets();

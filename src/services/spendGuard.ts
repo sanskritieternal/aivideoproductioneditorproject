@@ -88,6 +88,7 @@ export const spendPrice = (provider: string | undefined, store: Store | null = d
 
 export const getSessionSpend = () => ({ ...session });
 export const resetSessionSpend = () => { session.items = 0; session.cost = 0; allowedOver.items = 0; allowedOver.cost = 0; allowedUnpriced.clear(); };
+export const getAllowedUnpriced = () => [...allowedUnpriced];
 export const allowUnpriced = (provider: string | undefined) => { allowedUnpriced.add(String(provider ?? '')); };
 
 type Request = {
@@ -101,9 +102,9 @@ type Request = {
   project?: string;
 };
 
-const listeners = new Set<(request: { items: number; provider?: string }) => void>();
+const listeners = new Set<(request: { items: number; provider?: string; cost: number }) => void>();
 /** Told about every item counted; a background run window passes them on to the editor window (plan 109). */
-export const onSpendRecorded = (listener: (request: { items: number; provider?: string }) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const onSpendRecorded = (listener: (request: { items: number; provider?: string; cost: number }) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 /** A background run window starts from what the editor window has already counted. */
 export const seedSessionSpend = (spent: { items: number; cost: number }) => { session.items = clean(spent?.items); session.cost = clean(spent?.cost); };
 
@@ -113,7 +114,13 @@ const money = (value: number) => (Math.round(value * 100) / 100).toString();
 let openProject = '';
 export const setSpendProject = (path: string | null | undefined) => { openProject = String(path || '').trim().toLowerCase(); };
 const projectSpentKey = (project: string) => `studio_spend_project_v1:${project}`;
-export const projectSpent = (path: string, store: Store | null = defaultStore()): number => clean(store?.getItem(projectSpentKey(path.trim().toLowerCase())));
+/** A background run window holds its project's total in memory, from the editor's figure; only the editor saves it. */
+let seeded: { path: string; spent: number } | null = null;
+export const seedProjectSpend = (path: string | null, spent = 0) => { seeded = path ? { path: path.trim().toLowerCase(), spent: clean(spent) } : null; };
+export const projectSpent = (path: string, store: Store | null = defaultStore()): number => {
+  const key = path.trim().toLowerCase();
+  return seeded?.path === key ? seeded.spent : clean(store?.getItem(projectSpentKey(key)));
+};
 /** Read straight from the Project work prefs (PROJECT_HUB_UI_PREFS_KEY), where Setup and "Send" from a series keep it. */
 const projectLimit = (store: Store | null, project: string = openProject): number => {
   if (!project) return 0;
@@ -170,13 +177,14 @@ export const checkSpend = (request: Request = {}, store: Store | null = defaultS
 export const recordSpend = (request: Pick<Request, 'items' | 'provider' | 'project'> = {}, store: Store | null = defaultStore()): void => {
   const items = Math.max(1, Math.floor(request.items ?? 1));
   session.items += items;
-  listeners.forEach((listener) => listener({ items, provider: request.provider }));
   const price = spendPrice(request.provider, store);
+  listeners.forEach((listener) => listener({ items, provider: request.provider, cost: (price ?? 0) * items }));
   if (price === null) return;
   session.cost += price * items;
   if (run) run.left = Math.max(0, run.left - price * items);
   const owner = ownerOf(request);
-  if (owner) try { store?.setItem(projectSpentKey(owner), String(projectSpent(owner, store) + price * items)); } catch { /* storage full */ }
+  if (owner && seeded && seeded.path === owner) seeded.spent += price * items;
+  else if (owner) try { store?.setItem(projectSpentKey(owner), String(projectSpent(owner, store) + price * items)); } catch { /* storage full */ }
 };
 
 export const describeSpendStatus = (store: Store | null = defaultStore()) => {

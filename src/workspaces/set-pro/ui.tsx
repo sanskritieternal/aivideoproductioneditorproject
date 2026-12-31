@@ -36,20 +36,20 @@ export const runCommand = (id: string, args: Record<string, unknown> = {}, onErr
 export const ObjectIcon = ({ type, size = 14 }: { type: string; size?: number }) => {
   const props = { size, strokeWidth: 1.8 };
   switch (type) {
-    case 'camera': return <Video {...props} color="#9fc2ff" />;
-    case 'sun': return <Sun {...props} color="#ffd27a" />;
-    case 'spot': return <Lamp {...props} color="#ffd27a" />;
-    case 'area': return <RectangleHorizontal {...props} color="#ffd27a" />;
-    case 'point': case 'ambient': return <Lightbulb {...props} color="#ffd27a" />;
-    case 'model': return <Package {...props} color="#f0a66a" />;
-    case 'sphere': return <Circle {...props} color="#f0a66a" />;
-    case 'plane': return <Square {...props} color="#f0a66a" />;
-    case 'cylinder': return <Cylinder {...props} color="#f0a66a" />;
-    case 'cone': return <Cone {...props} color="#f0a66a" />;
-    case 'torus': return <Donut {...props} color="#f0a66a" />;
-    case 'wall': return <BrickWall {...props} color="#f0a66a" />;
-    case 'person': return <User {...props} color="#f0a66a" />;
-    default: return <Box {...props} color="#f0a66a" />;
+    case 'camera': return <Video {...props} color="var(--sdx-icon-camera)" />;
+    case 'sun': return <Sun {...props} color="var(--sdx-icon-light)" />;
+    case 'spot': return <Lamp {...props} color="var(--sdx-icon-light)" />;
+    case 'area': return <RectangleHorizontal {...props} color="var(--sdx-icon-light)" />;
+    case 'point': case 'ambient': return <Lightbulb {...props} color="var(--sdx-icon-light)" />;
+    case 'model': return <Package {...props} color="var(--sdx-icon-object)" />;
+    case 'sphere': return <Circle {...props} color="var(--sdx-icon-object)" />;
+    case 'plane': return <Square {...props} color="var(--sdx-icon-object)" />;
+    case 'cylinder': return <Cylinder {...props} color="var(--sdx-icon-object)" />;
+    case 'cone': return <Cone {...props} color="var(--sdx-icon-object)" />;
+    case 'torus': return <Donut {...props} color="var(--sdx-icon-object)" />;
+    case 'wall': return <BrickWall {...props} color="var(--sdx-icon-object)" />;
+    case 'person': return <User {...props} color="var(--sdx-icon-object)" />;
+    default: return <Box {...props} color="var(--sdx-icon-object)" />;
   }
 };
 

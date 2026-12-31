@@ -33,10 +33,12 @@ import {
   uniqueName,
   type SceneObjectRef,
 } from './sceneModel.ts';
+import { applyRender, setSun } from './renderSettings.ts';
+import { findSunLight } from '../scene/sharedSun.ts';
 
 export type ViewPreset = 'user' | 'front' | 'back' | 'right' | 'left' | 'top' | 'bottom';
 export type TransformTool = 'select' | 'move' | 'rotate' | 'scale' | 'transform';
-export type WorkspaceTab = 'layout' | 'camera' | 'lighting' | 'assets' | 'classic';
+export type WorkspaceTab = 'layout' | 'camera' | 'lighting' | 'assets';
 
 /** UI state that agents can also drive (not saved in the project). */
 export type SetDesignUiState = {
@@ -854,7 +856,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
         target: target ? fromBlenderLocation(target) : ctx.scene.camera.target,
         fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : ctx.scene.camera.fov,
       };
-      return { scene: { ...ctx.scene, camera }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { location: toBlenderLocation(camera.position), target: toBlenderLocation(camera.target), fov: camera.fov } };
+      return { scene: { ...ctx.scene, camera: { ...ctx.scene.camera, ...camera } }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { location: toBlenderLocation(camera.position), target: toBlenderLocation(camera.target), fov: camera.fov } };
     },
   },
   {
@@ -920,6 +922,26 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     },
   },
   {
+    id: 'scene.grid',
+    label: 'Floor grid',
+    menu: ['View'],
+    description: 'Floor grid of the set: shown or not, size in metres, number of squares and the snap step.',
+    params: {
+      enabled: { type: 'boolean', description: 'Show the grid.' },
+      size: { type: 'number', description: 'Width of the grid in metres (1..200).' },
+      divisions: { type: 'number', description: 'Squares along one side (1..200).' },
+      snap: { type: 'number', description: 'Snap step in metres.' },
+    },
+    run: (ctx, args) => {
+      const grid = { ...ctx.scene.grid };
+      const enabled = asBool(args.enabled); if (enabled !== undefined) grid.enabled = enabled;
+      const size = asNumber(args.size); if (size !== undefined) grid.size = Math.min(200, Math.max(1, size));
+      const divisions = asNumber(args.divisions); if (divisions !== undefined) grid.divisions = Math.min(200, Math.max(1, Math.round(divisions)));
+      const snap = asNumber(args.snap); if (snap !== undefined) grid.snap = Math.min(10, Math.max(0.01, snap));
+      return { scene: { ...ctx.scene, grid }, result: grid };
+    },
+  },
+  {
     id: 'scene.output',
     label: 'Output format',
     menu: ['View', 'Output'],
@@ -944,6 +966,64 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const color = asString(args.color); if (color) world.color = color;
       const strength = asNumber(args.strength); if (strength !== undefined) world.strength = Math.min(5, Math.max(0, strength));
       return { scene: { ...ctx.scene, world }, result: world };
+    },
+  },
+  {
+    id: 'scene.sun',
+    label: 'Sun',
+    menu: ['View', 'World'],
+    description: "The set's sun light (shared with Scene Map): compass azimuth, elevation, power, on/off. Adds a sun when the set has none.",
+    params: {
+      azimuth: { type: 'number', description: 'Compass azimuth in degrees.' },
+      elevation: { type: 'number', description: 'Elevation in degrees, -5..90.' },
+      power: { type: 'number', description: 'Sun power.' },
+      on: { type: 'boolean', description: 'Sun on or off.' },
+    },
+    run: (ctx, args) => {
+      const lights = setSun(ctx.scene, { azimuth: asNumber(args.azimuth), elevation: asNumber(args.elevation), power: asNumber(args.power), on: asBool(args.on) });
+      return { scene: { ...ctx.scene, lights }, result: findSunLight(lights) };
+    },
+  },
+  {
+    id: 'scene.render',
+    label: 'Sky and render settings',
+    menu: ['View', 'World'],
+    description: 'Look of Rendered shading and rendered reference frames: quality (ambient occlusion and bloom), exposure, procedural sky, HDRI as background, and the sun (compass azimuth, elevation, power). Pass nothing to read them.',
+    params: {
+      quality: { type: 'string', description: 'standard (none), realtime, cinematic or final.', enum: ['standard', 'realtime', 'cinematic', 'final'] },
+      exposure: { type: 'number', description: 'Exposure 0.1..3.' },
+      sky: { type: 'boolean', description: 'Procedural sky.' },
+      sun: { type: 'boolean', description: 'Sun on or off.' },
+      sunAzimuth: { type: 'number', description: 'Sun compass azimuth in degrees.' },
+      sunElevation: { type: 'number', description: 'Sun elevation in degrees.' },
+      sunIntensity: { type: 'number', description: 'Sun power.' },
+      hdriBackground: { type: 'boolean', description: 'Show the HDRI as background.' },
+    },
+    run: (ctx, args) => {
+      const scene = applyRender(ctx.scene, {
+        quality: asString(args.quality), exposure: asNumber(args.exposure), sky: asBool(args.sky), hdriBackground: asBool(args.hdriBackground),
+        sun: { on: asBool(args.sun), azimuth: asNumber(args.sunAzimuth), elevation: asNumber(args.sunElevation), power: asNumber(args.sunIntensity) },
+      });
+      return { scene, result: { world: scene.world, sun: findSunLight(scene.lights) } };
+    },
+  },
+  {
+    id: 'scene.render_preset',
+    label: 'Apply render preset',
+    menu: ['View', 'World'],
+    description: 'Apply a built-in render preset: quality, exposure, sky and sun.',
+    params: { preset: { type: 'string', description: 'Render preset id.' } },
+    required: ['preset'],
+    run: (ctx, args) => {
+      const item = getAssetPackItemsByType(BUILTIN_ASSET_PACKS, 'render-preset').find((entry) => entry.id === asString(args.preset) && entry.renderPreset);
+      const preset = item?.renderPreset;
+      if (!preset) throw new Error(`Unknown render preset "${String(args.preset)}".`);
+      const scene = applyRender(ctx.scene, {
+        quality: preset.renderQuality, exposure: preset.exposure, sky: preset.skyEnabled, hdriBackground: preset.useHdriBackground,
+        // Preset azimuths are counted from the front of the set, the other way round from the compass.
+        sun: { on: preset.sunEnabled, azimuth: preset.sunAzimuth === undefined ? undefined : (((180 - preset.sunAzimuth) % 360) + 360) % 360, elevation: preset.sunElevation, power: preset.sunIntensity },
+      });
+      return { scene, result: { preset: item!.id, world: scene.world } };
     },
   },
   {
@@ -974,9 +1054,10 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'cameraPath.update_keyframe',
     label: 'Camera move: update keyframe',
     menu: ['View', 'Camera move'],
-    description: 'Change a camera move keyframe: time, label, location/target (Blender convention) or fov.',
+    description: 'Change a camera move keyframe: time, label, location/target (Blender convention) or fov; from=view takes the free view.',
     params: {
       id: { type: 'string', description: 'Keyframe id (see setdesign_get_camera_path).' },
+      from: { type: 'string', description: 'Take the pose from the free view.', enum: ['view'] },
       time: { type: 'number', description: 'Time in seconds.' },
       label: { type: 'string', description: 'Label.' },
       location: vecParam('Eye location.'),
@@ -990,14 +1071,16 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const existing = path.keyframes.find((kf) => kf.id === id);
       if (!existing) throw new Error(`No keyframe ${id}.`);
       const location = asVec(args.location); const target = asVec(args.target); const fov = asNumber(args.fov); const time = asNumber(args.time);
+      const base = asString(args.from) === 'view' ? { ...existing.camera, position: { ...ctx.scene.camera.position }, target: { ...ctx.scene.camera.target }, fov: ctx.scene.camera.fov } : existing.camera;
       const updated: SetDesignCameraKeyframe = {
         ...existing,
         ...(time !== undefined ? { time: Math.max(0, time) } : {}),
         ...(asString(args.label) ? { label: asString(args.label) } : {}),
         camera: {
-          position: location ? fromBlenderLocation(location) : existing.camera.position,
-          target: target ? fromBlenderLocation(target) : existing.camera.target,
-          fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : existing.camera.fov,
+          ...base,
+          position: location ? fromBlenderLocation(location) : base.position,
+          target: target ? fromBlenderLocation(target) : base.target,
+          fov: fov !== undefined ? Math.min(120, Math.max(5, fov)) : base.fov,
         },
       };
       const keyframes = sortKeyframes(path.keyframes.map((kf) => (kf.id === id ? updated : kf)));
@@ -1061,14 +1144,14 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const time = asNumber(args.time) ?? 0;
       const pose = evaluateCameraPath(path, Math.max(0, time));
       if (!pose) throw new Error('The camera move has no keyframes yet.');
-      return { scene: { ...ctx.scene, camera: pose }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { time, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov } };
+      return { scene: { ...ctx.scene, camera: { ...ctx.scene.camera, ...pose } }, ui: { lookThroughCamera: false, viewPreset: 'user' }, undoable: false, result: { time, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov } };
     },
   },
   {
     id: 'camera.from_shot',
     label: 'Camera from storyboard shot',
     menu: ['View', 'Cameras'],
-    description: 'Set up the view from a storyboard shot (its lens preset, camera yaw and pitch). apply=view moves the free view (as the classic page did), apply=camera also moves the active camera and sets its focal length.',
+    description: 'Set up the view from a storyboard shot (its lens preset, camera yaw and pitch). apply=view moves the free view (as the former Classic tab did), apply=camera also moves the active camera and sets its focal length.',
     params: { shotNumber: { type: 'number', description: 'Storyboard shot number.' }, apply: { type: 'string', description: 'What to move.', enum: ['view', 'camera'] } },
     required: ['shotNumber'],
     run: (ctx, args) => {
@@ -1077,7 +1160,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       const shot = shots.find((entry) => entry.shot === number);
       if (!shot) throw new Error(shots.length ? `No storyboard shot ${number}. Shots: ${shots.map((s) => s.shot).join(', ')}.` : 'The project has no storyboard shots.');
       const pose = cameraFromShot(shot);
-      let scene: SetDesignState = { ...ctx.scene, camera: pose };
+      let scene: SetDesignState = { ...ctx.scene, camera: { ...ctx.scene.camera, ...pose } };
       const result: Record<string, unknown> = { shot: shot.shot, location: toBlenderLocation(pose.position), target: toBlenderLocation(pose.target), fov: pose.fov };
       if (asString(args.apply) === 'camera') {
         const active = getActiveCamera(scene);
@@ -1113,7 +1196,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'scene.hdri',
     label: 'Environment HDRI',
     menu: ['View', 'World'],
-    description: 'Environment map for lighting (material preview, rendered, reference frames and the classic page): a .hdr/.exr URL or local file (filePath), shown as background or not; clear=true removes it.',
+    description: 'Environment map for lighting (material preview, rendered, reference frames): a .hdr/.exr URL or local file (filePath), shown as background or not; clear=true removes it.',
     params: {
       url: { type: 'string', description: 'https:// or file:// URL of a .hdr/.exr file.' },
       filePath: { type: 'string', description: 'Local .hdr/.exr path.' },
@@ -1155,12 +1238,12 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   {
     id: 'workspace.tab',
     label: 'Switch workspace',
-    description: 'Switch the set design tab: layout, camera, lighting, assets (AI and library imports) or classic (the previous page).',
-    params: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets', 'classic'] } },
+    description: 'Switch the set design tab: layout, camera, lighting, assets (AI and library imports).',
+    params: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets'] } },
     required: ['tab'],
     run: (ctx, args) => {
       const tab = asString(args.tab) as WorkspaceTab | undefined;
-      if (!tab || !['layout', 'camera', 'lighting', 'assets', 'classic'].includes(tab)) throw new Error('tab must be layout, camera, lighting, assets or classic.');
+      if (!tab || !['layout', 'camera', 'lighting', 'assets'].includes(tab)) throw new Error('tab must be layout, camera, lighting or assets.');
       return { ui: { workspaceTab: tab }, undoable: false, result: { tab } };
     },
   },

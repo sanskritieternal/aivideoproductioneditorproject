@@ -1,3 +1,4 @@
+import { boardOf } from '../../services/moodboardBoard.ts';
 import { calculateProjectProgress } from '../../services/projectProgress.ts';
 import { getExportState } from '../../workspaces/export-pro/exportStore.ts';
 import type { ReferenceItem, ShotPrompt, StoryBible } from '../../types.ts';
@@ -12,8 +13,7 @@ const progressFor = (ctx: StudioToolContext) => {
     ? state.projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || 'Sequence 01'
     : 'Sequence 01';
   const referenceCount = Math.max(
-    bible.categorizedMoodboard?.items?.length || 0,
-    bible.moodboard?.length || 0,
+    boardOf(bible).items.length,
     references.filter((reference) => Boolean(reference.imageUrl)).length,
   );
   return calculateProjectProgress({

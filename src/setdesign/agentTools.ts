@@ -9,7 +9,7 @@ import type { SetDesignState } from '../types';
 import type { SetDesignBus } from './bus.ts';
 import { describeCamera } from './cameraMath.ts';
 import { SET_DESIGN_COMMANDS, describeObject, listCommands, type ParamSpec } from './commands.ts';
-import { findSceneObject, getActiveCamera, outlinerItems } from './sceneModel.ts';
+import { findSceneObject, getActiveCamera, outlinerItems, cameraObjectFromView } from './sceneModel.ts';
 import { CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, exportCameraPath, sortKeyframes } from './cameraPath.ts';
 import { buildBlenderScript } from './blenderExport.ts';
 import { toBlenderLocation } from './coords.ts';
@@ -79,6 +79,8 @@ export const SET_DESIGN_TOOL_COMMANDS: Record<string, string> = {
   setdesign_set_output: 'scene.output',
   setdesign_set_world: 'scene.world',
   setdesign_set_hdri: 'scene.hdri',
+  setdesign_set_render: 'scene.render',
+  setdesign_apply_render_preset: 'scene.render_preset',
   setdesign_add_camera_keyframe: 'cameraPath.add_keyframe',
   setdesign_update_camera_keyframe: 'cameraPath.update_keyframe',
   setdesign_remove_camera_keyframes: 'cameraPath.remove_keyframes',
@@ -134,8 +136,8 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   },
   {
     name: 'setdesign_open_workspace',
-    description: `${PREFIX}show the set design workspace to the user, optionally on a tab (layout, camera, lighting, assets, classic).`,
-    parameters: { type: 'object', properties: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets', 'classic'] } } },
+    description: `${PREFIX}show the set design workspace to the user, optionally on a tab (layout, camera, lighting, assets).`,
+    parameters: { type: 'object', properties: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets'] } } },
   },
   { name: 'setdesign_add_primitive', description: `${PREFIX}add a primitive (box, plane, sphere, cylinder, cone, torus, wall, person stand-in). Returns its id.`, parameters: commandSchema('object.add_primitive') },
   { name: 'setdesign_import_model', description: `${PREFIX}import a GLB/glTF/OBJ/FBX model from a URL or local file path.`, parameters: commandSchema('object.add_model') },
@@ -169,6 +171,8 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   { name: 'setdesign_set_output', description: `${PREFIX}reference frame size in pixels (sets the camera frame aspect ratio).`, parameters: commandSchema('scene.output') },
   { name: 'setdesign_set_world', description: `${PREFIX}world background colour and ambient strength.`, parameters: commandSchema('scene.world') },
   { name: 'setdesign_set_hdri', description: `${PREFIX}environment map (.hdr/.exr URL or local file) for lighting and optionally as background; clear=true removes it.`, parameters: commandSchema('scene.hdri') },
+  { name: 'setdesign_set_render', description: `${PREFIX}sky, sun, exposure and render quality of the set (Rendered shading and rendered reference frames). Pass nothing to read them.`, parameters: commandSchema('scene.render') },
+  { name: 'setdesign_apply_render_preset', description: `${PREFIX}apply a render preset (see setdesign_list_presets: renderPresets): quality, exposure, sky and sun.`, parameters: commandSchema('scene.render_preset') },
   {
     name: 'setdesign_get_camera_path',
     description: `${PREFIX}the camera move (keyframes of the viewport camera with ids, times, location/target/fov), its settings, and the exported JSON a motion-control or video tool can read (what "copy camera path" copies).`,
@@ -218,12 +222,12 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   },
   {
     name: 'setdesign_list_presets',
-    description: `${PREFIX}built-in presets and packs: HDRI environments, render presets (classic page), material presets, camera move presets and downloadable asset packs (with licence and source).`,
+    description: `${PREFIX}built-in presets and packs: HDRI environments, render presets, material presets, camera move presets and downloadable asset packs (with licence and source).`,
     parameters: { type: 'object', properties: {} },
   },
   {
     name: 'setdesign_get_pack_manifest',
-    description: `${PREFIX}the JSON manifest of an asset pack (what the classic page downloads as file), default the starter HDRI pack.`,
+    description: `${PREFIX}the JSON manifest of an asset pack (what Pack Manifest downloads), default the starter HDRI pack.`,
     parameters: { type: 'object', properties: { packId: { type: 'string', description: 'Pack id (see setdesign_list_presets).' } } },
   },
   {
@@ -241,6 +245,7 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
     description: `${PREFIX}render a reference frame through a camera (default: the active one) without overlays and return it as an image. pass: beauty (current shading), clay (neutral grey, good for edit models) or depth (white = near). Optionally add it to the project media, to a storyboard shot (as a new frame version) and/or to a reference such as a location (Concept). The reply includes a sober camera set-up line for prompts.`,
     parameters: toSchema({
       camera: { type: 'string', description: 'Camera id or name (default: active camera).' },
+      from: { type: 'string', description: 'view = take the frame from the free viewport instead of a camera.', enum: ['view'] },
       pass: { type: 'string', description: 'Render pass.', enum: ['beauty', 'clay', 'depth'] },
       width: { type: 'number', description: 'Width in px (default: scene output size).' },
       height: { type: 'number', description: 'Height in px (default: scene output size).' },
@@ -380,14 +385,22 @@ export const createSetDesignAgentExecutor = (deps: SetDesignAgentDeps): Record<s
       const cameraKey = asString(args.camera);
       const camera = cameraKey ? findSceneObject(scene, cameraKey) : null;
       if (cameraKey && (!camera || camera.kind !== 'camera')) throw new Error(`No camera "${cameraKey}" in the set.`);
-      const active = camera?.kind === 'camera' ? camera.object : getActiveCamera(scene);
-      if (!active) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
+      const fromView = asString(args.from) === 'view';
+      let active = camera?.kind === 'camera' ? camera.object : getActiveCamera(scene);
+      if (!active && !fromView) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
       const pass = (asString(args.pass) || 'beauty') as CapturePass;
       if (!['beauty', 'clay', 'depth'].includes(pass)) throw new Error('pass must be beauty, clay or depth.');
       const output = scene.output || { width: 1920, height: 1080 };
       const width = Math.round(Math.min(8192, Math.max(16, Number(args.width) || output.width)));
       const height = Math.round(Math.min(8192, Math.max(16, Number(args.height) || (args.width ? (Number(args.width) * output.height) / output.width : output.height))));
-      const frame = await deps.capture({ cameraId: active.id, width, height, pass }, scene);
+      // The free view is a camera only for this picture; nothing is added to the set.
+      let shown = scene;
+      if (fromView) {
+        active = cameraObjectFromView(scene.camera, 'free-view', 'Free view', width / height);
+        shown = { ...scene, cameras: [...(scene.cameras || []), active] };
+      }
+      if (!active) throw new Error('The set has no camera. Add one with setdesign_add_camera.');
+      const frame = await deps.capture({ cameraId: active.id, width, height, pass }, shown);
       const setup = describeCamera(active, width / height);
       const name = `${active.name} – ${pass === 'beauty' ? 'Reference frame' : pass === 'clay' ? 'Clay' : 'Depth'}`;
       const prompt = `Set reference frame (${pass}). ${setup.en}.`;

@@ -114,14 +114,18 @@ import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type Lat
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
 import { runBridge } from './services/runBridge.ts';
+import { boardOf } from './services/moodboardBoard';
+import { setAssistantHost } from './services/assistantRunner';
 import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
+import { savedParts, writeSavedParts } from './services/lateResultsWrite';
+import { samePath as sameFolder } from './services/runEditor.ts';
 import RunBanner from './components/RunBanner';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
-import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
+import { applyFolderChoice, decideClose, hasAddedWork, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
-import { setSpendAsker, setSpendProject } from './services/spendGuard';
+import { setRunBudget, setSpendAsker, setSpendProject } from './services/spendGuard';
 import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
@@ -226,14 +230,12 @@ import {
     readProjectMetaFile,
     writeProjectMetaFile,
     deleteProjectMetaFile,
-    trashProjectFolder,
-    renameProjectFolder,
-    duplicateProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
     collectMediaIntoProject,
 } from './services/projectService';
+import { useRecentProjects } from './hooks/useRecentProjects';
 import { chooseRecentProjects, readSavedRecentProjects, writeSavedRecentProjects } from './services/recentProjectsStore';
 import {
     generateImageWithFlux,
@@ -377,7 +379,7 @@ import type { SeriesProject } from './series/SeriesBuilder';
 import { packagedClips, packKey, packMediaItem, packPending, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
-import { heldReason, waitForAutonomousEnd } from './series/autonomousWait.ts';
+import { heldReason, waitForAutonomousEnd, waitForBackgroundEnd } from './series/autonomousWait.ts';
 const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
 const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
 const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
@@ -3467,61 +3469,9 @@ ${recoveredPath}`, {
         if (recentProjectsReady) writeSavedRecentProjects(recentProjects);
     }, [recentProjects, recentProjectsReady]);
 
-    const upsertRecentProject = useCallback((entry: RecentProject) => {
-        setRecentProjects(prev => {
-            const existing = prev.find(item => item.path === entry.path);
-            const merged: RecentProject = {
-                ...existing,
-                ...entry,
-                lastSavedAt: entry.lastSavedAt ?? existing?.lastSavedAt ?? null,
-            };
-            const next = withRecentProject(prev, merged);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // `mode`: 'files' moves the project folder to the app's recovery folder; 'list' only forgets
-    // it here and leaves the folder untouched. The open project is closed first, so nothing
-    // autosaves back into a folder that is being removed.
     const closeProjectForDeleteRef = useRef<() => void>(() => undefined);
-    const handleDeleteRecentProject = useCallback(async (path: string, mode: 'files' | 'list' = 'files') => {
-        if (path === projectPathRef.current) closeProjectForDeleteRef.current();
-        if (mode === 'files') await trashProjectFolder(path);
-        setRecentProjects(prev => {
-            const next = prev.filter(item => item.path !== path);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // Patches the project's own stored title on disk (not just the local
-    // recentProjects cache) so the new name survives the next time it's
-    // opened. Only offered in the UI for projects other than the one
-    // currently open, to avoid the in-memory storyBible.title diverging from
-    // what's now on disk.
-    const handleRenameRecentProject = useCallback(async (path: string, name: string) => {
-        await renameProjectFolder(path, name);
-        setRecentProjects(prev => {
-            const next = prev.map(item => item.path === path ? { ...item, name } : item);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // Copies a project folder next to the original (audit A-014) and lists the copy. The copy is not opened.
-    const handleDuplicateRecentProject = useCallback(async (path: string) => {
-        const copy = await duplicateProjectFolder(path);
-        const now = new Date().toISOString();
-        setRecentProjects(prev => {
-            const source = prev.find(item => item.path === path);
-            const entry: RecentProject = { path: copy.path, name: copy.name, lastOpened: now, lastSavedAt: source?.lastSavedAt ?? null, projectGroup: source?.projectGroup, projectSubgroup: source?.projectSubgroup };
-            const next = withRecentProject(prev, entry);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-        return copy.name;
-    }, []);
+    const openPathForDeleteRef = useRef<() => string | null>(() => null);
+    const { upsertRecentProject, handleDeleteRecentProject, handleRenameRecentProject, handleDuplicateRecentProject } = useRecentProjects(setRecentProjects, openPathForDeleteRef, closeProjectForDeleteRef);
 
     const refreshProjectFileMtime = useCallback(async (folderOverride?: string) => {
         const target = folderOverride || projectPath;
@@ -7332,10 +7282,7 @@ It may have been moved or deleted.`);
     }, []);
 
     const assistantContext = useMemo(() => {
-        const moodboardCount =
-            storyBible.categorizedMoodboard?.items?.length ||
-            storyBible.moodboard?.length ||
-            0;
+        const moodboardCount = boardOf(storyBible).items.length;
         const projectLabel = (projectName || storyBible.title || 'Untitled').trim() || 'Untitled';
         return [
             `Active workspace: ${activeWorkspace}`,
@@ -8382,7 +8329,7 @@ It may have been moved or deleted.`);
                     machgen: Boolean(localStorage.getItem('machgen_api_key')),
                     unsplash: Boolean(localStorage.getItem('unsplash_access_key')),
                 },
-                moodboard: (storyBible.categorizedMoodboard?.items?.length || storyBible.moodboard?.length || 0) > 0,
+                moodboard: boardOf(storyBible).items.length > 0,
                 storyboard: shotPrompts.length >= 3 || shotPrompts.some((shot) => Boolean(shot.imageUrl)),
                 firstVideo: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
             };
@@ -8392,7 +8339,7 @@ It may have been moved or deleted.`);
             const timelineName = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || 'Sequence 01' : 'Sequence 01';
             const progress = calculateProjectProgress({
                 hasProvider: apiKeyReady || connectedProviders.length > 0,
-                referenceCount: Math.max(storyBible.categorizedMoodboard?.items?.length || 0, storyBible.moodboard?.length || 0, references.filter((reference) => Boolean(reference.imageUrl)).length),
+                referenceCount: Math.max(boardOf(storyBible).items.length, references.filter((reference) => Boolean(reference.imageUrl)).length),
                 shots: shotPrompts,
                 timelineClipCount: timelineClips.length,
                 deliveryJobs: getExportState().queue,
@@ -8587,6 +8534,7 @@ It may have been moved or deleted.`);
     const closeProjectRef = useRef(handleCloseProject);
     closeProjectRef.current = handleCloseProject;
     closeProjectForDeleteRef.current = handleCloseProject;
+    openPathForDeleteRef.current = () => projectPathRef.current;
     const resetReferencesRef = useRef(resetReferences);
     resetReferencesRef.current = resetReferences;
     const resetMediaItemsRef = useRef(resetMediaItems);
@@ -8671,6 +8619,17 @@ It may have been moved or deleted.`);
     const remoteAutonomous = useRemoteAutonomous(() => projectAgentStateRef.current?.projectPath || null);
     const inBackground = Boolean((window as any).electron?.runs);
 
+    // The project as it stands and how to put parts of it back: for background runs and for undoing an assistant turn.
+    const currentParts = () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger });
+    const replaceProjectParts = (parts: Record<string, any>, changed: string[]) => {
+        const set: Record<string, (value: any) => void> = {
+            storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
+            timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
+        };
+        changed.forEach((part) => { if (set[part] && parts[part] !== undefined) set[part](parts[part]); });
+    };
+    setAssistantHost({ projectId: assistantProjectId, tools: scopedAiToolExecutor as any, parts: currentParts, replaceParts: replaceProjectParts });
+
     useBackgroundRuns({
         projectPath, shotPrompts, references, mediaItems, usageLedger, setShotPrompts, setReferences, setMediaItems, setUsageLedger,
         save: async () => Boolean(await saveProjectAt(undefined, { throwOnError: false })),
@@ -8678,19 +8637,16 @@ It may have been moved or deleted.`);
         showPage: async (page) => { await ensureProjectHubAutomation(page); },
         tidyShots: (shots) => reconcileShotTracking(normalizeShotPromptList(shots)),
         agent: () => ({ tools: projectAgentExecutor, getState: () => projectAgentStateRef.current as ProjectAgentState }),
-        parts: () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger }),
-        replaceParts: (parts, changed) => {
-            const set: Record<string, (value: any) => void> = {
-                storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
-                timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
-            };
-            for (const part of changed) if ((parts as Record<string, unknown>)[part] !== undefined) set[part]?.((parts as Record<string, unknown>)[part]);
-        },
+        parts: currentParts,
+        replaceParts: replaceProjectParts,
     });
 
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
     const autonomousSnapshotRef = useRef(autonomousRun.snapshot);
     autonomousSnapshotRef.current = autonomousRun.snapshot;
+    const seriesBridgeRef = useRef<SeriesProject | null>(null);
+    /** The folders of the season run's background run, for its Resume, Stop and "waiting for you" line. */
+    const seasonPathsRef = useRef<string[]>([]);
     const autonomousHoldRef = useRef(autonomousRun.holdReason);
     autonomousHoldRef.current = autonomousRun.holdReason;
 
@@ -10131,17 +10087,40 @@ Or add the new clips after the last one?`,
             } : undefined,
             open: (folder, options) => handleLoadProject(folder, options?.stay ? { skipWorkspaceSwitch: true } : undefined),
             state: () => { const now = projectAgentStateRef.current; return now ? { storyBible: now.storyBible, references: now.references, shotPrompts: now.shotPrompts, path: now.projectPath } : null; },
-            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[]) => {
+            writeShots: window.electron?.project?.selectFolder ? async (path: string, shots: ShotPrompt[]) => {
+                const parts = await savedParts(path);
+                await writeSavedParts(path, { ...parts, shotPrompts: shots }, ['shotPrompts'], (list) => reconcileShotTracking(normalizeShotPromptList(list)));
+            } : undefined,
+            returnTo: async (path: string) => {
+                // What was just put into the other project must be on screen, and saved, before leaving it.
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                await runBridge.save?.();
+                await handleLoadProject(path, { skipWorkspaceSwitch: true });
+            },
+            runAutonomous: window.electron?.project?.selectFolder ? async (paths: string[], budget?: number) => {
+                const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+                const runs = (window as any).electron?.runs;
+                if (runs) {
+                    const earlier = new Set<string>((await runs.list()).filter((run: any) => ['finished', 'cancelled'].includes(run.status)).map((run: any) => run.runId));
+                    seasonPathsRef.current = paths;
+                    try {
+                        await remoteAutonomous.run(paths, budget === undefined ? {} : { runBudget: budget });
+                        return await waitForBackgroundEnd(paths, earlier, () => runs.list(), sameFolder, sleep);
+                    } finally { seasonPathsRef.current = []; }
+                }
+                if (budget !== undefined) setRunBudget(budget);
+                try {
                 await autonomousRun.run(paths);
                 // run() only starts the queue. The season run needs the end, so it waits for these projects to be done or to need the owner.
                 // While the project's run is held for the person's OK or a problem, it keeps waiting: Resume works here or on the Projects page (APP-1149).
-                return waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+                return await waitForAutonomousEnd(paths, () => ({ hold: autonomousHoldRef.current, snapshot: autonomousSnapshotRef.current }), sleep);
+                } finally { if (budget !== undefined) setRunBudget(null); }
             } : undefined,
             // What the Season run page shows and presses while the project's run is held.
             autonomous: window.electron?.project?.selectFolder ? {
-                held: () => heldReason(autonomousHoldRef.current, autonomousSnapshotRef.current),
-                resume: () => autonomousRun.resume(),
-                stop: () => autonomousRun.stop(),
+                held: () => (seasonPathsRef.current.length ? remoteAutonomous.heldReason(seasonPathsRef.current) : heldReason(autonomousHoldRef.current, autonomousSnapshotRef.current)),
+                resume: () => (seasonPathsRef.current.length ? remoteAutonomous.act(seasonPathsRef.current, 'resume') : autonomousRun.resume()),
+                stop: () => (seasonPathsRef.current.length ? remoteAutonomous.act(seasonPathsRef.current, 'cancel') : autonomousRun.stop()),
             } : undefined,
             // What the Series page may read of the open project (plan 108): the Set Design scene and scores, and the usage ledger.
             stage: { state: { setDesign: setDesignState, choreography: choreographyState }, apply: (result: { setDesign: SetDesignState | null; choreography: ChoreographyState }) => { setSetDesignState(result.setDesign); setChoreographyState(result.choreography); } },
@@ -10189,6 +10168,24 @@ Or add the new clips after the last one?`,
                 });
             },
         });
+        // A season run keeps these for hours: each call goes to the newest ones, never to a project state from when it started.
+        seriesBridgeRef.current = seriesProjectBridge();
+        const liveSeriesBridge = (): SeriesProject => {
+            const now = seriesBridgeRef.current!;
+            const live = () => seriesBridgeRef.current!;
+            return {
+                ...now,
+                pickFolder: now.pickFolder && (() => live().pickFolder!()),
+                createNew: now.createNew && ((folder, name) => live().createNew!(folder, name)),
+                open: (folder, options) => live().open!(folder, options),
+                state: () => live().state!(),
+                apply: (next) => live().apply!(next),
+                writeShots: now.writeShots && ((path, shots) => live().writeShots!(path, shots)),
+                returnTo: (path) => live().returnTo!(path),
+                runAutonomous: now.runAutonomous && ((paths, budget) => live().runAutonomous!(paths, budget)),
+                autonomous: now.autonomous && { held: () => live().autonomous!.held(), resume: () => live().autonomous!.resume(), stop: () => live().autonomous!.stop() },
+            };
+        };
         switch (activeWorkspace) {
             case 'DASHBOARD': return (
                 <DashboardWorkspace
@@ -10331,7 +10328,7 @@ Or add the new clips after the last one?`,
                     setReferences={setReferences}
                     apiKeyReady={apiKeyReady}
                     setReviewData={setReviewData}
-                    project={seriesProjectBridge()}
+                    project={liveSeriesBridge()}
                 />
             );
             case 'SERIES': return (
@@ -10344,7 +10341,7 @@ Or add the new clips after the last one?`,
                     setReferences={setReferences}
                     setReviewData={setReviewData}
                     recentProjects={recentProjects}
-                    project={seriesProjectBridge()}
+                    project={liveSeriesBridge()}
                 />
             );
             case 'DESIGN': return (

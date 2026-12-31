@@ -180,7 +180,7 @@ export function buildSceneBurstShots(plannedLines: string[], subjectKind: BurstS
 
 const LABEL_FRAMINGS: Array<[RegExp, string, string]> = [
   [/extreme close-up|macro/i, 'extreme close-up', 'extreme_closeup'],
-  [/medium close-up/i, 'medium close-up', 'closeup'],
+  [/medium close-up/i, 'medium close-up', 'medium_closeup'],
   [/close-up|portrait/i, 'close-up', 'closeup'],
   [/insert/i, 'insert', 'b_roll'],
   [/over-the-shoulder/i, 'over-the-shoulder', 'ots'],

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PREVIS_SIZES } from '../previs/types';
 import { projectSerial } from '../services/lateResults';
 import { Box, Clapperboard, Film, Pause, Play, Sparkles, Upload, Wand2 } from 'lucide-react';
 import * as THREE from 'three';
@@ -29,7 +30,7 @@ type Props = {
   onAddMedia: (item: MediaItem) => void;
 };
 
-const SIZES: PrevisShotSize[] = ['ECU', 'CU', 'MCU', 'MS', 'MLS', 'WS', 'EWS'];
+const SIZES: PrevisShotSize[] = [...PREVIS_SIZES];
 const SIZE_LABEL: Record<PrevisShotSize, string> = { ECU: 'Extreme close-up', CU: 'Close-up', MCU: 'Medium close-up', MS: 'Medium shot', MLS: 'Medium long shot', WS: 'Wide shot', EWS: 'Extreme wide shot' };
 const ACTION_LABEL: Record<PrevisAction, string> = { idle: 'Stands', walk: 'Walks', run: 'Runs', talk: 'Talks', sit: 'Sits down', point: 'Points', punch: 'Punches', fall: 'Falls', wave: 'Waves', look: 'Looks around' };
 const MOVES: Array<{ id: CameraMove; label: string }> = [

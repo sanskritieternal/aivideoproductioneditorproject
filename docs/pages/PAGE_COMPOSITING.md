@@ -9,7 +9,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - View the same composition in **Fusion**, **After Effects** or **Nuke** style.
 - Add sources from the Media Bin.
 - Duplicate or delete compositions, and undo or redo changes.
-- Open **Tools** for Node Studio, Merge, Keyer, Relight, Pose & Replace, Reframe and Kling Bridge.
+- Open **Tools** for Merge, Keyer, Relight, Pose & Replace, Reframe and Kling Bridge.
 - Send the result back to your media with **Render → Media**.
 - Read OpenEXR files (`.exr`) from the Media Bin. A Media node shows the file's layers, so you can pick a pass such as a depth or diffuse layer. Values above 1 stay intact in the Nuke view.
 - Press **Write EXR** to save the current frame as an OpenEXR file (half precision, ZIP) in the Media Bin.
@@ -19,7 +19,7 @@ Use this page to combine several pictures or clips into one shot. It has the sam
 - Ask Claude or Codex to build a 3D title over a shot with the MCP tools **fusion_3d_title** and **fusion_depth_estimate**.
 - In the **Nuke** view, press **Tab** to add one of about 99 float nodes (Grade, Merge, Keyer, Blur, Lens looks and more). They work in 32-bit float, so bright values above white are kept between nodes. The viewer has exposure and gamma sliders, a clipping warning and a pixel readout. The **Learn** tab has nine exercises that check your graph.
 - A render can take a long time. **Cancel**, next to the frame counter, stops it; nothing is added to the Media Bin.
-- Node Studio and Natron setups are saved with the project. In Node Studio, the green screen removal is off until you tick **Remove the key colour** on the Keyer node; the viewer shows what **Render Still** will write.
+- Node Studio and the Natron panel are gone; the composition views do their work. A setup you saved in them becomes a composition ("From Node Studio" or "From Natron panel": plates, keyer, grade, transform and merge) the first time you open this page for that project. A copy of the project file is kept in `history/replaced` first. Its AI boxes and preview-only effects are not carried over, and the notice names the effects.
 
 ## Steps
 1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**. A composition made from a video clip starts where the clip was trimmed and plays at the clip's speed.

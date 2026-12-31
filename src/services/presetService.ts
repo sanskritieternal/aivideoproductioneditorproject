@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { addOwnStyle, deleteNamedLook, listNamedLooks } from './savedLooks.ts';
 
 export interface Preset {
     id: string;
@@ -21,6 +22,8 @@ const STORAGE_KEYS = {
  * what is shown as chosen is what is sent (audit F-0208).
  */
 export const customPresetPrompt = (kind: keyof typeof STORAGE_KEYS, id: string | null | undefined): string => {
+    // Own styles and saved looks are one list; its art style words are what a picked one sends.
+    if (kind === 'STYLE') return (id && listNamedLooks().find((look) => look.id === id)?.look.visualStyle) || '';
     if (!id?.startsWith('custom-')) return '';
     try {
         const stored: Preset[] = JSON.parse(localStorage.getItem(STORAGE_KEYS[kind]) || '[]');
@@ -79,3 +82,17 @@ export const usePresets = (
 };
 
 export const PRESET_KEYS = STORAGE_KEYS;
+
+/** The Images page's own styles: every saved look that has art style words, shared with Project work, World. */
+export const useOwnStyles = (defaultPresets: Preset[]) => {
+    const [, setVersion] = useState(0);
+    const changed = () => setVersion((version) => version + 1);
+    const customPresets: Preset[] = listNamedLooks().filter((look) => look.look.visualStyle).reverse()
+        .map((look) => ({ id: look.id, label: look.name, prompt: look.look.visualStyle, image: look.image || '', isCustom: true }));
+    return {
+        allPresets: [...customPresets, ...defaultPresets],
+        customPresets,
+        addPreset: (label: string, prompt: string, imageUrl: string) => { addOwnStyle(label, prompt, imageUrl); changed(); },
+        removePreset: (id: string) => { deleteNamedLook(id); changed(); },
+    };
+};
