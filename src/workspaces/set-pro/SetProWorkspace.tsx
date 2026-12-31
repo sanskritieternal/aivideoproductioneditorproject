@@ -27,6 +27,7 @@ import Viewport3D, { type ViewportHandle } from './Viewport3D.tsx';
 import Outliner from './Outliner.tsx';
 import Timeline from './Timeline.tsx';
 import CameraMovePanel, { playCameraMove, recordCameraMove } from './CameraMovePanel.tsx';
+import AiToolsPanel, { directFromAgent } from './AiToolsPanel.tsx';
 import { registerLiveCommands } from '../../mcp/liveCommands.ts';
 import PropertiesEditor, { OUTPUT_PRESETS } from './PropertiesEditor.tsx';
 import { NumberField, ObjectIcon, Panel, Popup, Prop, runCommand, useSetDesign, type PopupItem } from './ui.tsx';
@@ -39,6 +40,7 @@ type Props = {
   shotPrompts?: ShotPrompt[];
   recentProjects?: RecentProject[];
   currentProjectName?: string | null;
+  apiKeyReady?: boolean;
   currentProjectPath?: string | null;
   onAddGeneratedMedia?: (item: MediaItem) => void;
   /** The previous set design page, shown in the "Classic" tab. */
@@ -53,7 +55,7 @@ const TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: 'classic', label: 'Classic' },
 ];
 
-const isModelUrl = (url?: string | null) => !!url && /\.(glb|gltf|obj|fbx)(\?|#|$)/i.test(url);
+const isModelUrl = (url?: string | null) => !!url && (/\.(glb|gltf|obj|fbx)(\?|#|$)/i.test(url) || url.startsWith('data:model/'));
 const shortcut = (id: string) => getCommand(id)?.shortcut;
 
 type MenuState = { kind: 'add' | 'delete' | 'shading' | 'context' | 'header'; x: number; y: number; header?: string } | null;
@@ -66,7 +68,7 @@ const LIGHT_PRESETS: Array<{ label: string; hint: string; args: Record<string, u
   { label: 'Fill light', hint: 'Area 1 × 1 m, 5600 K', args: { lightType: 'area', name: 'Fill', temperature: 5600, power: 40, size: 1, location: [-2.5, -2, 1.5], lookAtPoint: [0, 0, 1.2] } },
 ];
 
-const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPrompts = [], recentProjects, currentProjectName, currentProjectPath, onAddGeneratedMedia, classic }) => {
+const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPrompts = [], recentProjects, currentProjectName, currentProjectPath, onAddGeneratedMedia, apiKeyReady, classic }) => {
   const { bus, scene, ui } = useSetDesign();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<ViewportHandle | null>(null);
@@ -145,11 +147,22 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     if (result) showToast(`${file.name} imported.`);
   };
 
+  /** Pictures of the project a blockout can be built from. */
+  const projectImages = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Array<{ id: string; url: string; label: string }> = [];
+    const add = (id: string, url: string | undefined, label: string) => { if (url && !seen.has(url) && !isModelUrl(url)) { seen.add(url); out.push({ id, url, label }); } };
+    references.forEach((ref) => add(`ref-${ref.id}`, (ref as { url?: string }).url || (ref as { imageUrl?: string }).imageUrl, ref.name || 'Reference'));
+    (mediaItems || []).forEach((item) => { if (item.type === 'image' && !/\.glb$/i.test(item.name)) add(`media-${item.id}`, item.url, item.name); });
+    return out.slice(0, 24);
+  }, [references, mediaItems]);
+
   const addMediaRef = useRef(onAddGeneratedMedia);
   addMediaRef.current = onAddGeneratedMedia;
   useEffect(() => registerLiveCommands({
     'setdesign.playback': (args) => playCameraMove(String(args.action || '')),
     'setdesign.record': () => recordCameraMove(addMediaRef.current),
+    'setdesign.aiDirector': (args) => directFromAgent(String(args.prompt || ''), addMediaRef.current),
   }), []);
 
   const capture = async () => {
@@ -313,6 +326,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     { label: 'Frame selected', shortcut: 'Num ,', onSelect: () => run('view.frame', { what: 'selected' }), disabled: !ui.selectedIds.length },
     { label: 'Walk', shortcut: 'Shift+`', icon: <Footprints size={14} />, onSelect: () => viewportRef.current?.startWalk() },
     { label: 'Export as Blender script…', onSelect: exportBlender, automationId: 'setdesign-export-blender' },
+    { label: 'Copy Blender script', onSelect: () => { void navigator.clipboard.writeText(buildBlenderScript(bus.getScene())).then(() => showToast('Blender script copied. In Blender, paste it in Scripting and run it.')).catch(() => showToast('Could not copy.')); }, automationId: 'setdesign-copy-blender' },
     { kind: 'separator' },
     { label: timelineOpen ? 'Hide timeline' : 'Timeline (animation)', icon: <Clapperboard size={14} />, onSelect: () => setTimelineOpen(!timelineOpen) },
     { label: ui.sidebar ? 'Hide sidebar' : 'Sidebar', shortcut: 'N', onSelect: () => bus.setUi({ sidebar: !ui.sidebar }) },
@@ -492,11 +506,12 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         ))}
       </div>
       <LibraryBrowserPanel projectPath={currentProjectPath} onToast={showToast} />
-      <div className="sdx-left__section">
-        <div className="sdx-left__title"><Sparkles size={14} /> AI tools</div>
-        <div className="sdx-note">AI blockout from a reference image (Hunyuan3D, Trellis, Rodin), World Labs worlds, Sketchfab search, HDRI, and render presets are in the Classic tab. Anything created there appears here in the same set.</div>
-        <button type="button" className="sdx-btn" onClick={() => run('workspace.tab', { tab: 'classic' })}>Open Classic</button>
-      </div>
+      <AiToolsPanel
+        images={projectImages}
+        apiKeyReady={apiKeyReady}
+        addMedia={onAddGeneratedMedia}
+        onMessage={showToast}
+      />
     </>
   );
 

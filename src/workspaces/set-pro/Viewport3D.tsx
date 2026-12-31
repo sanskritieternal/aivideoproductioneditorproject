@@ -42,6 +42,27 @@ export type ViewportHandle = {
   isBusy: () => boolean;
 };
 
+const buildGrid = (group: THREE.Group, size: number, divisions: number) => {
+  for (const child of [...group.children]) {
+    const line = child as THREE.LineSegments;
+    line.geometry.dispose();
+    (line.material as THREE.Material).dispose();
+    group.remove(child);
+  }
+  const helper = (count: number, color: number, opacity: number) => {
+    const lines = new THREE.GridHelper(size, count, color, color);
+    Object.assign(lines.material as THREE.Material, { transparent: true, opacity, depthWrite: false });
+    return lines;
+  };
+  group.add(helper(divisions, 0x46464a, 0.55));
+  // Every tenth line a little stronger, when the squares divide that way.
+  if (divisions % 10 === 0 && divisions > 10) group.add(helper(divisions / 10, 0x56565a, 0.6));
+  const half = size / 2;
+  const axis = (from: THREE.Vector3, to: THREE.Vector3, color: number) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color }));
+  group.add(axis(new THREE.Vector3(-half, 0.001, 0), new THREE.Vector3(half, 0.001, 0), 0xb23a49), axis(new THREE.Vector3(0, 0.001, -half), new THREE.Vector3(0, 0.001, half), 0x6c9a33));
+  group.traverse((child) => child.layers.set(OVERLAY_LAYER));
+};
+
 type Props = {
   scene: SetDesignState;
   ui: SetDesignUiState;
@@ -603,20 +624,9 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 2000);
     for (const camera of [persp, ortho]) camera.layers.enable(OVERLAY_LAYER);
 
-    // Floor grid with Blender-style axis lines (X red, Y green).
+    // Floor grid with Blender-style axis lines (X red, Y green), built from the set's grid settings.
     const grid = new THREE.Group();
     grid.userData.noPick = true;
-    const minor = new THREE.GridHelper(200, 200, 0x4b4b4e, 0x434346);
-    (minor.material as THREE.Material).transparent = true;
-    (minor.material as THREE.Material).opacity = 0.55;
-    (minor.material as THREE.Material).depthWrite = false;
-    const major = new THREE.GridHelper(200, 20, 0x56565a, 0x56565a);
-    (major.material as THREE.Material).transparent = true;
-    (major.material as THREE.Material).opacity = 0.6;
-    (major.material as THREE.Material).depthWrite = false;
-    const axisLine = (from: THREE.Vector3, to: THREE.Vector3, color: number) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color }));
-    grid.add(minor, major, axisLine(new THREE.Vector3(-100, 0.001, 0), new THREE.Vector3(100, 0.001, 0), 0xb23a49), axisLine(new THREE.Vector3(0, 0.001, -100), new THREE.Vector3(0, 0.001, 100), 0x6c9a33));
-    grid.traverse((child) => child.layers.set(OVERLAY_LAYER));
     set.scene.add(grid);
 
     const pivot = new THREE.Object3D();
@@ -713,6 +723,15 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ---------------------------------------------------------------- floor grid
+
+  useEffect(() => {
+    const group = three.current?.grid;
+    if (!group) return;
+    buildGrid(group, scene.grid?.size ?? 30, scene.grid?.divisions ?? 30);
+    dirty.current = true;
+  }, [scene.grid?.size, scene.grid?.divisions]);
+
   // ---------------------------------------------------------------- camera move
 
   /** Grid, gizmos and outlines are hidden while the move is recorded. */
@@ -787,7 +806,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       const isCamera = (s.cameras || []).some((c) => c.id === id);
       t.set.setGizmoVisible(id, isCamera ? u.overlays.cameraFrames && !(u.lookThroughCamera && active?.id === id) : true);
     }
-    t.grid.visible = u.overlays.grid && !filming.current;
+    t.grid.visible = u.overlays.grid && s.grid?.enabled !== false && !filming.current;
     t.outline.enabled = !filming.current;
     // The move gizmo shows only when it holds something; three.js keeps that in the same flag.
     t.transform.visible = !filming.current && !!t.transform.object;

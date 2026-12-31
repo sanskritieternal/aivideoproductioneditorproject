@@ -18,7 +18,10 @@ import { dispatch } from '../../shotdesigner/session.ts';
 import { normalizeStage } from '../../scene/stageModel.ts';
 import { findSunLight } from '../../scene/sharedSun.ts';
 import { NumberField, ObjectIcon, Panel, Prop, runCommand } from './ui.tsx';
+import { BUILTIN_ASSET_PACKS, getAssetPackItemsByType } from '../../data/assetPacks.ts';
 import { HdriSection, RenderSection, SunSection } from './SkyAndRender.tsx';
+
+const MATERIAL_PRESETS = getAssetPackItemsByType(BUILTIN_ASSET_PACKS, 'material').filter((item) => item.metadata);
 
 type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
 
@@ -131,6 +134,12 @@ const SceneTab: React.FC<{ scene: SetDesignState; ui: SetDesignUiState; onError:
         </select>
       </Prop>
       <Prop label="Units"><span className="sdx-note">Meters, Z up (like Blender)</span></Prop>
+    </Panel>
+    <Panel title="Floor grid" automationId="setdesign-props-grid">
+      <label className="sdx-check"><input type="checkbox" checked={scene.grid?.enabled !== false} onChange={(event) => runCommand('scene.grid', { enabled: event.target.checked }, onError)} data-automation-id="setdesign-grid-on" /> Grid</label>
+      <Prop label="Size"><NumberField value={scene.grid?.size ?? 30} unit="m" digits={0} step={1} min={1} max={200} {...edit('Grid')} onChange={(v) => runCommand('scene.grid', { size: v }, onError)} automationId="setdesign-grid-size" /></Prop>
+      <Prop label="Divisions"><NumberField value={scene.grid?.divisions ?? 30} digits={0} step={1} min={1} max={200} {...edit('Grid')} onChange={(v) => runCommand('scene.grid', { divisions: v }, onError)} automationId="setdesign-grid-divisions" /></Prop>
+      <Prop label="Snap step"><NumberField value={scene.grid?.snap ?? 0.5} unit="m" digits={2} step={0.05} min={0.01} max={10} {...edit('Grid')} onChange={(v) => runCommand('scene.grid', { snap: v }, onError)} automationId="setdesign-grid-snap" /></Prop>
     </Panel>
     <Panel title="View">
       <label className="sdx-check"><input type="checkbox" checked={ui.lockCameraToView} onChange={(event) => runCommand('view.options', { lockCameraToView: event.target.checked }, onError)} /> Lock camera to view</label>
@@ -350,6 +359,9 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
         <Prop label="Roughness"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
         <Prop label="Metalness"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
         <Prop label="Opacity"><NumberField value={material.opacity ?? 1} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ opacity: v })} /></Prop>
+      </Panel>
+      <Panel title="Material presets" automationId="setdesign-props-material-presets">
+        {MATERIAL_PRESETS.map((item) => <button key={item.id} type="button" className="sdx-btn" title={item.description} onClick={() => runCommand('material.preset', { preset: item.id, objects: [asset.id] }, onError)} data-automation-id={`setdesign-material-preset-${item.id}`}>{item.label}</button>)}
       </Panel>
       <Panel title="Pattern" automationId="setdesign-props-pattern">
         <div className="sdx-note">A simple pattern over the base color. It needs no picture file and costs nothing. It shows in Material Preview, Rendered and reference frames (not in Solid or Clay).</div>

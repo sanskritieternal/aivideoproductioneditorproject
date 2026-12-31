@@ -34,7 +34,7 @@ const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates
 export const SETDESIGN_LIVE = {
   playback: 'setdesign.playback',
   record: 'setdesign.record',
-  aiDirector: 'setdesign.classic.aiDirector',
+  aiDirector: 'setdesign.aiDirector',
   libraryModels: 'setdesign.libraryModels',
 } as const;
 
@@ -69,22 +69,11 @@ const requireConfirm = (args: Record<string, unknown>, what: string) => {
   if (args.confirm !== true) throw new Error(`${what} spends provider credits. Tell the user what you are about to generate, then call again with confirm: true.`);
 };
 
-const openClassic = (ctx: StudioToolContext) => () => {
-  ctx.actions.setActiveWorkspace('SET_DESIGN');
-  setDesignBus.run('workspace.tab', { tab: 'classic' });
-};
-const live = (ctx: StudioToolContext, name: string, args: Record<string, unknown>, classic = true) =>
-  invokeLiveCommand(name, args, { openWorkspace: classic ? openClassic(ctx) : () => { ctx.actions.setActiveWorkspace('SET_DESIGN'); setDesignBus.run('workspace.tab', { tab: 'camera' }); }, workspace: 'SET_DESIGN', timeoutMs: 8000 });
+const live = (ctx: StudioToolContext, name: string, args: Record<string, unknown>, tab: 'camera' | 'assets' = 'assets') =>
+  invokeLiveCommand(name, args, { openWorkspace: () => { ctx.actions.setActiveWorkspace('SET_DESIGN'); setDesignBus.run('workspace.tab', { tab }); }, workspace: 'SET_DESIGN', timeoutMs: 8000 });
 
 const readSketchfabToken = () => {
   try { return localStorage.getItem('sketchfab_token') || ''; } catch { return ''; }
-};
-
-/** Image as base64 for the 3D generators (data: URLs are used as they are). */
-const imageBase64 = async (url: string) => {
-  if (url.startsWith('data:')) return { base64: url.split(',')[1] || '', mimeType: url.slice(5, url.indexOf(';')) || 'image/png' };
-  const { getBase64FromUrl } = await import('../../utils/helpers');
-  return getBase64FromUrl(url);
 };
 
 const addGeneratedModel = (ctx: StudioToolContext, media: { id: string; name: string; url: string; [key: string]: unknown }, modelUrl: string, name: string) => {
@@ -117,22 +106,9 @@ const EXTRA_TOOLS: StudioTool[] = [
       if (!image) throw new Error('Pass imageUrl or imagePath.');
       const engine = asString(args.engine) || 'hunyuan3d-v3';
       const name = asString(args.name) || 'Blockout';
-      const base = await imageBase64(image);
-      if (engine === 'rodin-replicate') {
-        const { generateModelWithRodin } = await import('../../services/replicateService');
-        const item = await generateModelWithRodin(asString(args.prompt) || '3D prop asset for set design', base);
-        return { engine, mediaId: item.id, object: addGeneratedModel(ctx, item as never, item.url, name) };
-      }
-      const fal = await import('../../services/falAiService');
-      const result = engine === 'hunyuan3d-v3'
-        ? await fal.generate3dWithFalHunyuan3dV3(base, { name, lowPoly: args.lowPoly !== false })
-        : engine === 'trellis-2'
-          ? await fal.generate3dWithFalTrellis2(base, { name })
-          : engine === 'rodin-v2.5'
-            ? await fal.generate3dWithFalRodinV25([base], { name, prompt: asString(args.prompt) })
-            : null;
-      if (!result) throw new Error('engine must be hunyuan3d-v3, trellis-2, rodin-v2.5 or rodin-replicate.');
-      return { engine, mediaId: result.id, object: addGeneratedModel(ctx, result as never, result.meshUrl, name) };
+      const { buildBlockout } = await import('../../setdesign/blockout.ts');
+      const made = await buildBlockout({ image, engine, name, prompt: asString(args.prompt), lowPoly: args.lowPoly !== false });
+      return { engine, mediaId: made.media.id, object: addGeneratedModel(ctx, made.media, made.meshUrl, name) };
     },
   },
   {
@@ -216,7 +192,7 @@ const EXTRA_TOOLS: StudioTool[] = [
       const uid = asString(args.uid);
       if (!uid) throw new Error('Pass uid.');
       const token = readSketchfabToken();
-      if (!token) throw new Error('Add a Sketchfab API token in Settings (Set Design › Classic) to download models.');
+      if (!token) throw new Error('Add a Sketchfab API token in Settings › 3D libraries › Sketchfab to download models.');
       const { getSketchfabDownloadUrl } = await import('../../services/sketchfabService.ts');
       const url = await getSketchfabDownloadUrl(uid, token);
       if (!url) throw new Error('Sketchfab offers no GLB/glTF for this model.');
@@ -232,7 +208,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'setdesign_ai_director',
-    description: `${PREFIX}ask the Classic page's AI Director (Gemini/Replicate) to change the set in plain language, e.g. "add a bar counter and two stools" (it can also search Sketchfab). Opens the Classic tab. Requires confirm: true.`,
+    description: `${PREFIX}ask the set's AI Director (Gemini/Replicate) to change the set in plain language, e.g. "add a bar counter and two stools" (it can also search Sketchfab). Opens the Assets tab. Requires confirm: true.`,
     cost: 'paid',
     writes: true,
     parameters: { type: 'object', properties: { prompt: { type: 'string', description: 'Instruction.' }, confirm: { type: 'boolean', description: 'Must be true: this spends credits.' } }, required: ['prompt', 'confirm'] },
@@ -247,20 +223,20 @@ const EXTRA_TOOLS: StudioTool[] = [
     name: 'setdesign_play_camera_path',
     description: `${PREFIX}play, pause, or stop the camera move in the viewport (opens the Camera tab).`,
     parameters: { type: 'object', properties: { action: { type: 'string', description: 'Playback action.', enum: ['play', 'pause', 'stop'] } }, required: ['action'] },
-    handler: async (args, ctx) => ({ playback: await live(ctx, SETDESIGN_LIVE.playback, { action: asString(args.action) }, false) }),
+    handler: async (args, ctx) => ({ playback: await live(ctx, SETDESIGN_LIVE.playback, { action: asString(args.action) }, 'camera') }),
   },
   {
     name: 'setdesign_record_camera_move',
     description: `${PREFIX}render the camera move as a video (WebM, real time) into the project media as motion reference for video models. Needs two or more keyframes. Opens the Camera tab and waits until recording is complete.`,
     writes: true,
     parameters: { type: 'object', properties: {} },
-    handler: async (_args, ctx) => ({ recording: await live(ctx, SETDESIGN_LIVE.record, {}, false) }),
+    handler: async (_args, ctx) => ({ recording: await live(ctx, SETDESIGN_LIVE.record, {}, 'camera') }),
   },
   {
     name: 'setdesign_list_library_assets',
     description: `${PREFIX}3D models (GLB/glTF/OBJ/FBX) in the library of this and recent projects. Add one with setdesign_import_model (url).`,
     parameters: { type: 'object', properties: {} },
-    handler: async (_args, ctx) => ({ models: await live(ctx, SETDESIGN_LIVE.libraryModels, {}, false) }),
+    handler: async (_args, ctx) => ({ models: await live(ctx, SETDESIGN_LIVE.libraryModels, {}) }),
   },
 ];
 

@@ -26,7 +26,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
   // Stubs: storyboard shots, classic-page live commands, Sketchfab API, Sketchfab token.
   setDesignBus.provideServices({ getShots: () => [{ shot: 1, lensPresetId: '35mm', cameraYaw: 30, cameraPitch: -5 }] });
   const liveCalls: string[] = [];
-  const disposeLive = registerLiveCommands(Object.fromEntries(['setdesign.classic.aiDirector', 'setdesign.playback', 'setdesign.record', 'setdesign.libraryModels']
+  const disposeLive = registerLiveCommands(Object.fromEntries(['setdesign.aiDirector', 'setdesign.playback', 'setdesign.record', 'setdesign.libraryModels']
     .map((name) => [name, (args: Record<string, unknown>) => { liveCalls.push(name); return name === 'setdesign.libraryModels' ? [] : { ok: true, args }; }])));
   const fetched: string[] = [];
   const g = globalThis as unknown as { fetch: typeof fetch; localStorage?: Storage };
@@ -145,7 +145,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
       }
       called.add(name);
     }
-    assert.deepEqual(liveCalls.sort(), ['setdesign.classic.aiDirector', 'setdesign.libraryModels', 'setdesign.playback', 'setdesign.record']);
+    assert.deepEqual(liveCalls.sort(), ['setdesign.aiDirector', 'setdesign.libraryModels', 'setdesign.playback', 'setdesign.record']);
     assert.equal(fetched.filter((url) => url.includes('sketchfab')).length, 2);
     assert.ok(stored!.assets.some((asset) => asset.attribution?.author === 'Jane'), 'Sketchfab credit kept');
     const paid = listed.filter((tool) => tool.description.startsWith('[COSTS CREDITS]')).map((tool) => tool.name).sort();

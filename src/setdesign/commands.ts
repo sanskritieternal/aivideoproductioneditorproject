@@ -922,6 +922,26 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     },
   },
   {
+    id: 'scene.grid',
+    label: 'Floor grid',
+    menu: ['View'],
+    description: 'Floor grid of the set: shown or not, size in metres, number of squares and the snap step.',
+    params: {
+      enabled: { type: 'boolean', description: 'Show the grid.' },
+      size: { type: 'number', description: 'Width of the grid in metres (1..200).' },
+      divisions: { type: 'number', description: 'Squares along one side (1..200).' },
+      snap: { type: 'number', description: 'Snap step in metres.' },
+    },
+    run: (ctx, args) => {
+      const grid = { ...ctx.scene.grid };
+      const enabled = asBool(args.enabled); if (enabled !== undefined) grid.enabled = enabled;
+      const size = asNumber(args.size); if (size !== undefined) grid.size = Math.min(200, Math.max(1, size));
+      const divisions = asNumber(args.divisions); if (divisions !== undefined) grid.divisions = Math.min(200, Math.max(1, Math.round(divisions)));
+      const snap = asNumber(args.snap); if (snap !== undefined) grid.snap = Math.min(10, Math.max(0.01, snap));
+      return { scene: { ...ctx.scene, grid }, result: grid };
+    },
+  },
+  {
     id: 'scene.output',
     label: 'Output format',
     menu: ['View', 'Output'],

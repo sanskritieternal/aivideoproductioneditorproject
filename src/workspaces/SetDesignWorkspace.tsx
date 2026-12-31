@@ -3245,6 +3245,7 @@ const SetDesignWorkspaceShell: React.FC<SetDesignWorkspaceProps> = (props) => {
     currentProjectName={props.currentProjectName}
     currentProjectPath={props.currentProjectPath}
     onAddGeneratedMedia={props.onAddGeneratedMedia}
+    apiKeyReady={props.apiKeyReady}
     classic={<SetDesignWorkspace {...props} />}
   />
   );

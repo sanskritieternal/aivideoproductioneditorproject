@@ -71,6 +71,8 @@ export const useSetDesignAppBridge = (options: Options) => {
         ref.current.setReferences((prev) => prev.map((item) => (item.id === found.id ? withImageVersion(item, String(imageUrl)) : item)));
         return found.name;
       }),
+      // "Generate a world" in the Assets tab goes to the World page.
+      setDesignBus.provideAction('openWorldPage', async () => { ref.current.setActiveWorkspace('WORLD_GEN'); }),
       // The workspace's "Reference frame" button runs the same code path as the agent tool.
       setDesignBus.provideAction('captureFrame', (args) => executor.setdesign_capture_frame({ returnImage: false, ...args })),
     ];
