@@ -37,10 +37,10 @@ export const ObjectIcon = ({ type, size = 14 }: { type: string; size?: number })
   const props = { size, strokeWidth: 1.8 };
   switch (type) {
     case 'camera': return <Video {...props} color="#9fc2ff" />;
-    case 'sun': return <Sun {...props} color="#ffd27a" />;
-    case 'spot': return <Lamp {...props} color="#ffd27a" />;
-    case 'area': return <RectangleHorizontal {...props} color="#ffd27a" />;
-    case 'point': case 'ambient': return <Lightbulb {...props} color="#ffd27a" />;
+    case 'sun': return <Sun {...props} color="var(--sdx-icon-light)" />;
+    case 'spot': return <Lamp {...props} color="var(--sdx-icon-light)" />;
+    case 'area': return <RectangleHorizontal {...props} color="var(--sdx-icon-light)" />;
+    case 'point': case 'ambient': return <Lightbulb {...props} color="var(--sdx-icon-light)" />;
     case 'model': return <Package {...props} color="#f0a66a" />;
     case 'sphere': return <Circle {...props} color="#f0a66a" />;
     case 'plane': return <Square {...props} color="#f0a66a" />;

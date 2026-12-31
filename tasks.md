@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 47 |
 | Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1140 (listed at the end) |
+| Completed or closed tracker rows | 1141 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -44,7 +44,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
 | APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
-| APP-1310 | App | Improvement | Set Design: faint text and icons (the value written on a filled slider such as Roughness and Opacity; yellow light icons on the light theme) | Pending |  |
+| APP-1311 | App | Improvement | Set Design, light theme: the active-camera mark in the outliner is almost invisible, and the blue camera and orange object icons are pale | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -332,7 +332,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1140 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1141 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -753,6 +753,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1307 | Completed | Set Design: the AI Director asked for an API key although the chosen text model (Claude Code, Codex, a local model) needs none |
 | APP-1309 | Completed | Set Design: when the AI Director could not do part of an instruction (no Sketchfab token, failed download) the notice was overwritten by it… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
+| APP-1310 | Completed | Set Design: the value on a filled slider (Roughness, Opacity) was hard to read, and yellow light icons were faint on the light theme |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |
