@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 44 |
-| Owner list (O-, L-) | 140 |
+| Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 11 of 92 |
-| Completed or closed tracker rows | 1125 (listed at the end) |
+| Completed or closed tracker rows | 1126 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -39,9 +39,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
 | APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
 | APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
-| APP-1261 | App | Improvement | Script reading, shot size words and stage camera words still have separate copies | Pending |  |
 | APP-1262 | App | Bug | Trimming the start of a clip on the Sound page does not move its keyframes with it | Pending |  |
 | APP-1286 | App | Bug | A project's counted spend is filed under the path as written, so the same folder written with / and with \\ gets two totals | Pending |  |
+| APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -213,7 +213,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
-| L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
 | L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
 | L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | You chose only the three faults for now; do the merges first, App.tsx last |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
@@ -326,7 +325,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1125 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1126 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -704,6 +703,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1259 | Completed | Ripple Overwrite could make two sounds on one track overlap |
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-1260 | Completed | Start over, batches and the agent drew a character without the pose, framing and clothes Generate asks for |
+| APP-1261 | Completed | Script reading, shot size words and stage camera words still have separate copies |
 | APP-1263 | Completed | Gemini and local chats had no Stop, no step limit and lost the record of tools already run |
 | APP-1264 | Completed | Enter while the assistant worked started a second turn that overwrote messages |
 | APP-1265 | Completed | A picture attached for Claude Code, Codex or Gemini CLI was silently not sent |
