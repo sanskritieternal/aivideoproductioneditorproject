@@ -27,7 +27,7 @@ test('the Upscale page keeps its queue when another page is shown (audit F-0102)
 });
 
 test('Cancel reaches the provider call (audit F-0103)', () => {
-  assert.match(service, /runReplicate\(MODELS\.TOPAZ_VIDEO_UPSCALER, payload, opts\?\.isCancelled\)/);
+  assert.match(service, /runReplicate\(MODELS\.TOPAZ_VIDEO_UPSCALER, payload, opts\?\.isCancelled[,)]/);
   assert.match(runtime, /isCancelled: req\.isCancelled \}\)/);
   assert.match(runway, /cancelled \|\| Boolean\(input\.isCancelled\?\.\(\)\)/);
 });
