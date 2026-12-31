@@ -34,8 +34,9 @@ const toComposition = (graph: NatronCompositorGraph, name: string, media: SizedM
     };
     if (s.keyer.enabled) float('key', 'ChromaKeyer', { ...channels('screenColor', hexColor(s.keyer.keyColor)), tolerance: s.keyer.tolerance, softness: Math.max(0.001, s.keyer.softness), despill: s.keyer.despill, premultiply: true });
     const { exposure, gamma, saturation } = s.grade;
-    if (exposure !== 0 || gamma !== 1) float('grade', 'Grade', { ...channels('multiply', Array(3).fill(2 ** exposure)), ...channels('gamma', Array(3).fill(gamma)) });
+    // Saturation first: the Natron panel changed saturation before exposure and gamma.
     if (saturation !== 1) float('saturation', 'Saturation', { saturation });
+    if (exposure !== 0 || gamma !== 1) float('grade', 'Grade', { ...channels('multiply', Array(3).fill(2 ** exposure)), ...channels('gamma', Array(3).fill(gamma)) });
     const { translateX, translateY, scale, rotation } = s.transform;
     fg = add(createNode('transform', { id: 'move', name: 'Transform', inputs: { input: fg }, params: { x: translateX, y: translateY, scale, rotation, anchorX: 0, anchorY: 0, opacity: 1 } }));
   }
