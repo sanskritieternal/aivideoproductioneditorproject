@@ -1,4 +1,4 @@
-import { runToolLoop } from '../services/assistantToolLoop';
+import { assistantTurn, canUndoTurn, runAssistantTurn, stopAssistantTurn, subscribeAssistantTurns, undoAssistantTurn } from '../services/assistantRunner';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { noteUserMessage } from '../services/agentCall';
 import { smallAttachment } from '../services/attachmentShrink';
@@ -342,8 +342,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   useEffect(() => {
     if (prefill?.text) setInput(prefill.text);
   }, [prefill?.nonce, prefill?.text]);
-  const [isLoading, setIsLoading] = useState(false);
-  const stopRef = useRef(false);
+  const [localBusy, setIsLoading] = useState(false);
+  // A turn of the built-in assistant goes on apart from this panel; the panel only shows where it stands.
+  const [, setTurnTick] = useState(0);
+  useEffect(() => subscribeAssistantTurns(() => setTurnTick((tick) => tick + 1)), []);
+  const turn = assistantTurn(assistantContextId);
+  const isLoading = localBusy || Boolean(turn);
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
@@ -738,21 +742,17 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       } else {
         if (attached.length || image) patchActiveThread({ attachments: [] });
         if (image) setImageFile(null);
-        stopRef.current = false;
-        await runToolLoop({
+        await runAssistantTurn({
+          storage: localStorage,
+          projectId,
+          threadId: activeThreadId,
+          contextId: assistantContextId,
+          label: projectLabel || 'this project',
           history: newHistory,
-          stopped: () => stopRef.current,
-          message: buildMessage,
-          emit: (entry) => setMessages((prev) => [...prev, entry]),
+          tell: (text) => notify(text),
           ask: async (history) => {
             const response = await runChat(history, mode, tools, systemInstruction, { backend: agentChoice === 'local' ? 'local' : 'gemini', model: modelChoice || undefined, images });
             return { text: response.text, calls: response.functionCalls?.map((call) => ({ id: call.id, name: call.name || '', args: call.args })), callParts: extractFunctionCallParts(response), grounding: extractGrounding(response) };
-          },
-          execute: async (call) => {
-            const tool = toolExecutor[call.name];
-            return tool
-              ? await tool(call.args, { assistantProjectId: projectId, threadId: activeThreadId, contextId: assistantContextId })
-              : { success: false, message: `Tool ${call.name} unavailable.` };
           },
         });
       }
@@ -1253,6 +1253,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     >
                       Improve
                     </button>
+                    {msg.id && canUndoTurn(msg.id) && (
+                      <button type="button" data-testid="assistant-undo-turn" className="text-[10px] px-2 py-0.5 min-h-[22px] rounded border border-line-strong text-fg-muted" title="Puts back what this turn changed. Changes made afterwards stay."
+                        onClick={() => { void undoAssistantTurn(msg.id!).then((done) => notify(done.ok ? 'The changes of this turn were undone.' : done.message || 'This turn could not be undone.')); }}>
+                        Undo this turn
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1274,8 +1280,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         )}
         {isLoading && (
           <div className="text-center text-fg-muted flex items-center justify-center gap-2">
-            <span>{agentActivity || `${agentLabel} is thinking…`}</span>
-            <button type="button" className="edit-text-btn" data-testid="assistant-stop" onClick={() => { if (isAgentBackend) void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); else { stopRef.current = true; setAgentActivity('Stopping after this step…'); } }}>Stop</button>
+            <span>{turn?.waiting ? 'Paused until you open this project again.' : turn?.stop ? 'Stopping after this step…' : agentActivity || `${agentLabel} is thinking…`}</span>
+            <button type="button" className="edit-text-btn" data-testid="assistant-stop" onClick={() => { if (isAgentBackend) void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); else stopAssistantTurn(assistantContextId); }}>Stop</button>
           </div>
         )}
         <div ref={messagesEndRef} />

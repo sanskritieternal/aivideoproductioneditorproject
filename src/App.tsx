@@ -114,6 +114,7 @@ import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type Lat
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
 import { runBridge } from './services/runBridge.ts';
+import { setAssistantHost } from './services/assistantRunner';
 import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
 import { savedParts, writeSavedParts } from './services/lateResultsWrite';
 import { samePath as sameFolder } from './services/runEditor.ts';
@@ -8673,6 +8674,17 @@ It may have been moved or deleted.`);
     const remoteAutonomous = useRemoteAutonomous(() => projectAgentStateRef.current?.projectPath || null);
     const inBackground = Boolean((window as any).electron?.runs);
 
+    // The project as it stands and how to put parts of it back: for background runs and for undoing an assistant turn.
+    const currentParts = () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger });
+    const replaceProjectParts = (parts: Record<string, any>, changed: string[]) => {
+        const set: Record<string, (value: any) => void> = {
+            storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
+            timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
+        };
+        changed.forEach((part) => { if (set[part] && parts[part] !== undefined) set[part](parts[part]); });
+    };
+    setAssistantHost({ projectId: assistantProjectId, tools: scopedAiToolExecutor as any, parts: currentParts, replaceParts: replaceProjectParts });
+
     useBackgroundRuns({
         projectPath, shotPrompts, references, mediaItems, usageLedger, setShotPrompts, setReferences, setMediaItems, setUsageLedger,
         save: async () => Boolean(await saveProjectAt(undefined, { throwOnError: false })),
@@ -8680,14 +8692,8 @@ It may have been moved or deleted.`);
         showPage: async (page) => { await ensureProjectHubAutomation(page); },
         tidyShots: (shots) => reconcileShotTracking(normalizeShotPromptList(shots)),
         agent: () => ({ tools: projectAgentExecutor, getState: () => projectAgentStateRef.current as ProjectAgentState }),
-        parts: () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger }),
-        replaceParts: (parts, changed) => {
-            const set: Record<string, (value: any) => void> = {
-                storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
-                timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
-            };
-            for (const part of changed) if ((parts as Record<string, unknown>)[part] !== undefined) set[part]?.((parts as Record<string, unknown>)[part]);
-        },
+        parts: currentParts,
+        replaceParts: replaceProjectParts,
     });
 
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
