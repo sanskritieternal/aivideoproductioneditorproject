@@ -1,5 +1,6 @@
 // Background runs in the app (plan 109): the hidden window of each run, the messages between the editor, the scheduler and
 // those windows, and the copy of the project a run works from. The run window never writes project.json.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { createRunStore } = require('./run-store');
@@ -67,6 +68,8 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     worker,
     lanes: (kind) => laneCounts[kind] || 1,
     permit: async (run, job) => {
+      // A whole-project run is checked at each of its own requests, inside its window.
+      if (run.type === 'autonomous') return { ok: true };
       try { return await askEditor('permit', { run: about(run), itemId: job.itemId }); }
       catch (error) { return { ok: false, reason: error.message }; }
     },
@@ -120,17 +123,29 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     engine.note(runId, (current) => ({ conflicts: current.conflicts.filter((entry) => entry.id !== conflictId) }));
     return { ok: true };
   }));
+  ipcMain.on('runs:spent', (event, spent) => {
+    const editor = editorWindow();
+    const run = store.get(windows.get(event.sender.id) || '');
+    if (run?.type === 'autonomous' && editor && !editor.isDestroyed()) editor.webContents.send('runs:spent', { ...spent, projectPath: run.projectPath });
+  });
   ipcMain.on('runs:request', (event, request) => { if (fromWorker(event)) event.sender.onRequest?.(request); });
-  ipcMain.handle('runs:workerInfo', (event) => {
+  ipcMain.handle('runs:workerInfo', async (event) => {
     const runId = windows.get(event.sender.id);
     const run = runId && store.get(runId);
     if (!run) throw new Error('This window has no run.');
-    return { ...about(run), options: run.options, state: store.readFile(runId, 'state'), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
+    const session = run.type === 'autonomous' ? await askEditor('session', {}).catch(() => null) : null;
+    return { ...about(run), session, options: run.options, state: store.readFile(runId, 'state'), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
   });
 
   ipcMain.handle('runs:start', editorOnly(({ projectPath, projectName, type, items, provider, options }) => {
-    const text = fs.readFileSync(projectFile(projectPath), 'utf8');
-    const { projectId } = JSON.parse(text);
+    let text = fs.readFileSync(projectFile(projectPath), 'utf8');
+    let { projectId } = JSON.parse(text);
+    // A project not saved since ids were added gets its own now.
+    if (!projectId) {
+      projectId = crypto.randomUUID();
+      text = JSON.stringify({ projectId, ...JSON.parse(text) }, null, 2);
+      fs.writeFileSync(projectFile(projectPath), text);
+    }
     const run = engine.start({ projectId, projectPath, projectName, type, items, provider, options });
     fs.writeFileSync(path.join(app.getPath('userData'), 'runs', run.runId, 'snapshot.json'), text);
     return run;

@@ -1,7 +1,7 @@
 // The Autonomous run of one project inside a run window (plan 109). It works on its own copy, hands over what it made at
 // every save point, stops at a checkpoint when paused and holds what the person edited.
 import { runAutonomousProject, type AutonomousDeps } from './autonomousProject.ts';
-import { PROJECT_PARTS, type ProjectParts } from './projectMerge.ts';
+import { PROJECT_PARTS, mergeProject, type ProjectParts } from './projectMerge.ts';
 import { staleInputs, type Stale } from './runInputs.ts';
 
 export type AutonomousOptions = {
@@ -19,13 +19,13 @@ export type AutonomousHost = {
   parts: () => ProjectParts;
   replace: (parts: ProjectParts) => void;
   /** Turns media that only lives in this window into files of the project. */
-  keep: (parts: ProjectParts) => Promise<ProjectParts>;
+  keep: (parts: ProjectParts, initial?: boolean) => Promise<ProjectParts>;
   exportOutput: AutonomousDeps['exportOutput'];
   publish: (payload: { base: ProjectParts; made: ProjectParts }) => Promise<{ current: ProjectParts }>;
   progress: (payload: { step?: string; changes?: Stale['changes'] }) => void;
 };
 
-export type AutonomousOutcome = { ok: boolean; paused?: boolean; needsYou?: boolean; error?: string };
+export type AutonomousOutcome = { ok: boolean; paused?: boolean; needsYou?: boolean; error?: string; /** The step waiting for the person's OK. */ gate?: string };
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
 const copy = (parts: ProjectParts): ProjectParts => JSON.parse(JSON.stringify(parts));
@@ -35,6 +35,9 @@ export const runAutonomousInWindow = async (
   flags: { paused: () => boolean; cancelled: () => boolean },
 ): Promise<AutonomousOutcome> => {
   let base: ProjectParts = {};
+  /** The project as the editor window last showed it, to tell the person's edits from the run's own results. */
+  let seen: ProjectParts = {};
+  let gate = '';
   let stale: Stale = { changes: [], shots: [], references: [], everything: false };
   let ready = false;
   let problem = '';
@@ -43,8 +46,15 @@ export const runAutonomousInWindow = async (
     await settle();
     const made = await host.keep(copy(host.parts()));
     const { current } = await host.publish({ base, made });
-    stale = staleInputs(made, current);
+    const found = staleInputs(mergeProject(base, made, seen).parts, current);
+    stale = {
+      changes: [...stale.changes.filter((entry) => !found.changes.some((next) => next.id === entry.id)), ...found.changes],
+      shots: [...new Set([...stale.shots, ...found.shots])],
+      references: [...new Set([...stale.references, ...found.references])],
+      everything: stale.everything || found.everything,
+    };
     base = made;
+    seen = current;
     host.progress({ changes: stale.changes });
   };
 
@@ -52,6 +62,7 @@ export const runAutonomousInWindow = async (
     if (ready) return;
     ready = true;
     await settle();
+    seen = copy(host.parts());
     // "Keep the run's inputs": what the run had goes back over what it has just read.
     if (options.inputs === 'keep' && recorded) {
       const own = copy(host.parts());
@@ -59,7 +70,7 @@ export const runAutonomousInWindow = async (
       host.replace(own);
       await settle();
     }
-    base = copy(host.parts());
+    base = await host.keep(copy(host.parts()), true);
   };
 
   const tools = {
@@ -79,6 +90,7 @@ export const runAutonomousInWindow = async (
     beforeStep: (step) => {
       if (!options.pauseBefore?.includes(step.id) || options.approved?.includes(step.id)) return;
       problem = `Waiting for your OK before: ${step.label}`;
+      gate = step.id;
       throw new Error(problem);
     },
     onProgress: (message) => host.progress({ step: message }),
@@ -93,5 +105,5 @@ export const runAutonomousInWindow = async (
   if (stale.changes.length) return { ok: false, needsYou: true, error: `You changed ${stale.changes.map((change) => `${change.label} (${change.what})`).slice(0, 4).join(', ')}. Choose whether the run uses your edits.` };
   if (result === true) return { ok: true };
   const error = problem || (result === false ? 'The run did not finish.' : result.error) || 'The run did not finish.';
-  return { ok: false, needsYou: true, error };
+  return { ok: false, needsYou: true, error, ...(gate ? { gate } : {}) };
 };

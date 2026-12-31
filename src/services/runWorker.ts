@@ -105,7 +105,7 @@ export const createRunWorker = (host: RunWorkerHost, info: RunInfo, trap: { take
       const save = async (url: string) => {
         const blob = await (await fetch(url)).blob();
         file += 1;
-        const path = `media/runs/${job.jobId}/${file}.${EXTENSION[blob.type] || 'bin'}`;
+        const path = `media/runs/${job.jobId}/${Date.now()}-${file}.${EXTENSION[blob.type] || 'bin'}`;
         const written = await writeProjectBinaryFile(info.projectPath, path, new Uint8Array(await blob.arrayBuffer()));
         return toFileUrl(info.projectPath, typeof written === 'string' ? written : path);
       };

@@ -8664,6 +8664,15 @@ It may have been moved or deleted.`);
         openProject: async (folder) => Boolean(await handleLoadProject(folder, { skipSaveCurrent: true })),
         showPage: async (page) => { await ensureProjectHubAutomation(page); },
         tidyShots: (shots) => reconcileShotTracking(normalizeShotPromptList(shots)),
+        agent: () => ({ tools: projectAgentExecutor, getState: () => projectAgentStateRef.current as ProjectAgentState }),
+        parts: () => ({ storyBible, references, shotPrompts, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras: mcpExtras, usageLedger }),
+        replaceParts: (parts, changed) => {
+            const set: Record<string, (value: any) => void> = {
+                storyBible: setStoryBible, references: setReferences, shotPrompts: setShotPrompts, mediaItems: setMediaItems, timelineClips: setTimelineClips,
+                timelineTracks: setTimelineTracks, sequenceMarkers: setSequenceMarkers, moduleExtras: setMcpExtras, usageLedger: setUsageLedger,
+            };
+            for (const part of changed) if ((parts as Record<string, unknown>)[part] !== undefined) set[part]?.((parts as Record<string, unknown>)[part]);
+        },
     });
 
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).

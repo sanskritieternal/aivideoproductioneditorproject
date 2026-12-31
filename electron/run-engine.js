@@ -89,7 +89,7 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       } else if (!cancelled) {
         setJob(runId, jobId, (job) => ({ ...moveJob(job, 'failed', now()), error: result.error || 'It did not produce a result.' }));
         if (result.needsYou) closeWorker(runId);
-        if (result.needsYou) update(runId, (current) => (current.status === 'running' ? { ...moveRun(current, 'needs-you', now()), waitingReason: result.error } : current));
+        if (result.needsYou) update(runId, (current) => (current.status === 'running' ? { ...moveRun(current, 'needs-you', now()), waitingReason: result.error, gate: result.gate || null } : current));
       }
     } catch (error) {
       // The worker went away mid-job: whether the request was sent is not known.
@@ -174,6 +174,7 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       const open = store.list().filter((run) => run.projectId === request.projectId && ACTIVE.includes(run.status));
       const wanted = new Set(request.items.map((item) => String(item.itemId)));
       const taken = open.filter((run) => run.type === request.type).flatMap((run) => run.jobs).filter((job) => wanted.has(job.itemId) && !['applied', 'review', 'failed', 'cancelled'].includes(job.status));
+      if (request.type === 'autonomous' && open.some((run) => run.type === 'autonomous')) throw new Error('This project already has an Autonomous run.');
       if (taken.length) throw new Error(`A run of this project is already making ${taken.map((job) => job.label).join(', ')}.`);
       const run = put(createRun(request, now()));
       void tick();
@@ -191,7 +192,8 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       if (!['paused', 'needs-you', 'interrupted'].includes(run.status)) return run;
       // A whole-project job that stopped for the person is started again; it only does what is still missing.
       const jobs = run.type === 'autonomous' ? run.jobs.map((job) => (['failed', 'unknown'].includes(job.status) ? { ...moveJob(job, 'waiting', now()), error: null } : job)) : run.jobs;
-      return { ...moveRun(run, 'queued', now()), jobs, waitingReason: null, options: { ...run.options, ...options } };
+      const approved = run.gate ? [...(run.options.approved || []), run.gate] : run.options.approved;
+      return { ...moveRun(run, 'queued', now()), jobs, waitingReason: null, gate: null, changes: [], options: { ...run.options, inputs: undefined, ...options, approved } };
     }),
     /** Unsent work stops. Sent work is asked to stop where the provider can; it may still be charged and may still arrive. */
     cancel: (runId) => {

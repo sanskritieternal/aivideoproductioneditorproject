@@ -24,6 +24,8 @@ const runs = {
   progress: (payload) => ipcRenderer.send('runs:progress', payload),
   onPauseRequest: (handler) => listen('runs:pauseRequest', handler),
   resolve: (payload) => ipcRenderer.invoke('runs:resolve', payload),
+  spent: (spent) => ipcRenderer.send('runs:spent', spent),
+  onSpent: (handler) => listen('runs:spent', handler),
 };
 
 const api = {

@@ -62,6 +62,22 @@ export const buildOutputReport = (info: { projectPath: string; scriptFolder: str
   ].join('\n');
 };
 
+/** Saves a run's pictures, clips and report next to its script folder. */
+export const exportAutonomousOutput: AutonomousDeps['exportOutput'] = async ({ projectPath, scriptFolder, shots, references, log }) => {
+  const outputDir = outputFolderFor(scriptFolder);
+  // This run's pictures and clips go into a folder of their own (APP-1142); the report is also kept in Output itself, newest first.
+  const runDir = outputRunFolder(outputDir, new Date());
+  for (const shot of shots) {
+    const label = `shot-${String(shot.shot).padStart(3, '0')}`;
+    const frame = shot.imageUrl || shot.startFrameUrl;
+    if (frame) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
+    if (shot.videoUrl) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
+  }
+  const report = buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() });
+  await writeProjectMetaFile(runDir, 'run_report.md', report);
+  await writeProjectMetaFile(outputDir, 'run_report.md', report);
+};
+
 type RunnerRefs = {
   tools: AutonomousDeps['tools'];
   getState: AutonomousDeps['getState'];
@@ -168,20 +184,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
               setHoldReason(null);
               return ended() ? 'stop' : 'retry';
             },
-            exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
-              const outputDir = outputFolderFor(scriptFolder);
-              // This run's pictures and clips go into a folder of their own (APP-1142); the report is also kept in Output itself, newest first.
-              const runDir = outputRunFolder(outputDir, new Date());
-              for (const shot of shots) {
-                const label = `shot-${String(shot.shot).padStart(3, '0')}`;
-                const frame = shot.imageUrl || shot.startFrameUrl;
-                if (frame) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
-                if (shot.videoUrl) await collectMediaIntoProject({ folderPath: runDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
-              }
-              const report = buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() });
-              await writeProjectMetaFile(runDir, 'run_report.md', report);
-              await writeProjectMetaFile(outputDir, 'run_report.md', report);
-            },
+            exportOutput: exportAutonomousOutput,
           });
         },
       });

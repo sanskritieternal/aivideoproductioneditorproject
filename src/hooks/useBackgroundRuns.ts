@@ -3,9 +3,15 @@
 import { useEffect, useRef } from 'react';
 import type { ShotPrompt, ReferenceItem, MediaItem, UsageLedger } from '../types';
 import { createRunApplier, samePath, type OpenProject, type SavedChange } from '../services/runEditor.ts';
-import { createQuestionTrap, createRunWorker, type RunWorkerHost } from '../services/runWorker';
+import { createQuestionTrap, createRunWorker, keepMedia, type RunWorkerHost } from '../services/runWorker';
+import { runAutonomousInWindow } from '../services/runAutonomous.ts';
+import type { AutonomousDeps } from '../services/autonomousProject.ts';
+import { applyGenerated, mergeProject, type ProjectParts } from '../services/projectMerge.ts';
+import { savedParts, writeSavedParts } from '../services/lateResultsWrite';
+import { toFileUrl, writeProjectBinaryFile } from '../services/projectService';
+import { exportAutonomousOutput } from './useAutonomousRun';
 import { runBridge } from '../services/runBridge.ts';
-import { checkSpend, recordSpend } from '../services/spendGuard';
+import { checkSpend, getSessionSpend, onSpendRecorded, recordSpend, seedSessionSpend } from '../services/spendGuard';
 import { getGenerationLanesFor, subscribeGenerationLanes } from '../services/generationLanes.ts';
 import { onJobKept } from '../services/providerJobLedger.ts';
 import { shotRunKey, stopShotRun } from '../services/shotRunControl';
@@ -27,6 +33,10 @@ export type BackgroundRunsApp = {
   openProject: (folder: string) => Promise<boolean>;
   showPage: RunWorkerHost['showPage'];
   tidyShots: (shots: ShotPrompt[]) => ShotPrompt[];
+  /** Everything a whole-project run can change, as it is on screen. */
+  parts: () => ProjectParts;
+  replaceParts: (parts: ProjectParts, changed: string[]) => void;
+  agent: () => { tools: AutonomousDeps['tools']; getState: AutonomousDeps['getState'] };
 };
 
 const addUsage = (previous: UsageLedger, entries: any[]): UsageLedger => {
@@ -52,7 +62,43 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     if (runBridge.isWorker) {
       const trap = createQuestionTrap();
       const inFlight = new Set<string>();
-      const ready = api.workerInfo().then((info: any) => ({ info, worker: createRunWorker({ openProject: (folder) => latest.current.openProject(folder), projectPath: () => latest.current.projectPath, showPage: (page) => latest.current.showPage(page), records, update }, info, trap) }));
+      const flags = { paused: false, cancelled: false };
+      const autonomous = async (info: any, jobId: string) => {
+        if (info.session) seedSessionSpend(info.session);
+        const unspent = onSpendRecorded((spent) => api.spent(spent));
+        // One file for one picture, however often it is handed over.
+        const saved = new Map<string, string>();
+        let file = 0;
+        const save = async (url: string) => {
+          const blob = await (await fetch(url)).blob();
+          file += 1;
+          const path = `media/runs/${jobId}/${Date.now()}-${file}.${blob.type.split('/')[1]?.split(/[;+]/)[0] || 'bin'}`;
+          const written = await writeProjectBinaryFile(info.projectPath, path, new Uint8Array(await blob.arrayBuffer()));
+          return toFileUrl(info.projectPath, typeof written === 'string' ? written : path);
+        };
+        /** Addresses the project already held are left as they are. */
+        const remember = (value: unknown) => {
+          if (typeof value === 'string') saved.set(value, value);
+          else if (value && typeof value === 'object') Object.values(value).forEach(remember);
+        };
+        try {
+          return await runAutonomousInWindow({
+            ...latest.current.agent(),
+            parts: () => latest.current.parts(),
+            replace: (parts) => latest.current.replaceParts(parts, Object.keys(parts)),
+            keep: async (parts, initial) => { if (initial) { remember(parts); return parts; } return keepMedia(parts, save, '', saved); },
+            exportOutput: exportAutonomousOutput,
+            publish: (payload) => api.publish(payload),
+            progress: (payload) => api.progress(payload),
+          }, info.projectPath, info.options, info.state, { paused: () => flags.paused, cancelled: () => flags.cancelled });
+        } finally {
+          unspent();
+        }
+      };
+      const ready = api.workerInfo().then((info: any) => ({ info, worker: info.type === 'autonomous'
+        ? { execute: ({ jobId }: { jobId: string }) => autonomous(info, jobId) }
+        : createRunWorker({ openProject: (folder) => latest.current.openProject(folder), projectPath: () => latest.current.projectPath, showPage: (page) => latest.current.showPage(page), records, update }, info, trap) }));
+      const unpause = api.onPauseRequest(() => { flags.paused = true; });
       const unkept = onJobKept((job) => { if (inFlight.size) api.reportRequest({ provider: job.provider, id: job.requestId }); });
       const unexecute = api.onExecute(async ({ callId, jobId, itemId }: { callId: number; jobId: string; itemId: string }) => {
         inFlight.add(jobId);
@@ -61,11 +107,13 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
         finally { inFlight.delete(jobId); }
       });
       const unabort = api.onAbort(async ({ itemId }: { itemId: string }) => {
+        flags.cancelled = true;
         const { info } = await ready;
+        if (info.type === 'autonomous') return;
         stopShotRun(shotRunKey(info.type === 'filming' ? 'video' : 'image', itemId));
       });
       api.workerReady();
-      return () => { unexecute(); unabort(); unkept(); };
+      return () => { unexecute(); unabort(); unkept(); unpause(); };
     }
 
     runBridge.save = () => latest.current.save();
@@ -81,15 +129,47 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
       [...changes, ...(usage.length ? [{ field: 'usageLedger', value: (previous: UsageLedger = { entries: [] }) => addUsage(previous, usage) }] : [])] as any,
       (shots) => latest.current.tidyShots(shots),
     ));
-    const unask = api.onAsk(async ({ callId, kind, run, outputs }: any) => {
+    // One change to a project at a time.
+    let chain: Promise<unknown> = Promise.resolve();
+    const serial = <T,>(work: () => Promise<T>): Promise<T> => { const next = chain.then(work); chain = next.catch(() => {}); return next; };
+    const isOpen = (folder: string) => samePath(latest.current.projectPath, folder);
+    const read = async (folder: string) => (isOpen(folder) ? latest.current.parts() : savedParts(folder));
+    /** Puts changed parts into the project: on screen and saved when it is open, else into its saved copy. */
+    const write = async (folder: string, parts: ProjectParts, changed: string[]) => {
+      if (!changed.length) return;
+      if (!isOpen(folder)) return writeSavedParts(folder, parts, changed, (shots) => latest.current.tidyShots(shots));
+      latest.current.replaceParts(parts, changed);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      if (!(await latest.current.save())) throw new Error('The project could not be saved.');
+    };
+    const unspent = api.onSpent(({ items, provider, projectPath }: any) => recordSpend({ items, provider, project: projectPath }));
+    const unask = api.onAsk(async ({ callId, kind, run, outputs, base, made, conflict }: any) => {
       try {
+        if (kind === 'session') { api.answer({ callId, value: getSessionSpend() }); return; }
+        if (kind === 'merge') {
+          api.answer({ callId, value: await serial(async () => {
+            const result = mergeProject(base, made, await read(run.projectPath));
+            await write(run.projectPath, result.parts, result.changed);
+            return { current: result.parts, conflicts: result.conflicts };
+          }) });
+          return;
+        }
+        if (kind === 'resolve') {
+          api.answer({ callId, value: await serial(async () => {
+            const result = applyGenerated(await read(run.projectPath), conflict);
+            if (!result.ok) return { ok: false, current: (result as { current: unknown }).current };
+            await write(run.projectPath, (result as { parts: ProjectParts }).parts, [conflict.path[0]]);
+            return { ok: true };
+          }) });
+          return;
+        }
         if (kind === 'permit') {
-          const decision = checkSpend({ provider: run.provider || undefined, runItems: 1 });
-          if (decision.ok) recordSpend({ provider: run.provider || undefined });
+          const decision = checkSpend({ provider: run.provider || undefined, runItems: 1, project: run.projectPath });
+          if (decision.ok) recordSpend({ provider: run.provider || undefined, project: run.projectPath });
           api.answer({ callId, value: { ok: decision.ok, reason: decision.reason } });
           return;
         }
-        const answer = await apply(run.projectPath, outputs);
+        const answer = await serial(() => apply(run.projectPath, outputs));
         // On screen is not yet on disk: save before the result counts as put into the project.
         if (samePath(latest.current.projectPath, run.projectPath)) {
           await new Promise((resolve) => setTimeout(resolve, 200));
@@ -110,6 +190,6 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     const sendLanes = () => api.setLanes({ image: getGenerationLanesFor('image'), video: getGenerationLanesFor('video') });
     sendLanes();
     const unlanes = subscribeGenerationLanes(sendLanes);
-    return () => { unask(); unchanged(); unlanes(); runBridge.save = null; };
+    return () => { unask(); unchanged(); unlanes(); unspent(); runBridge.save = null; };
   }, []);
 };
