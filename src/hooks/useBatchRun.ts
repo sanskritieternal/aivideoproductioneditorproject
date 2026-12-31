@@ -13,6 +13,9 @@ import { recordError } from '../services/errorLog';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
 import { generationSlotsFor } from '../services/generationSlots';
+import { batchPages } from '../services/batchPages';
+import { createRemoteBatchRun } from '../services/remoteBatchRun.ts';
+import { runBridge } from '../services/runBridge.ts';
 import { beginBatchGuard, freeBytesFor } from '../services/batchGuard';
 import { estimateInputsForQueue, recordCostEstimates } from '../utils/costEstimates';
 import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSeconds, setPricePerItem, formatBytes, formatSeconds } from '../services/batchEstimate';
@@ -22,6 +25,8 @@ import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSec
 type Live = {
   /** Stopped because its project was left: the waiting items stay in the checkpoint for Resume. */
   held: boolean;
+  /** The run works in a background window (plan 109): leaving the project does not stop it. */
+  remote?: boolean;
   run: BatchRun | null;
   snapshot: BatchSnapshot | null;
   lastFailed: BatchFailure[];
@@ -109,7 +114,7 @@ export const hasRunningBatch = (): boolean => [...live.values()].some(running);
 export const holdBatchesOf = (projectKey: string): number => {
   let waiting = 0;
   for (const [key, entry] of live) {
-    if (!key.startsWith(`${projectKey}|`) || !running(entry) || !entry.snapshot) continue;
+    if (!key.startsWith(`${projectKey}|`) || entry.remote || !running(entry) || !entry.snapshot) continue;
     const page = key.slice(projectKey.length + 1);
     const { pending, mode, total, completed, failed } = entry.snapshot;
     entry.held = true;
@@ -132,6 +137,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
 
   // The run calls whatever the page's handlers are right now, not the ones from when it started.
   entry.runItem = options.runItem;
+  batchPages.set(page, () => optionsRef.current);
   const labels = useMemo(() => new Map(items.map((item) => [item.id, item.label])), [items]);
   entry.labelOf = (id) => labels.get(id) || id;
 
@@ -201,7 +207,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     // Several refusals can arrive together: one notice for the number the batch settles on.
     let laneNoticeTimer: ReturnType<typeof setTimeout> | null = null;
     const logged = new Set((carried?.failed || []).map((failure) => failure.id));
-    const run = createBatchRun({
+    const api = !runBridge.isWorker && current.projectKey ? (window as any).electron?.runs : undefined;
+    const settings: Parameters<typeof createBatchRun>[0] = {
       queue, mode, total, parallel: current.parallel, dependsOn: current.dependsOn,
       // Batches that use the "At the same time" number share a pool of places for their kind of work (pictures or clips), so a Concept and a Storyboard batch together stay within the plan.
       slots: current.sharedLanes ? generationSlotsFor(current.kind) : undefined,
@@ -245,7 +252,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           logged.add(failure.id);
           recordError({ source: current.title, reason: failure.error || 'No reason was reported.', project: projectId, shot: target.labelOf(failure.id), model: current.provider });
         });
-        if (!target.held) saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
+        if (!target.held && !target.remote) saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
         const handled = next.completed.length + next.failed.length + next.stopped.length;
         const words = describeBatchProgress(next, target.labelOf);
         target.task?.update({
@@ -278,12 +285,31 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         }
         announce();
       },
-    });
+    };
+    target.remote = Boolean(api);
+    const run = api
+      ? createRemoteBatchRun({
+        ...api,
+        // The run window reads the project from disk, so what is on screen is saved first.
+        start: async (request: unknown) => {
+          if (runBridge.save && !(await runBridge.save())) throw new Error('The project could not be saved.');
+          return api.start(request);
+        },
+      }, {
+        projectPath: current.projectKey, type: current.page, provider: current.provider,
+        items: queue.map((id) => {
+          const upstream = current.dependsOn?.(id);
+          return { itemId: id, label: target.labelOf(id), dependsOn: upstream && queue.includes(upstream) ? upstream : undefined };
+        }),
+      }, mode, settings.onChange!, (message) => notify(`${current.title} did not start: ${message}`, { tone: 'warning' }))
+      : createBatchRun(settings);
     target.run = run;
     target.held = false;
     target.endGuard?.();
     target.endGuard = beginBatchGuard();
     setCheckpoint(null);
+    // The background run keeps its own record, so a checkpoint of an earlier in-window run goes.
+    if (api) saveBatchCheckpoint(null, current.page, current.projectKey);
     void run.start().then((end) => {
       target.endGuard?.();
       target.endGuard = null;

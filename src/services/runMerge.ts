@@ -86,3 +86,8 @@ export const appendNew = <T extends { id?: string }>(start: T[] = [], made: T[] 
   const fresh = made.filter((entry) => entry.id && !known.has(entry.id));
   return fresh.length ? [...now, ...fresh] : now;
 };
+
+/** One item's result: how it was before the run made it, how it came out, and what was added beside it. */
+export type RunOutput = { list: 'shotPrompts' | 'references'; before: any; after: any; media: any[]; usage: any[] };
+export const recordKey = (record: any): string => String(record?.shotId ?? record?.id ?? record?.shot ?? '');
+export const recordLabel = (record: any): string => String(record?.name || (record?.shot !== undefined ? `Shot ${record.shot}` : recordKey(record)));

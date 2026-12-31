@@ -172,6 +172,15 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       const jobs = run.jobs.map((job) => (['applied', 'review', 'produced', 'failed', 'cancelled', 'unknown'].includes(job.status) ? job : moveJob(job, 'cancelled', now())));
       return control(runId, () => ({ ...(['queued', 'paused', 'needs-you', 'interrupted'].includes(run.status) ? moveRun(run, 'cancelled', now()) : moveRun(run, 'cancelling', now())), jobs, waitingReason: null }));
     },
+    /** Stops one item: a waiting one is not sent; a sent one is asked to stop where the provider can. */
+    cancelJob: (runId, jobId) => {
+      const run = get(runId);
+      const job = run && jobOf(run, jobId);
+      if (!job || !['waiting', 'blocked', 'ready', ...IN_FLIGHT].includes(job.status)) return run;
+      if (IN_FLIGHT.includes(job.status)) workers.get(runId)?.cancel(job);
+      setJob(runId, jobId, (entry) => moveJob(entry, 'cancelled', now()));
+      return control(runId, (current) => settleDependencies(current, now()));
+    },
     retry: (runId, options) => control(runId, (run) => retryRun(run, options, now())),
     remove: (runId) => { if ([...running.values()].includes(runId)) throw new Error('Cancel the run first.'); closeWorker(runId); store.remove(runId); },
     list: () => store.list(),

@@ -12,11 +12,19 @@ import { decideFatalErrorAction, describeError, explainError, isIgnorableWindowE
 import { confirmAction, notify } from './services/appDialogs';
 import { setPaidToolApprover } from './mcp/paidApproval';
 import { installHealthProbe } from './services/healthProbe';
+import { isolateStorage, runIdFromLocation } from './services/runWorkerGuard.ts';
+import { runBridge } from './services/runBridge.ts';
 
 // The page's policy refuses fetch() of its own blob: and data: addresses, so a clip or an image that was made as a Blob could not be read
 // back by anything that does fetch(media.url). This answers those two kinds of address from memory and leaves every other request alone.
 // It comes first, so the desktop request bridge below wraps it and not the other way round.
 installInPageUrlFetch(window);
+// A background run window (plan 109) reads the saved settings but keeps its own changes to itself, and never reopens the last session.
+if (runIdFromLocation(window.location.search)) {
+  runBridge.isWorker = true;
+  isolateStorage(Storage.prototype, window.localStorage);
+  window.localStorage.removeItem('autosave_meta_v1');
+}
 installHealthProbe();
 
 // Saved custom endpoints and added provider models join the shared model registry before anything reads it.

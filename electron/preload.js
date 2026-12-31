@@ -1,6 +1,29 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-contextBridge.exposeInMainWorld('electron', {
+// Background runs (plan 109). A run window gets no agent connection, so it cannot take over the editor window's.
+const isRunWindow = new URLSearchParams(window.location.search).has('run');
+const listen = (channel, handler) => {
+  const listener = (_event, payload) => handler(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+};
+const runs = {
+  start: (payload) => ipcRenderer.invoke('runs:start', payload),
+  list: () => ipcRenderer.invoke('runs:list'),
+  control: (payload) => ipcRenderer.invoke('runs:control', payload),
+  setLanes: (counts) => ipcRenderer.send('runs:lanes', counts),
+  onChanged: (handler) => listen('runs:changed', handler),
+  onAsk: (handler) => listen('runs:ask', handler),
+  answer: (payload) => ipcRenderer.send('runs:answer', payload),
+  workerInfo: () => ipcRenderer.invoke('runs:workerInfo'),
+  workerReady: () => ipcRenderer.send('runs:workerReady'),
+  onExecute: (handler) => listen('runs:execute', handler),
+  onAbort: (handler) => listen('runs:abort', handler),
+  reportRequest: (request) => ipcRenderer.send('runs:request', request),
+};
+
+const api = {
+  runs,
   app: {
     // Fired when the window is about to close so the renderer can save the open project first
     // (autosave is debounced; without this, closing the app shortly after an edit could lose
@@ -462,4 +485,7 @@ contextBridge.exposeInMainWorld('electron', {
     setup: (payload) => ipcRenderer.invoke('surfaceMaps:setup', payload),
     process: (payload) => ipcRenderer.invoke('surfaceMaps:process', payload),
   },
-});
+};
+
+if (isRunWindow) delete api.studioConnect;
+contextBridge.exposeInMainWorld('electron', api);

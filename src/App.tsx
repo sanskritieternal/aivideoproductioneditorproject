@@ -112,6 +112,7 @@ import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
 import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
+import { useBackgroundRuns } from './hooks/useBackgroundRuns';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
@@ -8655,6 +8656,14 @@ It may have been moved or deleted.`);
         tools: projectAgentExecutor,
         getState: () => projectAgentStateRef.current as ProjectAgentState,
     }));
+
+    useBackgroundRuns({
+        projectPath, shotPrompts, references, mediaItems, usageLedger, setShotPrompts, setReferences, setMediaItems, setUsageLedger,
+        save: async () => Boolean(await saveProjectAt(undefined, { throwOnError: false })),
+        openProject: async (folder) => Boolean(await handleLoadProject(folder, { skipSaveCurrent: true })),
+        showPage: async (page) => { await ensureProjectHubAutomation(page); },
+        tidyShots: (shots) => reconcileShotTracking(normalizeShotPromptList(shots)),
+    });
 
     // The newest state of the autonomous run, for the Series page's season run, which waits for a project to finish (plan 108).
     const autonomousSnapshotRef = useRef(autonomousRun.snapshot);

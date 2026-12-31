@@ -1,0 +1,127 @@
+// Background runs in the app (plan 109): the hidden window of each run, the messages between the editor, the scheduler and
+// those windows, and the copy of the project a run works from. The run window never writes project.json.
+const fs = require('fs');
+const path = require('path');
+const { createRunStore } = require('./run-store');
+const { createRunEngine } = require('./run-engine');
+
+const READY_TIMEOUT_MS = 120_000;
+const ASK_TIMEOUT_MS = 10 * 60_000;
+
+const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, projectFile, log = () => {} }) => {
+  const store = createRunStore(path.join(app.getPath('userData'), 'runs'));
+  const windows = new Map(); // webContents id -> runId
+  const waiting = new Map(); // callId -> {resolve, reject, sender}
+  let calls = 0;
+
+  const call = (webContents, channel, payload, timeoutMs) => new Promise((resolve, reject) => {
+    calls += 1;
+    const callId = calls;
+    const timer = timeoutMs ? setTimeout(() => { waiting.delete(callId); reject(new Error('No answer in time.')); }, timeoutMs) : null;
+    const done = (fn) => (value) => { if (timer) clearTimeout(timer); waiting.delete(callId); fn(value); };
+    waiting.set(callId, { resolve: done(resolve), reject: done(reject), sender: webContents.id });
+    webContents.send(channel, { callId, ...payload });
+  });
+
+  const lost = (senderId, reason) => { for (const entry of [...waiting.values()]) if (entry.sender === senderId) entry.reject(new Error(reason)); };
+
+  const worker = (run) => {
+    let win = null;
+    let ready = null;
+    const open = () => (ready ||= new Promise((resolve, reject) => {
+      win = createWorkerWindow(run.runId);
+      const id = win.webContents.id;
+      windows.set(id, run.runId);
+      const timer = setTimeout(() => reject(new Error('The run window did not start.')), READY_TIMEOUT_MS);
+      ready = resolve;
+      win.webContents.once('did-fail-load', (_event, _code, description) => { clearTimeout(timer); reject(new Error(description)); });
+      win.webContents.on('render-process-gone', (_event, details) => lost(id, `The run window stopped (${details.reason}).`));
+      win.on('closed', () => { windows.delete(id); lost(id, 'The run window was closed.'); });
+      waiting.set(`ready-${id}`, { sender: id, resolve: () => { clearTimeout(timer); waiting.delete(`ready-${id}`); resolve(win); }, reject: (error) => { clearTimeout(timer); reject(error); } });
+    }));
+    return {
+      execute: async (job, { onRequest }) => {
+        const target = await open();
+        target.webContents.onRequest = onRequest;
+        return call(target.webContents, 'runs:execute', { jobId: job.jobId, itemId: job.itemId });
+      },
+      cancel: (job) => { if (win && !win.isDestroyed()) win.webContents.send('runs:abort', { jobId: job.jobId, itemId: job.itemId }); },
+      close: () => { if (win && !win.isDestroyed()) win.destroy(); },
+    };
+  };
+
+  /** A question for the editor window, which holds the spending limits and the open project. */
+  const askEditor = async (kind, payload) => {
+    const editor = editorWindow();
+    if (!editor || editor.isDestroyed()) throw new Error('The editor window is closed.');
+    return call(editor.webContents, 'runs:ask', { kind, ...payload }, ASK_TIMEOUT_MS);
+  };
+  const about = (run) => ({ runId: run.runId, projectId: run.projectId, projectPath: run.projectPath, type: run.type, provider: run.provider });
+
+  const engine = createRunEngine({
+    store,
+    worker,
+    lanes: (kind) => laneCounts[kind] || 1,
+    permit: async (run, job) => {
+      try { return await askEditor('permit', { run: about(run), itemId: job.itemId }); }
+      catch (error) { return { ok: false, reason: error.message }; }
+    },
+    apply: (run, job) => {
+      // The folder could hold another project by now.
+      if (JSON.parse(fs.readFileSync(projectFile(run.projectPath), 'utf8')).projectId !== run.projectId) throw new Error('This folder now holds a different project.');
+      return askEditor('apply', { run: about(run), outputs: job.outputs });
+    },
+    onChange: (run) => { const editor = editorWindow(); if (editor && !editor.isDestroyed()) editor.webContents.send('runs:changed', run); },
+  });
+  const laneCounts = { image: 2, video: 1 };
+
+  const fromWorker = (event) => windows.has(event.sender.id);
+  const fromEditor = (event) => { const editor = editorWindow(); return Boolean(editor && !editor.isDestroyed() && editor.webContents.id === event.sender.id); };
+  const editorOnly = (handler) => (event, payload) => { if (!fromEditor(event)) throw new Error('Only the editor window controls runs.'); return handler(payload || {}); };
+
+  ipcMain.on('runs:workerReady', (event) => waiting.get(`ready-${event.sender.id}`)?.resolve());
+  ipcMain.on('runs:answer', (event, { callId, value, error }) => {
+    const entry = waiting.get(callId);
+    if (!entry || entry.sender !== event.sender.id) return;
+    if (error) entry.reject(new Error(error)); else entry.resolve(value);
+  });
+  ipcMain.on('runs:request', (event, request) => { if (fromWorker(event)) event.sender.onRequest?.(request); });
+  ipcMain.handle('runs:workerInfo', (event) => {
+    const runId = windows.get(event.sender.id);
+    const run = runId && store.get(runId);
+    if (!run) throw new Error('This window has no run.');
+    return { ...about(run), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
+  });
+
+  ipcMain.handle('runs:start', editorOnly(({ projectPath, projectName, type, items, provider }) => {
+    const text = fs.readFileSync(projectFile(projectPath), 'utf8');
+    const { projectId } = JSON.parse(text);
+    const run = engine.start({ projectId, projectPath, projectName, type, items, provider });
+    fs.writeFileSync(path.join(app.getPath('userData'), 'runs', run.runId, 'snapshot.json'), text);
+    return run;
+  }));
+  ipcMain.handle('runs:list', editorOnly(() => engine.list()));
+  ipcMain.handle('runs:control', editorOnly(({ action, runId, options }) => {
+    if (!['pause', 'resume', 'cancel', 'cancelJob', 'retry', 'remove'].includes(action)) throw new Error('Unknown action.');
+    return engine[action](runId, options);
+  }));
+  ipcMain.on('runs:lanes', (event, counts) => {
+    if (!fromEditor(event)) return;
+    for (const kind of ['image', 'video']) if (Number.isInteger(counts?.[kind])) laneCounts[kind] = Math.max(1, Math.min(10, counts[kind]));
+    void engine.tick();
+  });
+
+  return {
+    engine,
+    isWorker: (webContents) => windows.has(webContents.id),
+    /** The project as it was when the run of this window started. */
+    snapshotFor: (webContents) => {
+      const runId = windows.get(webContents.id);
+      const run = runId && store.get(runId);
+      return run ? { folderPath: run.projectPath, file: path.join(app.getPath('userData'), 'runs', runId, 'snapshot.json') } : null;
+    },
+    recover: () => { try { store.recover(); } catch (error) { log(`runs: recovery failed ${error.message}`); } },
+  };
+};
+
+module.exports = { createRunHost };

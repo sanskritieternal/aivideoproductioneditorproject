@@ -32,6 +32,10 @@ export const watchJob = (key: string): (() => void) => { watched.add(key); retur
 export const isWatchedJob = (key: string): boolean => watched.has(key);
 
 export const JOB_LEDGER_KEY = 'provider_jobs_v1';
+
+const keptListeners = new Set<(job: PendingJob) => void>();
+/** A background run records which request a job sent (plan 109). */
+export const onJobKept = (listener: (job: PendingJob) => void): (() => void) => { keptListeners.add(listener); return () => { keptListeners.delete(listener); }; };
 /** Providers keep results for a limited time; an older job is not worth polling again. */
 export const MAX_JOB_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 200;
@@ -69,6 +73,7 @@ export const rememberJob = (job: Omit<PendingJob, 'submittedAt'> & { submittedAt
   const jobs = read(store, now).filter((existing) => existing.key !== job.key);
   jobs.push({ ...job, submittedAt: job.submittedAt ?? now });
   write(store, jobs);
+  keptListeners.forEach((listener) => listener({ ...job, submittedAt: job.submittedAt ?? now }));
 };
 
 export const findPendingJob = (key: string, store: LedgerStore | null = defaultStore(), now: number = Date.now()): PendingJob | undefined =>

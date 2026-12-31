@@ -116,6 +116,7 @@ const midjourneyAgent = require('./midjourney-agent');
 const localAgents = require('./local-agents');
 const localOnly = require('./local-only');
 const { withProjectId } = require('./project-id');
+const { createRunHost } = require('./run-host');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
@@ -147,6 +148,22 @@ const ensureProjectFolders = async (rootPath) => {
   await Promise.all(
     PROJECT_FOLDERS.map((folder) => fs.mkdir(path.join(rootPath, folder), { recursive: true }))
   );
+};
+
+// Background runs (plan 109). A run window is the same app, hidden, working on the project as it was when the run started.
+let runHost = null;
+const fromRunWindow = (event) => Boolean(runHost && runHost.isWorker(event.sender));
+const createWorkerWindow = (runId) => {
+  const win = new BrowserWindow({
+    show: false, width: 1400, height: 900,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, nodeIntegration: false, contextIsolation: true, webSecurity: true, backgroundThrottling: false },
+  });
+  const url = new URL(studioWindow.webContents.getURL());
+  url.search = `?run=${runId}`;
+  url.hash = '';
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  void win.loadURL(url.toString()).catch((error) => writeDiagnostics(`run window: ${error.message}`));
+  return win;
 };
 
 function createWindow() {
@@ -447,7 +464,9 @@ ipcMain.handle('project:init', async (_event, { folderPath }) => {
   return { ok: true };
 });
 
-ipcMain.handle('project:save', async (_event, { folderPath, project, assets, expect }) => {
+ipcMain.handle('project:save', async (event, { folderPath, project, assets, expect }) => {
+  // A run window never writes the project: its results reach it through the editor window.
+  if (fromRunWindow(event)) return { ok: true, missing: [] };
   localAgents.noteProjectFolder(folderPath);
   await ensureProjectFolders(folderPath);
 
@@ -487,8 +506,8 @@ const secrets = () => {
 ipcMain.handle('secrets:available', async () => secrets().available());
 // managedActive is set once at start-up, so the page cannot switch managed mode off and then read the keys in the same run.
 ipcMain.handle('secrets:loadAll', async () => keyInjection.secretsForPage(secrets().loadAll(), managedActive));
-ipcMain.handle('secrets:set', async (_event, { name, value }) => { if (keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
-ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:set', async (event, { name, value }) => { if (fromRunWindow(event) || keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:remove', async (event, { name }) => { if (fromRunWindow(event)) return { ok: true }; secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
 ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value))));if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
 
 // Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
@@ -550,7 +569,8 @@ ipcMain.handle('project:mediaRelinkApply', async (_event, { folderPath, pairs })
 // Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
 ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
 
-ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason, minIntervalMs }) => {
+ipcMain.handle('project:historySnapshot', async (event, { folderPath, reason, minIntervalMs }) => {
+  if (fromRunWindow(event)) return { ok: true, snapshot: null };
   const raw = await fs.readFile(projectFilePath(folderPath), 'utf8');
   await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
   const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual', minIntervalMs: Math.max(0, Math.min(Number(minIntervalMs) || 0, 24 * 60 * 60 * 1000)) });
@@ -572,10 +592,13 @@ ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) =>
   return { ok: true };
 });
 
-ipcMain.handle('project:load', async (_event, { folderPath, listing }) => {
+ipcMain.handle('project:load', async (event, { folderPath, listing }) => {
   // Reading another project to list its pictures does not make it the agents' folder (audit F-0465).
   if (!listing) localAgents.noteProjectFolder(folderPath);
-  const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
+  const snapshot = runHost?.snapshotFor(event.sender);
+  const { project, recovery } = snapshot && path.resolve(snapshot.folderPath) === path.resolve(folderPath)
+    ? { project: JSON.parse(await fs.readFile(snapshot.file, 'utf8')), recovery: null }
+    : await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
     ...item,
@@ -842,7 +865,7 @@ ipcMain.handle('project:duplicateProject', async (_event, { folderPath }) => {
 // A second copy of the recent-projects list in the editor's data folder (audit A-015), for when the page's own copy is lost.
 const recentProjectsStore = createRecentProjectsStore({ dir: app.getPath('userData') });
 ipcMain.handle('project:readRecentProjects', () => recentProjectsStore.read());
-ipcMain.handle('project:writeRecentProjects', async (_event, { projects }) => ({ ok: true, count: await recentProjectsStore.write(projects) }));
+ipcMain.handle('project:writeRecentProjects', async (event, { projects }) => (fromRunWindow(event) ? { ok: true, count: 0 } : { ok: true, count: await recentProjectsStore.write(projects) }));
 
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
@@ -1536,6 +1559,8 @@ app.whenReady().then(async () => {
   startKeyInjection();
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
+  runHost = createRunHost({ app, ipcMain, createWorkerWindow, editorWindow: () => studioWindow, projectFile: projectFilePath, log: writeDiagnostics });
+  runHost.recover();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
 
   app.on('activate', () => {
