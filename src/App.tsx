@@ -4441,7 +4441,9 @@ It may have been moved or deleted.`);
             window.clearTimeout(autosaveTimerRef.current);
         }
         autosaveTimerRef.current = window.setTimeout(() => {
-            runAutoSave();
+            autosaveTimerRef.current = null;
+            // The state at the time it fires, not when it was set: a newer save must never be overwritten with older state.
+            autosaveRetryRef.current?.();
         }, autosaveSettings.debounceMs);
     }, [projectPath, projectRecovery, projectNewerVersion, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
