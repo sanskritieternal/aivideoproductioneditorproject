@@ -48,8 +48,8 @@ test('the script step writes a missing script and saves it, keeps one that is th
   const change = async (update: (entry: typeof series) => typeof series) => { saved = update(saved); };
   const answering = (answer: string) => async (_label: string, job: (ask: () => Promise<string>) => Promise<void>) => { try { await job(async () => answer); return true; } catch { return false; } /* the panel's runner shows the error itself */ };
 
-  const made = await writeEpisodeScript(series, 'e1', '', answering(JSON.stringify({ script: 'INT. POND - DAY' })), change);
-  assert.deepEqual([made.ok, made.cost, saved.seasons[0].episodes[0].script], [true, SCRIPT_COST, 'INT. POND - DAY']);
+  const made = await writeEpisodeScript(series, 'e1', '', answering(JSON.stringify({ script: 'INT. POND - DAY. The frog looks up.' })), change);
+  assert.deepEqual([made.ok, made.cost, saved.seasons[0].episodes[0].script], [true, SCRIPT_COST, 'INT. POND - DAY. The frog looks up.']);
   assert.deepEqual(await writeEpisodeScript(series, 'e1', 'already', answering(''), change), { cost: 0, ok: true, message: 'The script is there.' });
   saved = series;
   const none = await writeEpisodeScript(series, 'e1', '', answering(JSON.stringify({ script: '' })), change);
