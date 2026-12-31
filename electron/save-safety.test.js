@@ -73,5 +73,5 @@ test('a rename that fails leaves the saved project as it was (F-0439)', async ()
   };
   try { await assert.rejects(writeProjectJsonAtomic(folder, { name: 'second' })); } finally { fs.rename = real; }
   assert.equal(JSON.parse(await fs.readFile(path.join(folder, 'project.json'), 'utf8')).name, 'first');
-  await fs.rm(folder, { recursive: true, force: true });
+  await fs.rm(folder, { recursive: true, force: true, maxRetries: 5 }); // Windows can hold a file for a moment
 });
