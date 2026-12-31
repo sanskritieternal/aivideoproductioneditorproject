@@ -33,6 +33,8 @@ import {
   uniqueName,
   type SceneObjectRef,
 } from './sceneModel.ts';
+import { applyRender, setSun } from './renderSettings.ts';
+import { findSunLight } from '../scene/sharedSun.ts';
 
 export type ViewPreset = 'user' | 'front' | 'back' | 'right' | 'left' | 'top' | 'bottom';
 export type TransformTool = 'select' | 'move' | 'rotate' | 'scale' | 'transform';
@@ -947,6 +949,64 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     },
   },
   {
+    id: 'scene.sun',
+    label: 'Sun',
+    menu: ['View', 'World'],
+    description: "The set's sun light (shared with Scene Map): compass azimuth, elevation, power, on/off. Adds a sun when the set has none.",
+    params: {
+      azimuth: { type: 'number', description: 'Compass azimuth in degrees.' },
+      elevation: { type: 'number', description: 'Elevation in degrees, -5..90.' },
+      power: { type: 'number', description: 'Sun power.' },
+      on: { type: 'boolean', description: 'Sun on or off.' },
+    },
+    run: (ctx, args) => {
+      const lights = setSun(ctx.scene, { azimuth: asNumber(args.azimuth), elevation: asNumber(args.elevation), power: asNumber(args.power), on: asBool(args.on) });
+      return { scene: { ...ctx.scene, lights }, result: findSunLight(lights) };
+    },
+  },
+  {
+    id: 'scene.render',
+    label: 'Sky and render settings',
+    menu: ['View', 'World'],
+    description: 'Look of Rendered shading and rendered reference frames: quality (ambient occlusion and bloom), exposure, procedural sky, HDRI as background, and the sun (compass azimuth, elevation, power). Pass nothing to read them.',
+    params: {
+      quality: { type: 'string', description: 'standard (none), realtime, cinematic or final.', enum: ['standard', 'realtime', 'cinematic', 'final'] },
+      exposure: { type: 'number', description: 'Exposure 0.1..3.' },
+      sky: { type: 'boolean', description: 'Procedural sky.' },
+      sun: { type: 'boolean', description: 'Sun on or off.' },
+      sunAzimuth: { type: 'number', description: 'Sun compass azimuth in degrees.' },
+      sunElevation: { type: 'number', description: 'Sun elevation in degrees.' },
+      sunIntensity: { type: 'number', description: 'Sun power.' },
+      hdriBackground: { type: 'boolean', description: 'Show the HDRI as background.' },
+    },
+    run: (ctx, args) => {
+      const scene = applyRender(ctx.scene, {
+        quality: asString(args.quality), exposure: asNumber(args.exposure), sky: asBool(args.sky), hdriBackground: asBool(args.hdriBackground),
+        sun: { on: asBool(args.sun), azimuth: asNumber(args.sunAzimuth), elevation: asNumber(args.sunElevation), power: asNumber(args.sunIntensity) },
+      });
+      return { scene, result: { world: scene.world, sun: findSunLight(scene.lights) } };
+    },
+  },
+  {
+    id: 'scene.render_preset',
+    label: 'Apply render preset',
+    menu: ['View', 'World'],
+    description: 'Apply a built-in render preset: quality, exposure, sky and sun.',
+    params: { preset: { type: 'string', description: 'Render preset id.' } },
+    required: ['preset'],
+    run: (ctx, args) => {
+      const item = getAssetPackItemsByType(BUILTIN_ASSET_PACKS, 'render-preset').find((entry) => entry.id === asString(args.preset) && entry.renderPreset);
+      const preset = item?.renderPreset;
+      if (!preset) throw new Error(`Unknown render preset "${String(args.preset)}".`);
+      const scene = applyRender(ctx.scene, {
+        quality: preset.renderQuality, exposure: preset.exposure, sky: preset.skyEnabled, hdriBackground: preset.useHdriBackground,
+        // Preset azimuths are counted from the front of the set, the other way round from the compass.
+        sun: { on: preset.sunEnabled, azimuth: preset.sunAzimuth === undefined ? undefined : (((180 - preset.sunAzimuth) % 360) + 360) % 360, elevation: preset.sunElevation, power: preset.sunIntensity },
+      });
+      return { scene, result: { preset: item!.id, world: scene.world } };
+    },
+  },
+  {
     id: 'cameraPath.add_keyframe',
     label: 'Camera move: set keyframe',
     menu: ['View', 'Camera move'],
@@ -1113,7 +1173,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'scene.hdri',
     label: 'Environment HDRI',
     menu: ['View', 'World'],
-    description: 'Environment map for lighting (material preview, rendered, reference frames and the classic page): a .hdr/.exr URL or local file (filePath), shown as background or not; clear=true removes it.',
+    description: 'Environment map for lighting (material preview, rendered, reference frames): a .hdr/.exr URL or local file (filePath), shown as background or not; clear=true removes it.',
     params: {
       url: { type: 'string', description: 'https:// or file:// URL of a .hdr/.exr file.' },
       filePath: { type: 'string', description: 'Local .hdr/.exr path.' },

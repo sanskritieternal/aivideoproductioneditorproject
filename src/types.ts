@@ -492,6 +492,12 @@ export type SetDesignState = {
     hdriUrl?: string;
     /** Show the environment map as background. */
     hdriBackground?: boolean;
+    /** Procedural sky, lit from the set's sun, in Rendered shading. */
+    sky?: boolean;
+    /** Exposure of Rendered shading and rendered reference frames; 1 when not set. */
+    exposure?: number;
+    /** Ambient occlusion and bloom of Rendered shading; off when not set. */
+    quality?: 'realtime' | 'cinematic' | 'final';
     hdriStrength?: number;
   };
   /** 2D blocking (Scene Map): animation tracks on asset/camera ids, shots, 180° line. Shape owned by src/scene/stageModel.ts. */

@@ -18,6 +18,7 @@ import { dispatch } from '../../shotdesigner/session.ts';
 import { normalizeStage } from '../../scene/stageModel.ts';
 import { findSunLight } from '../../scene/sharedSun.ts';
 import { NumberField, ObjectIcon, Panel, Prop, runCommand } from './ui.tsx';
+import { HdriSection, RenderSection, SunSection } from './SkyAndRender.tsx';
 
 type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
 
@@ -65,7 +66,14 @@ const PropertiesEditor: React.FC<Props> = ({ scene, ui, onError, preferredTab })
       <div className="sdx-props__body">
         {tab === 'output' && <OutputTab scene={scene} onError={onError} />}
         {tab === 'scene' && <SceneTab scene={scene} ui={ui} onError={onError} />}
-        {tab === 'world' && <WorldTab scene={scene} onError={onError} />}
+        {tab === 'world' && (
+          <>
+            <WorldTab scene={scene} onError={onError} />
+            <SunSection scene={scene} onError={onError} />
+            <RenderSection scene={scene} onError={onError} />
+            <HdriSection scene={scene} onError={onError} />
+          </>
+        )}
         {tab === 'object' && ref && <ObjectTab scene={scene} objectRef={ref} onError={onError} />}
         {tab === 'data' && ref?.kind === 'camera' && <CameraTab scene={scene} camera={ref.object} onError={onError} />}
         {tab === 'data' && ref?.kind === 'light' && <LightTab light={ref.object} onError={onError} />}

@@ -683,7 +683,7 @@ export const TOOL_MARKS: Readonly<Record<string, string>> = {
   setdesign_set_active_camera: '',
   setdesign_set_animation: '',
   setdesign_set_camera_path: '',
-  setdesign_set_classic_render: '',
+  setdesign_set_render: '',
   setdesign_set_group_parent: '',
   setdesign_set_hdri: '',
   setdesign_set_keyframe: '',

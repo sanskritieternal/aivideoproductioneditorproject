@@ -26,7 +26,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
   // Stubs: storyboard shots, classic-page live commands, Sketchfab API, Sketchfab token.
   setDesignBus.provideServices({ getShots: () => [{ shot: 1, lensPresetId: '35mm', cameraYaw: 30, cameraPitch: -5 }] });
   const liveCalls: string[] = [];
-  const disposeLive = registerLiveCommands(Object.fromEntries(['setdesign.classic.aiDirector', 'setdesign.classic.playback', 'setdesign.classic.record', 'setdesign.classic.renderPreset', 'setdesign.classic.renderSettings', 'setdesign.libraryModels']
+  const disposeLive = registerLiveCommands(Object.fromEntries(['setdesign.classic.aiDirector', 'setdesign.classic.playback', 'setdesign.classic.record', 'setdesign.libraryModels']
     .map((name) => [name, (args: Record<string, unknown>) => { liveCalls.push(name); return name === 'setdesign.libraryModels' ? [] : { ok: true, args }; }])));
   const fetched: string[] = [];
   const g = globalThis as unknown as { fetch: typeof fetch; localStorage?: Storage };
@@ -95,8 +95,8 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
       ['setdesign_import_sketchfab', { uid: 'abc123', author: 'Jane', license: 'CC-BY' }],
       ['setdesign_play_camera_path', { action: 'play' }],
       ['setdesign_record_camera_move', {}],
-      ['setdesign_apply_render_preset', { preset: 'golden-hour' }],
-      ['setdesign_set_classic_render', { exposure: 1.2 }],
+      ['setdesign_apply_render_preset', { preset: 'render-preset-soft-studio' }],
+      ['setdesign_set_render', { exposure: 1.2 }],
       ['setdesign_list_library_assets', {}],
       ['setdesign_group_objects', { objects: ['Rückwand'], name: 'Back wall' }],
       ['setdesign_transform_group', { group: 'Back wall', location: [0, 0, 0.1] }],
@@ -145,7 +145,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
       }
       called.add(name);
     }
-    assert.deepEqual(liveCalls.sort(), ['setdesign.classic.aiDirector', 'setdesign.classic.playback', 'setdesign.classic.record', 'setdesign.classic.renderPreset', 'setdesign.classic.renderSettings', 'setdesign.libraryModels']);
+    assert.deepEqual(liveCalls.sort(), ['setdesign.classic.aiDirector', 'setdesign.classic.playback', 'setdesign.classic.record', 'setdesign.libraryModels']);
     assert.equal(fetched.filter((url) => url.includes('sketchfab')).length, 2);
     assert.ok(stored!.assets.some((asset) => asset.attribution?.author === 'Jane'), 'Sketchfab credit kept');
     const paid = listed.filter((tool) => tool.description.startsWith('[COSTS CREDITS]')).map((tool) => tool.name).sort();

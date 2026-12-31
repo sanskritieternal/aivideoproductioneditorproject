@@ -34,8 +34,6 @@ const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates
 export const SETDESIGN_LIVE = {
   playback: 'setdesign.classic.playback',
   record: 'setdesign.classic.record',
-  renderPreset: 'setdesign.classic.renderPreset',
-  renderSettings: 'setdesign.classic.renderSettings',
   aiDirector: 'setdesign.classic.aiDirector',
   libraryModels: 'setdesign.libraryModels',
 } as const;
@@ -257,30 +255,6 @@ const EXTRA_TOOLS: StudioTool[] = [
     writes: true,
     parameters: { type: 'object', properties: {} },
     handler: async (_args, ctx) => ({ recording: await live(ctx, SETDESIGN_LIVE.record, {}) }),
-  },
-  {
-    name: 'setdesign_apply_render_preset',
-    description: `${PREFIX}apply a render preset (see setdesign_list_presets: renderPresets) to the classic page's viewport: quality, exposure, sky and sun.`,
-    parameters: { type: 'object', properties: { preset: { type: 'string', description: 'Render preset id.' } }, required: ['preset'] },
-    handler: async (args, ctx) => ({ settings: await live(ctx, SETDESIGN_LIVE.renderPreset, { preset: asString(args.preset) }) }),
-  },
-  {
-    name: 'setdesign_set_classic_render',
-    description: `${PREFIX}the classic page's render settings: quality (realtime, cinematic, final), exposure, sky, sun (azimuth, elevation, intensity), HDRI as background. Pass nothing to read them.`,
-    parameters: {
-      type: 'object',
-      properties: {
-        quality: { type: 'string', description: 'Render quality.', enum: ['realtime', 'cinematic', 'final'] },
-        exposure: { type: 'number', description: 'Exposure 0.1–3.' },
-        sky: { type: 'boolean', description: 'Procedural sky.' },
-        sun: { type: 'boolean', description: 'Sun light.' },
-        sunAzimuth: { type: 'number', description: 'Sun azimuth in degrees.' },
-        sunElevation: { type: 'number', description: 'Sun elevation in degrees.' },
-        sunIntensity: { type: 'number', description: 'Sun intensity.' },
-        hdriBackground: { type: 'boolean', description: 'Show the HDRI as background.' },
-      },
-    },
-    handler: async (args, ctx) => ({ settings: await live(ctx, SETDESIGN_LIVE.renderSettings, args) }),
   },
   {
     name: 'setdesign_list_library_assets',

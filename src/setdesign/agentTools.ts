@@ -79,6 +79,8 @@ export const SET_DESIGN_TOOL_COMMANDS: Record<string, string> = {
   setdesign_set_output: 'scene.output',
   setdesign_set_world: 'scene.world',
   setdesign_set_hdri: 'scene.hdri',
+  setdesign_set_render: 'scene.render',
+  setdesign_apply_render_preset: 'scene.render_preset',
   setdesign_add_camera_keyframe: 'cameraPath.add_keyframe',
   setdesign_update_camera_keyframe: 'cameraPath.update_keyframe',
   setdesign_remove_camera_keyframes: 'cameraPath.remove_keyframes',
@@ -169,6 +171,8 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   { name: 'setdesign_set_output', description: `${PREFIX}reference frame size in pixels (sets the camera frame aspect ratio).`, parameters: commandSchema('scene.output') },
   { name: 'setdesign_set_world', description: `${PREFIX}world background colour and ambient strength.`, parameters: commandSchema('scene.world') },
   { name: 'setdesign_set_hdri', description: `${PREFIX}environment map (.hdr/.exr URL or local file) for lighting and optionally as background; clear=true removes it.`, parameters: commandSchema('scene.hdri') },
+  { name: 'setdesign_set_render', description: `${PREFIX}sky, sun, exposure and render quality of the set (Rendered shading and rendered reference frames). Pass nothing to read them.`, parameters: commandSchema('scene.render') },
+  { name: 'setdesign_apply_render_preset', description: `${PREFIX}apply a render preset (see setdesign_list_presets: renderPresets): quality, exposure, sky and sun.`, parameters: commandSchema('scene.render_preset') },
   {
     name: 'setdesign_get_camera_path',
     description: `${PREFIX}the camera move (keyframes of the viewport camera with ids, times, location/target/fov), its settings, and the exported JSON a motion-control or video tool can read (what "copy camera path" copies).`,
@@ -218,12 +222,12 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   },
   {
     name: 'setdesign_list_presets',
-    description: `${PREFIX}built-in presets and packs: HDRI environments, render presets (classic page), material presets, camera move presets and downloadable asset packs (with licence and source).`,
+    description: `${PREFIX}built-in presets and packs: HDRI environments, render presets, material presets, camera move presets and downloadable asset packs (with licence and source).`,
     parameters: { type: 'object', properties: {} },
   },
   {
     name: 'setdesign_get_pack_manifest',
-    description: `${PREFIX}the JSON manifest of an asset pack (what the classic page downloads as file), default the starter HDRI pack.`,
+    description: `${PREFIX}the JSON manifest of an asset pack (what Pack Manifest downloads), default the starter HDRI pack.`,
     parameters: { type: 'object', properties: { packId: { type: 'string', description: 'Pack id (see setdesign_list_presets).' } } },
   },
   {

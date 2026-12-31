@@ -22,6 +22,7 @@ import { setDesignBus } from '../../setdesign/bus.ts';
 import { fitCameraFrame, verticalFovDeg, viewOffsetForShift } from '../../setdesign/cameraMath.ts';
 import { lookAtRotation } from '../../setdesign/coords.ts';
 import { createSetScene, SELECT_COLOR, type SetScene } from '../../setdesign/sceneBuilder.ts';
+import { createQualityPasses } from '../../setdesign/renderQuality.ts';
 import { findSceneObject, getActiveCamera, PRIMITIVES } from '../../setdesign/sceneModel.ts';
 import {
   describeModal, editNumeric, FREE, nextConstraint, parseNumeric, snapValue, threeAxis, threeMask,
@@ -166,7 +167,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
   // three.js state, created once.
   const three = useRef<{
     renderer: THREE.WebGLRenderer; set: SetScene; persp: THREE.PerspectiveCamera; ortho: THREE.OrthographicCamera;
-    composer: EffectComposer; renderPass: RenderPass; outline: OutlinePass; grid: THREE.Group; transform: TransformControls; pivot: THREE.Object3D;
+    composer: EffectComposer; renderPass: RenderPass; quality: ReturnType<typeof createQualityPasses>; outline: OutlinePass; grid: THREE.Group; transform: TransformControls; pivot: THREE.Object3D;
     raycaster: THREE.Raycaster; current: THREE.Camera;
   } | null>(null);
   const view = useRef({ position: vec(scene.camera.position), target: vec(scene.camera.target), fov: scene.camera.fov || 45 });
@@ -634,11 +635,14 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     outline.edgeStrength = 4;
     outline.edgeThickness = 1;
     outline.edgeGlow = 0;
+    const quality = createQualityPasses(set.scene, persp, 1, 1);
     composer.addPass(renderPass);
+    composer.addPass(quality.ssao);
+    composer.addPass(quality.bloom);
     composer.addPass(outline);
     composer.addPass(new OutputPass());
 
-    three.current = { renderer, set, persp, ortho, composer, renderPass, outline, grid, transform, pivot, raycaster: new THREE.Raycaster(), current: persp };
+    three.current = { renderer, set, persp, ortho, composer, renderPass, quality, outline, grid, transform, pivot, raycaster: new THREE.Raycaster(), current: persp };
 
     // Gizmo drags: one undo step per drag, all selected objects follow the pivot.
     transform.addEventListener('dragging-changed', (event) => {
@@ -701,6 +705,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       transform.dispose();
       set.dispose();
       composer.dispose();
+      quality.dispose();
       renderer.dispose();
       three.current = null;
     };
@@ -771,6 +776,9 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     t.set.studio.quaternion.copy(camera.quaternion);
     const shading = s.shading || 'solid';
     t.renderer.toneMapping = shading === 'material' || shading === 'rendered' ? THREE.AgXToneMapping : THREE.NoToneMapping;
+    const rendered = shading === 'rendered';
+    t.renderer.toneMappingExposure = rendered ? s.world?.exposure ?? 1 : 1;
+    t.quality.apply(rendered ? s.world?.quality ?? null : null, camera);
     t.renderPass.camera = camera;
     t.outline.renderCamera = camera;
     (t.transform as unknown as { camera: THREE.Camera }).camera = camera;
