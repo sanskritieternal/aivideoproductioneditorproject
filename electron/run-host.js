@@ -137,7 +137,9 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     return { ...about(run), session, options: run.options, state: store.readFile(runId, 'state'), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
   });
 
-  ipcMain.handle('runs:start', editorOnly(({ projectPath, projectName, type, items, provider, options }) => {
+  ipcMain.handle('runs:start', editorOnly(({ projectPath: asked, projectName, type, items, provider, options }) => {
+    // Saved settings are kept under the folder's own spelling, so the run uses that one.
+    const projectPath = path.resolve(asked);
     let text = fs.readFileSync(projectFile(projectPath), 'utf8');
     let { projectId } = JSON.parse(text);
     // A project not saved since ids were added gets its own now.
