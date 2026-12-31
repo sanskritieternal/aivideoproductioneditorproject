@@ -141,7 +141,7 @@ export const runDirector = async (prompt: string, history: DirectorMessage[], de
   status(`Applying ${mutations.length} actions…`);
   const after = await applyDirectorMutations(before, mutations, deps);
   if (bus.projectKey() !== startedFor) return reply;
-  bus.update(mergeLate(before, after, bus.getScene()));
+  bus.update(mergeLate(before, after, bus.getScene()), 'AI Director');
   status(reply);
   return reply;
 };

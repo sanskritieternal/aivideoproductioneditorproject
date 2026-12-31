@@ -81,3 +81,13 @@ test('the Classic tab is gone: every tool it had is in a newer tab', () => {
   assert.doesNotMatch(read('../workspaces/SetDesignWorkspace.tsx'), /classic=|from 'three/);
   assert.doesNotMatch(read('../workspaces/set-pro/SetProWorkspace.tsx'), /classic/i);
 });
+
+test('one Undo takes back what the director did', async () => {
+  let saved = scene();
+  const bus = createSetDesignBus();
+  bus.attachHost({ getScene: () => saved, setScene: (next) => { saved = next!; }, getProjectKey: () => 'one' });
+  await runDirector('remove the crate', [], { ...deps, bus, ask: async () => ({ reply: 'Gone.', mutations: [{ type: 'remove_asset' as const, nameOrId: 'a1' }] }) });
+  assert.equal(saved.assets.length, 0);
+  bus.run('edit.undo');
+  assert.deepEqual(saved.assets.map((a) => a.name), ['Red Crate']);
+});

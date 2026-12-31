@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 45 |
 | Owner list (O-, L-) | 140 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1137 (listed at the end) |
+| Completed or closed tracker rows | 1138 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -328,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1137 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1138 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -745,6 +745,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1303 | Completed | Plan 110 stage 4: the newer Set Design tabs have the AI Director, AI blockout (4 engines), a button to the World page instead of the World… |
 | APP-1304 | Completed | Plan 110 stage 5: the Set Design Classic tab is removed; the newer Layout, Camera, Lighting and Assets tabs have its tools. Agents can no l… |
 | APP-1305 | Completed | Set Design: cinematic and final quality showed no ambient occlusion (the limits were a share of the camera depth range, so under several me… |
+| APP-1306 | Completed | Set Design: what the AI Director changed (including removed objects) made no Undo step |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |

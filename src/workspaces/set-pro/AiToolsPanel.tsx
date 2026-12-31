@@ -31,7 +31,7 @@ export const directFromAgent = async (prompt: string, addMedia?: (item: MediaIte
   set({ busy: true, messages: [...history, { id: `user-${Date.now()}`, role: 'user', text }] });
   try {
     const reply = await runDirector(text, history, { addMedia, status: (status) => set({ status }) });
-    set({ messages: [...chat.messages, { id: `assistant-${Date.now()}`, role: 'assistant', text: reply }] });
+    set({ status: '', messages: [...chat.messages, { id: `assistant-${Date.now()}`, role: 'assistant', text: reply }] });
     return reply;
   } catch (error) {
     set({ status: 'Director error.', messages: [...chat.messages, { id: `assistant-${Date.now()}`, role: 'assistant', text: 'Director error.' }] });
