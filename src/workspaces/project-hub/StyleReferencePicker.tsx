@@ -1,3 +1,4 @@
+import { boardOf } from '../../services/moodboardBoard';
 import React, { useState, useRef } from 'react';
 import type { StoryBible, ReferenceItem, ShotPrompt, StyleReference } from '../../types';
 import { fileToBase64 } from '../../utils/helpers';
@@ -36,11 +37,10 @@ export const StyleReferencePicker: React.FC<{
     };
     const selected = storyBible.styleReferences || [];
     const selectedIds = new Set(selected.map((ref) => ref.id));
-    const categories = storyBible.categorizedMoodboard?.categories || [];
+    const categories = boardOf(storyBible).categories;
     const categoryLabel = (id: string) => categories.find((c) => c.id === id)?.label || id.replace(/_/g, ' ');
     const moodboardEntries: Array<{ id: string; url: string; label: string; group: string }> = [
-        ...(storyBible.categorizedMoodboard?.items || []).filter((item) => item.url && item.kind !== 'text' && item.kind !== 'note').map((item) => ({ id: `mb-${item.id}`, url: item.url!, label: item.label || '', group: categoryLabel(item.categoryId) })),
-        ...(storyBible.moodboard || []).filter((item) => item.url).map((item) => ({ id: `mb-${item.id}`, url: item.url, label: item.label || '', group: 'Moodboard' })),
+        ...boardOf(storyBible).items.filter((item) => item.url && item.kind !== 'text' && item.kind !== 'note').map((item) => ({ id: `mb-${item.id}`, url: item.url!, label: item.label || '', group: categoryLabel(item.categoryId) })),
     ];
     const seen = new Set<string>();
     const uniqueMoodboard = moodboardEntries.filter((e) => (seen.has(e.url) ? false : (seen.add(e.url), true)));

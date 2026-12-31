@@ -1,4 +1,5 @@
 import { platformKeys } from '../utils/platformKeys';
+import { boardOf } from '../services/moodboardBoard';
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { StoryBible } from '../types';
 import { confirmAction } from '../services/appDialogs';
@@ -138,29 +139,15 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
 
     // --- Data -----------------------------------------------------------------
 
-    const board = useMemo((): CategorizedMoodboard => {
-        if (storyBible.categorizedMoodboard) return storyBible.categorizedMoodboard;
-        const base = createDefaultCategorizedMoodboard();
-        if (storyBible.moodboard && storyBible.moodboard.length > 0) {
-            base.items = storyBible.moodboard.map((item, index) => ({
-                id: item.id,
-                kind: 'image',
-                url: item.url,
-                label: item.label,
-                categoryId: 'uncategorized',
-                createdAt: new Date().toISOString(),
-                layout: createLayout(index, 'image', index + 1),
-            }));
-        }
-        return base;
-    }, [storyBible.categorizedMoodboard, storyBible.moodboard]);
+    const board = useMemo((): CategorizedMoodboard => boardOf({ moodboard: storyBible.moodboard, categorizedMoodboard: storyBible.categorizedMoodboard }),
+        [storyBible.categorizedMoodboard, storyBible.moodboard]);
 
     const updateBoard = useCallback((updater: (prev: CategorizedMoodboard) => CategorizedMoodboard) => {
         setStoryBible((prev) => ({
             ...prev,
-            categorizedMoodboard: updater(prev.categorizedMoodboard || board),
+            categorizedMoodboard: updater(boardOf(prev)),
         }));
-    }, [setStoryBible, board]);
+    }, [setStoryBible]);
 
     useEffect(() => {
         if (board.categories.some((cat) => cat.id === selectedCategoryId)) return;

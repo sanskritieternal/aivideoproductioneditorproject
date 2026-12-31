@@ -72,6 +72,8 @@ export interface CategorizedMoodboard {
     categories: MoodboardCategory[];
     items: MoodboardItem[];
     connectors?: MoodboardConnector[];
+    /** The old flat list (storyBible.moodboard) has been joined into this board. */
+    oldListAdded?: boolean;
 }
 
 export const DEFAULT_MOODBOARD_CATEGORIES: MoodboardCategory[] = [

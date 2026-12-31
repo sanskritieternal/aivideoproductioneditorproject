@@ -33,6 +33,7 @@ import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource }
 import { buildSoundtrackFromCues } from '../services/cueBuild';
 import { setProjectLanes } from '../services/generationLanes';
 import { assembleRoughCutForRun, finalRenderStatus, narrationStatus, recordNarrationForRun, renderFinalForRun, roughCutStatus, type FinishDeps } from '../services/autonomousFinish';
+import { moodboardPictures } from '../services/moodboardBoard';
 import { shotSpans } from '../services/cueTimeline';
 import { makeCueSound } from './sound-pro/audioServices';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -1695,7 +1696,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const scriptTextAreaRef = useRef<HTMLTextAreaElement>(null);
     const moodboardFileInputRef = useRef<HTMLInputElement>(null);
     const pdfMoodboardInputRef = useRef<HTMLInputElement>(null);
-    const moodboardItems = storyBible.moodboard || [];
+    const moodboardItems = moodboardPictures(storyBible);
     const categorizedMoodboardItems = storyBible.categorizedMoodboard?.items || [];
     const moodboardCount = Math.max(moodboardItems.length, categorizedMoodboardItems.length);
 

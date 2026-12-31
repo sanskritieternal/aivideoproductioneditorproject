@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the state and handlers of the Director step (treatment, snapshots, voice and audio, run and apply). Moved as written, no behaviour change.
+import { moodboardPictures } from '../../services/moodboardBoard';
 import { formatDayTime } from '../../utils/formatDay';
 import React, { useState, useEffect, useRef } from 'react';
 import { type RuleFinding, planFindings, ruleShotOf } from '../../services/cameraRuleChecks';
@@ -313,7 +314,7 @@ export function useDirectorPhase({ directorSceneRangeStart, directorSceneRangeEn
         setIsDirecting(true);
         try {
             const style = styleForWriters(stylePrompt.trim() || (visualStyle || storyBible.selectedStyle || '').trim());
-            const moodboardRefs = Array.from(new Set((storyBible.moodboard || []).map((m) => (m.label || '').trim()).filter(Boolean))).slice(0, 12);
+            const moodboardRefs = Array.from(new Set(moodboardPictures(storyBible).map((m) => (m.label || '').trim()).filter(Boolean))).slice(0, 12);
             const namedRefs = (types: ReferenceItem['type'][]) => references
                 .filter((ref) => types.includes(ref.type) && ref.name?.trim())
                 .map((ref) => ({ name: ref.name.trim(), description: (ref.description || ref.prompt || '').trim() || undefined }));

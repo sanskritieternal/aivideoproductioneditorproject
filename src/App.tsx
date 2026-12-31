@@ -114,6 +114,7 @@ import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type Lat
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
 import { runBridge } from './services/runBridge.ts';
+import { boardOf } from './services/moodboardBoard';
 import { setAssistantHost } from './services/assistantRunner';
 import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
 import { savedParts, writeSavedParts } from './services/lateResultsWrite';
@@ -7335,10 +7336,7 @@ It may have been moved or deleted.`);
     }, []);
 
     const assistantContext = useMemo(() => {
-        const moodboardCount =
-            storyBible.categorizedMoodboard?.items?.length ||
-            storyBible.moodboard?.length ||
-            0;
+        const moodboardCount = boardOf(storyBible).items.length;
         const projectLabel = (projectName || storyBible.title || 'Untitled').trim() || 'Untitled';
         return [
             `Active workspace: ${activeWorkspace}`,
@@ -8385,7 +8383,7 @@ It may have been moved or deleted.`);
                     machgen: Boolean(localStorage.getItem('machgen_api_key')),
                     unsplash: Boolean(localStorage.getItem('unsplash_access_key')),
                 },
-                moodboard: (storyBible.categorizedMoodboard?.items?.length || storyBible.moodboard?.length || 0) > 0,
+                moodboard: boardOf(storyBible).items.length > 0,
                 storyboard: shotPrompts.length >= 3 || shotPrompts.some((shot) => Boolean(shot.imageUrl)),
                 firstVideo: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
             };
@@ -8395,7 +8393,7 @@ It may have been moved or deleted.`);
             const timelineName = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || 'Sequence 01' : 'Sequence 01';
             const progress = calculateProjectProgress({
                 hasProvider: apiKeyReady || connectedProviders.length > 0,
-                referenceCount: Math.max(storyBible.categorizedMoodboard?.items?.length || 0, storyBible.moodboard?.length || 0, references.filter((reference) => Boolean(reference.imageUrl)).length),
+                referenceCount: Math.max(boardOf(storyBible).items.length, references.filter((reference) => Boolean(reference.imageUrl)).length),
                 shots: shotPrompts,
                 timelineClipCount: timelineClips.length,
                 deliveryJobs: getExportState().queue,
