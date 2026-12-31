@@ -113,6 +113,7 @@ import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } fro
 import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
+import { runBridge } from './services/runBridge.ts';
 import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
 import RunBanner from './components/RunBanner';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
