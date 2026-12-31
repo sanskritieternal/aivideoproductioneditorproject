@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 45 |
+| Tracker rows (APP, GEN) | 44 |
 | Owner list (O-, L-) | 141 |
 | Plans in future-improvements/ | 11 of 92 |
-| Completed or closed tracker rows | 1121 (listed at the end) |
+| Completed or closed tracker rows | 1122 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -41,7 +41,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
 | APP-1261 | App | Improvement | Script reading, shot size words and stage camera words still have separate copies | Pending |  |
 | APP-1262 | App | Bug | Trimming the start of a clip on the Sound page does not move its keyframes with it | Pending |  |
-| APP-1282 | App | Bug | "Most items per batch" does not apply to shots made by the Autonomous run or by an agent | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -328,7 +327,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1121 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1122 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -727,6 +726,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-1280 | Completed | A delayed auto-save could write the project as it was when its timer was set, over a newer save |
 | APP-1281 | Completed | A held film in the Autonomous list showed as Needs you with Retry and an old waiting reason |
+| APP-1282 | Completed | "Most items per batch" does not apply to shots made by the Autonomous run or by an agent |
 | APP-1283 | Completed | Quitting while a run was working showed it as Finished after reopening, though its step never got an answer |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |

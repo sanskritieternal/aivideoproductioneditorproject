@@ -1269,3 +1269,29 @@ test('the finishing tools answer a check at once and run as a job only when aske
   const background = await tools.project_record_narration({}) as any;
   assert.equal(background.status, 'running', 'an agent that does not wait gets a job to poll');
 });
+
+test('"most items per batch" counts the shots of one request, and what the caller already made', async () => {
+  const settings = JSON.stringify({ maxItemsPerRun: 2, maxItemsPerSession: 0, maxCost: 0 });
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => (key === 'spend_guard_v1' ? settings : null), setItem: () => {} } });
+  try {
+    const made: number[] = [];
+    const shots = [1, 2, 3].map((shot) => ({ shot }) as { shot: number; imageUrl?: string });
+    const tools = createProjectAgentExecutor({
+      getState: () => ({ shotPrompts: shots }) as unknown as ProjectAgentState,
+      settle: async () => {},
+      automation: async () => ({
+        getModels: () => ({ image: { current: 'm', options: [] } }),
+        generateShotImage: async ({ shot }: { shot: number }) => { made.push(shot); shots[shot - 1] = { shot, imageUrl: `f${shot}` }; return { detail: '' }; },
+      }),
+    } as unknown as Parameters<typeof createProjectAgentExecutor>[0]);
+    const first = await tools.project_generate_shot_images({ shots: [1, 2, 3], wait: true }) as { results: Array<{ ok: boolean; error?: string }>; submitted: number };
+    assert.deepEqual(made, [1, 2]);
+    assert.equal(first.submitted, 2);
+    assert.match(first.results[2].error || '', /limit of 2 paid items/);
+    await tools.project_generate_shot_images({ shots: [3], wait: true, __runItems: 2 });
+    assert.deepEqual(made, [1, 2]);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});

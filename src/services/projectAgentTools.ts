@@ -11,6 +11,7 @@ import { VIDEO_RESOLUTION_LADDER, isVideoResolution } from '../config/videoResol
 import { AUDIO_POLICIES, isAudioPolicy } from './audioPolicy.ts';
 import { snapshotProjectNow } from './projectService.ts';
 import { beginBatchGuard } from './batchGuard.ts';
+import { checkSpend } from './spendGuard.ts';
 import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
 import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
 import { findingLine, planFindings, ruleShotOf } from './cameraRuleChecks.ts';
@@ -2367,10 +2368,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         for (let attempt = 0; attempt < 30 && (await ctx.automation('storyboard')).getStoryboardOptions().autoRefine !== args.autoRefine; attempt += 1) await ctx.settle();
       }
       const results = [];
+      // "Most items per batch": one request is one batch; a caller that sends a step in parts says what it already sent.
+      let submitted = Math.max(0, Math.floor(Number(args.__runItems) || 0));
       for (const shot of shots) {
         if (typeof args.__isCancelled === 'function' && args.__isCancelled()) break;
         const before = state().shotPrompts.find((entry) => entry.shot === shot);
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
+        const limit = checkSpend({ runItems: submitted });
+        if (!limit.ok) { results.push({ shot, ok: false, error: limit.reason }); continue; }
+        submitted += 1;
         try {
           const bindings = await ctx.automation('storyboard');
           const { detail } = await withTimeout(
@@ -2388,7 +2394,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           results.push({ shot, ok: false, model: imageModelLabel, error: shortError(error) });
         }
       }
-      return { results, model: imageModelLabel, hint: 'Use project_view_image to look at a frame.' };
+      return { results, submitted, model: imageModelLabel, hint: 'Use project_view_image to look at a frame.' };
     },
 
     project_review_continuity: async (args: Record<string, unknown>) => {
@@ -2575,11 +2581,16 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         }
       }
       const results = [];
+      // "Most items per batch": one request is one batch; a caller that sends a step in parts says what it already sent.
+      let submitted = Math.max(0, Math.floor(Number(args.__runItems) || 0));
       try {
       for (const shot of shots) {
         if (typeof args.__isCancelled === 'function' && args.__isCancelled()) break;
         const before = state().shotPrompts.find((entry) => entry.shot === shot);
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
+        const limit = checkSpend({ runItems: submitted });
+        if (!limit.ok) { results.push({ shot, ok: false, error: limit.reason }); continue; }
+        submitted += 1;
         try {
           const bindings = await ctx.automation('filming');
           const { detail } = await withTimeout(
@@ -2605,7 +2616,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       } finally {
         if (restoreAutoRefine) await restoreAutoRefine().catch(() => undefined);
       }
-      const base = { results, model: videoModelLabel };
+      const base = { results, submitted, model: videoModelLabel };
       return appliedAutoRefine === undefined ? base : { ...base, autoRefine: appliedAutoRefine };
     },
 

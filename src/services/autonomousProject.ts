@@ -181,6 +181,8 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     if (shots().some((shot) => !hasFrame(shot))) {
       await gate('storyboard', 'Storyboard: frames', true);
       const stuck = await settle('storyboard', 'Storyboard: frames', async () => {
+        // One step is one batch for the spending limit; a repeat after Resume starts a new one.
+        let imagesSent = 0;
         const errors: string[] = [];
         for (const group of chunks(shots().filter((shot) => !hasFrame(shot)).map((shot) => shot.shot), size)) {
           await checkpoint();
@@ -188,7 +190,8 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
           const wanted = group.filter((number) => shots().some((shot) => shot.shot === number));
           if (!wanted.length) continue;
           say(`Storyboard frames: shots ${wanted[0]}–${wanted[wanted.length - 1]}`);
-          const result = await tools.project_generate_shot_images({ shots: wanted, wait: true, __isCancelled: cancelled });
+          const result = await tools.project_generate_shot_images({ shots: wanted, wait: true, __isCancelled: cancelled, __runItems: imagesSent });
+          imagesSent = Number((result as { submitted?: number } | undefined)?.submitted) || imagesSent + wanted.length;
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);
@@ -205,6 +208,8 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
     if (shots().some((shot) => !shot.videoUrl)) {
       await gate('filming', 'Filming: clips', true);
       const stuck = await settle('filming', 'Filming: clips', async () => {
+          // One step is one batch for the spending limit; a repeat after Resume starts a new one.
+        let videosSent = 0;
         const errors: string[] = [];
         for (const group of chunks(shots().filter((shot) => !shot.videoUrl).map((shot) => shot.shot), size)) {
           await checkpoint();
@@ -212,7 +217,8 @@ export const runAutonomousProject = async (projectPath: string, deps: Autonomous
           const wanted = group.filter((number) => shots().some((shot) => shot.shot === number));
           if (!wanted.length) continue;
           say(`Videos: shots ${wanted[0]}–${wanted[wanted.length - 1]}`);
-          const result = await tools.project_generate_shot_videos({ shots: wanted, wait: true, __isCancelled: cancelled });
+          const result = await tools.project_generate_shot_videos({ shots: wanted, wait: true, __isCancelled: cancelled, __runItems: videosSent });
+          videosSent = Number((result as { submitted?: number } | undefined)?.submitted) || videosSent + wanted.length;
           errors.push(...failedShotMessages(result));
           await tools.project_save({});
           const fatal = errors.find(isFatalGenerationError);

@@ -262,3 +262,12 @@ test('opening another project holds the run: nothing more is sent until this one
   assert.deepEqual(sent, [1, 3, 4, 5, 2]);
   assert.equal(wasExported(), true);
 });
+
+test('one step is one batch: each group is told what the step already sent', async () => {
+  const { deps } = makeDeps();
+  const seen: unknown[] = [];
+  const inner = deps.tools.project_generate_shot_images;
+  deps.tools.project_generate_shot_images = async (args: any) => { seen.push(args.__runItems); return { ...(await inner(args) as object), submitted: (args.__runItems || 0) + args.shots.length }; };
+  await runAutonomousProject('/p', deps);
+  assert.deepEqual(seen, [0, 2, 4]);
+});
