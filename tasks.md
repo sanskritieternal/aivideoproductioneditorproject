@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 45 |
 | Owner list (O-, L-) | 138 |
-| Plans in future-improvements/ | 11 of 92 |
+| Plans in future-improvements/ | 12 of 93 |
 | Completed or closed tracker rows | 1130 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -251,6 +251,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at… |
 | [109-background-runs.md](future-improvements/109-background-runs.md) Plan 109: Background runs that stay with their project | Built or merged (check the file for leftovers) | Built 2026-12-31 on branch feature/background-runs, not released. Checked live with a stand-in picture provider. Tracker: APP-1279, APP-1280; owner rows O-360, L-48; audit F-0009, F-0011. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
+| [110-fold-set-design-classic.md](future-improvements/110-fold-set-design-classic.md) Plan 110: fold Set Design Classic into the newer tabs | Open | not started. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
 | [14-voice-from-clips-character-voices.md](future-improvements/14-voice-from-clips-character-voices.md) Voice from clips: one locked voice per character | Open | Open, on hold by the owner's choice (APP-065); not started. |
