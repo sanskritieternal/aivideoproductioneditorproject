@@ -51,7 +51,9 @@ test('the Autonomous run gets the pause rule from the hub prefs, and the Setup p
   assert.match(hook, /beforeStep: \(step\) =>/);
   assert.match(hook, /shouldPauseBefore\(mode, step\)/);
   assert.match(hub, /onRunAutonomous=\{onRunAutonomous\}/);
-  assert.match(app, /onRunAutonomous=\{\(paths\) => \{ void autonomousRun\.run\(paths\); \}\}/);
+  // The Setup page starts it in the background with the desktop app, else in this window; both get the pause rule (plan 109).
+  assert.match(app, /onRunAutonomous=\{\(paths\) => \{ void \(inBackground \? remoteAutonomous\.run\(paths\) : autonomousRun\.run\(paths\)\); \}\}/);
+  assert.match(read('src/hooks/useRemoteAutonomous.ts'), /pauseBefore: STEPS\.filter\(\(\[, paid\]\) => shouldPauseBefore\(mode, \{ paid \}\)\)/);
 });
 
 test('picture size, seconds and aspect ratio are saved with the project', () => {
