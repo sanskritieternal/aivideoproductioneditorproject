@@ -20,6 +20,10 @@ const runs = {
   onExecute: (handler) => listen('runs:execute', handler),
   onAbort: (handler) => listen('runs:abort', handler),
   reportRequest: (request) => ipcRenderer.send('runs:request', request),
+  publish: (payload) => ipcRenderer.invoke('runs:publish', payload),
+  progress: (payload) => ipcRenderer.send('runs:progress', payload),
+  onPauseRequest: (handler) => listen('runs:pauseRequest', handler),
+  resolve: (payload) => ipcRenderer.invoke('runs:resolve', payload),
 };
 
 const api = {

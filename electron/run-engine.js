@@ -78,12 +78,17 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       });
       if (!get(runId)) return;
       const cancelled = jobOf(get(runId), jobId).status === 'cancelled';
-      if (result.ok) {
+      if (result.paused && !cancelled) {
+        // Stopped at a checkpoint: it goes on from there, in a new window that reads the project again.
+        setJob(runId, jobId, (job) => moveJob(job, 'waiting', now()));
+        closeWorker(runId);
+      } else if (result.ok) {
         // A result that arrives after Cancel was paid for: it is kept like any other.
         setJob(runId, jobId, (job) => ({ ...moveJob(job, 'produced', now()), outputs: result.outputs || [], error: null }));
         await deliver(runId, jobId);
       } else if (!cancelled) {
         setJob(runId, jobId, (job) => ({ ...moveJob(job, 'failed', now()), error: result.error || 'It did not produce a result.' }));
+        if (result.needsYou) closeWorker(runId);
         if (result.needsYou) update(runId, (current) => (current.status === 'running' ? { ...moveRun(current, 'needs-you', now()), waitingReason: result.error } : current));
       }
     } catch (error) {
@@ -174,8 +179,20 @@ const createRunEngine = ({ store, worker, permit = async () => ({ ok: true }), a
       void tick();
       return run;
     },
-    pause: (runId) => control(runId, (run) => (run.status === 'queued' ? moveRun(run, 'paused', now()) : run.status === 'running' ? moveRun(run, 'pausing', now()) : run)),
-    resume: (runId) => control(runId, (run) => (['paused', 'needs-you', 'interrupted'].includes(run.status) ? { ...moveRun(run, 'queued', now()), waitingReason: null } : run.status === 'pausing' ? moveRun(run, 'running', now()) : run)),
+    pause: (runId) => {
+      const run = control(runId, (current) => (current.status === 'queued' ? moveRun(current, 'paused', now()) : current.status === 'running' ? moveRun(current, 'pausing', now()) : current));
+      // A long job (a whole project) is told to stop at its next checkpoint.
+      if (run?.status === 'pausing') for (const job of run.jobs) if (IN_FLIGHT.includes(job.status)) workers.get(runId)?.pause?.(job);
+      return get(runId);
+    },
+    note: (runId, patch) => { const run = update(runId, (current) => ({ ...current, ...patch(current) })); return run; },
+    resume: (runId, options) => control(runId, (run) => {
+      if (run.status === 'pausing') return moveRun(run, 'running', now());
+      if (!['paused', 'needs-you', 'interrupted'].includes(run.status)) return run;
+      // A whole-project job that stopped for the person is started again; it only does what is still missing.
+      const jobs = run.type === 'autonomous' ? run.jobs.map((job) => (['failed', 'unknown'].includes(job.status) ? { ...moveJob(job, 'waiting', now()), error: null } : job)) : run.jobs;
+      return { ...moveRun(run, 'queued', now()), jobs, waitingReason: null, options: { ...run.options, ...options } };
+    }),
     /** Unsent work stops. Sent work is asked to stop where the provider can; it may still be charged and may still arrive. */
     cancel: (runId) => {
       const run = get(runId);

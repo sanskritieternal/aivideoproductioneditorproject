@@ -28,7 +28,10 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
   const worker = (run) => {
     let win = null;
     let ready = null;
+    // The window reads the project as it is when it starts, and keeps that copy.
+    const takeSnapshot = () => fs.copyFileSync(projectFile(run.projectPath), path.join(app.getPath('userData'), 'runs', run.runId, 'snapshot.json'));
     const open = () => (ready ||= new Promise((resolve, reject) => {
+      if (run.type === 'autonomous') takeSnapshot();
       win = createWorkerWindow(run.runId);
       const id = win.webContents.id;
       windows.set(id, run.runId);
@@ -46,6 +49,7 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
         return call(target.webContents, 'runs:execute', { jobId: job.jobId, itemId: job.itemId });
       },
       cancel: (job) => { if (win && !win.isDestroyed()) win.webContents.send('runs:abort', { jobId: job.jobId, itemId: job.itemId }); },
+      pause: (job) => { if (win && !win.isDestroyed()) win.webContents.send('runs:pauseRequest', { jobId: job.jobId }); },
       close: () => { if (win && !win.isDestroyed()) win.destroy(); },
     };
   };
@@ -85,18 +89,49 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     if (!entry || entry.sender !== event.sender.id) return;
     if (error) entry.reject(new Error(error)); else entry.resolve(value);
   });
+  const own = (event) => { const run = store.get(windows.get(event.sender.id) || ''); if (!run) throw new Error('This window has no run.'); return run; };
+  /** What the run has made so far goes into its project; what the project holds now comes back. */
+  ipcMain.handle('runs:publish', async (event, { base, made }) => {
+    const run = own(event);
+    if (JSON.parse(fs.readFileSync(projectFile(run.projectPath), 'utf8')).projectId !== run.projectId) throw new Error('This folder now holds a different project.');
+    const answer = await askEditor('merge', { run: about(run), base, made });
+    if (answer.conflicts.length) {
+      engine.note(run.runId, (current) => ({ conflicts: [...current.conflicts.filter((entry) => !answer.conflicts.some((next) => next.id === entry.id)), ...answer.conflicts] }));
+    }
+    // What the run works from, for "keep the run's inputs".
+    store.saveFile(run.runId, 'state', made);
+    return answer;
+  });
+  ipcMain.on('runs:progress', (event, { step, changes }) => {
+    if (!fromWorker(event)) return;
+    engine.note(windows.get(event.sender.id), () => ({ ...(step !== undefined ? { step: String(step) } : {}), ...(changes ? { changes } : {}) }));
+  });
+  ipcMain.handle('runs:resolve', editorOnly(async ({ runId, conflictId, choice }) => {
+    const run = store.get(runId);
+    const chosen = run?.conflicts.find((entry) => entry.id === conflictId);
+    if (!chosen) return { ok: true };
+    if (choice === 'generated') {
+      const answer = await askEditor('resolve', { run: about(run), conflict: chosen });
+      if (!answer.ok) {
+        engine.note(runId, (current) => ({ conflicts: current.conflicts.map((entry) => (entry.id === conflictId ? { ...entry, mine: answer.current } : entry)) }));
+        return { ok: false };
+      }
+    }
+    engine.note(runId, (current) => ({ conflicts: current.conflicts.filter((entry) => entry.id !== conflictId) }));
+    return { ok: true };
+  }));
   ipcMain.on('runs:request', (event, request) => { if (fromWorker(event)) event.sender.onRequest?.(request); });
   ipcMain.handle('runs:workerInfo', (event) => {
     const runId = windows.get(event.sender.id);
     const run = runId && store.get(runId);
     if (!run) throw new Error('This window has no run.');
-    return { ...about(run), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
+    return { ...about(run), options: run.options, state: store.readFile(runId, 'state'), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
   });
 
-  ipcMain.handle('runs:start', editorOnly(({ projectPath, projectName, type, items, provider }) => {
+  ipcMain.handle('runs:start', editorOnly(({ projectPath, projectName, type, items, provider, options }) => {
     const text = fs.readFileSync(projectFile(projectPath), 'utf8');
     const { projectId } = JSON.parse(text);
-    const run = engine.start({ projectId, projectPath, projectName, type, items, provider });
+    const run = engine.start({ projectId, projectPath, projectName, type, items, provider, options });
     fs.writeFileSync(path.join(app.getPath('userData'), 'runs', run.runId, 'snapshot.json'), text);
     return run;
   }));

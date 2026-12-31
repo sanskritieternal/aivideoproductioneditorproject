@@ -18,8 +18,8 @@ const JOB_NEXT = {
   waiting: ['blocked', 'ready', 'cancelled'],
   blocked: ['waiting', 'ready', 'cancelled'],
   ready: ['submitting', 'waiting', 'blocked', 'cancelled'],
-  submitting: ['submitted', 'downloading', 'produced', 'failed', 'unknown', 'cancelled'],
-  submitted: ['downloading', 'produced', 'failed', 'unknown', 'cancelled'],
+  submitting: ['submitted', 'downloading', 'produced', 'failed', 'unknown', 'cancelled', 'waiting'],
+  submitted: ['downloading', 'produced', 'failed', 'unknown', 'cancelled', 'waiting'],
   downloading: ['produced', 'failed', 'unknown', 'cancelled'],
   produced: ['applied', 'review'],
   applied: [],
@@ -49,7 +49,7 @@ const need = (value, name) => {
   return value;
 };
 
-const createRun = ({ projectId, projectPath, projectName, type, items, priority = 0, provider = '' }, now = Date.now()) => {
+const createRun = ({ projectId, projectPath, projectName, type, items, priority = 0, provider = '', options = {} }, now = Date.now()) => {
   need(projectId, 'a project id');
   need(projectPath, 'a project folder');
   if (!RUN_TYPES.includes(type)) throw new Error(`Unknown run type: ${type}.`);
@@ -61,7 +61,7 @@ const createRun = ({ projectId, projectPath, projectName, type, items, priority 
     status: 'waiting', attempts: 0, requests: [], outputs: [], upstreamOutput: null, error: null, createdAt: now, updatedAt: now,
   }));
   if (new Set(jobs.map((job) => job.itemId)).size !== jobs.length) throw new Error('A run cannot hold the same item twice.');
-  return { runId, projectId, projectPath, projectName: String(projectName || ''), type, priority, provider: String(provider || ''), status: 'queued', waitingReason: null, error: null, createdAt: now, updatedAt: now, jobs };
+  return { runId, projectId, projectPath, projectName: String(projectName || ''), type, priority, provider: String(provider || ''), options, step: '', conflicts: [], changes: [], status: 'queued', waitingReason: null, error: null, createdAt: now, updatedAt: now, jobs };
 };
 
 /** Jobs whose upstream job has not produced are blocked when it failed or was cancelled, and wait while it is still to do. */
