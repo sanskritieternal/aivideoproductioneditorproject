@@ -39,3 +39,13 @@ test('a list of the cast is left out of Project work only, and the scenes after 
   assert.match(tagged, /\[SCENE\] INT\. STAGE - LATER/);
   assert.match(screenplayText(pages, { tags: false }), /gardener/);
 });
+
+test('as many names as speech lines: the speech column is still the one further left', () => {
+  // A short script: every speech is one line, so both columns are equally common and the name comes first.
+  const pages = [[line(86, 700, 'INT. KITCHEN - DAY'), line(86, 680, 'She waits.'), line(86, 660, 'INT. HALL - DAY'),
+    line(245, 640, 'MIRA'), line(158, 626, 'You said you would call.'), line(245, 600, 'DEV'), line(158, 586, 'I did call.'),
+    line(245, 560, 'MIRA'), line(158, 546, 'When?'), line(374, 520, 'CUT TO:')]];
+  const tagged = screenplayText(pages, { tags: true });
+  assert.match(tagged, /\[CHARACTER\] MIRA\n\[DIALOGUE\] You said you would call\./);
+  assert.match(tagged, /\[CHARACTER\] DEV\n\[DIALOGUE\] I did call\./);
+});

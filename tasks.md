@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 46 |
+| Tracker rows (APP, GEN) | 48 |
 | Owner list (O-, L-) | 142 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1142 (listed at the end) |
+| Completed or closed tracker rows | 1145 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -43,6 +43,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1286 | App | Bug | A project's counted spend is filed under the path as written, so the same folder written with / and with \\ gets two totals | Pending |  |
 | APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
 | APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
+| APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
+| APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
@@ -226,7 +228,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
-| O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48 and most of L-47) | Nothing on it is pushed or released |
+| O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48, most of L-47 and the Set Design fold) | Nothing on it is pushed or released. It now also holds the Set Design fold (plan 110) |
 | O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, and one of your own projects made in the old Classic tab | No paid call was made. The Director and a Hunyuan3D blockout ran end to end against local stand-ins (mesh added, saved… |
 
 ## 3. Plans in future-improvements/
@@ -331,7 +333,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1142 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1145 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -741,6 +743,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1291 | Completed | Own picture styles (Images page) and saved looks (Project work, World) are one list; old styles are copied in once and the old store is kept |
 | APP-1292 | Completed | Node Studio and the Natron panel are removed; a saved setup becomes a composition (plates, keyer, grade, transform, merge) after a copy of… |
 | APP-1293 | Completed | App.tsx split, first part: the Projects list's add, delete, rename and duplicate actions moved to `src/hooks/useRecentProjects.ts`, behavio… |
+| APP-1294 | Completed | A Natron panel setup turned into a composition applied saturation after the grade, so colours differed from what the panel showed whenever… |
+| APP-1295 | Completed | Season run: pressing Stop while an episode's own run was waiting marked that episode Failed, and Resume skipped it |
+| APP-1297 | Completed | Since the two PDF readers were joined (L-45), a short screenplay PDF with as many character names as speech lines lost its scene and charac… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-1300 | Completed | Plan 110 stage 1: before the newer Set Design tabs first save a set, project.json is copied to history/replaced, and unknown fields on the… |
 | APP-1301 | Completed | Plan 110 stage 2: the newer Set Design World tab has the sun, procedural sky, render quality, exposure, render presets and HDRI import and… |

@@ -16,7 +16,8 @@ export const dropPageNumbers = (pages: PdfLine[][]): PdfLine[][] => pages.map((p
 const margins = (lines: PdfLine[]) => {
   const counts = new Map<number, number>();
   for (const line of lines) counts.set(Math.round(line.x), (counts.get(Math.round(line.x)) || 0) + 1);
-  const sorted = [...counts].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  // Equally common columns: the one further left comes first, so a name column is not taken for the speech column.
+  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([x]) => x);
   const action = sorted[0] || 50;
   const dialogue = sorted.find((x) => x > action + 20) || action * 2.5;
   const character = sorted.find((x) => x > dialogue + 20) || action * 3.5;
