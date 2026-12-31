@@ -114,7 +114,13 @@ const money = (value: number) => (Math.round(value * 100) / 100).toString();
 let openProject = '';
 export const setSpendProject = (path: string | null | undefined) => { openProject = String(path || '').trim().toLowerCase(); };
 const projectSpentKey = (project: string) => `studio_spend_project_v1:${project}`;
-export const projectSpent = (path: string, store: Store | null = defaultStore()): number => clean(store?.getItem(projectSpentKey(path.trim().toLowerCase())));
+/** A background run window holds its project's total in memory, from the editor's figure; only the editor saves it. */
+let seeded: { path: string; spent: number } | null = null;
+export const seedProjectSpend = (path: string | null, spent = 0) => { seeded = path ? { path: path.trim().toLowerCase(), spent: clean(spent) } : null; };
+export const projectSpent = (path: string, store: Store | null = defaultStore()): number => {
+  const key = path.trim().toLowerCase();
+  return seeded?.path === key ? seeded.spent : clean(store?.getItem(projectSpentKey(key)));
+};
 /** Read straight from the Project work prefs (PROJECT_HUB_UI_PREFS_KEY), where Setup and "Send" from a series keep it. */
 const projectLimit = (store: Store | null, project: string = openProject): number => {
   if (!project) return 0;
@@ -168,8 +174,7 @@ export const checkSpend = (request: Request = {}, store: Store | null = defaultS
 };
 
 /** Counts items as started. Call once per submission, after checkSpend allowed it. */
-/** `projectCounted`: another window already added this to the project's total (both windows share the storage). */
-export const recordSpend = (request: Pick<Request, 'items' | 'provider' | 'project'> & { projectCounted?: boolean } = {}, store: Store | null = defaultStore()): void => {
+export const recordSpend = (request: Pick<Request, 'items' | 'provider' | 'project'> = {}, store: Store | null = defaultStore()): void => {
   const items = Math.max(1, Math.floor(request.items ?? 1));
   session.items += items;
   const price = spendPrice(request.provider, store);
@@ -178,7 +183,8 @@ export const recordSpend = (request: Pick<Request, 'items' | 'provider' | 'proje
   session.cost += price * items;
   if (run) run.left = Math.max(0, run.left - price * items);
   const owner = ownerOf(request);
-  if (owner && !request.projectCounted) try { store?.setItem(projectSpentKey(owner), String(projectSpent(owner, store) + price * items)); } catch { /* storage full */ }
+  if (owner && seeded && seeded.path === owner) seeded.spent += price * items;
+  else if (owner) try { store?.setItem(projectSpentKey(owner), String(projectSpent(owner, store) + price * items)); } catch { /* storage full */ }
 };
 
 export const describeSpendStatus = (store: Store | null = defaultStore()) => {

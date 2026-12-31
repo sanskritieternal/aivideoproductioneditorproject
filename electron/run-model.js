@@ -77,6 +77,13 @@ const settleDependencies = (run, now = Date.now()) => {
   return { ...run, jobs };
 };
 
+/** A run and its project are matched by ids, so every shot of the saved project gets one before the run reads it. */
+const withShotIds = (project, makeId) => {
+  const shots = project.projectHub?.shotPrompts;
+  if (!Array.isArray(shots) || shots.every((shot) => shot.shotId)) return null;
+  return { ...project, projectHub: { ...project.projectHub, shotPrompts: shots.map((shot) => (shot.shotId ? shot : { ...shot, shotId: `shot_${makeId()}` })) } };
+};
+
 /** After the app was closed or crashed: nothing is running, and a request sent without an id has an unknown outcome. */
 const markInterrupted = (run, now = Date.now()) => {
   if (!['queued', 'running', 'pausing', 'cancelling'].includes(run.status)) return run;
@@ -91,4 +98,4 @@ const retryRun = (run, { includeUnknown = false } = {}, now = Date.now()) => {
   return settleDependencies({ ...(run.status === 'queued' ? run : moveRun(run, 'queued', now)), jobs, error: null }, now);
 };
 
-module.exports = { RUN_TYPES, SENT, DONE, createRun, moveRun, moveJob, settleDependencies, markInterrupted, retryRun };
+module.exports = { RUN_TYPES, SENT, DONE, createRun, moveRun, moveJob, settleDependencies, markInterrupted, retryRun, withShotIds };

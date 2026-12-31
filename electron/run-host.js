@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { createRunStore } = require('./run-store');
 const { createRunEngine } = require('./run-engine');
+const { withShotIds } = require('./run-model');
 
 const READY_TIMEOUT_MS = 120_000;
 const ASK_TIMEOUT_MS = 10 * 60_000;
@@ -135,7 +136,7 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     const runId = windows.get(event.sender.id);
     const run = runId && store.get(runId);
     if (!run) throw new Error('This window has no run.');
-    const session = run.type === 'autonomous' ? await askEditor('session', {}).catch(() => null) : null;
+    const session = run.type === 'autonomous' ? await askEditor('session', { run: about(run) }).catch(() => null) : null;
     return { ...about(run), session, options: run.options, state: store.readFile(runId, 'state'), jobs: run.jobs.map((job) => ({ jobId: job.jobId, itemId: job.itemId, outputs: job.outputs })) };
   });
 
@@ -143,13 +144,16 @@ const createRunHost = ({ app, ipcMain, createWorkerWindow, editorWindow, project
     // Saved settings are kept under the folder's own spelling, so the run uses that one.
     const projectPath = path.resolve(asked);
     let text = fs.readFileSync(projectFile(projectPath), 'utf8');
-    let { projectId } = JSON.parse(text);
-    // A project not saved since ids were added gets its own now.
-    if (!projectId) {
-      projectId = crypto.randomUUID();
-      text = JSON.stringify({ projectId, ...JSON.parse(text) }, null, 2);
+    let project = JSON.parse(text);
+    // A project not saved since ids were added gets its own now, and so does a shot written without one.
+    const named = withShotIds(project, () => crypto.randomUUID().replace(/-/g, '').slice(0, 16));
+    if (!project.projectId || named) {
+      project = named || project;
+      project = { ...project, projectId: project.projectId || crypto.randomUUID() };
+      text = JSON.stringify(project, null, 2);
       fs.writeFileSync(projectFile(projectPath), text);
     }
+    const { projectId } = project;
     const run = engine.start({ projectId, projectPath, projectName, type, items, provider, options });
     fs.writeFileSync(path.join(app.getPath('userData'), 'runs', run.runId, 'snapshot.json'), text);
     return run;

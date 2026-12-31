@@ -190,3 +190,11 @@ test('a result the editor could not take stays made and is put in later, once', 
   assert.deepEqual(got, ['1']);
   assert.equal(store.get(run.runId).jobs[0].status, 'applied');
 });
+
+test('a saved project whose shots have no ids gets them, and existing ones are kept', () => {
+  const { withShotIds } = require('./run-model');
+  let n = 0;
+  const made = withShotIds({ projectHub: { shotPrompts: [{ shot: 1 }, { shot: 2, shotId: 'keep' }] } }, () => String((n += 1)));
+  assert.deepEqual(made.projectHub.shotPrompts.map((shot) => shot.shotId), ['shot_1', 'keep']);
+  assert.equal(withShotIds(made, () => 'x'), null);
+});

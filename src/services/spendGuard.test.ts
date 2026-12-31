@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, setRunBudget, setSpendProject, projectSpent, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings } from './spendGuard.ts';
+import { checkSpend, describeSpendStatus, takeSpend, setSpendAsker, setRunBudget, setSpendProject, projectSpent, getSessionSpend, getSpendSettings, recordSpend, resetSessionSpend, setSpendSettings, seedProjectSpend } from './spendGuard.ts';
 import { setPricePerItem } from './batchEstimate.ts';
 
 const makeStore = () => {
@@ -125,12 +125,17 @@ test('what a season run has left is held inside an episode', () => {
   assert.equal(checkSpend({ provider: 'pic' }, store).ok, true);
 });
 
-test('a spend another window already added to the project is not added twice', () => {
+test('a background run window holds its project to the limit from the editor\'s figure and saves nothing itself', () => {
   resetSessionSpend();
   const store = makeStore();
-  recordSpend({ provider: 'Veo 3.1 HQ', project: '/film' }, store);
-  const once = projectSpent('/film', store);
-  assert.ok(once > 0);
-  recordSpend({ provider: 'Veo 3.1 HQ', project: '/film', projectCounted: true }, store);
-  assert.equal(projectSpent('/film', store), once);
+  store.setItem('project_hub_ui_prefs_v1', JSON.stringify({ '/film': { setup: { spendLimit: 0.0001 } } }));
+  setSpendProject('/Film');
+  seedProjectSpend('/Film', 5);
+  assert.equal(projectSpent('/film', store), 5);
+  assert.equal(checkSpend({ provider: 'Veo 3.1 HQ' }, store).limit, 'cost');
+  recordSpend({ provider: 'Veo 3.1 HQ' }, store);
+  assert.ok(projectSpent('/film', store) > 5);
+  seedProjectSpend(null);
+  setSpendProject(null);
+  assert.equal(projectSpent('/film', store), 0);
 });
