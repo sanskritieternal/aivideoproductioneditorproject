@@ -17,15 +17,10 @@ const set = (next: Partial<typeof chat>) => { chat = { ...chat, ...next }; liste
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const read = () => chat;
 
-const hasDirectorKey = () => {
-  try { return !!(localStorage.getItem('gemini_api_key') || localStorage.getItem('replicate_api_key')); } catch { return false; }
-};
-
 /** Used by the panel and by the agent tool; throws when it cannot run or fails. */
 export const directFromAgent = async (prompt: string, addMedia?: (item: MediaItem) => void) => {
   const text = prompt.trim();
   if (!text) throw new Error('Empty instruction.');
-  if (!hasDirectorKey()) throw new Error('Add a Gemini or Replicate API key to enable AI Director.');
   if (chat.busy) throw new Error('The director is still working on the last instruction.');
   const history = chat.messages;
   set({ busy: true, messages: [...history, { id: `user-${Date.now()}`, role: 'user', text }] });
@@ -67,7 +62,6 @@ const AiToolsPanel: React.FC<Props> = ({ images, apiKeyReady, addMedia, onMessag
   };
 
   const direct = () => {
-    if (apiKeyReady === false) { onMessage('Add API keys in Settings to enable AI Director.'); return; }
     directFromAgent(instruction, addMedia).then(() => setInstruction('')).catch((error) => onMessage(error instanceof Error ? error.message : String(error)));
   };
 

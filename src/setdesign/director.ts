@@ -15,6 +15,8 @@ export type DirectorDeps = {
   ask?: (prompt: string, summary: unknown, history: DirectorMessage[]) => Promise<{ reply?: string; mutations?: SetDesignMutation[] }>;
   makeId?: () => string;
   status?: (message: string) => void;
+  /** A part of the answer that could not be done; goes into the reply. */
+  problem?: (message: string) => void;
   addMedia?: (item: MediaItem) => void;
 };
 
@@ -27,21 +29,22 @@ const move = (now: Vec, by: Vec | undefined, relative: boolean | undefined, mult
   return multiply ? { x: now.x * by.x, y: now.y * by.y, z: now.z * by.z } : { x: now.x + by.x, y: now.y + by.y, z: now.z + by.z };
 };
 
-const sketchfabModel = async (query: string, status: (m: string) => void) => {
+const sketchfabModel = async (query: string, status: (m: string) => void, problem: (m: string) => void) => {
   const token = (() => { try { return localStorage.getItem('sketchfab_token') || ''; } catch { return ''; } })();
-  if (!token) { status('Sketchfab needs your API token: Settings › 3D libraries › Sketchfab.'); return null; }
+  if (!token) { problem('Sketchfab needs your API token: Settings › 3D libraries › Sketchfab.'); return null; }
   const { searchSketchfabModels, getSketchfabDownloadUrl } = await import('../services/sketchfabService.ts');
   const [best] = await searchSketchfabModels(query, token);
-  if (!best) { status('No models found on Sketchfab.'); return null; }
+  if (!best) { problem('No models found on Sketchfab.'); return null; }
   status(`Downloading "${best.name}"…`);
   const url = await getSketchfabDownloadUrl(best.uid, token);
-  if (!url) { status('Could not get a download address (check the licence and your token).'); return null; }
+  if (!url) { problem('Could not get a download address (check the licence and your token).'); return null; }
   return { url, name: best.name, attribution: { author: best.user?.displayName || best.user?.username || 'Unknown', license: best.license?.label || 'Unknown', url: best.uri } };
 };
 
 export const applyDirectorMutations = async (state: SetDesignState, mutations: SetDesignMutation[], deps: DirectorDeps = {}): Promise<SetDesignState> => {
   const makeId = deps.makeId || newId;
   const status = deps.status || (() => undefined);
+  const problem = deps.problem || status;
   const next: SetDesignState = { ...state };
   const find = (key: string) => next.assets.find((a) => a.id === key || a.name.toLowerCase().includes(key.toLowerCase()));
   const patch = (key: string, change: (asset: SetDesignAsset) => Partial<SetDesignAsset>) => {
@@ -68,7 +71,7 @@ export const applyDirectorMutations = async (state: SetDesignState, mutations: S
           next.assets = [...next.assets, { id: makeId(), name: item.name || mutation.name, kind: 'model', format: 'glb', url: item.url, mediaId: item.id, position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 } }];
         } catch (error) {
           console.warn('AI Director: generation failed', error);
-          status('Generation failed.');
+          problem('Generation failed.');
         }
         break;
       }
@@ -107,10 +110,10 @@ export const applyDirectorMutations = async (state: SetDesignState, mutations: S
       case 'search_sketchfab': {
         status(`Searching Sketchfab for "${mutation.query}"…`);
         try {
-          const found = await sketchfabModel(mutation.query, status);
+          const found = await sketchfabModel(mutation.query, status, problem);
           if (found) next.assets = [...next.assets, { id: makeId(), name: mutation.name_hint || found.name, kind: 'model', format: 'glb', url: found.url, position: mutation.position || { x: 0, y: 0, z: 0 }, rotation: mutation.rotation || { x: 0, y: 0, z: 0 }, scale: mutation.scale || { x: 1, y: 1, z: 1 }, attribution: found.attribution }];
         } catch (error) {
-          status(`Sketchfab error: ${error instanceof Error ? error.message : 'unknown'}`);
+          problem(`Sketchfab error: ${error instanceof Error ? error.message : 'unknown'}`);
         }
         break;
       }
@@ -139,9 +142,11 @@ export const runDirector = async (prompt: string, history: DirectorMessage[], de
   const mutations = response.mutations || [];
   if (!mutations.length) { status(reply); return reply; }
   status(`Applying ${mutations.length} actions…`);
-  const after = await applyDirectorMutations(before, mutations, deps);
+  const problems: string[] = [];
+  const after = await applyDirectorMutations(before, mutations, { ...deps, problem: (message) => problems.push(message) });
   if (bus.projectKey() !== startedFor) return reply;
   bus.update(mergeLate(before, after, bus.getScene()), 'AI Director');
-  status(reply);
-  return reply;
+  const answer = [reply, ...problems].join(' ');
+  status(answer);
+  return answer;
 };

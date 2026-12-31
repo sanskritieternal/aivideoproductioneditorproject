@@ -91,3 +91,27 @@ test('one Undo takes back what the director did', async () => {
   bus.run('edit.undo');
   assert.deepEqual(saved.assets.map((a) => a.name), ['Red Crate']);
 });
+
+// APP-1307: the Director uses the chosen text model (Claude Code, Codex, a local model), which needs no API key.
+// The panel must not ask for one first; the text service itself says what is missing.
+test('the panel does not ask for an API key before the director runs', () => {
+  const panel = readFileSync(new URL('../workspaces/set-pro/AiToolsPanel.tsx', import.meta.url), 'utf8');
+  const direct = panel.slice(panel.indexOf('const direct = '), panel.indexOf('const build = '));
+  assert.ok(direct.includes('directFromAgent'));
+  assert.ok(!direct.includes('apiKeyReady'));
+});
+
+test('the agent tool path does not ask for a Gemini or Replicate key either', () => {
+  const panel = readFileSync(new URL('../workspaces/set-pro/AiToolsPanel.tsx', import.meta.url), 'utf8');
+  assert.ok(!panel.includes('gemini_api_key'));
+  assert.ok(!panel.includes('replicate_api_key'));
+});
+
+test('the reply says which part the director could not do', async () => {
+  let saved = scene();
+  const bus = createSetDesignBus();
+  bus.attachHost({ getScene: () => saved, setScene: (next) => { saved = next!; }, getProjectKey: () => 'one' });
+  const reply = await runDirector('add a table', [], { ...deps, bus, ask: async () => ({ reply: 'Looking for a table.', mutations: [{ type: 'search_sketchfab' as const, query: 'table' }] }) });
+  assert.match(reply, /Looking for a table\./);
+  assert.match(reply, /Sketchfab needs your API token/);
+});
