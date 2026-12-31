@@ -1,7 +1,7 @@
 /**
  * Set design workspace laid out like Blender: workspace tabs on top, 3D viewport with header
  * menus, toolbar and navigation gizmo, outliner and properties editor on the right, status bar
- * at the bottom. Tabs: Layout, Camera, Light, Assets, Classic (the previous page).
+ * at the bottom. Tabs: Layout, Camera, Light, Assets.
  *
  * Every action goes through the set design command bus, the same one the MCP tools use.
  */
@@ -43,8 +43,6 @@ type Props = {
   apiKeyReady?: boolean;
   currentProjectPath?: string | null;
   onAddGeneratedMedia?: (item: MediaItem) => void;
-  /** The previous set design page, shown in the "Classic" tab. */
-  classic: React.ReactNode;
 };
 
 const TABS: Array<{ id: WorkspaceTab; label: string }> = [
@@ -52,7 +50,6 @@ const TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: 'camera', label: 'Camera' },
   { id: 'lighting', label: 'Lighting' },
   { id: 'assets', label: 'Assets' },
-  { id: 'classic', label: 'Classic' },
 ];
 
 const isModelUrl = (url?: string | null) => !!url && (/\.(glb|gltf|obj|fbx)(\?|#|$)/i.test(url) || url.startsWith('data:model/'));
@@ -68,7 +65,7 @@ const LIGHT_PRESETS: Array<{ label: string; hint: string; args: Record<string, u
   { label: 'Fill light', hint: 'Area 1 × 1 m, 5600 K', args: { lightType: 'area', name: 'Fill', temperature: 5600, power: 40, size: 1, location: [-2.5, -2, 1.5], lookAtPoint: [0, 0, 1.2] } },
 ];
 
-const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPrompts = [], recentProjects, currentProjectName, currentProjectPath, onAddGeneratedMedia, apiKeyReady, classic }) => {
+const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPrompts = [], recentProjects, currentProjectName, currentProjectPath, onAddGeneratedMedia, apiKeyReady }) => {
   const { bus, scene, ui } = useSetDesign();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<ViewportHandle | null>(null);
@@ -202,7 +199,6 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
   // ------------------------------------------------------------------ keyboard
 
   useEffect(() => {
-    if (tab === 'classic') return;
     const onKeyDown = (event: KeyboardEvent) => {
       const root = rootRef.current;
       if (!root || menu) return;
@@ -542,95 +538,85 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
           <button key={t.id} type="button" className={`sdx-tab${tab === t.id ? ' sdx-tab--active' : ''}`} onClick={() => run('workspace.tab', { tab: t.id })} data-automation-id={`setdesign-tab-${t.id}`}>{t.label}</button>
         ))}
         <span className="sdx-topbar__spacer" />
-        {tab !== 'classic' && (
-          <>
-            <button type="button" className="sdx-btn sdx-btn--icon" title={history.undo.length ? `Undo: ${history.undo[history.undo.length - 1]} (Ctrl+Z)` : 'Undo'} disabled={!history.undo.length} onClick={() => run('edit.undo')} data-automation-id="setdesign-undo"><Undo2 size={14} /></button>
-            <button type="button" className="sdx-btn sdx-btn--icon" title={history.redo.length ? `Redo: ${history.redo[history.redo.length - 1]}` : 'Redo'} disabled={!history.redo.length} onClick={() => run('edit.redo')} data-automation-id="setdesign-redo"><Redo2 size={14} /></button>
-            <span className="sdx-topbar__meta">{output.width} × {output.height}</span>
-            <button type="button" className="sdx-btn sdx-btn--primary" disabled={capturing || !active} onClick={() => void capture()} title="Save the active camera as a reference frame in Media (F12)" data-automation-id="setdesign-topbar-capture"><Camera size={13} /> Reference Frame</button>
-          </>
+        <button type="button" className="sdx-btn sdx-btn--icon" title={history.undo.length ? `Undo: ${history.undo[history.undo.length - 1]} (Ctrl+Z)` : 'Undo'} disabled={!history.undo.length} onClick={() => run('edit.undo')} data-automation-id="setdesign-undo"><Undo2 size={14} /></button>
+        <button type="button" className="sdx-btn sdx-btn--icon" title={history.redo.length ? `Redo: ${history.redo[history.redo.length - 1]}` : 'Redo'} disabled={!history.redo.length} onClick={() => run('edit.redo')} data-automation-id="setdesign-redo"><Redo2 size={14} /></button>
+        <span className="sdx-topbar__meta">{output.width} × {output.height}</span>
+        <button type="button" className="sdx-btn sdx-btn--primary" disabled={capturing || !active} onClick={() => void capture()} title="Save the active camera as a reference frame in Media (F12)" data-automation-id="setdesign-topbar-capture"><Camera size={13} /> Reference Frame</button>
+      </div>
+
+      <div className="sdx-body">
+        {leftPanel && !maximized && <aside className="sdx-left">{leftPanel}</aside>}
+        <div className="sdx-main">
+          <div className="sdx-areahead" data-automation-id="setdesign-viewport-header">
+            <span className="sdx-mode">Object Mode</span>
+            {Object.keys(headerMenus).map((name) => (
+              <button key={name} type="button" className={`sdx-menu-btn${menu?.kind === 'header' && menu.header === name ? ' is-open' : ''}`} onClick={(event) => { const r = event.currentTarget.getBoundingClientRect(); openMenu('header', name, { x: r.left, y: r.bottom + 2 }); }} data-automation-id={`setdesign-menu-${name}`}>{name}</button>
+            ))}
+            <span style={{ flex: 1 }} />
+            <div className="sdx-seg" title="Gizmo orientation">
+              <button type="button" className={ui.orientation === 'global' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'global' })}>Global</button>
+              <button type="button" className={ui.orientation === 'local' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'local' })}>Local</button>
+            </div>
+            <button type="button" className={`sdx-btn sdx-btn--icon${ui.snap ? ' sdx-btn--on' : ''}`} title="Snap (hold Ctrl while dragging to invert)" onClick={() => run('view.options', { snap: !ui.snap })} data-automation-id="setdesign-snap"><Magnet size={14} /></button>
+            <button type="button" className="sdx-menu-btn" onClick={(event) => {
+              const r = event.currentTarget.getBoundingClientRect();
+              setMenu({ kind: 'header', header: 'Overlays', x: r.left, y: r.bottom + 2 });
+            }}>Overlays <ChevronDown size={11} /></button>
+            <button type="button" className={`sdx-btn${timelineOpen ? ' sdx-btn--on' : ''}`} title="Show or hide the animation timeline" aria-pressed={timelineOpen} onClick={() => setTimelineOpen((value) => !value)} data-automation-id="setdesign-timeline-toggle"><Clapperboard size={14} /> Timeline</button>
+            <div className="sdx-seg" title="Shading (Z)" data-automation-id="setdesign-shading">
+              {([['wireframe', <Globe key="w" size={14} />, 'Wireframe'], ['solid', <Circle key="s" size={14} fill="currentColor" />, 'Solid'], ['material', <Palette key="m" size={14} />, 'Material Preview'], ['rendered', <SunMedium key="r" size={14} />, 'Rendered']] as const).map(([mode, icon, label]) => (
+                <button key={mode} type="button" title={label} className={(scene.shading || 'solid') === mode ? 'is-on' : ''} onClick={() => run('view.shading', { mode })} data-automation-id={`setdesign-shading-${mode}`}>{icon}</button>
+              ))}
+            </div>
+          </div>
+          <Viewport3D
+            ref={viewportRef}
+            scene={scene}
+            ui={ui}
+            onToast={showToast}
+            onContextMenu={(x, y) => openMenu('context', undefined, { x, y })}
+            onStatusMode={setStatusMode}
+          >
+            {ui.toolbar && (
+              <div className="sdx-toolbar" data-automation-id="setdesign-toolbar">
+                {tools.map((t) => (
+                  <button key={t.id} type="button" title={`${t.label}${t.key ? ` (${t.key})` : ''}`} className={ui.tool === t.id ? 'is-on' : ''} onClick={() => run('tool.set', { tool: t.id })} data-automation-id={`setdesign-tool-${t.id}`}>{t.icon}</button>
+                ))}
+                <hr />
+                <button type="button" title="Add camera from view" onClick={addCameraFromView}><Video size={16} /></button>
+                <button type="button" title="Walk (Shift+`)" onClick={() => viewportRef.current?.startWalk()}><Footprints size={16} /></button>
+              </div>
+            )}
+            {ui.sidebar && (
+              <div className="sdx-vp-sidebar" data-automation-id="setdesign-sidebar">
+                <Panel title="View">
+                  <Prop label="Focal length"><NumberField value={lensForVerticalFov(scene.camera.fov || 45, { sensorWidthMm: 36 }, 16 / 9)} unit="mm" digits={0} step={1} min={5} max={250} onChange={(mm) => run('view.set', { fov: verticalFovDeg({ lensMm: mm, sensorWidthMm: 36 }, 16 / 9) })} title="Free-view focal length (full frame, 16:9)" /></Prop>
+                  <label className="sdx-check"><input type="checkbox" checked={ui.lockCameraToView} onChange={(event) => run('view.options', { lockCameraToView: event.target.checked })} /> Lock camera to view</label>
+                  <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => run('view.options', { emulateNumpad: event.target.checked })} /> Number row as Numpad</label>
+                </Panel>
+              </div>
+            )}
+            {toast && <div className="sdx-vp-toast" data-automation-id="setdesign-toast">{toast}</div>}
+          </Viewport3D>
+          {timelineOpen && <Timeline scene={scene} ui={ui} onError={showToast} onClose={() => setTimelineOpen(false)} />}
+        </div>
+        {!maximized && (
+          <div className="sdx-side">
+            <Outliner scene={scene} ui={ui} onError={showToast} renamingId={renamingId} setRenamingId={setRenamingId} />
+            <PropertiesEditor scene={scene} ui={ui} onError={showToast} preferredTab={tab === 'camera' && activeObject?.kind === 'camera' ? 'data' : tab === 'lighting' && activeObject?.kind === 'light' ? 'data' : null} />
+          </div>
         )}
       </div>
 
-      {tab === 'classic' ? (
-        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: 'var(--app-bg)', colorScheme: 'normal' }}>{classic}</div>
-      ) : (
-        <div className="sdx-body">
-          {leftPanel && !maximized && <aside className="sdx-left">{leftPanel}</aside>}
-          <div className="sdx-main">
-            <div className="sdx-areahead" data-automation-id="setdesign-viewport-header">
-              <span className="sdx-mode">Object Mode</span>
-              {Object.keys(headerMenus).map((name) => (
-                <button key={name} type="button" className={`sdx-menu-btn${menu?.kind === 'header' && menu.header === name ? ' is-open' : ''}`} onClick={(event) => { const r = event.currentTarget.getBoundingClientRect(); openMenu('header', name, { x: r.left, y: r.bottom + 2 }); }} data-automation-id={`setdesign-menu-${name}`}>{name}</button>
-              ))}
-              <span style={{ flex: 1 }} />
-              <div className="sdx-seg" title="Gizmo orientation">
-                <button type="button" className={ui.orientation === 'global' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'global' })}>Global</button>
-                <button type="button" className={ui.orientation === 'local' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'local' })}>Local</button>
-              </div>
-              <button type="button" className={`sdx-btn sdx-btn--icon${ui.snap ? ' sdx-btn--on' : ''}`} title="Snap (hold Ctrl while dragging to invert)" onClick={() => run('view.options', { snap: !ui.snap })} data-automation-id="setdesign-snap"><Magnet size={14} /></button>
-              <button type="button" className="sdx-menu-btn" onClick={(event) => {
-                const r = event.currentTarget.getBoundingClientRect();
-                setMenu({ kind: 'header', header: 'Overlays', x: r.left, y: r.bottom + 2 });
-              }}>Overlays <ChevronDown size={11} /></button>
-              <button type="button" className={`sdx-btn${timelineOpen ? ' sdx-btn--on' : ''}`} title="Show or hide the animation timeline" aria-pressed={timelineOpen} onClick={() => setTimelineOpen((value) => !value)} data-automation-id="setdesign-timeline-toggle"><Clapperboard size={14} /> Timeline</button>
-              <div className="sdx-seg" title="Shading (Z)" data-automation-id="setdesign-shading">
-                {([['wireframe', <Globe key="w" size={14} />, 'Wireframe'], ['solid', <Circle key="s" size={14} fill="currentColor" />, 'Solid'], ['material', <Palette key="m" size={14} />, 'Material Preview'], ['rendered', <SunMedium key="r" size={14} />, 'Rendered']] as const).map(([mode, icon, label]) => (
-                  <button key={mode} type="button" title={label} className={(scene.shading || 'solid') === mode ? 'is-on' : ''} onClick={() => run('view.shading', { mode })} data-automation-id={`setdesign-shading-${mode}`}>{icon}</button>
-                ))}
-              </div>
-            </div>
-            <Viewport3D
-              ref={viewportRef}
-              scene={scene}
-              ui={ui}
-              onToast={showToast}
-              onContextMenu={(x, y) => openMenu('context', undefined, { x, y })}
-              onStatusMode={setStatusMode}
-            >
-              {ui.toolbar && (
-                <div className="sdx-toolbar" data-automation-id="setdesign-toolbar">
-                  {tools.map((t) => (
-                    <button key={t.id} type="button" title={`${t.label}${t.key ? ` (${t.key})` : ''}`} className={ui.tool === t.id ? 'is-on' : ''} onClick={() => run('tool.set', { tool: t.id })} data-automation-id={`setdesign-tool-${t.id}`}>{t.icon}</button>
-                  ))}
-                  <hr />
-                  <button type="button" title="Add camera from view" onClick={addCameraFromView}><Video size={16} /></button>
-                  <button type="button" title="Walk (Shift+`)" onClick={() => viewportRef.current?.startWalk()}><Footprints size={16} /></button>
-                </div>
-              )}
-              {ui.sidebar && (
-                <div className="sdx-vp-sidebar" data-automation-id="setdesign-sidebar">
-                  <Panel title="View">
-                    <Prop label="Focal length"><NumberField value={lensForVerticalFov(scene.camera.fov || 45, { sensorWidthMm: 36 }, 16 / 9)} unit="mm" digits={0} step={1} min={5} max={250} onChange={(mm) => run('view.set', { fov: verticalFovDeg({ lensMm: mm, sensorWidthMm: 36 }, 16 / 9) })} title="Free-view focal length (full frame, 16:9)" /></Prop>
-                    <label className="sdx-check"><input type="checkbox" checked={ui.lockCameraToView} onChange={(event) => run('view.options', { lockCameraToView: event.target.checked })} /> Lock camera to view</label>
-                    <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => run('view.options', { emulateNumpad: event.target.checked })} /> Number row as Numpad</label>
-                  </Panel>
-                </div>
-              )}
-              {toast && <div className="sdx-vp-toast" data-automation-id="setdesign-toast">{toast}</div>}
-            </Viewport3D>
-            {timelineOpen && <Timeline scene={scene} ui={ui} onError={showToast} onClose={() => setTimelineOpen(false)} />}
-          </div>
-          {!maximized && (
-            <div className="sdx-side">
-              <Outliner scene={scene} ui={ui} onError={showToast} renamingId={renamingId} setRenamingId={setRenamingId} />
-              <PropertiesEditor scene={scene} ui={ui} onError={showToast} preferredTab={tab === 'camera' && activeObject?.kind === 'camera' ? 'data' : tab === 'lighting' && activeObject?.kind === 'light' ? 'data' : null} />
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab !== 'classic' && (
-        <div className="sdx-status" data-automation-id="setdesign-status">
-          {STATUS_HINTS[statusMode].map((hint) => {
-            const [keys, label] = hint.split(': ');
-            return <span key={hint}><b>{keys}</b> {label}</span>;
-          })}
-          <span className="sdx-status__right">
-            {scene.assets.length} objects · {active ? `${active.name === 'Kamera' ? 'Camera' : active.name} ${Math.round(active.lensMm)} mm` : 'no camera'}{history.undo.length ? ` · Last: ${history.undo[history.undo.length - 1]}` : ''}
-          </span>
-        </div>
-      )}
+      <div className="sdx-status" data-automation-id="setdesign-status">
+        {STATUS_HINTS[statusMode].map((hint) => {
+          const [keys, label] = hint.split(': ');
+          return <span key={hint}><b>{keys}</b> {label}</span>;
+        })}
+        <span className="sdx-status__right">
+          {scene.assets.length} objects · {active ? `${active.name === 'Kamera' ? 'Camera' : active.name} ${Math.round(active.lensMm)} mm` : 'no camera'}{history.undo.length ? ` · Last: ${history.undo[history.undo.length - 1]}` : ''}
+        </span>
+      </div>
 
       {menu && (
         menu.kind === 'header' && menu.header === 'Overlays' ? (

@@ -1,6 +1,7 @@
 /** AI Director, AI blockout, grid settings: tools moved from Set Design's Classic tab (plan 110). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import type { SetDesignState } from '../types';
 import { createSetDesignBus } from './bus.ts';
@@ -70,4 +71,13 @@ test('the grid of the set can be set and keeps what else is saved on it', () => 
   assert.deepEqual([grid.size, grid.divisions, grid.snap, grid.enabled, grid.xGrid], [12, 6, 0.25, false, 'grid']);
   bus.run('scene.grid', { size: 9999, divisions: 0 });
   assert.deepEqual([saved.grid.size, saved.grid.divisions], [200, 1]);
+});
+
+test('the Classic tab is gone: every tool it had is in a newer tab', () => {
+  const bus = createSetDesignBus();
+  bus.attachHost({ getScene: scene, setScene: () => undefined });
+  assert.throws(() => bus.run('workspace.tab', { tab: 'classic' }), /tab must be/);
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('../workspaces/SetDesignWorkspace.tsx'), /classic=|from 'three/);
+  assert.doesNotMatch(read('../workspaces/set-pro/SetProWorkspace.tsx'), /classic/i);
 });

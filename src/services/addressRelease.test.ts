@@ -8,11 +8,12 @@ import { createBrowserRuntime } from '../workspaces/sound-pro/engine/runtime.ts'
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('the Moodboard and Set Design Classic never release a picture, model or recording address', () => {
+test('the Moodboard and Set Design never release a picture, model or recording address', () => {
   assert.doesNotMatch(source('../workspaces/MoodboardWorkspace.tsx'), /revokeObjectURL/);
-  const setDesign = source('../workspaces/SetDesignWorkspace.tsx');
-  assert.doesNotMatch(setDesign, /revokeObjectURL\((url|removed\.url|target\.url)\)/);
-  assert.doesNotMatch(setDesign, /objectUrlsRef/);
+  // Set Design releases only the address of a script or list it has just made for a download.
+  for (const file of ['../workspaces/SetDesignWorkspace.tsx', '../workspaces/set-pro/SetProWorkspace.tsx', '../workspaces/set-pro/SkyAndRender.tsx', '../workspaces/set-pro/AiToolsPanel.tsx', '../workspaces/set-pro/CameraMovePanel.tsx', '../setdesign/cameraPlayer.ts', '../setdesign/director.ts']) {
+    assert.doesNotMatch(source(file), /revokeObjectURL\((removed\.url|target\.url|asset\.url|item\.url)\)|objectUrlsRef/, file);
+  }
 });
 
 test('a mixdown written into a Windows project folder has an address the save can read', async () => {

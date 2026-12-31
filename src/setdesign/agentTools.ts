@@ -136,8 +136,8 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   },
   {
     name: 'setdesign_open_workspace',
-    description: `${PREFIX}show the set design workspace to the user, optionally on a tab (layout, camera, lighting, assets, classic).`,
-    parameters: { type: 'object', properties: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets', 'classic'] } } },
+    description: `${PREFIX}show the set design workspace to the user, optionally on a tab (layout, camera, lighting, assets).`,
+    parameters: { type: 'object', properties: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets'] } } },
   },
   { name: 'setdesign_add_primitive', description: `${PREFIX}add a primitive (box, plane, sphere, cylinder, cone, torus, wall, person stand-in). Returns its id.`, parameters: commandSchema('object.add_primitive') },
   { name: 'setdesign_import_model', description: `${PREFIX}import a GLB/glTF/OBJ/FBX model from a URL or local file path.`, parameters: commandSchema('object.add_model') },

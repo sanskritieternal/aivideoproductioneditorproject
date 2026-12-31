@@ -38,7 +38,7 @@ import { findSunLight } from '../scene/sharedSun.ts';
 
 export type ViewPreset = 'user' | 'front' | 'back' | 'right' | 'left' | 'top' | 'bottom';
 export type TransformTool = 'select' | 'move' | 'rotate' | 'scale' | 'transform';
-export type WorkspaceTab = 'layout' | 'camera' | 'lighting' | 'assets' | 'classic';
+export type WorkspaceTab = 'layout' | 'camera' | 'lighting' | 'assets';
 
 /** UI state that agents can also drive (not saved in the project). */
 export type SetDesignUiState = {
@@ -1151,7 +1151,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'camera.from_shot',
     label: 'Camera from storyboard shot',
     menu: ['View', 'Cameras'],
-    description: 'Set up the view from a storyboard shot (its lens preset, camera yaw and pitch). apply=view moves the free view (as the classic page did), apply=camera also moves the active camera and sets its focal length.',
+    description: 'Set up the view from a storyboard shot (its lens preset, camera yaw and pitch). apply=view moves the free view (as the former Classic tab did), apply=camera also moves the active camera and sets its focal length.',
     params: { shotNumber: { type: 'number', description: 'Storyboard shot number.' }, apply: { type: 'string', description: 'What to move.', enum: ['view', 'camera'] } },
     required: ['shotNumber'],
     run: (ctx, args) => {
@@ -1238,12 +1238,12 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   {
     id: 'workspace.tab',
     label: 'Switch workspace',
-    description: 'Switch the set design tab: layout, camera, lighting, assets (AI and library imports) or classic (the previous page).',
-    params: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets', 'classic'] } },
+    description: 'Switch the set design tab: layout, camera, lighting, assets (AI and library imports).',
+    params: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets'] } },
     required: ['tab'],
     run: (ctx, args) => {
       const tab = asString(args.tab) as WorkspaceTab | undefined;
-      if (!tab || !['layout', 'camera', 'lighting', 'assets', 'classic'].includes(tab)) throw new Error('tab must be layout, camera, lighting, assets or classic.');
+      if (!tab || !['layout', 'camera', 'lighting', 'assets'].includes(tab)) throw new Error('tab must be layout, camera, lighting or assets.');
       return { ui: { workspaceTab: tab }, undoable: false, result: { tab } };
     },
   },

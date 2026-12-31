@@ -6,9 +6,9 @@
  * (project field `setDesign`); useSetDesignAppBridge attaches it to the bus and provides the
  * app-level actions used here: `renderFrame` (WebGL capture), `applyToShot`, `applyToReference`.
  *
- * Generators (3D blockout, World Labs) call the provider services directly. State that only
- * lives in the "Classic" page (camera move playback/recording, its render settings, the AI
- * Director chat) is reached through live commands that page registers while it is open.
+ * Generators (3D blockout, World Labs) call the provider services directly. What only the open
+ * workspace holds (camera move playback and recording, the AI Director chat, the project's 3D
+ * models) is reached through live commands it registers while it is open.
  */
 import { registerStudioToolModule, type StudioTool, type StudioToolContext } from '../toolModules.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
@@ -30,7 +30,7 @@ const READ_ONLY = new Set([
 
 const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates Z up, metres, degrees): ';
 
-/** Live command names registered by the classic page and the workspace. */
+/** Live command names registered by the workspace. */
 export const SETDESIGN_LIVE = {
   playback: 'setdesign.playback',
   record: 'setdesign.record',

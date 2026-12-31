@@ -1,7 +1,7 @@
 /**
  * Camera moves for set design: keyframes on the viewport camera, evaluated along a centripetal
  * Catmull-Rom spline (positions and look-at targets) with linear or smooth timing, plus the
- * move presets and the "camera from storyboard shot" pose. Shared by the classic page, the
+ * move presets and the "camera from storyboard shot" pose. Shared by the camera panel, the
  * commands and the agent tools.
  */
 import * as THREE from 'three';

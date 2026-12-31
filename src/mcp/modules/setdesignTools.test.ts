@@ -23,7 +23,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
     setDesignBus.provideAction('applyToShot', async (payload) => { shots.push(Number(payload.shotNumber)); }),
     setDesignBus.provideAction('applyToReference', async (payload) => String(payload.reference)),
   ];
-  // Stubs: storyboard shots, classic-page live commands, Sketchfab API, Sketchfab token.
+  // Stubs: storyboard shots, workspace live commands, Sketchfab API, Sketchfab token.
   setDesignBus.provideServices({ getShots: () => [{ shot: 1, lensPresetId: '35mm', cameraYaw: 30, cameraPitch: -5 }] });
   const liveCalls: string[] = [];
   const disposeLive = registerLiveCommands(Object.fromEntries(['setdesign.aiDirector', 'setdesign.playback', 'setdesign.record', 'setdesign.libraryModels']
