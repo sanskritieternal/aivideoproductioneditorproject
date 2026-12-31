@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 45 |
+| Tracker rows (APP, GEN) | 46 |
 | Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 12 of 93 |
-| Completed or closed tracker rows | 1131 (listed at the end) |
+| Completed or closed tracker rows | 1133 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -43,6 +43,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1286 | App | Bug | A project's counted spend is filed under the path as written, so the same folder written with / and with \\ gets two totals | Pending |  |
 | APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
 | APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
+| APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -327,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1131 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1133 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -737,6 +738,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1291 | Completed | Own picture styles (Images page) and saved looks (Project work, World) are one list; old styles are copied in once and the old store is kept |
 | APP-1292 | Completed | Node Studio and the Natron panel are removed; a saved setup becomes a composition (plates, keyer, grade, transform, merge) after a copy of… |
 | APP-1293 | Completed | App.tsx split, first part: the Projects list's add, delete, rename and duplicate actions moved to `src/hooks/useRecentProjects.ts`, behavio… |
+| APP-1294 | Completed | A Natron panel setup turned into a composition applied saturation after the grade, so colours differed from what the panel showed whenever… |
+| APP-1295 | Completed | Season run: pressing Stop while an episode's own run was waiting marked that episode Failed, and Resume skipped it |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
