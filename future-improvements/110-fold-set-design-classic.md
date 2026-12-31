@@ -1,6 +1,6 @@
 # Plan 110: fold Set Design Classic into the newer tabs
 
-Status: not started. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data
+Status: done on branch claude/wizardly-meitner-755f5d (APP-1300 to APP-1304), not released. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data
 format to convert; the risk is losing a tool or a saved field.
 
 ## Only the Classic tab does these (`src/workspaces/SetDesignWorkspace.tsx`)

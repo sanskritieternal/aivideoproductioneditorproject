@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 45 |
-| Owner list (O-, L-) | 139 |
-| Plans in future-improvements/ | 12 of 93 |
-| Completed or closed tracker rows | 1135 (listed at the end) |
+| Owner list (O-, L-) | 140 |
+| Plans in future-improvements/ | 11 of 93 |
+| Completed or closed tracker rows | 1136 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -224,6 +224,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
 | O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48 and most of L-47) | Nothing on it is pushed or released |
+| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, a real project made in the old Classic tab (opens, saves, copy in `history/re… | No paid call was made and no real project was opened; merge branch `claude/wizardly-meitner-755f5d` into `feature/seaso… |
 
 ## 3. Plans in future-improvements/
 
@@ -252,7 +253,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at… |
 | [109-background-runs.md](future-improvements/109-background-runs.md) Plan 109: Background runs that stay with their project | Built or merged (check the file for leftovers) | Built 2026-12-31 on branch feature/background-runs, not released. Checked live with a stand-in picture provider. Tracker: APP-1279, APP-1280; owner rows O-360, L-48; audit F-0009, F-0011. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
-| [110-fold-set-design-classic.md](future-improvements/110-fold-set-design-classic.md) Plan 110: fold Set Design Classic into the newer tabs | Open | not started. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data |
+| [110-fold-set-design-classic.md](future-improvements/110-fold-set-design-classic.md) Plan 110: fold Set Design Classic into the newer tabs | Built or merged (check the file for leftovers) | done on branch claude/wizardly-meitner-755f5d (APP-1300 to APP-1304), not released. Audit WP-45 (L-47), report 05 row I. Both already save to the same set (`setDesign`), so there is no data |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
 | [14-voice-from-clips-character-voices.md](future-improvements/14-voice-from-clips-character-voices.md) Voice from clips: one locked voice per character | Open | Open, on hold by the owner's choice (APP-065); not started. |
@@ -327,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1135 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1136 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -742,6 +743,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1301 | Completed | Plan 110 stage 2: the newer Set Design World tab has the sun, procedural sky, render quality, exposure, render presets and HDRI import and… |
 | APP-1302 | Completed | Plan 110 stage 3: the newer Set Design Camera tab has the camera move (presets, keyframes, settings, play, record, copy path), the storyboa… |
 | APP-1303 | Completed | Plan 110 stage 4: the newer Set Design tabs have the AI Director, AI blockout (4 engines), a button to the World page instead of the World… |
+| APP-1304 | Completed | Plan 110 stage 5: the Set Design Classic tab is removed; the newer Layout, Camera, Lighting and Assets tabs have its tools. Agents can no l… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
