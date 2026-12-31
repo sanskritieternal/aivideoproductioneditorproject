@@ -1,6 +1,7 @@
 // Audit WP-43: an earlier script or shot list can be compared and brought back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { diffScript, diffShots, readCopyName, restoredShots } from './versions.ts';
 import type { ShotPrompt } from '../types';
 
@@ -38,4 +39,8 @@ test('a shot that was deleted comes back with its own media, without dead addres
   const [back] = restoredShots([shot({ imageUrl: 'blob:x', videoUrl: 'file:///v.mp4' })], []);
   assert.equal(back.imageUrl, undefined);
   assert.equal(back.videoUrl, 'file:///v.mp4');
+});
+
+test('restoring asks inside the window, not underneath it', () => {
+  assert.doesNotMatch(readFileSync(new URL('../components/VersionsButton.tsx', import.meta.url), 'utf8'), /confirmAction/);
 });

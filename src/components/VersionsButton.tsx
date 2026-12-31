@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShotPrompt, StoryBible } from '../types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import { confirmAction, notify } from '../services/appDialogs';
+import { notify } from '../services/appDialogs';
 import { keepReplacedCopy } from '../services/keepWork';
 import { readProjectMetaFile } from '../services/projectService';
 import { diffScript, diffShots, readCopyName, restoredShots, type VersionKind } from '../services/versions';
@@ -45,6 +45,8 @@ const VersionsDialog: React.FC<Props & { onClose: () => void }> = (props) => {
   const [copies, setCopies] = useState<Version[]>([]);
   const [picked, setPicked] = useState<{ version: Version; data: string | ShotPrompt[] } | null>(null);
   const [error, setError] = useState('');
+  // Asked inside this window: the app's own question box would open underneath it.
+  const [asking, setAsking] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDialogFocus(ref, true, onClose);
   const reload = () => { if (projectPath) void listCopies(projectPath, kind).then(setCopies); };
@@ -57,6 +59,7 @@ const VersionsDialog: React.FC<Props & { onClose: () => void }> = (props) => {
 
   const show = async (version: Version) => {
     setError('');
+    setAsking(false);
     try { setPicked({ version, data: await version.load() }); } catch (e) { setPicked(null); setError(e instanceof Error ? e.message : String(e)); }
   };
   const openData = () => (props.kind === 'script' ? { script: props.storyBible.script || '' } : props.shots);
@@ -71,7 +74,7 @@ const VersionsDialog: React.FC<Props & { onClose: () => void }> = (props) => {
   const restore = async () => {
     if (!picked) return;
     const what = kind === 'script' ? 'script' : 'shot list';
-    if (!(await confirmAction(`Bring back the ${what} from ${picked.version.when.toLocaleString()}? The open ${what} is saved as a version first.`, { title: 'Restore this version?', confirmLabel: 'Restore' }))) return;
+    setAsking(false);
     try {
       // Nothing is replaced unless the copy of what is open was written.
       await keepReplacedCopy(projectPath, kind, openData());
@@ -111,9 +114,16 @@ const VersionsDialog: React.FC<Props & { onClose: () => void }> = (props) => {
           <h3 className="app-confirm__title" style={{ margin: 0 }}>{kind === 'script' ? 'Script versions' : 'Shot list versions'}</h3>
           <span style={{ flex: 1 }} />
           <button type="button" className="app-button app-secondary" disabled={!projectPath} onClick={() => void keep()}>Keep this version</button>
-          <button type="button" className="app-button app-primary" disabled={!picked} onClick={() => void restore()}>Restore</button>
+          <button type="button" className="app-button app-primary" disabled={!picked} onClick={() => setAsking(true)}>Restore</button>
           <button type="button" className="app-button app-secondary" onClick={onClose}>Close</button>
         </div>
+        {asking && picked && (
+          <div className="pk-alert pk-alert--warn" role="alertdialog" aria-label="Restore this version?" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ flex: 1 }}>Bring back the {kind === 'script' ? 'script' : 'shot list'} from {picked.version.when.toLocaleString()}? The open one is saved as a version first.</span>
+            <button type="button" className="app-button app-primary" data-testid="versions-confirm" onClick={() => void restore()}>Yes, restore</button>
+            <button type="button" className="app-button app-secondary" onClick={() => setAsking(false)}>Cancel</button>
+          </div>
+        )}
         {!projectPath && <p className="app-muted">Save the project to keep versions.</p>}
         {error && <p className="pk-alert pk-alert--warn" role="alert">{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) 3fr', gap: 12, marginTop: 10 }}>
