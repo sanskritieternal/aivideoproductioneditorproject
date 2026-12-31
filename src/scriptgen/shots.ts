@@ -173,7 +173,7 @@ export const shotPlan = (run: Run): PlanShot[] => {
 const flat = (text: string): string => text.replace(/```/g, "'''").replace(/\s*\n\s*/g, ' ').trim();
 const field = (key: string, value: string): string => (value.trim() ? `${key}: ${flat(value)}` : `${key}:`);
 const num = (value: number): string => String(Math.round(value * 10) / 10);
-const abbreviation = (id: string): string => ({ extreme_closeup: 'ECU', closeup: 'CU', medium: 'MS', full_body: 'FS' } as Record<string, string>)[id] ?? (/wide|establishing/i.test(id) ? 'WS' : id ? id.toUpperCase().slice(0, 4) : 'WS');
+const abbreviation = (id: string): string => ({ extreme_closeup: 'ECU', closeup: 'CU', medium_closeup: 'MCU', medium: 'MS', medium_long: 'MLS', full_body: 'FS' } as Record<string, string>)[id] ?? (/wide|establishing/i.test(id) ? 'WS' : id ? id.toUpperCase().slice(0, 4) : 'WS');
 const transitionLabel = (id: string): string => id.toLowerCase().replace(/_/g, ' ');
 
 const speakerCode = (run: Run, speaker: string): { id: string; type: string } => {

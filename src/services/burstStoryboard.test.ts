@@ -73,6 +73,7 @@ test('scene shot list: [01] = start frame, then planned coverage in order, then 
 test('auto naming from a burst line', () => {
   assert.equal(burstShotNaming(2, BURST_SHOT_LIBRARY.person[1]).label, '[02] medium from camera-left');
   assert.equal(burstShotNaming(7, 'Medium close-up from camera-left, still, locked frame.').label, '[07] medium close-up from camera-left');
+  assert.equal(burstShotNaming(7, 'Medium close-up from camera-left.').shotTypePresetId, 'medium_closeup');
   const ecu = burstShotNaming(5, BURST_SHOT_LIBRARY.person[4]);
   assert.equal(ecu.label, '[05] extreme close-up');
   assert.equal(ecu.shotTypePresetId, 'extreme_closeup');

@@ -1,3 +1,4 @@
+import type { PrevisCameraMove } from './types.ts';
 import type { PrevisAction, PrevisActor, PrevisActorBeat, PrevisCamera, PrevisLocation, PrevisProp, PrevisScene, PrevisShot, PrevisShotSize, PrevisState, PrevisVec3 } from './types.ts';
 
 /**
@@ -68,7 +69,7 @@ export const detectAction = (text: string, speaks: boolean): PrevisAction => {
   return 'idle';
 };
 
-export type CameraMove = 'static' | 'push' | 'pull' | 'truck' | 'crane' | 'orbit';
+export type CameraMove = PrevisCameraMove;
 export const detectMove = (text: string): CameraMove => {
   const t = lower(text);
   if (/dolly[- ]in|push[- ]in|zoom in|moves? in|fährt heran|ranfahrt/.test(t)) return 'push';
