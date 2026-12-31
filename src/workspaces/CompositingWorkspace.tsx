@@ -1,4 +1,8 @@
 import { type ChangePageStore } from '../services/savedPageState';
+import { notify } from '../services/appDialogs';
+import { convertOldSetups, needsConversion, withPictureSizes } from './fusion-shared/oldCompositeSetups';
+import { loadStore, newerStore, saveStore, storageKeyFor, storeFromUnknown } from './fusion-shared/compPersist';
+import { readProjectMetaFile, writeProjectMetaFile } from '../services/projectService';
 import { PriceLine } from '../components/PriceLine';
 import LikenessConsentCard from '../components/LikenessConsentCard';
 import { checkLikeness, type LikenessAnswer } from '../services/aiChange';
@@ -23,10 +27,7 @@ import { LayersIcon, UploadIcon, FilmIcon, BrainCircuitIcon, KeyingIcon, Sparkle
 import PreviewPlayer from '../components/PreviewPlayer';
 import EditorPageShell, { type SharedSequenceProps } from '../components/EditorPageShell';
 import { formatTimecode } from '../utils/timecode';
-import NatronCompositorPanel from '../components/NatronCompositorPanel';
 import ArtRelightPanel from '../components/ArtRelightPanel';
-import CompositingNodeStudioView from '../components/CompositingNodeStudioView';
-import { type CompositingWorkspaceView } from '../utils/compositingNodeStudio';
 import { useCompositingAiLiveCommands, type CompositingAiLiveProps } from './fusion-shared/useCompositingAiLiveCommands';
 import CompShell from './fusion-pro/CompShell';
 import { clipCompOptions } from './fusion-shared/compModelExt';
@@ -42,7 +43,7 @@ interface CompositingWorkspaceProps extends SharedSequenceProps {
   onAddToTimeline?: (item: MediaItem) => void;
   onSwitchToEdit?: () => void;
   /** `extras.compositions` of the project (Fusion page store). */
-  /** `extras.compositingGraphs`: the Node Studio and Natron setups. */
+  /** `extras.compositingGraphs`: setups of the removed Node Studio and Natron panel, turned into compositions. */
   graphsExtra?: unknown;
   onGraphsChange?: ChangePageStore;
   compositionsExtra?: unknown;
@@ -178,7 +179,6 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
   const [klingBridgeStatus, setKlingBridgeStatus] = useState<string | null>(null);
   const [klingBridgeResult, setKlingBridgeResult] = useState<MediaItem | null>(null);
   const [isKlingBridgeRunning, setIsKlingBridgeRunning] = useState(false);
-  const [compositingView, setCompositingView] = useState<CompositingWorkspaceView>('tools');
   const [compositeTab, setCompositeTab] = useState<CompositeTab>('layer');
   const [pageMode, setPageModeState] = useState<FusionPageMode>(loadPageMode);
   const setPageMode = (mode: FusionPageMode) => {
@@ -687,21 +687,17 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     }
   };
 
-  type FusionTool = { id: string; label: string; hint: string; icon: React.FC<{ className?: string }>; view: CompositingWorkspaceView; tab?: CompositeTab };
+  type FusionTool = { id: string; label: string; hint: string; icon: React.FC<{ className?: string }>; tab: CompositeTab };
   const FUSION_TOOLS: FusionTool[] = [
-    { id: 'nodes', label: 'Node Studio', hint: 'Full node graph for multi-pass comps', icon: BrainCircuitIcon, view: 'nodeStudio' },
-    { id: 'layer', label: 'Merge', hint: 'Blend a foreground over a background', icon: LayersIcon, view: 'tools', tab: 'layer' },
-    { id: 'key', label: 'Keyer', hint: 'Green screen keying with CorridorKey', icon: KeyingIcon, view: 'tools', tab: 'key' },
-    { id: 'relight', label: 'Relight', hint: 'Change light direction and mood', icon: SparklesIcon, view: 'tools', tab: 'relight' },
-    { id: 'pose', label: 'Pose & Replace', hint: 'OpenPose extraction and animate-replace', icon: MotionIcon, view: 'tools', tab: 'pose' },
-    { id: 'reframe', label: 'Reframe', hint: 'Adapt shots to other aspect ratios', icon: TransformIcon, view: 'tools', tab: 'reframe' },
-    { id: 'kling', label: 'Kling Bridge', hint: 'Send composites to Kling O3', icon: VideoIcon, view: 'tools', tab: 'kling' },
+    { id: 'layer', label: 'Merge', hint: 'Blend a foreground over a background', icon: LayersIcon, tab: 'layer' },
+    { id: 'key', label: 'Keyer', hint: 'Green screen keying with CorridorKey', icon: KeyingIcon, tab: 'key' },
+    { id: 'relight', label: 'Relight', hint: 'Change light direction and mood', icon: SparklesIcon, tab: 'relight' },
+    { id: 'pose', label: 'Pose & Replace', hint: 'OpenPose extraction and animate-replace', icon: MotionIcon, tab: 'pose' },
+    { id: 'reframe', label: 'Reframe', hint: 'Adapt shots to other aspect ratios', icon: TransformIcon, tab: 'reframe' },
+    { id: 'kling', label: 'Kling Bridge', hint: 'Send composites to Kling O3', icon: VideoIcon, tab: 'kling' },
   ];
-  const activeTool = FUSION_TOOLS.find((tool) => (tool.view === 'nodeStudio' ? compositingView === 'nodeStudio' : compositingView === 'tools' && tool.tab === compositeTab)) || FUSION_TOOLS[1];
-  const selectTool = (tool: FusionTool) => {
-    setCompositingView(tool.view);
-    if (tool.tab) setCompositeTab(tool.tab);
-  };
+  const activeTool = FUSION_TOOLS.find((tool) => tool.tab === compositeTab) || FUSION_TOOLS[0];
+  const selectTool = (tool: FusionTool) => setCompositeTab(tool.tab);
 
   useCompositingAiLiveCommands({
     pageMode, setPageMode, tools: FUSION_TOOLS, selectTool, activeToolId: activeTool.id,
@@ -779,14 +775,14 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         <div className="fusion-viewer__actions">
           {timelineMedia?.type === 'image' && (
             <>
-              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setBackgroundMediaId(timelineMedia.id); setBackgroundSource('media'); setCompositingView('tools'); setCompositeTab('layer'); }}>Background</button>
-              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setOverlayMediaId(timelineMedia.id); setOverlaySource('media'); setCompositingView('tools'); setCompositeTab('layer'); }}>Overlay</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setBackgroundMediaId(timelineMedia.id); setBackgroundSource('media'); setCompositeTab('layer'); }}>Background</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setOverlayMediaId(timelineMedia.id); setOverlaySource('media'); setCompositeTab('layer'); }}>Overlay</button>
             </>
           )}
           {timelineMedia?.type === 'video' && (
             <>
-              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setCorridorKeySourceMediaId(timelineMedia.id); setCorridorKeySourceKind('media'); setCompositingView('tools'); setCompositeTab('key'); }}>Key</button>
-              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setReframeVideoMediaId(timelineMedia.id); setReframeVideoSource('media'); setCompositingView('tools'); setCompositeTab('reframe'); }}>Reframe</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setCorridorKeySourceMediaId(timelineMedia.id); setCorridorKeySourceKind('media'); setCompositeTab('key'); }}>Key</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setReframeVideoMediaId(timelineMedia.id); setReframeVideoSource('media'); setCompositeTab('reframe'); }}>Reframe</button>
             </>
           )}
         </div>
@@ -831,10 +827,6 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           <small>{activeTool.hint}</small>
         </div>
         <div className="fusion-page__work-body">
-        {compositingView === 'nodeStudio' ? (
-          <CompositingNodeStudioView mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} saved={props.graphsExtra} onSave={props.onGraphsChange} />
-        ) : (
-          <>
         {compositeTab === 'relight' && (
         <ArtRelightPanel
           mediaItems={mediaItems}
@@ -1425,7 +1417,6 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         </section>
         )}
 
-        <NatronCompositorPanel mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} saved={props.graphsExtra} onSave={props.onGraphsChange} />
 
         {compositeTab === 'layer' && (
         <section id="composite-layer" className="app-panel p-5 space-y-4">
@@ -1606,8 +1597,6 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           )}
         </section>
         )}
-          </>
-        )}
         </div>
       </div>
     </div>
@@ -1627,9 +1616,42 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
     </button>
   );
 
+  // Setups of the removed Node Studio and Natron panel become compositions once, after a copy of the project file is kept.
+  const [converting, setConverting] = useState(false);
+  const toConvert = needsConversion(props.graphsExtra) && Boolean(props.onGraphsChange && props.onCompositionsChange);
+  useEffect(() => {
+    if (!toConvert || converting) return;
+    setConverting(true);
+    void (async () => {
+      try {
+        if (currentProjectPath) {
+          const file = await readProjectMetaFile(currentProjectPath, 'project.json');
+          if (!file) throw new Error('project.json could not be read.');
+          await writeProjectMetaFile(currentProjectPath, `history/replaced/project_before-composite_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`, file);
+        }
+        const { comps, dropped } = convertOldSetups(props.graphsExtra, await withPictureSizes(props.graphsExtra, mediaItems));
+        if (comps.length) {
+          const key = storageKeyFor(currentProjectPath);
+          const local = loadStore(window.localStorage, key);
+          const current = newerStore(storeFromUnknown(props.compositionsExtra), local.comps.length || local.savedAt ? local : null);
+          const next = { ...current, comps: [...current.comps, ...comps], activeId: current.activeId ?? comps[0].id, savedAt: Date.now() };
+          saveStore(window.localStorage, key, next);
+          props.onCompositionsChange!(next);
+        }
+        props.onGraphsChange!((prev) => ({ ...(prev as Record<string, unknown>), convertedAt: Date.now() }));
+        if (comps.length) notify(`Node Studio was folded into the composition views: ${comps.map((comp) => `"${comp.name}"`).join(' and ')} added.${dropped.length ? ` Not carried over: ${dropped.join(', ')}.` : ''}`);
+      } catch (error) {
+        notify(`The old Node Studio setup could not be turned into a composition: ${error instanceof Error ? error.message : 'unknown error'}`);
+      } finally {
+        setConverting(false);
+      }
+    })();
+  }, [toConvert]);
+
   if (pageMode === 'comp') {
     return (
       <CompShell
+        key={String((props.graphsExtra as { convertedAt?: number } | undefined)?.convertedAt || 0)}
         mediaItems={mediaItems}
         currentProjectPath={currentProjectPath}
         onAddGeneratedMedia={onAddGeneratedMedia}

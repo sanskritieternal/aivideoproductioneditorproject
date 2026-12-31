@@ -43,13 +43,13 @@
 - `src/workspaces/fusion-shared/nk/types.ts`
 - `src/workspaces/fusion-shared/nodeClass.ts`
 - `src/workspaces/fusion-shared/nodeSearch.ts`
+- `src/workspaces/fusion-shared/oldCompositeSetups.ts`
 - `src/workspaces/fusion-shared/paramSchema.ts`
 - `src/workspaces/fusion-shared/render3d.ts`
 - `src/workspaces/fusion-shared/renderComp.ts`
 - `src/workspaces/fusion-shared/scene3d.ts`
 - `src/workspaces/fusion-shared/toolCatalog.ts`
 - `src/workspaces/fusion-shared/useCompositingAiLiveCommands.ts`
-- `src/workspaces/fusion-shared/useNodeStudioLiveCommands.ts`
 - `src/workspaces/fusion-shared/useRelightLiveCommands.ts`
 - `src/workspaces/fusion-shared/viewProps.ts`
 
