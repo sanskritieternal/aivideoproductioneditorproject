@@ -6,7 +6,7 @@
 import { isFilmLookEmpty, normalizeFilmLook, type FilmLookSettings } from './filmLook.ts';
 
 export type Look = { visualStyle: string; filmLook: FilmLookSettings };
-export type NamedLook = { id: string; name: string; look: Look; savedAt: string };
+export type NamedLook = { id: string; name: string; look: Look; savedAt: string; image?: string };
 export type RecentLook = { look: Look; usedAt: string };
 
 export const NAMED_LOOKS_KEY = 'saved_looks_v1';
@@ -49,8 +49,46 @@ const isNamed = (value: unknown): value is NamedLook => Boolean(value) && typeof
 const isRecent = (value: unknown): value is RecentLook => Boolean(value) && typeof (value as RecentLook).look === 'object' && (value as RecentLook).look !== null;
 const write = (store: StoreLike | null, key: string, value: unknown) => { try { store?.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked: the look is simply not kept */ } };
 
-export const listNamedLooks = (store: StoreLike | null = defaultStore()): NamedLook[] =>
-  readList(store, NAMED_LOOKS_KEY, isNamed).map((entry) => ({ ...entry, look: cleanLook(entry.look) }));
+/** The Images page kept its own styles apart (audit WP-45). They are copied into the looks once; the old list is left as it was. */
+const OWN_STYLES_KEY = 'custom_style_presets';
+const OWN_STYLES_ADDED_KEY = 'saved_looks_styles_added_v1';
+type OwnStyle = { id: string; label: string; prompt: string; image?: string };
+const isOwnStyle = (value: unknown): value is OwnStyle => Boolean(value) && typeof (value as OwnStyle).id === 'string' && typeof (value as OwnStyle).label === 'string' && typeof (value as OwnStyle).prompt === 'string';
+
+/** A name no other look has, so that nothing is replaced by surprise. */
+const freeName = (name: string, taken: NamedLook[], first: string): string => {
+  const used = new Set(taken.map((entry) => entry.name.toLowerCase()));
+  const base = name.trim().slice(0, MAX_NAME_LENGTH - 10) || 'Style';
+  if (!used.has(base.toLowerCase())) return base;
+  let next = `${base}${first}`;
+  for (let i = 2; used.has(next.toLowerCase()); i += 1) next = `${base} ${i}`;
+  return next;
+};
+
+const addOwnStylesOnce = (store: StoreLike | null) => {
+  try { if (!store || store.getItem(OWN_STYLES_ADDED_KEY)) return; } catch { return; }
+  const old = readList(store, OWN_STYLES_KEY, isOwnStyle);
+  if (!old.length) return;
+  const all = readList(store, NAMED_LOOKS_KEY, isNamed);
+  for (const style of old) {
+    all.push({ id: style.id, name: freeName(style.label, all, ' (style)'), look: cleanLook({ visualStyle: style.prompt }), savedAt: new Date().toISOString(), ...(style.image ? { image: style.image } : {}) });
+  }
+  write(store, NAMED_LOOKS_KEY, all);
+  write(store, OWN_STYLES_ADDED_KEY, true);
+};
+
+export const listNamedLooks = (store: StoreLike | null = defaultStore()): NamedLook[] => {
+  addOwnStylesOnce(store);
+  return readList(store, NAMED_LOOKS_KEY, isNamed).map((entry) => ({ ...entry, look: cleanLook(entry.look) }));
+};
+
+/** A style added on the Images page: a new look under a free name, with its picture. */
+export const addOwnStyle = (name: string, prompt: string, image: string, store: StoreLike | null = defaultStore()): NamedLook => {
+  const all = listNamedLooks(store);
+  const entry: NamedLook = { id: `custom-${Date.now().toString(36)}-${all.length}`, name: freeName(name, all, ' 2'), look: cleanLook({ visualStyle: prompt }), savedAt: new Date().toISOString(), ...(image ? { image } : {}) };
+  write(store, NAMED_LOOKS_KEY, [...all, entry]);
+  return entry;
+};
 
 export type SaveLookResult = { ok: true; entry: NamedLook; replaced: boolean } | { ok: false; reason: string };
 
@@ -62,7 +100,7 @@ export const saveNamedLook = (name: string, look: { visualStyle?: string; filmLo
   const all = listNamedLooks(store);
   const existing = all.find((entry) => entry.name.toLowerCase() === cleanName.toLowerCase());
   if (!existing && all.length >= MAX_NAMED_LOOKS) return { ok: false, reason: `You can keep ${MAX_NAMED_LOOKS} looks. Delete one first.` };
-  const entry: NamedLook = { id: existing?.id || `look-${now().getTime().toString(36)}-${all.length}`, name: cleanName, look: cleanLook(look), savedAt: now().toISOString() };
+  const entry: NamedLook = { id: existing?.id || `look-${now().getTime().toString(36)}-${all.length}`, name: cleanName, look: cleanLook(look), savedAt: now().toISOString(), ...(existing?.image ? { image: existing.image } : {}) };
   write(store, NAMED_LOOKS_KEY, existing ? all.map((item) => (item.id === existing.id ? entry : item)) : [...all, entry]);
   return { ok: true, entry, replaced: Boolean(existing) };
 };

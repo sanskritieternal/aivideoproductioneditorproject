@@ -18,7 +18,8 @@ test('both node tools keep their graph with the project', () => {
 });
 
 test('the first change of an old moodboard starts from the board that is shown', () => {
-  assert.match(read('workspaces/MoodboardWorkspace.tsx'), /updater\(prev\.categorizedMoodboard \|\| board\)/);
+  assert.match(read('workspaces/MoodboardWorkspace.tsx'), /updater\(boardOf\(prev\)\)/);
+  assert.match(read('workspaces/MoodboardWorkspace.tsx'), /const board = useMemo\(\(\): CategorizedMoodboard => boardOf\(/);
 });
 
 test('Node Studio starts with the green keyer off and shows its own render as the preview', () => {

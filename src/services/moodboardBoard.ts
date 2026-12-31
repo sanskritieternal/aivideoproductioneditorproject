@@ -16,7 +16,7 @@ export const boardOf = (bible: Bible): CategorizedMoodboard => {
   const ids = new Set(base.items.map((item) => item.id));
   const urls = new Set(base.items.map((item) => item.url).filter(Boolean));
   const old = (bible.moodboard || [])
-    .filter((item) => item.url && !ids.has(item.id) && !urls.has(item.url))
+    .filter((item) => !ids.has(item.id) && !(item.url && urls.has(item.url)))
     .map((item): MoodboardItem => ({ id: item.id, kind: 'image', url: item.url, label: item.label, categoryId: 'uncategorized' }));
   return { ...base, items: [...base.items, ...old], oldListAdded: true };
 };
