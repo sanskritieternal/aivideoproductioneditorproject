@@ -149,9 +149,11 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
         if (kind === 'session') { api.answer({ callId, value: getSessionSpend() }); return; }
         if (kind === 'merge') {
           api.answer({ callId, value: await serial(async () => {
+            // What is on screen is saved first; the answer is always the saved copy, so both sides name files the same way.
+            if (isOpen(run.projectPath) && !(await latest.current.save())) throw new Error('The project could not be saved.');
             const result = mergeProject(base, made, await read(run.projectPath));
             await write(run.projectPath, result.parts, result.changed);
-            return { current: result.parts, conflicts: result.conflicts };
+            return { current: await savedParts(run.projectPath), conflicts: result.conflicts };
           }) });
           return;
         }

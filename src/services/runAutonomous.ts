@@ -39,8 +39,26 @@ export const runAutonomousInWindow = async (
   let seen: ProjectParts = {};
   let gate = '';
   let stale: Stale = { changes: [], shots: [], references: [], everything: false };
+  let accepted: Stale = { changes: [], shots: [], references: [], everything: false };
   let ready = false;
   let problem = '';
+
+  /** Takes the project as it is saved now as what the run works from, except the records the person has not let it have. */
+  const adopt = async (current: ProjectParts, skip: Stale) => {
+    const window_ = copy(host.parts());
+    const own = new Set([...skip.shots, ...skip.references]);
+    const next: ProjectParts = { ...window_, ...copy(current) };
+    for (const part of ['shotPrompts', 'references'] as const) {
+      const mine = new Map((window_[part] || []).map((record: any) => [record.shotId ?? record.id, record]));
+      next[part] = (next[part] || []).map((record: any) => { const id = record.shotId ?? record.id; return own.has(id) && mine.has(id) ? mine.get(id) : record; });
+    }
+    if (skip.everything) next.storyBible = window_.storyBible;
+    for (const part of PROJECT_PARTS) if (next[part] === undefined) delete next[part];
+    host.replace(next);
+    await settle();
+    base = copy(host.parts());
+    seen = current;
+  };
 
   const publish = async () => {
     await settle();
@@ -53,8 +71,8 @@ export const runAutonomousInWindow = async (
       references: [...new Set([...stale.references, ...found.references])],
       everything: stale.everything || found.everything,
     };
-    base = made;
-    seen = current;
+    // Media is filed away by the save, so the run goes on from the saved copy's own addresses.
+    await adopt(current, { ...stale, shots: [...stale.shots, ...accepted.shots], references: [...stale.references, ...accepted.references], everything: stale.everything || accepted.everything });
     host.progress({ changes: stale.changes });
   };
 
@@ -62,15 +80,18 @@ export const runAutonomousInWindow = async (
     if (ready) return;
     ready = true;
     await settle();
-    seen = copy(host.parts());
-    // "Keep the run's inputs": what the run had goes back over what it has just read.
+    base = await host.keep(copy(host.parts()), true);
+    // The editor saves what is on screen and answers with it, so unsaved edits are not missed.
+    const { current } = await host.publish({ base, made: base });
+    // "Keep the run's inputs": what the person changed since stays with them, and the run goes on with what it had.
     if (options.inputs === 'keep' && recorded) {
+      accepted = staleInputs(recorded, current);
       const own = copy(host.parts());
       for (const part of PROJECT_PARTS) if (recorded[part] !== undefined) (own as any)[part] = recorded[part];
       host.replace(own);
       await settle();
     }
-    base = await host.keep(copy(host.parts()), true);
+    await adopt(current, accepted);
   };
 
   const tools = {

@@ -5,8 +5,8 @@ import type { ProjectChange } from './lateResults.ts';
 import { loadProjectFromFolder, saveProjectToFolder } from './projectService.ts';
 import type { ProjectParts } from './projectMerge.ts';
 
-const openSaved = async (folder: string) => {
-  const project = await loadProjectFromFolder(folder, { listing: true }) as any;
+const openSaved = async (folder: string, listing = true) => {
+  const project = await loadProjectFromFolder(folder, listing ? { listing: true } : undefined) as any;
   if (project.schemaStatus?.state === 'newer') throw new Error('It was saved by a newer version of the editor.');
   if (project.recovery) throw new Error('Its project file is damaged: open it first.');
   return project;
@@ -14,7 +14,7 @@ const openSaved = async (folder: string) => {
 
 /** The saved copy of a project as the parts a background run works with (plan 109). */
 export const savedParts = async (folder: string): Promise<ProjectParts> => {
-  const project = await openSaved(folder);
+  const project = await openSaved(folder, false);
   const { storyBible, references, mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras, usageLedger } = project;
   return { storyBible, references, shotPrompts: project.projectHub?.shotPrompts || [], mediaItems, timelineClips, timelineTracks, sequenceMarkers, moduleExtras, usageLedger };
 };

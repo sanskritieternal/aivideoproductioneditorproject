@@ -67,3 +67,26 @@ test('a step that needs an OK waits for it', async () => {
   assert.deepEqual(t.made, []);
   assert.deepEqual(await runAutonomousInWindow(t.host, '/a', { ...options, pauseBefore: ['storyboard'], approved: ['storyboard'] }, null, running), { ok: true });
 });
+
+test('saving files media under another name; that is not taken for an edit, and nothing is made twice', async () => {
+  const t = setup();
+  const publish = t.host.publish;
+  t.host.publish = async (payload) => {
+    const answer = await publish(payload);
+    for (const s of t.project.shotPrompts) if (s.imageUrl?.startsWith('frame-')) s.imageUrl = `filed-${s.shot}`;
+    return { current: JSON.parse(JSON.stringify(t.project)) };
+  };
+  assert.deepEqual(await runAutonomousInWindow(t.host, '/a', options, null, running), { ok: true });
+  assert.deepEqual(t.made, [1, 2, 3]);
+});
+
+test('go on with what the run had: the edit stays in the project and nothing is held again', async () => {
+  const t = setup();
+  const recorded = JSON.parse(JSON.stringify(t.state()));
+  t.project.shotPrompts[2].description = 'mine';
+  assert.deepEqual(await runAutonomousInWindow(t.host, '/a', { ...options, inputs: 'keep' }, recorded, running), { ok: true });
+  assert.equal(t.project.shotPrompts[2].description, 'mine');
+  // Made from the old words, so it arrives as a take for the person to choose.
+  assert.deepEqual(t.project.shotPrompts[2].videoVersions, ['clip-3']);
+  assert.equal(t.project.shotPrompts[2].videoUrl, undefined);
+});
