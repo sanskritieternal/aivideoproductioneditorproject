@@ -1,8 +1,8 @@
-<!-- guide: pages | title: Runs | page: RUNS | summary: Follow the batches that work in the background, in every project, and pause, resume, cancel or retry them. -->
+<!-- guide: pages | title: Runs | page: RUNS | summary: Follow the batches and Autonomous runs that work in the background, in every project, and pause, resume, cancel or retry them. -->
 
 # Runs
 
-Every batch you start on the **Concept**, **Storyboard** or **Filming** page works in the background. You can open another project and keep working. This page shows all of those runs.
+Every batch you start on the **Concept**, **Storyboard** or **Filming** page, and every **Run autonomous** from the **Projects** page, works in the background. You can open another project and keep working, or open the same project and watch. This page shows all of those runs.
 
 ## What you can do here
 - See each run's project, kind, progress and state.
@@ -13,6 +13,16 @@ Every batch you start on the **Concept**, **Storyboard** or **Filming** page wor
 - **Retry what failed**. Items already made are not made again.
 - Open **Items** to see each shot or reference.
 - **Open project** to go to the project of a run.
+
+## While an Autonomous run works on a project
+- A bar at the top of that project shows the step, with **Pause** and **Cancel**.
+- You can edit the project. Your unsaved changes are saved, never replaced.
+- If you edit a shot, a reference or a story setting that the run still has to use, the run holds those items and goes on with the rest. Then it asks: **Use my edits** or **Go on with what the run had**.
+- Pictures and clips already made are kept. Make them again yourself if your edit changes them.
+- If you and the run changed the same thing, yours stays in the project. **to review** shows both, with **Keep mine** and **Use the generated one**.
+- Voice, music and the final video wait while items are held.
+- **Pause** stops after the request already sent. That result is kept, and it may be charged.
+- Undo (Ctrl+Z) can also take away what a run has just added. The files stay in the project folder.
 
 ## Good to know
 - A result goes to the project that started the run, even when another project is open.

@@ -40,7 +40,7 @@ const RunsWorkspace: React.FC<RunsWorkspaceProps> = ({ openProject }) => {
 
   return (
     <div className="studio-workspace app-page-scroll h-full overflow-y-auto px-6 py-6">
-      <ActionBar title="Runs" hint="Batches working in the background, in every project" />
+      <ActionBar title="Runs" hint="Work running in the background, in every project" />
       {!api && <EmptyState title="Runs need the desktop app." text="In the browser, a batch runs on its own page." />}
       {api && runs.length === 0 && <EmptyState title="No runs yet." text="Start a batch on the Concept, Storyboard or Filming page. It keeps going when you open another project." />}
       <div className="mt-6 space-y-4">
@@ -73,7 +73,7 @@ const RunsWorkspace: React.FC<RunsWorkspaceProps> = ({ openProject }) => {
                 <ul className="mt-3 space-y-1">
                   {run.jobs.map((job) => (
                     <li key={job.jobId} className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="text-fg">{run.type === 'concept' ? job.label : `Shot ${job.itemId}`}</span>
+                      <span className="text-fg">{run.type === 'concept' || run.type === 'autonomous' ? job.label : `Shot ${job.itemId}`}</span>
                       <span className="text-fg-muted">{JOB_STATUS[job.status] || job.status}{job.attempts > 1 ? ` · try ${job.attempts}` : ''}{job.error ? ` · ${job.error}` : ''}</span>
                       {['waiting', 'blocked', 'ready', 'submitting', 'submitted'].includes(job.status) && can.cancel && (
                         <button type="button" className="app-button app-secondary" onClick={() => void act('cancelJob', run.runId, job.jobId)}>Stop</button>

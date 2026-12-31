@@ -1,6 +1,6 @@
 # Plan 109: Background runs that stay with their project
 
-Status: In progress 2026-12-31. Batches run in the background (checked live with a stand-in provider); the Autonomous run is being built. Tracker: audit F-0009, F-0011; owner row L-44.
+Status: Built 2026-12-31 on branch feature/background-runs, not released. Checked live with a stand-in picture provider. Tracker: APP-1279, APP-1280; owner rows O-360, L-48; audit F-0009, F-0011.
 
 ## Goal
 
@@ -58,3 +58,11 @@ The owner wants to open the project of a running Autonomous run, watch it and ed
 - Every change is a three-way merge: what the run read, what it made, what is there now. Untouched values take the run's result. Values only the person changed stay. Values both changed keep the person's and store the run's as a choice (keep mine, use the generated one).
 - A change to an input of a later step holds that shot or step; other items go on. The person chooses to use the edit or keep the run's input. Old and new inputs are never mixed silently.
 - Pause finishes the sent request, keeps its result, then stops. Resume reads the project as it then is and lists what changed first.
+
+## Limits of what was built
+- Nothing runs after the editor is quit. A run shows Interrupted and sends nothing until Resume; a request sent without an answer is never sent again by itself. A provider job id is recorded only when one request is in flight.
+- The Season run of the Series page still works in the open editor (L-48).
+- A run window reads the app's settings as they are now; changing a setting during a run can change what it uses next.
+- The session item limit counts the editor's spending from when the run window started.
+- Undo in the editor can take away results a run has just added; the files stay.
+- Priority is in the model and scheduler; there is no control for it.
