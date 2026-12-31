@@ -123,7 +123,7 @@ import RunBanner from './components/RunBanner';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
-import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer } from './services/projectSafety';
+import { applyFolderChoice, decideClose, hasAddedWork, type CloseAnswer } from './services/projectSafety';
 import { REMOVED_NOTICE_KEY, chooseAction, confirmAction, dismissNoticesByKey, getPendingConfirmations, notify } from './services/appDialogs';
 import { setRunBudget, setSpendAsker, setSpendProject } from './services/spendGuard';
 import { PAID_PROJECT_TOOLS, gatePaidTool } from './mcp/paidApproval';
@@ -230,14 +230,12 @@ import {
     readProjectMetaFile,
     writeProjectMetaFile,
     deleteProjectMetaFile,
-    trashProjectFolder,
-    renameProjectFolder,
-    duplicateProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
     collectMediaIntoProject,
 } from './services/projectService';
+import { useRecentProjects } from './hooks/useRecentProjects';
 import { chooseRecentProjects, readSavedRecentProjects, writeSavedRecentProjects } from './services/recentProjectsStore';
 import {
     generateImageWithFlux,
@@ -3471,61 +3469,9 @@ ${recoveredPath}`, {
         if (recentProjectsReady) writeSavedRecentProjects(recentProjects);
     }, [recentProjects, recentProjectsReady]);
 
-    const upsertRecentProject = useCallback((entry: RecentProject) => {
-        setRecentProjects(prev => {
-            const existing = prev.find(item => item.path === entry.path);
-            const merged: RecentProject = {
-                ...existing,
-                ...entry,
-                lastSavedAt: entry.lastSavedAt ?? existing?.lastSavedAt ?? null,
-            };
-            const next = withRecentProject(prev, merged);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // `mode`: 'files' moves the project folder to the app's recovery folder; 'list' only forgets
-    // it here and leaves the folder untouched. The open project is closed first, so nothing
-    // autosaves back into a folder that is being removed.
     const closeProjectForDeleteRef = useRef<() => void>(() => undefined);
-    const handleDeleteRecentProject = useCallback(async (path: string, mode: 'files' | 'list' = 'files') => {
-        if (path === projectPathRef.current) closeProjectForDeleteRef.current();
-        if (mode === 'files') await trashProjectFolder(path);
-        setRecentProjects(prev => {
-            const next = prev.filter(item => item.path !== path);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // Patches the project's own stored title on disk (not just the local
-    // recentProjects cache) so the new name survives the next time it's
-    // opened. Only offered in the UI for projects other than the one
-    // currently open, to avoid the in-memory storyBible.title diverging from
-    // what's now on disk.
-    const handleRenameRecentProject = useCallback(async (path: string, name: string) => {
-        await renameProjectFolder(path, name);
-        setRecentProjects(prev => {
-            const next = prev.map(item => item.path === path ? { ...item, name } : item);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-    }, []);
-
-    // Copies a project folder next to the original (audit A-014) and lists the copy. The copy is not opened.
-    const handleDuplicateRecentProject = useCallback(async (path: string) => {
-        const copy = await duplicateProjectFolder(path);
-        const now = new Date().toISOString();
-        setRecentProjects(prev => {
-            const source = prev.find(item => item.path === path);
-            const entry: RecentProject = { path: copy.path, name: copy.name, lastOpened: now, lastSavedAt: source?.lastSavedAt ?? null, projectGroup: source?.projectGroup, projectSubgroup: source?.projectSubgroup };
-            const next = withRecentProject(prev, entry);
-            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
-            return next;
-        });
-        return copy.name;
-    }, []);
+    const openPathForDeleteRef = useRef<() => string | null>(() => null);
+    const { upsertRecentProject, handleDeleteRecentProject, handleRenameRecentProject, handleDuplicateRecentProject } = useRecentProjects(setRecentProjects, openPathForDeleteRef, closeProjectForDeleteRef);
 
     const refreshProjectFileMtime = useCallback(async (folderOverride?: string) => {
         const target = folderOverride || projectPath;
@@ -8588,6 +8534,7 @@ It may have been moved or deleted.`);
     const closeProjectRef = useRef(handleCloseProject);
     closeProjectRef.current = handleCloseProject;
     closeProjectForDeleteRef.current = handleCloseProject;
+    openPathForDeleteRef.current = () => projectPathRef.current;
     const resetReferencesRef = useRef(resetReferences);
     resetReferencesRef.current = resetReferences;
     const resetMediaItemsRef = useRef(resetMediaItems);
