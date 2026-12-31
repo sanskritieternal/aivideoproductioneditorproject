@@ -1,0 +1,14 @@
+// Plan 109: the Runs page offers only what makes sense for a run's state.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runActions, runProgress, runTitle, type RunView } from './runView.ts';
+
+const run = (status: string, ...jobs: string[]): RunView => ({ runId: 'r', projectPath: 'C:\\Films\\Kites\\', projectName: '', type: 'filming', status, createdAt: 0, jobs: jobs.map((state, i) => ({ jobId: `${i}`, itemId: `${i}`, label: `${i}`, status: state, attempts: 1 })) });
+
+test('buttons follow the state; an unknown outcome is its own retry', () => {
+  assert.deepEqual(runActions(run('running', 'submitting')), { pause: true, resume: false, cancel: true, retry: false, retryUnknown: false, remove: false });
+  assert.deepEqual(runActions(run('interrupted', 'unknown')), { pause: false, resume: true, cancel: true, retry: false, retryUnknown: true, remove: true });
+  assert.equal(runActions(run('finished', 'failed', 'applied')).retry, true);
+  assert.equal(runProgress(run('running', 'applied', 'submitted', 'failed')), '1 of 3 done · 1 in progress · 1 failed');
+  assert.equal(runTitle(run('running')), 'Kites · Filming');
+});

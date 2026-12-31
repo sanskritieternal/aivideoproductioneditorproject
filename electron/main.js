@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage, Menu } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage, Menu, Tray } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -21,11 +21,13 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 let studioWindow = null;
+let revealStudio = () => {};
 // Every renderer-facing IPC handler, including handlers registered by modules,
 // must originate from the Studio main frame. Helper and provider windows are untrusted.
 require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents, (sender) => Boolean(runHost?.isWorker(sender)));
 app.on('second-instance', () => {
   if (!studioWindow || studioWindow.isDestroyed()) return createWindow();
+  revealStudio();
   if (studioWindow.isMinimized()) studioWindow.restore();
   studioWindow.show();
   studioWindow.focus();
@@ -117,6 +119,7 @@ const localAgents = require('./local-agents');
 const localOnly = require('./local-only');
 const { withProjectId } = require('./project-id');
 const { createRunHost } = require('./run-host');
+const { createRunClose } = require('./run-close');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
@@ -209,7 +212,30 @@ function createWindow() {
   ipcMain.removeAllListeners('app:stillClosing');
   ipcMain.on('app:stillClosing', () => quitCoordinator.keepWaiting());
   ipcMain.removeAllListeners('app:closeCancelled');
-  ipcMain.on('app:closeCancelled', () => quitCoordinator.cancel());
+  // Runs still working: ask whether they go on behind a tray icon (plan 109).
+  const runClose = createRunClose({
+    busy: () => Boolean(runHost?.engine.busy()),
+    ask: async () => {
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'question', buttons: ['Keep running in the background', 'Quit', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true,
+        message: 'Runs are still working.',
+        detail: 'Keep them running behind an icon near the clock, or quit. After quitting they show as interrupted, and nothing more is sent until you resume them.',
+      });
+      return ['keep', 'quit', 'cancel'][response] || 'cancel';
+    },
+    hide: () => win.hide(),
+    show: () => { if (!win.isDestroyed()) { win.show(); win.focus(); } },
+    close: () => { if (!win.isDestroyed()) win.close(); },
+    makeTray: ({ open, quit }) => {
+      const tray = new Tray(path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'));
+      tray.setToolTip('Video editor: runs are working');
+      tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open the editor', click: open }, { label: 'Quit', click: quit }]));
+      tray.on('click', open);
+      return tray;
+    },
+  });
+  revealStudio = runClose.reveal;
+  ipcMain.on('app:closeCancelled', () => { runClose.reset(); quitCoordinator.cancel(); });
   ipcMain.removeHandler('app:askClose');
   ipcMain.handle('app:askClose', async (_event, { message, detail }) => {
     const { response } = await dialog.showMessageBox(win, {
@@ -219,7 +245,7 @@ function createWindow() {
     return ['save', 'close', 'cancel'][response] || 'cancel';
   });
   win.on('close', (event) => {
-    if (!quitCoordinator.requestClose()) event.preventDefault();
+    if (runClose.intercept() || !quitCoordinator.requestClose()) event.preventDefault();
   });
 
   win.on('closed', () => {

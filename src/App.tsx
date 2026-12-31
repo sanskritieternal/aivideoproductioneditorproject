@@ -348,6 +348,7 @@ const AvatarWorkspace = lazy(() => import('./workspaces/AvatarWorkspace'));
 const AnalysisWorkspace = lazy(() => import('./workspaces/AnalysisWorkspace'));
 const ReviewWorkspace = lazy(() => import('./workspaces/ReviewWorkspace'));
 const RequestsWorkspace = lazy(() => import('./workspaces/RequestsWorkspace'));
+const RunsWorkspace = lazy(() => import('./workspaces/RunsWorkspace'));
 const CompositingWorkspace = lazy(() => import('./workspaces/CompositingWorkspace'));
 const DashboardWorkspace = lazy(() => import('./workspaces/DashboardWorkspace'));
 const ProjectsTableView = lazy(() => import('./workspaces/ProjectsTableView'));
@@ -10186,6 +10187,7 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
+            case 'RUNS': return <RunsWorkspace openProject={(folder) => { void handleLoadProject(folder); }} />;
             case 'DISTRIBUTION': return (
                 <DistributionWorkspace
                     recentProjects={recentProjects}

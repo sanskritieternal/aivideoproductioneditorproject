@@ -37,6 +37,7 @@ export type Workspace =
   | 'AI_ASSISTANT'
   | 'REVIEW'
   | 'REQUESTS'
+  | 'RUNS'
   | 'MOODBOARD'
   | 'BRAND_KIT'
   | 'PLUGINS'
