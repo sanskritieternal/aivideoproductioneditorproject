@@ -78,6 +78,27 @@ export const exportAutonomousOutput: AutonomousDeps['exportOutput'] = async ({ p
   await writeProjectMetaFile(outputDir, 'run_report.md', report);
 };
 
+/** The script folder is found in the project; it is asked for only when the project has neither shots nor script files. */
+export const prepareScriptFolders = async (paths: string[]): Promise<{ ready: string[]; links: Record<string, string> }> => {
+  const links = readLinks();
+  const ready: string[] = [];
+  const skipped: string[] = [];
+  for (const path of paths) {
+    if (!links[path]) {
+      const found = await resolveScriptFolder(path, projectFolderReader());
+      if (found) { ready.push(path); links[path] = found; writeLinks(links); continue; }
+      notify(`This project has no script yet. Choose its script folder:\n${path}`);
+      const picked = await selectProjectFolder();
+      if (!picked) { skipped.push(path); continue; }
+      links[path] = picked;
+      writeLinks(links);
+    }
+    ready.push(path);
+  }
+  if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
+  return { ready, links };
+};
+
 type RunnerRefs = {
   tools: AutonomousDeps['tools'];
   getState: AutonomousDeps['getState'];
@@ -104,23 +125,7 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   const run = useCallback(async (paths: string[]) => {
     setBusy(true);
     try {
-      // The script folder is found in the project; it is asked for only when the project has neither shots nor script files.
-      const links = readLinks();
-      const ready: string[] = [];
-      const skipped: string[] = [];
-      for (const path of paths) {
-        if (!links[path]) {
-          const found = await resolveScriptFolder(path, projectFolderReader());
-          if (found) { ready.push(path); links[path] = found; writeLinks(links); continue; }
-          notify(`This project has no script yet. Choose its script folder:\n${path}`);
-          const picked = await selectProjectFolder();
-          if (!picked) { skipped.push(path); continue; }
-          links[path] = picked;
-          writeLinks(links);
-        }
-        ready.push(path);
-      }
-      if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
+      const { ready } = await prepareScriptFolders(paths);
       if (!ready.length) return;
 
       // A run is already going: the new projects join its list and run after the ones before them.

@@ -1,6 +1,7 @@
 // What the Runs page says about a background run, and which buttons it offers (plan 109).
 export type RunJobView = { jobId: string; itemId: string; label: string; status: string; error?: string | null; attempts: number };
-export type RunView = { runId: string; projectPath: string; projectName: string; type: string; provider?: string; status: string; waitingReason?: string | null; createdAt: number; jobs: RunJobView[] };
+export type RunConflict = { id: string; label: string; mine: unknown; generated: unknown };
+export type RunView = { step?: string; conflicts?: RunConflict[]; changes?: Array<{ id: string; label: string; what: string }>; runId: string; projectPath: string; projectName: string; type: string; provider?: string; status: string; waitingReason?: string | null; createdAt: number; jobs: RunJobView[] };
 
 export const RUN_STATUS: Record<string, string> = {
   queued: 'Queued', running: 'Running', pausing: 'Pausing', paused: 'Paused', 'needs-you': 'Needs you', cancelling: 'Cancelling', cancelled: 'Cancelled', finished: 'Finished', interrupted: 'Interrupted',
@@ -13,6 +14,15 @@ const TYPE: Record<string, string> = { concept: 'Concept pictures', storyboard: 
 export const runTitle = (run: RunView): string => {
   const folder = run.projectPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || 'Project';
   return `${run.projectName || folder} · ${TYPE[run.type] || run.type}`;
+};
+
+/** One side of a choice, in a line. */
+export const valueText = (value: unknown): string => {
+  if (value === undefined || value === null || value === '') return 'nothing';
+  if (typeof value === 'string') return /^(file|media|https?|blob|data):/.test(value) ? value.split(/[\\/]/).pop()! : value.slice(0, 200);
+  if (typeof value !== 'object') return String(value);
+  const record = value as { name?: unknown; shot?: unknown; description?: unknown };
+  return String(record.name || record.description || (record.shot !== undefined ? `Shot ${record.shot}` : JSON.stringify(value))).slice(0, 200);
 };
 
 const DONE = ['produced', 'applied', 'review'];
@@ -41,4 +51,25 @@ export const runActions = (run: RunView) => {
     retryUnknown: has('unknown') && (over || ['paused', 'needs-you', 'interrupted'].includes(run.status)),
     remove: over || run.status === 'interrupted',
   };
+};
+
+const OVER = ['finished', 'cancelled'];
+/** The background Autonomous runs as the Projects page shows them: the newest run of each folder. */
+export const autonomousStates = (runs: RunView[]) => {
+  const newest = new Map<string, RunView>();
+  for (const run of runs) if (run.type === 'autonomous') newest.set(run.projectPath, run);
+  const states: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string; held?: boolean }> = {};
+  const live: RunView[] = [];
+  let done = false;
+  for (const [path, run] of newest) {
+    if (run.status === 'cancelled') continue;
+    if (run.status === 'finished') { states[path] = { status: 'done' }; done = true; continue; }
+    live.push(run);
+    if (run.status === 'queued') states[path] = { status: 'queued' };
+    else if (run.status === 'running' || run.status === 'pausing' || run.status === 'cancelling') states[path] = { status: 'running' };
+    else states[path] = { status: 'needs-you', error: run.waitingReason || (run.status === 'paused' ? 'Paused.' : 'Interrupted: press Resume.'), ...(run.status === 'paused' ? { held: true } : {}) };
+  }
+  const active = live.some((run) => ['queued', 'running', 'pausing', 'cancelling'].includes(run.status));
+  const status: 'running' | 'paused' | 'finished' = active ? 'running' : live.some((run) => !OVER.includes(run.status)) ? 'paused' : 'finished';
+  return { states, live, done, status, waitingReason: live.find((run) => run.status === 'needs-you')?.waitingReason || undefined };
 };

@@ -113,6 +113,8 @@ import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } fro
 import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
+import { useRemoteAutonomous } from './hooks/useRemoteAutonomous';
+import RunBanner from './components/RunBanner';
 import { hasRunningBatch, holdBatchesOf } from './hooks/useBatchRun';
 import { getConceptRun } from './services/conceptRun';
 import { getRunningShotKeys } from './services/shotRunControl';
@@ -3627,6 +3629,9 @@ ${recoveredPath}`, {
             // A project opened read-only (saved by a newer editor) has nothing of ours to save, so switching away asks nothing.
             if (!opts?.skipSaveCurrent && !(await settleUnsavedWork())) return;
             // Results that arrive from here until the new project is in place wait, so none lands between.
+            // A run result being put into this project finishes first; later ones wait until the new one is in place (plan 109).
+            await runBridge.idle?.();
+            runBridge.switching = true;
             late.hold();
             if (!opts?.skipSaveCurrent && projectPath && !projectNewerVersion) {
                 const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
@@ -3779,6 +3784,7 @@ ${recoveredPath}`, {
             const msg = e instanceof Error ? e.message : String(e);
             notify(`Project load failed: ${msg}`);
         } finally {
+            runBridge.switching = false;
             late.release();
             setIsProjectLoading(false);
             isHydratingRef.current = false;
@@ -8658,6 +8664,10 @@ It may have been moved or deleted.`);
         getState: () => projectAgentStateRef.current as ProjectAgentState,
     }));
 
+    // With the desktop app the Projects page starts runs in the background, so their project can be opened and edited (plan 109).
+    const remoteAutonomous = useRemoteAutonomous(() => projectAgentStateRef.current?.projectPath || null);
+    const inBackground = Boolean((window as any).electron?.runs);
+
     useBackgroundRuns({
         projectPath, shotPrompts, references, mediaItems, usageLedger, setShotPrompts, setReferences, setMediaItems, setUsageLedger,
         save: async () => Boolean(await saveProjectAt(undefined, { throwOnError: false })),
@@ -10001,7 +10011,7 @@ It may have been moved or deleted.`);
                         setStoryBible={ownedSetters.setStoryBible}
                         projectPath={projectPath}
                         projectName={projectName}
-                        onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
+                        onRunAutonomous={(paths) => { void (inBackground ? remoteAutonomous.run(paths) : autonomousRun.run(paths)); }}
                         onSendPicturesToUpscale={sendPicturesToUpscale}
                         projectSync={projectSync}
                         setProjectSync={setProjectSync}
@@ -10214,9 +10224,9 @@ Or add the new clips after the last one?`,
                     onDuplicateProject={handleDuplicateRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
                     onCreateNewProject={handleCreateNewProject}
-                    onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
-                    autonomousState={autonomousRun.projectStates}
-                    autonomousControl={autonomousRun.snapshot ? {
+                    onRunAutonomous={(paths) => { void (inBackground ? remoteAutonomous.run(paths) : autonomousRun.run(paths)); }}
+                    autonomousState={inBackground && !autonomousRun.snapshot ? remoteAutonomous.projectStates : autonomousRun.projectStates}
+                    autonomousControl={inBackground && !autonomousRun.snapshot && remoteAutonomous.control ? { ...remoteAutonomous.control, onRelink: autonomousRun.relinkScriptFolder } : autonomousRun.snapshot ? {
                         status: autonomousRun.snapshot.status,
                         pauseReason: autonomousRun.holdReason || autonomousRun.snapshot.pauseReason,
                         waiting: runState(autonomousRun.snapshot.status, autonomousRun.holdReason) === 'waiting',
@@ -11063,6 +11073,7 @@ Or add the new clips after the last one?`,
                             onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
                             onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
                         >
+                            {!showSettings && activeWorkspace !== 'RUNS' && <RunBanner projectPath={projectPath} />}
                             <Suspense fallback={<div className="pk-empty" role="status" aria-live="polite">Opening page…</div>}>
                                 {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                             </Suspense>

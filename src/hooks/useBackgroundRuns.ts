@@ -131,7 +131,8 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     ));
     // One change to a project at a time.
     let chain: Promise<unknown> = Promise.resolve();
-    const serial = <T,>(work: () => Promise<T>): Promise<T> => { const next = chain.then(work); chain = next.catch(() => {}); return next; };
+    const serial = <T,>(work: () => Promise<T>): Promise<T> => { const next = chain.then(async () => { while (runBridge.switching) await new Promise((resolve) => setTimeout(resolve, 100)); return work(); }); chain = next.catch(() => {}); return next; };
+    runBridge.idle = () => (runBridge.switching ? Promise.resolve() : chain);
     const isOpen = (folder: string) => samePath(latest.current.projectPath, folder);
     const read = async (folder: string) => (isOpen(folder) ? latest.current.parts() : savedParts(folder));
     /** Puts changed parts into the project: on screen and saved when it is open, else into its saved copy. */
@@ -190,6 +191,6 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     const sendLanes = () => api.setLanes({ image: getGenerationLanesFor('image'), video: getGenerationLanesFor('video') });
     sendLanes();
     const unlanes = subscribeGenerationLanes(sendLanes);
-    return () => { unask(); unchanged(); unlanes(); unspent(); runBridge.save = null; };
+    return () => { unask(); unchanged(); unlanes(); unspent(); runBridge.save = null; runBridge.idle = null; };
   }, []);
 };
