@@ -67,7 +67,7 @@ const RunsWorkspace: React.FC<RunsWorkspaceProps> = ({ openProject }) => {
                 {can.cancel && <button type="button" className="app-button app-secondary" onClick={() => void cancel(run)}>Cancel…</button>}
                 {can.remove && <button type="button" className="app-button app-secondary" onClick={() => void act('remove', run.runId)}>Remove from list</button>}
                 <button type="button" className="app-button app-secondary" onClick={() => openProject(run.projectPath)}>Open project</button>
-                <button type="button" className="app-button app-secondary" aria-expanded={open === run.runId} onClick={() => setOpen(open === run.runId ? null : run.runId)}>Items</button>
+                {run.type !== 'autonomous' && <button type="button" className="app-button app-secondary" aria-expanded={open === run.runId} onClick={() => setOpen(open === run.runId ? null : run.runId)}>Items</button>}
               </div>
               {open === run.runId && (
                 <ul className="mt-3 space-y-1">

@@ -27,6 +27,8 @@ export const valueText = (value: unknown): string => {
 
 const DONE = ['produced', 'applied', 'review'];
 export const runProgress = (run: RunView): string => {
+  // A whole project is one long job: its step says more than a count of one.
+  if (run.type === 'autonomous') return run.step || 'Autonomous steps';
   const count = (...states: string[]) => run.jobs.filter((job) => states.includes(job.status)).length;
   return [
     `${count(...DONE)} of ${run.jobs.length} done`,
@@ -46,7 +48,8 @@ export const runActions = (run: RunView) => {
     pause: run.status === 'queued' || run.status === 'running',
     resume: ['paused', 'needs-you', 'interrupted', 'pausing'].includes(run.status),
     cancel: !over && run.status !== 'cancelling',
-    retry: (over || ['paused', 'needs-you', 'interrupted'].includes(run.status)) && has('failed', 'cancelled', 'blocked'),
+    // A waiting Autonomous run goes on with Resume, which makes only what is missing.
+    retry: run.type !== 'autonomous' && (over || ['paused', 'needs-you', 'interrupted'].includes(run.status)) && has('failed', 'cancelled', 'blocked'),
     /** Sends again what may already have been made and charged, so it is asked about first. */
     retryUnknown: has('unknown') && (over || ['paused', 'needs-you', 'interrupted'].includes(run.status)),
     remove: over || run.status === 'interrupted',
