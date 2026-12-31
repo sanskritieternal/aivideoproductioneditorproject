@@ -30,8 +30,10 @@ export const createQualityPasses = (scene: THREE.Scene, camera: THREE.Camera, wi
       ssao.enabled = true;
       ssao.camera = lens;
       ssao.kernelRadius = settings.aoKernelRadius;
-      ssao.minDistance = settings.aoMinDistance;
-      ssao.maxDistance = settings.aoMaxDistance;
+      // The shader compares depths as a share of the near-to-far range.
+      const range = lens.far - lens.near;
+      ssao.minDistance = settings.aoMinDistance / range;
+      ssao.maxDistance = settings.aoMaxDistance / range;
       const uniforms = ssao.ssaoMaterial.uniforms;
       uniforms.cameraNear.value = lens.near;
       uniforms.cameraFar.value = lens.far;

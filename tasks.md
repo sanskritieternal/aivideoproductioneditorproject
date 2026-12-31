@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 45 |
 | Owner list (O-, L-) | 140 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1136 (listed at the end) |
+| Completed or closed tracker rows | 1137 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -224,7 +224,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
 | O-361 | Open | Say when to push, merge and release the branch `feature/season-background` (L-45, L-46, L-48 and most of L-47) | Nothing on it is pushed or released |
-| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, a real project made in the old Classic tab (opens, saves, copy in `history/re… | No paid call was made and no real project was opened; merge branch `claude/wizardly-meitner-755f5d` into `feature/seaso… |
+| O-362 | Open | Check the folded Set Design with your keys and your own set before release: one AI Director instruction, one AI blockout, and one of your own projects made in the old Classic tab | No paid call was made. A set made by the old version in a test copy opens with nothing lost (APP-1305); merge branch `c… |
 
 ## 3. Plans in future-improvements/
 
@@ -328,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1136 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1137 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -744,6 +744,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1302 | Completed | Plan 110 stage 3: the newer Set Design Camera tab has the camera move (presets, keyframes, settings, play, record, copy path), the storyboa… |
 | APP-1303 | Completed | Plan 110 stage 4: the newer Set Design tabs have the AI Director, AI blockout (4 engines), a button to the World page instead of the World… |
 | APP-1304 | Completed | Plan 110 stage 5: the Set Design Classic tab is removed; the newer Layout, Camera, Lighting and Assets tabs have its tools. Agents can no l… |
+| APP-1305 | Completed | Set Design: cinematic and final quality showed no ambient occlusion (the limits were a share of the camera depth range, so under several me… |
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
