@@ -1,4 +1,5 @@
 
+import { copyCardFor, nameTaken } from './services/reuseCard';
 import { modelMayApprove, userMessageSerial } from './services/agentCall';
 import { forgetKept } from './services/pageDrafts';
 import { storageKeyFor } from './workspaces/fusion-shared/compPersist';
@@ -5788,6 +5789,19 @@ It may have been moved or deleted.`);
         });
     };
 
+    /** A card (with outfits, voice and locks) or a media file of another project, copied into the open one. */
+    const addLibraryAssetToProject = async (asset: LibraryAsset & { card?: ReferenceItem }) => {
+        if (!asset.card) {
+            await handleImportLibraryAsset(asset, { collectToProject: Boolean(projectPath && window.electron?.project) });
+            notify(`${asset.name || 'The file'} is in this project now.`, { tone: 'success' });
+            return;
+        }
+        const card = asset.card;
+        if (nameTaken(references, card) && !(await confirmAction(`This project already has "${card.name}". Add the one from ${asset.projectName} as a second card?`, { title: 'Name already used', confirmLabel: 'Add a second card' }))) return;
+        setReferences((previous) => [...previous, copyCardFor(previous, card, `ref-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`)]);
+        notify(projectPath ? `${card.name} is in this project now. Its files are copied into the project folder with the next save.` : `${card.name} is in this project now. Save the project to copy its files into the project folder.`, { tone: 'success' });
+    };
+
     const handleSmartFill = () => {
         const describeGapClip = (clip: TimelineClip | null, fallback: string) => {
             if (!clip) return fallback;
@@ -10235,6 +10249,7 @@ Or add the new clips after the last one?`,
                     references={references}
                     shotPrompts={shotPrompts}
                     recentProjects={recentProjects}
+                    onAddToProject={(asset) => { void addLibraryAssetToProject(asset); }}
                     onEditImage={(asset) => {
                         if (!asset.url) return;
                         setPhotoSeedImage(asset.url);
