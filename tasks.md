@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 44 |
 | Owner list (O-, L-) | 143 |
-| Plans in future-improvements/ | 11 of 91 |
+| Plans in future-improvements/ | 12 of 92 |
 | Completed or closed tracker rows | 1117 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -253,6 +253,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [106-design-audit-98-findings.md](future-improvements/106-design-audit-98-findings.md) Plan 106: design audit, 98 findings | Open | In progress. The owner said on 2026-12-23 to start, with one agent (O-333). |
 | [107-more-text-and-picture-check-models.md](future-improvements/107-more-text-and-picture-check-models.md) Plan 107: one place to choose models, and more models for text and picture chec… | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/models-in-one-place (stages 1 to 5c's registry; stage 6, the live checks with the owner's keys, is not done: see tracker/OWNER_TODO.md). Candidate CLIs are not added… |
 | [108-series-universe-and-continuity.md](future-improvements/108-series-universe-and-continuity.md) Plan 108: Series (universe, parts, story so far, setup, production loop) | Built or merged (check the file for leftovers) | Built 2026-12-26 on branch claude/plan108-series (all 16 stages). Unit-tested; the list, Setup, World and timeline were opened in the browser pane; panels of stages 3 to 12 are type-checked only; at… |
+| [109-background-runs.md](future-improvements/109-background-runs.md) Plan 109: Background runs that stay with their project | Open | Proposed 2026-12-31. Architecture read from the code; nothing built yet. Waiting for the owner's answers. Tracker: audit F-0009, F-0011; owner row L-44. |
 | [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
 | [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
