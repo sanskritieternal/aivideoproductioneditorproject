@@ -23,7 +23,7 @@ if (!app.requestSingleInstanceLock()) {
 let studioWindow = null;
 // Every renderer-facing IPC handler, including handlers registered by modules,
 // must originate from the Studio main frame. Helper and provider windows are untrusted.
-require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents);
+require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents, (sender) => Boolean(runHost?.isWorker(sender)));
 app.on('second-instance', () => {
   if (!studioWindow || studioWindow.isDestroyed()) return createWindow();
   if (studioWindow.isMinimized()) studioWindow.restore();
@@ -162,6 +162,7 @@ const createWorkerWindow = (runId) => {
   url.search = `?run=${runId}`;
   url.hash = '';
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
   void win.loadURL(url.toString()).catch((error) => writeDiagnostics(`run window: ${error.message}`));
   return win;
 };
@@ -1489,7 +1490,9 @@ ipcMain.handle('comfyui:clearLogs', async () => {
 });
 
 ipcMain.handle('networkProxy:config', (event) => {
-  if (!studioWindow || event.sender !== studioWindow.webContents || event.senderFrame !== studioWindow.webContents.mainFrame || !secureNetworkProxy) {
+  const trustedFrame = (studioWindow && event.sender === studioWindow.webContents && event.senderFrame === studioWindow.webContents.mainFrame)
+    || (fromRunWindow(event) && event.senderFrame === event.sender.mainFrame);
+  if (!trustedFrame || !secureNetworkProxy) {
     throw new Error('Desktop request bridge is unavailable to this frame.');
   }
   return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
@@ -1517,7 +1520,7 @@ const saveApprovedHosts = () => {
 const fromStudioFrame = (event) => Boolean(studioWindow && event.sender === studioWindow.webContents && event.senderFrame === studioWindow.webContents.mainFrame);
 
 ipcMain.handle('networkProxy:approvedHosts', (event) => {
-  if (!fromStudioFrame(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
+  if (!fromStudioFrame(event) && !fromRunWindow(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
   return { hosts: listApprovedHosts() };
 });
 

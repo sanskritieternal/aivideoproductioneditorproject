@@ -299,7 +299,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         projectPath: current.projectKey, type: current.page, provider: current.provider,
         items: queue.map((id) => {
           const upstream = current.dependsOn?.(id);
-          return { itemId: id, label: target.labelOf(id), dependsOn: upstream && queue.includes(upstream) ? upstream : undefined };
+          return { itemId: id, shotId: runBridge.shotIdOf(current.page, id), label: target.labelOf(id), dependsOn: upstream && queue.includes(upstream) ? upstream : undefined };
         }),
       }, mode, settings.onChange!, (message) => notify(`${current.title} did not start: ${message}`, { tone: 'warning' }))
       : createBatchRun(settings);

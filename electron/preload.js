@@ -487,5 +487,9 @@ const api = {
   },
 };
 
-if (isRunWindow) delete api.studioConnect;
+if (isRunWindow) {
+  // Without this the run window registers as the window agent tools act in.
+  delete api.studioTools;
+  delete api.studioConnect;
+}
 contextBridge.exposeInMainWorld('electron', api);

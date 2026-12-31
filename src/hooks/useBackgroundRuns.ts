@@ -52,7 +52,7 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     if (runBridge.isWorker) {
       const trap = createQuestionTrap();
       const inFlight = new Set<string>();
-      const ready = api.workerInfo().then((info: any) => ({ info, worker: createRunWorker({ openProject: (folder) => latest.current.openProject(folder), showPage: (page) => latest.current.showPage(page), records, update }, info, trap) }));
+      const ready = api.workerInfo().then((info: any) => ({ info, worker: createRunWorker({ openProject: (folder) => latest.current.openProject(folder), projectPath: () => latest.current.projectPath, showPage: (page) => latest.current.showPage(page), records, update }, info, trap) }));
       const unkept = onJobKept((job) => { if (inFlight.size) api.reportRequest({ provider: job.provider, id: job.requestId }); });
       const unexecute = api.onExecute(async ({ callId, jobId, itemId }: { callId: number; jobId: string; itemId: string }) => {
         inFlight.add(jobId);
@@ -69,6 +69,7 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
     }
 
     runBridge.save = () => latest.current.save();
+    runBridge.shotIdOf = (page, itemId) => (page === 'concept' ? undefined : latest.current.shotPrompts.find((shot) => String(shot.shot) === itemId)?.shotId);
     const open = (): OpenProject => ({
       path: latest.current.projectPath,
       records: (list) => records()[list] as any[],

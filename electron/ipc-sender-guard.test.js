@@ -25,3 +25,14 @@ test('IPC handlers accept only the Studio main frame', async () => {
   listeners.get('reply')(subframe);
   assert.equal(eventCount, 1);
 });
+
+test('a background run window is trusted on its own main frame only', () => {
+  const handlers = {};
+  const ipcMain = { handle: (channel, handler) => { handlers[channel] = handler; }, on: () => {} };
+  const run = { mainFrame: {} };
+  require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => null, (sender) => sender === run);
+  ipcMain.handle('x', () => 'ok');
+  assert.equal(handlers.x({ sender: run, senderFrame: run.mainFrame }), 'ok');
+  assert.throws(() => handlers.x({ sender: run, senderFrame: {} }), /not from the Studio/);
+  assert.throws(() => handlers.x({ sender: { mainFrame: null }, senderFrame: null }), /not from the Studio/);
+});

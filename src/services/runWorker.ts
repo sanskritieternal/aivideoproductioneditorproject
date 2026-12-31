@@ -5,6 +5,7 @@ import { isRateLimitFailure, isTransientFailure } from './batchRun.ts';
 import { answerConfirmation, subscribeDialogs } from './appDialogs';
 import { setSpendAsker } from './spendGuard';
 import { toFileUrl, writeProjectBinaryFile } from './projectService';
+import { samePath } from './runEditor.ts';
 import { mergeRun, recordKey, recordLabel, type RunOutput } from './runMerge.ts';
 export type { RunOutput };
 
@@ -14,6 +15,7 @@ export type RunInfo = { runId: string; type: 'concept' | 'storyboard' | 'filming
 
 export type RunWorkerHost = {
   openProject: (folder: string) => Promise<boolean>;
+  projectPath: () => string | null;
   showPage: (page: RunInfo['type']) => Promise<void>;
   records: () => RunRecords;
   update: (list: 'shotPrompts' | 'references', change: (records: any[]) => any[]) => void;
@@ -75,6 +77,9 @@ export const createRunWorker = (host: RunWorkerHost, info: RunInfo, trap: { take
   return {
     execute: async (job: { jobId: string; itemId: string }): Promise<{ ok: boolean; outputs?: RunOutput[]; error?: string; needsYou?: boolean }> => {
       await open();
+      const own = () => samePath(host.projectPath(), info.projectPath);
+      const moved = { ok: false, error: 'The run window no longer has its own project open, so nothing from it was used.' };
+      if (!own()) return moved;
       const list = LIST_OF[info.type];
       const before = find(list, job.itemId);
       if (!before) return { ok: false, error: 'This item is no longer in the project.' };
@@ -104,6 +109,7 @@ export const createRunWorker = (host: RunWorkerHost, info: RunInfo, trap: { take
         const written = await writeProjectBinaryFile(info.projectPath, path, new Uint8Array(await blob.arrayBuffer()));
         return toFileUrl(info.projectPath, typeof written === 'string' ? written : path);
       };
+      if (!own()) return moved;
       const now = host.records();
       const saved = new Map<string, string>();
       const after = await keepMedia(find(list, job.itemId), save, '', saved);
