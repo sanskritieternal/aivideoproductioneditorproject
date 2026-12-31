@@ -158,9 +158,9 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     const updateBoard = useCallback((updater: (prev: CategorizedMoodboard) => CategorizedMoodboard) => {
         setStoryBible((prev) => ({
             ...prev,
-            categorizedMoodboard: updater(prev.categorizedMoodboard || createDefaultCategorizedMoodboard()),
+            categorizedMoodboard: updater(prev.categorizedMoodboard || board),
         }));
-    }, [setStoryBible]);
+    }, [setStoryBible, board]);
 
     useEffect(() => {
         if (board.categories.some((cat) => cat.id === selectedCategoryId)) return;

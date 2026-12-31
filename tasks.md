@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 44 |
-| Owner list (O-, L-) | 142 |
+| Owner list (O-, L-) | 143 |
 | Plans in future-improvements/ | 11 of 91 |
-| Completed or closed tracker rows | 1114 (listed at the end) |
+| Completed or closed tracker rows | 1117 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -216,6 +216,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-44 | Open | Keep jobs running in the background for a project you have left (step two of the project switching work) | Its own work package: batches and the Autonomous run carry on for the old project while you work in another. |
 | L-45 | Open | Merge the two script file readers and the shot size and camera word lists (audit WP-40) | Compare both readers on your real PDFs first; the same file may split differently |
 | L-46 | Open | Run the assistant's work in the background, apart from its panel, with each turn saved and undoable (audit WP-41, step 3) | You chose to do it later; Stop, the step limit and the record of steps are done |
+| L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | You chose only the three faults for now; do the merges first, App.tsx last |
 | O-358 | Open | Try the small tool list with two agent programs (for example Claude Code and Codex) before a release | Agent programs differ; only unit-tested here |
 | O-359 | Open | Try the large view and compare window (audit WP-42) and say what to change in the layout | The package is done when you have tried it and agreed |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
@@ -327,7 +328,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1114 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1117 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -719,6 +720,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1273 | Completed | The Error log did not say whether a failed step cost money |
 | APP-1274 | Completed | No way to see, compare or bring back an earlier script or shot list |
 | APP-1275 | Completed | Assets of another project could not be added to the open one, and the button Open in Edit opened Compositing |
+| APP-1276 | Completed | Older Moodboard pictures vanished from the board after the first edit |
+| APP-1277 | Completed | Node Studio and Natron setups were lost on leaving the tool or page |
+| APP-1278 | Completed | Node Studio always keyed out green, and its preview differed from Render Still |
 | APP-128 | Completed | VEO Studio selected, but Gemini is still called (review, embedding, narrator voice) and its failures are not shown |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |

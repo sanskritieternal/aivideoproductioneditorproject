@@ -10483,6 +10483,8 @@ Or add the new clips after the last one?`,
                     onConsumeSeed={() => setCompositingSeedVideo(null)}
                     currentProjectPath={projectPath}
                     compositionsExtra={mcpExtras.compositions}
+                    graphsExtra={mcpExtras.compositingGraphs}
+                    onGraphsChange={(change) => setMcpExtras(prev => ({ ...prev, compositingGraphs: change(prev.compositingGraphs) }))}
                     onCompositionsChange={(store) => setMcpExtras(prev => ({ ...prev, compositions: store }))}
                 />
             );

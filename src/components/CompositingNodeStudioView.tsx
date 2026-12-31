@@ -1,3 +1,4 @@
+import { useSavedField, type ChangePageStore } from '../services/savedPageState';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNodeStudioLiveCommands, type NodeStudioLiveProps } from '../workspaces/fusion-shared/useNodeStudioLiveCommands';
 import ReactFlow, { Background, Controls, Handle, MiniMap, Position } from 'reactflow';
@@ -29,6 +30,8 @@ import {
 } from '../utils/natronCompositorGraph';
 
 type CompositingNodeStudioViewProps = {
+  saved?: unknown;
+  onSave?: ChangePageStore;
   mediaItems: MediaItem[];
   onAddGeneratedMedia: (item: MediaItem) => void;
 };
@@ -364,34 +367,30 @@ const drawInpaintOverlay = (ctx: CanvasRenderingContext2D, width: number, height
   ctx.restore();
 };
 
-const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ mediaItems, onAddGeneratedMedia }) => {
+const NO_EFFECTS: Array<NodeStudioEffect & { instanceId: string }> = [];
+const NO_AI_NODES: Record<string, AiNodeSettings> = {};
+
+const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ mediaItems, onAddGeneratedMedia, saved, onSave }) => {
   const imageMediaItems = useMemo(() => mediaItems.filter((item) => item.type === 'image'), [mediaItems]);
   const videoMediaItems = useMemo(() => mediaItems.filter((item) => item.type === 'video'), [mediaItems]);
-  const defaultsAppliedRef = useRef(false);
   const effectInstanceCounterRef = useRef(0);
-  const [graph, setGraph] = useState<NatronCompositorGraph>(() => createNatronCompositeTemplate());
+  // The graph, the added nodes and the AI prompts are kept with the project (audit F-0148). The green keyer is off
+  // until it is switched on (audit F-0150).
+  const template = useMemo(() => updateNatronNode(createNatronCompositeTemplate({ backgroundMediaId: imageMediaItems[0]?.id || '', foregroundMediaId: imageMediaItems[1]?.id || '' }), 'keyer-fg', { disabled: true }), [imageMediaItems]);
+  const [graph, setGraph] = useSavedField<NatronCompositorGraph>(saved, 'studioGraph', template, onSave);
   const [selectedNodeId, setSelectedNodeId] = useState('viewer-1');
-  const [addedEffects, setAddedEffects] = useState<Array<NodeStudioEffect & { instanceId: string }>>([]);
+  const [addedEffects, setAddedEffects] = useSavedField<Array<NodeStudioEffect & { instanceId: string }>>(saved, 'studioEffects', NO_EFFECTS, onSave);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState(36);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
   const [renderResult, setRenderResult] = useState<MediaItem | null>(null);
-  const [aiNodeSettings, setAiNodeSettings] = useState<Record<string, AiNodeSettings>>({});
+  const [aiNodeSettings, setAiNodeSettings] = useSavedField<Record<string, AiNodeSettings>>(saved, 'studioAiNodes', NO_AI_NODES, onSave);
   const [paletteViewMode, setPaletteViewMode] = useState<NodeStudioPaletteViewMode>('gallery');
   const [paletteWidth, setPaletteWidth] = useState(NODE_STUDIO_PANEL_LIMITS.palette.default);
   const [inspectorWidth, setInspectorWidth] = useState(NODE_STUDIO_PANEL_LIMITS.inspector.default);
   const [graphHeight, setGraphHeight] = useState(NODE_STUDIO_GRAPH_HEIGHT_LIMITS.default);
-
-  useEffect(() => {
-    if (defaultsAppliedRef.current || imageMediaItems.length === 0) return;
-    defaultsAppliedRef.current = true;
-    setGraph(createNatronCompositeTemplate({
-      backgroundMediaId: imageMediaItems[0]?.id || '',
-      foregroundMediaId: imageMediaItems[1]?.id || '',
-    }));
-  }, [imageMediaItems]);
 
   const settings = useMemo(() => deriveNatronCompositeSettings(graph), [graph]);
   const selectedBackground = imageMediaItems.find((item) => item.id === settings.backgroundMediaId) || null;
@@ -399,12 +398,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
   const selectedNode = graph.nodes.find((node) => node.id === selectedNodeId) || null;
   const selectedEffect = addedEffects.find((effect) => effect.instanceId === selectedEffectId) || null;
   const previewPlan = useMemo(() => deriveNodeStudioPreviewPlan(addedEffects), [addedEffects]);
-  const mixBlendMode = textForBlendMode(settings.blendMode) as React.CSSProperties['mixBlendMode'];
   const foregroundOpacity = Math.max(0, Math.min(1, settings.opacity * previewPlan.foregroundOpacityMultiplier));
-  const foregroundFilter = [
-    previewPlan.foregroundFilter === 'none' ? '' : previewPlan.foregroundFilter,
-    previewPlan.glowEnabled ? 'drop-shadow(0 0 18px rgba(125, 211, 252, 0.72))' : '',
-  ].filter(Boolean).join(' ') || undefined;
   const aiNodes = addedEffects.filter((effect) => effect.kind === 'ai');
 
   useEffect(() => {
@@ -499,23 +493,18 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     setGraphHeight(NODE_STUDIO_GRAPH_HEIGHT_LIMITS.default);
   };
 
-  const renderViewerStill = async () => {
-    if (!selectedBackground) {
-      setRenderStatus('Choose a Read B background image before rendering.');
-      return;
-    }
-
-    setIsRendering(true);
-    setRenderStatus('Rendering Node Studio viewer...');
-    try {
+  /** Draws the composite. The viewer and Render Still both use it, so what is shown is what is written (audit F-0150). */
+  const composeViewer = async (canvas: HTMLCanvasElement) => {
+      if (!selectedBackground) return;
       const background = await loadCanvasImage(selectedBackground.url);
-      const canvas = document.createElement('canvas');
       canvas.width = background.naturalWidth || background.width;
       canvas.height = background.naturalHeight || background.height;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas not available.');
 
+      ctx.filter = previewPlan.backgroundFilter === 'none' ? 'none' : previewPlan.backgroundFilter;
       ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
+      ctx.filter = 'none';
 
       if (!settings.mergeDisabled && selectedForeground) {
         const foreground = await loadCanvasImage(selectedForeground.url);
@@ -550,6 +539,36 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
       drawDeterministicGrain(ctx, canvas.width, canvas.height, previewPlan.noiseOpacity);
       if (previewPlan.flareEnabled) drawLensFlare(ctx, canvas.width, canvas.height);
       if (previewPlan.inpaintOverlay) drawInpaintOverlay(ctx, canvas.width, canvas.height);
+  };
+
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    // Drawn aside and copied over, so an older drawing that finishes late does not replace a newer one.
+    const timer = window.setTimeout(() => {
+      const drawn = document.createElement('canvas');
+      void composeViewer(drawn).then(() => {
+        const shown = previewCanvasRef.current;
+        if (cancelled || !shown || !drawn.width) return;
+        shown.width = drawn.width;
+        shown.height = drawn.height;
+        shown.getContext('2d')?.drawImage(drawn, 0, 0);
+      }).catch((error) => { if (!cancelled) setRenderStatus(error instanceof Error ? error.message : 'The viewer could not be drawn.'); });
+    }, 150);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [selectedBackground?.url, selectedForeground?.url, graph, addedEffects]);
+
+  const renderViewerStill = async () => {
+    if (!selectedBackground) {
+      setRenderStatus('Choose a Read B background image before rendering.');
+      return;
+    }
+
+    setIsRendering(true);
+    setRenderStatus('Rendering Node Studio viewer...');
+    try {
+      const canvas = document.createElement('canvas');
+      await composeViewer(canvas);
 
       const now = Date.now();
       const summary = buildNodeStudioRenderSummary({
@@ -736,6 +755,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
       return (
         <div className="space-y-3">
           <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Keyer</div>
+          <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={settings.keyer.enabled} onChange={(event) => updateNode('keyer-fg', { disabled: !event.target.checked })} /> Remove the key colour</label>
           <input
             type="color"
             value={String(selectedNode.params.keyColor || '#00ff00')}
@@ -972,84 +992,15 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_340px]">
           <div className="relative aspect-video overflow-hidden rounded-lg border border-fg/10 bg-black">
             {selectedBackground ? (
-              <img
-                src={selectedBackground.url}
-                alt="Composite background"
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{ filter: previewPlan.backgroundFilter === 'none' ? undefined : previewPlan.backgroundFilter }}
-              />
+              <canvas ref={previewCanvasRef} aria-label="Composite viewer" className="absolute inset-0 h-full w-full object-contain" />
             ) : (
               <div className="absolute inset-0 grid place-items-center text-sm text-fg-subtle">No Read B plate selected</div>
-            )}
-            {selectedForeground && (
-              <img
-                src={selectedForeground.url}
-                alt="Composite foreground"
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{
-                  opacity: foregroundOpacity,
-                  mixBlendMode,
-                  filter: foregroundFilter,
-                  transform: `translate(${settings.transform.translateX / 8}px, ${settings.transform.translateY / 8}px) scale(${settings.transform.scale}) rotate(${settings.transform.rotation}deg)`,
-                }}
-              />
-            )}
-            {previewPlan.matteOverlay && (
-              <div className="pointer-events-none absolute inset-[9%] rounded-lg border border-success/80 bg-success/[0.06] shadow-[0_0_24px_rgba(132,204,22,0.28)]">
-                <div className="absolute -top-6 left-0 rounded bg-success/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-success">
-                  Matte
-                </div>
-              </div>
-            )}
-            {previewPlan.motionOverlay && (
-              <div className="pointer-events-none absolute inset-0">
-                <div className="absolute left-[31%] top-[36%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
-                <div className="absolute left-[58%] top-[52%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
-                <div className="absolute left-[31%] top-[36%] h-px w-[27%] origin-left rotate-[22deg] bg-warn-fill/70" />
-              </div>
             )}
             {previewPlan.aiLayerOverlay && (
               <div className="pointer-events-none absolute right-3 top-12 w-44 rounded border border-accent/30 bg-accent-fill/70 p-2 text-[10px] text-accent shadow-[0_0_22px_rgba(34,211,238,0.18)]">
                 <div className="uppercase tracking-[0.18em] text-accent">AI Layer</div>
                 <div className="mt-1 text-accent">{aiNodes.length} node{aiNodes.length === 1 ? '' : 's'} staged</div>
               </div>
-            )}
-            {previewPlan.inpaintOverlay && (
-              <div className="pointer-events-none absolute left-[34%] top-[28%] h-[28%] w-[28%] rounded-lg border border-accent/80 bg-accent/[0.08] shadow-[0_0_22px_rgba(34,211,238,0.35)]">
-                <div className="absolute -top-6 left-0 rounded bg-accent/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-accent">
-                  Inpaint
-                </div>
-              </div>
-            )}
-            {previewPlan.flareEnabled && (
-              <div className="pointer-events-none absolute inset-0 mix-blend-screen">
-                <div className="absolute left-[10%] top-[28%] h-px w-[82%] rotate-[8deg] bg-accent-fill/60 shadow-[0_0_20px_rgba(125,211,252,0.8)]" />
-                <div className="absolute left-[18%] top-[18%] h-32 w-32 rounded-full bg-accent/20 blur-2xl" />
-                <div className="absolute left-[57%] top-[37%] h-9 w-9 rounded-full border border-fg/25 bg-fg/10" />
-                <div className="absolute left-[72%] top-[42%] h-16 w-16 rounded-full border border-accent/25 bg-accent/10" />
-              </div>
-            )}
-            {previewPlan.grainOpacity > 0 && (
-              <div
-                className="pointer-events-none absolute inset-0 mix-blend-overlay"
-                style={{
-                  opacity: previewPlan.grainOpacity,
-                  backgroundImage:
-                    'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.9) 0 1px, transparent 1px), radial-gradient(circle at 70% 60%, rgba(0,0,0,0.9) 0 1px, transparent 1px)',
-                  backgroundSize: '7px 7px, 11px 11px',
-                }}
-              />
-            )}
-            {previewPlan.noiseOpacity > 0 && (
-              <div
-                className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-                style={{
-                  opacity: previewPlan.noiseOpacity,
-                  backgroundImage:
-                    'linear-gradient(45deg, rgba(255,255,255,0.7) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.65) 75%), linear-gradient(-45deg, rgba(255,255,255,0.45) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.45) 75%)',
-                  backgroundSize: '10px 10px',
-                }}
-              />
             )}
             <div className="absolute left-3 top-3 rounded bg-black/70 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-fg-muted">
               Viewer 1 · {String(settings.viewerChannel).toUpperCase()}
