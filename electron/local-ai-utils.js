@@ -10,7 +10,6 @@ const PRIVATE_V4 = [
   /^10\./,
   /^192\.168\./,
   /^172\.(1[6-9]|2\d|3[01])\./,
-  /^169\.254\./,
 ];
 
 /**
@@ -28,7 +27,7 @@ const isAllowedLocalUrl = (value) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
-  if (host === '::1' || host.startsWith('fe80:') || host.startsWith('fd') || host.startsWith('fc')) return true;
+  if (host === '::1' || /^fe80:/i.test(host) || /^f[cd][0-9a-f]{2}:/i.test(host)) return true;
   return PRIVATE_V4.some((pattern) => pattern.test(host));
 };
 

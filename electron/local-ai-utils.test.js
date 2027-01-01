@@ -17,6 +17,10 @@ test('only local and LAN servers are reachable through the bridge', () => {
   assert.equal(isAllowedLocalUrl('http://192.168.1.20:11434/api/chat'), true);
   assert.equal(isAllowedLocalUrl('http://studio.local:7860/sdapi/v1/txt2img'), true);
   assert.equal(isAllowedLocalUrl('http://172.32.0.1/'), false);
+  assert.equal(isAllowedLocalUrl('http://169.254.169.254/latest/meta-data/'), false);
+  assert.equal(isAllowedLocalUrl('https://fc.example.com/'), false);
+  assert.equal(isAllowedLocalUrl('https://fdny.gov/'), false);
+  assert.equal(isAllowedLocalUrl('http://[fd00::1]:11434/api/tags'), true);
   assert.equal(isAllowedLocalUrl('https://api.openai.com/v1/chat/completions'), false);
   assert.equal(isAllowedLocalUrl('file:///etc/passwd'), false);
   assert.equal(isAllowedLocalUrl('not a url'), false);

@@ -24,3 +24,11 @@ test('leaves ordinary text with no key-like parameter unchanged', () => {
 test('tolerates non-string input (e.g. an Error object) without throwing', () => {
   assert.doesNotThrow(() => redactSecrets(new Error('https://x/y?key=abc')));
 });
+
+test('redacts Bearer/Key headers and prefixed provider API keys', () => {
+  assert.equal(redactSecrets('Authorization: Bearer supersecretvalue123'), 'Authorization: Bearer [redacted]');
+  assert.equal(redactSecrets('Authorization: Key fal_secret_key_123456'), 'Authorization: Key [redacted]');
+  assert.equal(redactSecrets('err sk-1234567890abcdef'), 'err [redacted]');
+  assert.equal(redactSecrets('err AIzaSyDummyKey12345678901234'), 'err [redacted]');
+  assert.equal(redactSecrets('err r8_dummyToken12345678'), 'err [redacted]');
+});
