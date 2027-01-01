@@ -35,7 +35,7 @@
  */
 
 import { clamp, dbToGain, type DialogueParams } from '../model.ts';
-import { Biquad, biquadCoefficients, compressorGainDb } from './dsp.ts';
+import { Biquad, biquadCoefficients, compressorGainDb } from './dspPrimitives.ts';
 
 /* ─── FFT (iterative radix-2, in place) ─── */
 

@@ -11,7 +11,7 @@ import { CH, allParams, nkDefaults } from '../fusion-shared/nk/framework';
 import { NK_CATEGORIES, NK_OPS, getNkOp } from '../fusion-shared/nk/registry';
 import { loadLocalLensPresets, onLensPresetsChanged } from '../fusion-shared/nk/lensPresets';
 import type { NkOpDef, NkParamDef } from '../fusion-shared/nk/types';
-import { NumberRow } from './ParamEditor';
+import { NumberRow } from './NumberRow';
 
 type Props = {
   node: CompNode;
