@@ -473,61 +473,32 @@ let timelineTrackSeq = 0;
 
 
 
-const DEFAULT_AUTOSAVE_SETTINGS: AutosaveSettings = {
-    enabled: true,
-    debounceMs: 20000,
-    minIntervalMs: 60000,
-    recoverOnCrash: true,
-};
+import {
+    AUTOSAVE_SETTINGS_KEY,
+    DEFAULT_AUTOSAVE_SETTINGS,
+    LOCK_FILE_NAME,
+    LOCK_HEARTBEAT_MS,
+    LOCK_STALE_AFTER_MS,
+    ONBOARDING_COMPLETED_KEY,
+    SESSION_ACTIVE_KEY,
+    SHORTCUT_STORAGE_KEY,
+    SIDEBAR_COLLAPSED_KEY,
+    STARTUP_PREFERENCES_KEY,
+    SYNC_POLL_INTERVAL_MS,
+    THEME_OPTIONS,
+    THEME_STORAGE_KEY,
+    TOKEN_BUDGETS,
+    WEB_TEAM_STORAGE_KEY,
+    buildCostEstimate,
+    clampRatio,
+    normalizeAutosaveSettings,
+} from './app/appConfig';
 
-const clampAutosaveMs = (value: number, min: number, max: number, fallback: number) => {
-    if (!Number.isFinite(value)) return fallback;
-    return Math.min(max, Math.max(min, Math.round(value)));
-};
-
-const normalizeAutosaveSettings = (value?: Partial<AutosaveSettings> | null): AutosaveSettings => ({
-    enabled: value?.enabled !== false,
-    debounceMs: clampAutosaveMs(value?.debounceMs ?? DEFAULT_AUTOSAVE_SETTINGS.debounceMs, 3000, 180000, DEFAULT_AUTOSAVE_SETTINGS.debounceMs),
-    minIntervalMs: clampAutosaveMs(value?.minIntervalMs ?? DEFAULT_AUTOSAVE_SETTINGS.minIntervalMs, 15000, 900000, DEFAULT_AUTOSAVE_SETTINGS.minIntervalMs),
-    recoverOnCrash: value?.recoverOnCrash !== false,
-});
-
-const SYNC_POLL_INTERVAL_MS = 12000;
-const LOCK_HEARTBEAT_MS = 30000;
-const LOCK_STALE_AFTER_MS = 120000;
-const LOCK_FILE_NAME = '.aivp-lock.json';
-const SESSION_ACTIVE_KEY = 'session_active_v1';
-const AUTOSAVE_SETTINGS_KEY = 'autosave_settings_v1';
-const THEME_STORAGE_KEY = 'ui_theme_v1';
-const SHORTCUT_STORAGE_KEY = 'ui_shortcuts_v1';
-const STARTUP_PREFERENCES_KEY = 'startup_preferences_v1';
-const ONBOARDING_COMPLETED_KEY = 'studio_onboarding_completed_v1';
-const SIDEBAR_COLLAPSED_KEY = 'studio_sidebar_collapsed_v1';
-const WEB_TEAM_STORAGE_KEY = 'bw_active_team_id';
-const THEME_OPTIONS: Theme[] = ['dark', 'light'];
 const DEFAULT_STARTUP_PREFERENCES: StartupPreferences = {
     startupWorkspace: 'PROJECT',
     autoOpenAssistant: false,
     studioAgentMode: 'agent',
     studioAgentApprovalMode: 'important_only',
-};
-const TOKEN_BUDGETS = {
-    video: 500,
-    image: 1000,
-};
-
-const estimatePromptTokens = (prompt: string) => {
-    const trimmed = prompt.trim();
-    if (!trimmed) return 0;
-    return Math.ceil(trimmed.length / 4);
-};
-
-const buildCostEstimate = (prompt: string, budget: number, multiplier = 1): EstimateResult => {
-    const tokens = estimatePromptTokens(prompt);
-    const adjusted = Math.ceil(tokens * multiplier);
-    const severity: EstimateResult['severity'] = adjusted >= budget ? 'high' : adjusted >= budget * 0.6 ? 'medium' : 'low';
-    const detail = multiplier !== 1 ? `Quality multiplier ${multiplier.toFixed(1)}x → ${adjusted} tokens` : undefined;
-    return { tokens, budget, severity, detail, adjustedTokens: adjusted };
 };
 
 const getInitialTheme = (): Theme => {
@@ -622,8 +593,6 @@ const mapProfileToCollaboratorRole = (
     if (role === 'director') return 'admin';
     return 'editor';
 };
-
-const clampRatio = (value: number) => Math.max(0, Math.min(1, value));
 
 const hasAnyLocalApiKey = () => {
     if (typeof window === 'undefined') return false;

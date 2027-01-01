@@ -8942,10 +8942,10 @@ body[data-style] .ck-bar .ck-bar__title { letter-spacing: normal; }
 .ck-confirm__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 /* ==== ck-* shared page parts END ==== */
 /* ===== Plan 96 stage 3: single sidebar (sg-) and command palette (cmdk-). Colours come from the existing variables only. ===== */
-.sg { display: flex; flex: 0 0 auto; flex-direction: column; width: var(--sidebar-width); min-height: 0; background: rgb(var(--app-panel-rgb) / 0.55); border-right: 1px solid var(--shell-hairline); transition: width 160ms ease; user-select: none; }
+.sg { display: flex; flex: 0 0 auto; flex-direction: column; width: var(--sidebar-width); min-height: 0; overflow: hidden; background: rgb(var(--app-panel-rgb) / 0.55); border-right: 1px solid var(--shell-hairline); transition: width 160ms ease; user-select: none; }
 body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
-.sg__head { display: grid; gap: 0.45rem; padding: 0.6rem 0.5rem 0.4rem; }
-.sg__project { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.5rem 0.55rem; cursor: pointer; text-align: left; color: var(--app-text); background: rgb(var(--app-card-rgb) / 0.7); border: 1px solid var(--shell-hairline); border-radius: var(--radius-md); }
+.sg__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; padding: 0.6rem 0.5rem 0.4rem; }
+.sg__project { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-width: 0; overflow: hidden; padding: 0.5rem 0.55rem; cursor: pointer; text-align: left; color: var(--app-text); background: rgb(var(--app-card-rgb) / 0.7); border: 1px solid var(--shell-hairline); border-radius: var(--radius-md); }
 .sg__project:hover { background: var(--shell-hover); }
 .sg__project-icon { position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: var(--radius-sm); background: rgb(var(--app-accent-rgb) / 0.14); color: var(--app-accent-strong); }
 .sg__dot { position: absolute; right: -0.15rem; bottom: -0.15rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 2px solid var(--app-panel); background: var(--app-success); }
@@ -8955,7 +8955,7 @@ body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
 .sg__over { font-size: var(--fs-2xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--app-muted); }
 .sg__project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; }
 .sg__project-status { font-size: var(--fs-xs); color: var(--app-muted); }
-.sg__find { display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.4rem 0.55rem; cursor: pointer; color: var(--app-muted); background: var(--app-inset); border: 1px solid var(--app-border); border-radius: var(--radius-sm); font-size: var(--fs-sm); text-align: left; }
+.sg__find { display: flex; align-items: center; gap: 0.45rem; width: 100%; min-width: 0; overflow: hidden; padding: 0.4rem 0.55rem; cursor: pointer; color: var(--app-muted); background: var(--app-inset); border: 1px solid var(--app-border); border-radius: var(--radius-sm); font-size: var(--fs-sm); text-align: left; }
 .sg__find:hover { border-color: var(--app-border-strong); color: var(--app-text); }
 .sg__find-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg__find kbd { margin-left: auto; padding: 0.05rem 0.35rem; font: inherit; font-size: var(--fs-2xs); border: 1px solid var(--app-border); border-radius: 0.3rem; white-space: nowrap; flex-shrink: 0; }
