@@ -22,6 +22,7 @@ export const buildPaletteEntries = (nav: NavLike, withActions = true): PaletteEn
   return [
     ...pages,
     { id: 'action:settings', label: 'Settings', group: 'Action', description: 'Settings and API keys', kind: 'action' },
+    { id: 'action:pricing', label: 'Pricing & Usage', group: 'Action', description: 'Cost, usage ledger, budget targets, invoice, and rates', kind: 'action' },
     { id: 'action:project', label: 'Open project folder', group: 'Action', description: 'Choose or switch the project folder', kind: 'action' },
   ];
 };

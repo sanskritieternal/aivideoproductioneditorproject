@@ -17,7 +17,7 @@ const save = (key: string, value: string) => { try { window.localStorage.setItem
  * foldable groups, and Deliver, Folder and Settings at the bottom. The pages come from `nav`, so Simple, Standard and Pro
  * still decide what is in it. Every page button keeps its `data-studio-action`, even in a folded group (the list is only hidden).
  */
-const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings, settingsOpen = false, onCloseSettings }) => {
+const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings, onOpenPricing, settingsOpen = false, onCloseSettings }) => {
   const [pinned, setPinned] = useState<string[]>(() => readStringList(load(SG_PINNED_KEY)));
   const [folded, setFolded] = useState<string[]>(() => readStringList(load(SG_FOLDED_KEY)));
   const [miniOwn, setMiniOwn] = useState<boolean>(() => load(SG_MINI_KEY) === 'true');
@@ -65,6 +65,7 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
   const choose = (entry: PaletteEntry) => {
     setPaletteOpen(false);
     if (entry.id === 'action:settings') onOpenSettings?.();
+    else if (entry.id === 'action:pricing') onOpenPricing?.();
     else if (entry.id === 'action:project') onOpenProject?.();
     else go(entry.id);
   };

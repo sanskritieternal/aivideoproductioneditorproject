@@ -21,6 +21,7 @@ export interface AppSidebarProps {
   projectStatus: SidebarProjectStatus;
   onOpenProject?: () => void;
   onOpenSettings?: () => void;
+  onOpenPricing?: () => void;
   /** Settings has its own list of sections, so the sidebar drops its page list while Settings is open (the rail layout) and marks the Settings button. */
   settingsOpen?: boolean;
   /** Closes Settings; used when a group of the rail is chosen while Settings is open. */

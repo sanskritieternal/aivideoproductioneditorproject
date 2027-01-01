@@ -4,7 +4,7 @@ import type { AppSidebarProps } from './AppSidebar';
 import { buildPaletteEntries, shouldOpenPalette, type PaletteEntry } from '../config/commandPalette';
 
 /** The find box (Ctrl K) of the other two sidebar layouts, the same one the single sidebar has (plan 106, G8). */
-export const useFindPage = ({ nav, activeWorkspace, onSwitch, onOpenProject, onOpenSettings, settingsOpen, onCloseSettings }: AppSidebarProps) => {
+export const useFindPage = ({ nav, activeWorkspace, onSwitch, onOpenProject, onOpenSettings, onOpenPricing, settingsOpen, onCloseSettings }: AppSidebarProps) => {
   const [open, setOpen] = useState(false);
   const entries = useMemo(() => buildPaletteEntries(nav), [nav]);
 
@@ -21,6 +21,7 @@ export const useFindPage = ({ nav, activeWorkspace, onSwitch, onOpenProject, onO
   const choose = (entry: PaletteEntry) => {
     setOpen(false);
     if (entry.id === 'action:settings') onOpenSettings?.();
+    else if (entry.id === 'action:pricing') onOpenPricing?.();
     else if (entry.id === 'action:project') onOpenProject?.();
     else { if (settingsOpen) onCloseSettings?.(); onSwitch(entry.id as AppSidebarProps['activeWorkspace']); }
   };

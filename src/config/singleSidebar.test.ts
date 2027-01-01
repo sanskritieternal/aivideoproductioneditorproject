@@ -56,7 +56,9 @@ test('pin, fold and storage helpers', () => {
 test('palette lists every page plus the actions, and filters fuzzily', () => {
   const nav = navFor('pro');
   const entries = buildPaletteEntries(nav);
-  assert.equal(entries.length, nav.items.length + 2);
+  assert.equal(entries.length, nav.items.length + 3);
+  assert.ok(filterPalette(entries, 'cost').some((e) => e.id === 'action:pricing'), 'cost finds Pricing & Usage');
+  assert.ok(filterPalette(entries, 'usage').some((e) => e.id === 'action:pricing'), 'usage finds Pricing & Usage');
   const rows = [
     { id: 'A', label: 'Filming', group: 'Project', description: 'Make the clips', kind: 'page' as const },
     { id: 'B', label: 'Timeline', group: 'Edit', description: 'Cut the film', kind: 'page' as const },

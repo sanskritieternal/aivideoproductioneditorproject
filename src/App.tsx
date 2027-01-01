@@ -9846,6 +9846,7 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
+                    onOpenPricing={() => setShowPricing(true)}
                     settingsOpen={showSettings && !settingsPopup && !showOnboarding && !localAiShown}
                     onCloseSettings={() => setShowSettings(false)}
                 />

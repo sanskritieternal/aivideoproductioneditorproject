@@ -8122,6 +8122,18 @@ button:focus:not(:focus-visible) { outline: none; }
 body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-button.app-primary:hover,
 .studio-workspace .app-button.app-primary, .project-hub .app-button.app-primary, .page-shell .app-button.app-primary { color: #fff; }
 .app-button.app-primary svg { color: inherit; }
+/* Disabled primary buttons use a neutral surface with readable muted text instead of faded white-on-lavender. */
+.app-button.app-primary:disabled,
+body[data-theme="light"] .app-button.app-primary:disabled,
+.studio-workspace .app-button.app-primary:disabled,
+.project-hub .app-button.app-primary:disabled,
+.page-shell .app-button.app-primary:disabled {
+  opacity: 1;
+  background: rgb(var(--app-muted-rgb) / 0.16);
+  border-color: var(--app-border);
+  color: var(--app-muted);
+  cursor: not-allowed;
+}
 
 /* Wardrobe cards follow the same theme as their text. */
 .project-hub .outfit-workspace { background: var(--app-card); color: var(--app-text); }
