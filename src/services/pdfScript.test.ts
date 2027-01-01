@@ -49,3 +49,32 @@ test('as many names as speech lines: the speech column is still the one further 
   assert.match(tagged, /\[CHARACTER\] MIRA\n\[DIALOGUE\] You said you would call\./);
   assert.match(tagged, /\[CHARACTER\] DEV\n\[DIALOGUE\] I did call\./);
 });
+
+test('dual-column dialogue table rows expand into sequential speaker blocks', () => {
+  const dualPage = [
+    line(108, 700, 'INT. HALL - NIGHT'),
+    line(108, 680, 'They shout at once.'),
+    { x: 180, y: 650, size: 12, text: 'MINA; RAVI', table: true },
+    { x: 140, y: 636, size: 12, text: 'Stop right there!; Wait for me!', table: true },
+    { x: 140, y: 622, size: 12, text: 'Now!; Okay!', table: true },
+    line(108, 590, 'Silence.'),
+  ];
+  const tagged = screenplayText([dualPage], { tags: true });
+  assert.match(tagged, /\[CHARACTER\] MINA\n\[DIALOGUE\] Stop right there!\nNow!/);
+  assert.match(tagged, /\[CHARACTER\] RAVI\n\[DIALOGUE\] Wait for me!\nOkay!/);
+});
+
+test('dual-column dialogue lines sharing a baseline expand left speaker then right speaker', () => {
+  const dualPage = [
+    line(108, 700, 'INT. STATION - DAY'),
+    line(108, 680, 'Trains roar past.'),
+    line(160, 650, 'ALICE'),
+    line(360, 650, 'BOB'),
+    line(140, 636, 'Hold the door!'),
+    line(340, 636, 'I am running!'),
+    line(108, 600, 'The doors shut.'),
+  ];
+  const tagged = screenplayText([dualPage], { tags: true });
+  assert.match(tagged, /\[CHARACTER\] ALICE\n\[DIALOGUE\] Hold the door!/);
+  assert.match(tagged, /\[CHARACTER\] BOB\n\[DIALOGUE\] I am running!/);
+});

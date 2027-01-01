@@ -39,8 +39,8 @@ export const isScreenplay = (pages: PdfLine[][]): boolean => {
 type Kind = 'scene' | 'character' | 'dialogue' | 'action' | 'other';
 
 /** `skipLists`: an appendix (references, outfits, cast list) is left out, up to the next scene heading. */
-const classify = (lines: PdfLine[], skipLists: boolean): Array<{ kind: Kind; text: string; x: number; y: number; size: number }> => {
-  const { action, dialogue, character } = margins(lines);
+const classify = (lines: PdfLine[], skipLists: boolean, fixedMargins?: { action: number; dialogue: number; character: number }): Array<{ kind: Kind; text: string; x: number; y: number; size: number }> => {
+  const { action, dialogue, character } = fixedMargins ?? margins(lines);
   const out: Array<{ kind: Kind; text: string; x: number; y: number; size: number }> = [];
   let speaking = false;
   let ignored = false;
@@ -71,11 +71,86 @@ const classify = (lines: PdfLine[], skipLists: boolean): Array<{ kind: Kind; tex
 };
 
 /**
+ * Expands side-by-side dual-column screenplay dialogue (either 2-cell `table: true` rows
+ * joined with `; `, or pairs of lines sharing the same baseline `y`) into sequential
+ * left-speaker then right-speaker lines so classify() tags both speakers cleanly.
+ */
+export const expandDualDialogue = (lines: PdfLine[], fixedMargins?: { action: number; dialogue: number; character: number }): PdfLine[] => {
+  const { dialogue, character } = fixedMargins ?? margins(lines);
+  const isCueName = (text: string) => {
+    const trimmed = text.trim();
+    return Boolean(trimmed) && trimmed.length < 35 && isCapitals(trimmed) && !trimmed.endsWith(':') && !SCENE_HEADING_REGEX.test(trimmed);
+  };
+  const cellsOfLine = (line: PdfLine): [string, string] | null => {
+    if (!line.table) return null;
+    const parts = line.text.split(/;\s+/).map((p) => p.trim()).filter(Boolean);
+    return parts.length === 2 ? [parts[0], parts[1]] : null;
+  };
+  const out: PdfLine[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const pair = cellsOfLine(lines[i]);
+    if (pair && isCueName(pair[0]) && isCueName(pair[1])) {
+      const startY = lines[i].y;
+      const size = lines[i].size;
+      const leftLines: string[] = [pair[0]];
+      const rightLines: string[] = [pair[1]];
+      i += 1;
+      while (i < lines.length) {
+        const nextPair = cellsOfLine(lines[i]);
+        if (!nextPair || (isCueName(nextPair[0]) && isCueName(nextPair[1]))) break;
+        if (nextPair[0]) leftLines.push(nextPair[0]);
+        if (nextPair[1]) rightLines.push(nextPair[1]);
+        i += 1;
+      }
+      let cursor = 0;
+      const step = Math.max(12, size * 1.2);
+      leftLines.forEach((text, idx) => out.push({ text, x: idx === 0 ? character : dialogue, y: startY - cursor++ * step, size }));
+      rightLines.forEach((text, idx) => out.push({ text, x: idx === 0 ? character : dialogue, y: startY - cursor++ * step, size }));
+      continue;
+    }
+    // Separate PdfLine items sharing the same baseline y (same-row dual dialogue).
+    if (i + 1 < lines.length && Math.abs(lines[i].y - lines[i + 1].y) <= 2 && lines[i].x !== lines[i + 1].x) {
+      const first = lines[i].x < lines[i + 1].x ? lines[i] : lines[i + 1];
+      const second = lines[i].x < lines[i + 1].x ? lines[i + 1] : lines[i];
+      if (isCueName(first.text) && isCueName(second.text)) {
+        const startY = first.y;
+        const size = first.size;
+        const step = Math.max(12, size * 1.2);
+        const midX = (first.x + second.x) / 2;
+        const leftLines: string[] = [first.text];
+        const rightLines: string[] = [second.text];
+        i += 2;
+        while (i < lines.length) {
+          const prevY = lines[i - 1].y;
+          const line = lines[i];
+          if (Math.abs(prevY - line.y) > size * 2.5 || SCENE_HEADING_REGEX.test(line.text)) break;
+          if (isCueName(line.text) && i + 1 < lines.length && Math.abs(line.y - lines[i + 1].y) <= 2 && isCueName(lines[i + 1].text)) break;
+          if (line.x < midX) leftLines.push(line.text);
+          else rightLines.push(line.text);
+          i += 1;
+        }
+        let cursor = 0;
+        leftLines.forEach((text, idx) => out.push({ text, x: idx === 0 ? character : dialogue, y: startY - cursor++ * step, size }));
+        rightLines.forEach((text, idx) => out.push({ text, x: idx === 0 ? character : dialogue, y: startY - cursor++ * step, size }));
+        continue;
+      }
+    }
+    out.push(lines[i]);
+    i += 1;
+  }
+  return out;
+};
+
+/**
  * A screenplay with every character name and line of speech on its own line. With `tags`, the lines carry the
  * [SCENE]/[CHARACTER] marks Project work reads; without, a blank line separates the blocks.
  */
 export const screenplayText = (pages: PdfLine[][], options: { tags: boolean }): string => {
-  const lines = classify(pages.flat(), options.tags);
+  const raw = pages.flat();
+  const baseMargins = margins(raw);
+  const expanded = pages.flatMap((page) => expandDualDialogue(page, baseMargins));
+  const lines = classify(expanded, options.tags, baseMargins);
   const sure = lines.filter((line) => line.kind === 'scene' || line.kind === 'character' || line.kind === 'dialogue').length;
   // Too little to tell the parts apart: the lines as they are.
   if (options.tags && sure < 5) return pages.flat().map((line) => line.text).filter((text) => !IGNORED_SECTIONS.test(text)).join('\n');
