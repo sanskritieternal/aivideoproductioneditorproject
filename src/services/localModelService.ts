@@ -234,7 +234,7 @@ const collectOutputs = (history: any) => {
     for (const key of ['videos', 'gifs', 'images', 'animated']) {
       for (const file of Array.isArray(output?.[key]) ? output[key] : []) {
         if (!file?.filename) continue;
-        files.push({ ...file, video: key !== 'images' || /\.(mp4|webm|mov|gif|webp)$/i.test(file.filename) && key !== 'images' });
+        files.push({ ...file, video: key !== 'images' || /\.(mp4|webm|mov|gif|webp)$/i.test(file.filename) });
       }
     }
   }

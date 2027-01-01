@@ -53,6 +53,19 @@ const getStripeAddress = (body: Record<string, unknown>) => {
     };
 };
 
+const safeRedirectUrl = (candidate: unknown, appUrl: string, fallback: string): string => {
+    if (typeof candidate !== 'string' || !candidate.trim()) return fallback;
+    try {
+        const expected = new URL(appUrl);
+        const parsed = new URL(candidate);
+        return parsed.origin === expected.origin && (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+            ? parsed.toString()
+            : fallback;
+    } catch {
+        return fallback;
+    }
+};
+
 const authorizeTeamMember = async (req: ApiRequest, teamId: string) => {
     if (!supabaseAdmin) {
         return { ok: false as const, status: 500, error: 'Supabase service role is not configured.' };
@@ -79,6 +92,9 @@ const authorizeTeamMember = async (req: ApiRequest, teamId: string) => {
 
     if (!member) {
         return { ok: false as const, status: 403, error: 'No access to this team' };
+    }
+    if (member.role !== 'owner' && member.role !== 'admin') {
+        return { ok: false as const, status: 403, error: 'Only team owners or admins can start billing checkout' };
     }
 
     return {
@@ -208,8 +224,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             customer: customerId,
             mode,
             line_items: [{ price: resolvedPriceId, quantity: 1 }],
-            success_url: successUrl || `${appUrl}/portal.html#/billing?success=1`,
-            cancel_url: cancelUrl || `${appUrl}/portal.html#/billing?canceled=1`,
+            success_url: safeRedirectUrl(successUrl, appUrl, `${appUrl}/portal.html#/billing?success=1`),
+            cancel_url: safeRedirectUrl(cancelUrl, appUrl, `${appUrl}/portal.html#/billing?canceled=1`),
             allow_promotion_codes: true,
             client_reference_id: teamId,
             metadata: {
