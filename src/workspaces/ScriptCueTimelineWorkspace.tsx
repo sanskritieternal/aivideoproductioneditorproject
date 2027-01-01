@@ -158,6 +158,9 @@ const ScriptCueTimelineWorkspace: React.FC<ScriptCueTimelineWorkspaceProps> = ({
 
   const handleFileChosen = useCallback((file: File | null) => {
     if (!file) return;
+    if (safeState.videoSource?.kind === 'file' && safeState.videoSource.url.startsWith('blob:')) {
+      URL.revokeObjectURL(safeState.videoSource.url);
+    }
     const url = URL.createObjectURL(file);
     onChange({ ...safeState, videoSource: { kind: 'file', url, fileName: file.name } });
   }, [onChange, safeState]);
