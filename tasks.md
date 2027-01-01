@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 39 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1162 (listed at the end) |
+| Completed or closed tracker rows | 1164 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -51,9 +51,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
-| APP-819 | App | Improvement | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated completion counted twice | Pending | Stages 0 to 4 built 2026-12-14 and merged to main by PR 527 (c4fcce02); 2026-12-29 read: the follow-ups are on main too (APP-822 estimate saved and shown besid… |
 | APP-996 | App | Issue | Sonauto moved its developer pages to treblo.com | Pending | Links fixed and released in 4.0.21 (treblo.com/developers answered 200 again on 2026-12-30); the API address and a song with a real key are still unchecked (th… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -320,7 +318,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1162 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1164 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1215,6 +1213,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-760 | Completed | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other… |
 | APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
 | APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
+| APP-781 | Completed | A calmer look and one sidebar, built page by page from the 54 design mockups |
 | APP-782 | Completed | The arrow in front of Reference in the Guide sidebar showed as garbled characters in the packaged 3.2.255 build |
 | APP-790 | Completed | The emotion-to-camera hint ignored a denied feeling: "she is not afraid" got the fear camera (audit B-007) |
 | APP-791 | Completed | A niche's "Checklist before finishing" was stored and shown in the Library but no AI prompt carried it (audit C-010) |
@@ -1244,6 +1243,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
 | APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
+| APP-819 | Completed | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated complet… |
 | APP-820 | Completed | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel… |
 | APP-821 | Completed | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails |
 | APP-822 | Completed | Save the cost estimate with the shot or project so the cost screen can show it beside the actual |
