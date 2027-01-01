@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compilePrompt } from './promptCompiler.ts';
+import { compilePrompt, diffCompiledPrompts, promptVersionHash } from './promptCompiler.ts';
 import { structurePromptForModel } from '../utils/modelPromptGuides.ts';
 
 test('the sections keep the order the page wrote them in; the model recipe is the one that orders', () => {
@@ -47,4 +47,23 @@ test('a model whose guide ignores audio cues says so once, in the notes', () => 
   });
   assert.equal(result.notes.filter((note) => /ignores audio cues/.test(note)).length, 1);
   assert.ok(!result.prompt.includes('deep bell toll'));
+});
+
+test('promptVersionHash is deterministic and diffCompiledPrompts reports added/removed words', () => {
+  const h1 = promptVersionHash('Wide shot of Mina in the rain');
+  const h2 = promptVersionHash('  Wide shot of Mina in the rain  ');
+  assert.equal(h1, h2);
+  assert.match(h1, /^p_[0-9a-f]{8}$/);
+  assert.deepEqual(diffCompiledPrompts('Wide shot of Mina', 'Wide shot of Mina'), {
+    changed: false,
+    beforeHash: promptVersionHash('Wide shot of Mina'),
+    afterHash: promptVersionHash('Wide shot of Mina'),
+    addedWords: [],
+    removedWords: [],
+  });
+  const diff = diffCompiledPrompts('Wide shot of Mina in rain', 'Close-up of Mina in fog');
+  assert.equal(diff.changed, true);
+  assert.notEqual(diff.beforeHash, diff.afterHash);
+  assert.deepEqual(diff.addedWords.sort(), ['close', 'fog', 'up']);
+  assert.deepEqual(diff.removedWords.sort(), ['rain', 'shot', 'wide']);
 });

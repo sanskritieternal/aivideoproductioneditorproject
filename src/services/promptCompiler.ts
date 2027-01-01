@@ -63,3 +63,40 @@ export const compilePrompt = (input: CompileInput): CompileResult => {
   provenance.push({ stage: 'recipe', detail: prompt.trim() === prepared.trim() ? `${family} recipe: the text was already in the order this model likes` : `${family} recipe: reordered and joined for this model${negatives.length ? '; negatives handled the way this model takes them' : ''}` });
   return { prompt, prepared, family, guideLabel, notes, provenance };
 };
+
+/**
+ * Deterministic 32-bit FNV-1a hex hash of a compiled prompt (pure JS, works in Node and browser)
+ * so UI history, takes, and MCP tools can track immutable prompt versions without crypto imports.
+ */
+export const promptVersionHash = (prompt: string): string => {
+  const text = String(prompt ?? '').trim();
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `p_${(hash >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+export type PromptDiff = {
+  changed: boolean;
+  beforeHash: string;
+  afterHash: string;
+  addedWords: string[];
+  removedWords: string[];
+};
+
+/** Compares two compiled prompts at the word-set level for quick UI diff inspection. */
+export const diffCompiledPrompts = (before: string, after: string): PromptDiff => {
+  const beforeHash = promptVersionHash(before);
+  const afterHash = promptVersionHash(after);
+  if (beforeHash === afterHash && String(before ?? '').trim() === String(after ?? '').trim()) {
+    return { changed: false, beforeHash, afterHash, addedWords: [], removedWords: [] };
+  }
+  const tokenize = (s: string) => new Set(String(s ?? '').toLowerCase().split(/[^a-z0-9']+/).filter(Boolean));
+  const a = tokenize(before);
+  const b = tokenize(after);
+  const addedWords = [...b].filter((word) => !a.has(word));
+  const removedWords = [...a].filter((word) => !b.has(word));
+  return { changed: true, beforeHash, afterHash, addedWords, removedWords };
+};
