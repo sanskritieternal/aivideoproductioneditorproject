@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 49 |
-| Owner list (O-, L-) | 140 |
+| Tracker rows (APP, GEN) | 48 |
+| Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1145 (listed at the end) |
+| Completed or closed tracker rows | 1146 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -46,7 +46,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
 | APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
-| APP-1312 | App | Bug | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous file is kept as proj… | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -218,7 +217,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-343 | Open | Install and sign in the command-line agents you want (answered 2026-12-27: Qwen Code, Kimi CLI, Goose and others). None is installed on this computer, so none could be run. The Agents page now shows… | Plan 107 stage 5c; Agents lists them as candidates and Check it only finds the command. Tracker APP-1122 |
 | L-42 | Open | Wire each confirmed command-line agent for text and picture answers (flags, login check, one real answer) | Plan 107 stage 5c, after O-343. Tracker APP-1122 |
 | L-43 | Open | Close the gap in the child protection rule: an age typed only in the Age field is ignored (audit F-0084). The rule stays | Such a child can be drawn in underwear or swimwear. You put the work off on 2026-12-30 |
-| L-47 | Open | The rest of audit WP-45: merge Moodboard and looks, fold Set Design Classic and Node Studio into the newer screens (with a project.json conversion), and split App.tsx | Done so far (2026-12-31, released in 4.0.23): one moodboard, one look list, Node Studio and the Natron panel folded int… |
 | L-49 | Open | Later: a real AI blockout (3D from a picture), when there is a fal or Replicate key | No key today; a fal key runs Hunyuan3D, Trellis 2 and Rodin 2.5. Checked only against a local stand-in |
 | L-50 | Open | Later: add Blender to the 3D work; decide what it should do first | Owner asked to keep it for later |
 | O-345 | Open | In the desktop editor, check OpenEXR (APP-702): import one of your own .exr files in the Media Bin (thumbnail shows), drop it on the Timeline and look at the Program monitor, open Composite, add a Me… | Built and merged 2026-12-27 (104c77e6), unit-tested only with Blender files; it is in the packaged and installed 4.0.15… |
@@ -332,7 +330,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1145 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1146 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -758,6 +756,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-131 | Completed | The continuity review marks a shot down for a missing voice-only Narrator |
 | APP-1310 | Completed | Set Design: the value on a filled slider (Roughness, Opacity) was hard to read, and yellow light icons were faint on the light theme |
 | APP-1311 | Completed | Set Design, light theme: the active-camera mark in the outliner was almost invisible, and the blue camera and orange object icons were pale |
+| APP-1312 | Completed | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous… |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |

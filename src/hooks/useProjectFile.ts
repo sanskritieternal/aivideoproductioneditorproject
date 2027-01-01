@@ -8,7 +8,7 @@ import { Workspace, MediaItem, TimelineClip, TimelineTrack, ReferenceItem, Story
 import { startTask } from '../services/taskCenter';
 import { type ProjectOwner } from '../services/lateResults';
 import { runBridge } from '../services/runBridge.ts';
-import { applyFolderChoice } from '../services/projectSafety';
+import { applyFolderChoice, settleSaveFolder } from '../services/projectSafety';
 import { REMOVED_NOTICE_KEY, confirmAction, dismissNoticesByKey, notify } from '../services/appDialogs';
 import { normalizeMarkers, type SequenceMarker } from '../workspaces/edit-pro/markers';
 import { PrevisState } from '../previs/types.ts';
@@ -606,6 +606,24 @@ It may have been moved or deleted.`);
                 if (opts?.asNew && projectRecovery && folderPath === projectPath) {
                     notify('Choose a different folder for the recovered copy, or use Repair primary file.');
                     return null;
+                }
+                // Another project in that folder is never replaced without a yes, and a copy of it is kept (APP-1312).
+                if (folderPath !== projectPath) {
+                    const chosen = folderPath;
+                    const target = await settleSaveFolder({
+                        folder: chosen,
+                        holdsProject: (await probeProjectFolder(chosen)).exists,
+                        pickedByPerson: !targetFolder,
+                        askReplace: () => confirmAction(
+                            `This folder already holds a project:\n${chosen}\n\nReplace it with the one on screen? A copy of the old project file is kept in the folder, under history/replaced.`,
+                            { title: 'Replace the project in this folder?', confirmLabel: 'Replace', cancelLabel: 'Cancel', danger: true },
+                        ),
+                    });
+                    if (target === 'cancel') return null;
+                    if (target === 'replace') {
+                        const old = await readProjectMetaFile(chosen, 'project.json');
+                        if (old) await writeProjectMetaFile(chosen, `history/replaced/project_replaced_${new Date().toISOString().replace(/[:.]/g, '-')}.json`, old);
+                    }
                 }
                 await initializeProjectFolder(folderPath);
                 setProjectPath(folderPath);

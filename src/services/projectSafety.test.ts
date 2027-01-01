@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { applyFolderChoice, decideClose, hasAddedWork, withRecentProject, type CloseAnswer, type FolderChoice } from './projectSafety.ts';
+import { applyFolderChoice, settleSaveFolder, decideClose, hasAddedWork, withRecentProject, type CloseAnswer, type FolderChoice } from './projectSafety.ts';
 
 const { createRecentProjectsStore, sanitize } = createRequire(import.meta.url)('../../electron/recent-projects-store.js');
 
@@ -68,4 +68,24 @@ test('the ninth film does not push the first one off the list, here or in the co
   assert.equal(list[0].path, 'F:/film60');
   assert.equal(sanitize(list).length, 60);
   assert.ok(createRecentProjectsStore);
+});
+
+test('a folder that holds another project is written only after the person who picked it says so (APP-1312)', async () => {
+  let asked = 0;
+  const ask = (answer: boolean) => async () => { asked += 1; return answer; };
+  assert.equal(await settleSaveFolder({ folder: 'C:/x', holdsProject: false, pickedByPerson: true, askReplace: ask(false) }), 'free');
+  assert.equal(asked, 0);
+  assert.equal(await settleSaveFolder({ folder: 'C:/x', holdsProject: true, pickedByPerson: true, askReplace: ask(false) }), 'cancel');
+  assert.equal(await settleSaveFolder({ folder: 'C:/x', holdsProject: true, pickedByPerson: true, askReplace: ask(true) }), 'replace');
+  await assert.rejects(settleSaveFolder({ folder: 'C:/x', holdsProject: true, pickedByPerson: false, askReplace: ask(true) }), /already holds a project/);
+  assert.equal(asked, 2);
+});
+
+// The save itself lives in a hook that cannot be run here: this holds the wiring in place.
+test('the save asks about the folder before it creates or writes anything in it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const hook = readFileSync(new URL('../hooks/useProjectFile.ts', import.meta.url), 'utf8');
+  const save = hook.slice(hook.indexOf('const saveProjectAt = async'));
+  assert.ok(save.indexOf('settleSaveFolder(') > 0);
+  assert.ok(save.indexOf('settleSaveFolder(') < save.indexOf('initializeProjectFolder(folderPath)'));
 });
