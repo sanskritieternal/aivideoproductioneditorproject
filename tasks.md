@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 49 |
-| Owner list (O-, L-) | 141 |
+| Owner list (O-, L-) | 140 |
 | Plans in future-improvements/ | 11 of 93 |
 | Completed or closed tracker rows | 1145 (listed at the end) |
 
@@ -229,7 +229,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
-| O-363 | Open | Say whether to restore "Rina and the Rain Drum" in your Downloads folder | Its project.json was replaced by an empty one on 2026-12-31. The original is in `Downloads/project.backup.json` and `Do… |
 
 ## 3. Plans in future-improvements/
 
