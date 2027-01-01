@@ -86,7 +86,7 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
         </button>
         <button type="button" className="sg__find" onClick={() => setPaletteOpen(true)} title="Find a page or tool (Ctrl K)">
           <SearchIcon className="w-4 h-4" />
-          <span className="sg__find-text">Find a page or tool…</span>
+          <span className="sg__find-text">Jump to page…</span>
           {keyOpensPalette ? <kbd>Ctrl K</kbd> : null}
         </button>
         <div className="sg__modes" role="tablist" aria-label="Studio modes">
