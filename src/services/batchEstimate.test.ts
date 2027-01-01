@@ -145,6 +145,7 @@ test('a model on your own endpoint has no listed price, even when its name looks
   try {
     assert.deepEqual(listedBatchCost([{ label: 'Nano Banana 3 (My studio)', kind: 'image' }]), { total: 0, priced: 0, unpriced: 1 });
     assert.equal(listedBatchCost([{ label: 'Nano Banana 3 (Gemini)', kind: 'image' }]).priced, 1);
+    assert.equal(listedPricePerItem('ep-mine/nano-banana-3', 'image', [{ id: 'g', provider: 'gemini', model: 'nano-banana-3', kind: 'image', unitCost: 0.04, unitLabel: 'image', label: 'Nano Banana 3' }]), null, 'the limit names the model by its id (APP-1313)');
   } finally {
     holder.window = before;
   }

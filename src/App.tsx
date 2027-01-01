@@ -10105,6 +10105,7 @@ Or add the new clips after the last one?`,
                     key={projectPath || 'unsaved-nodes'}
                     nodeGraph={nodeGraph}
                     onNodeGraphChange={setNodeGraph}
+                    sameProjectStillOpen={() => projectPathRef.current === projectPath}
                     onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
                     onAddGeneratedMedia={(item) => ownedSetters.setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
                     onRunningChange={setNodesRunning}

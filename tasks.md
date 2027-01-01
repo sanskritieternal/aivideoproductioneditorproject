@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 48 |
+| Tracker rows (APP, GEN) | 51 |
 | Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1146 (listed at the end) |
+| Completed or closed tracker rows | 1148 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -46,6 +46,9 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
 | APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
+| APP-1315 | App | Bug | The notice for a waiting run says "A run in another project" when the run has no project name, even when it is the open project | Pending |  |
+| APP-1316 | App | Bug | An agent is told "No new frame was produced" when the project is switched while a picture is being made, although the picture is saved in its own project, so i… | Pending |  |
+| APP-1317 | App | Bug | A paused storyboard picture run suggests switching the video model and offers "Retry only the 0 failed" | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -330,7 +333,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1146 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1148 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -757,6 +760,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1310 | Completed | Set Design: the value on a filled slider (Roughness, Opacity) was hard to read, and yellow light icons were faint on the light theme |
 | APP-1311 | Completed | Set Design, light theme: the active-camera mark in the outliner was almost invisible, and the blue camera and orange object icons were pale |
 | APP-1312 | Completed | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous… |
+| APP-1313 | Completed | With a spending limit set, a model on your own endpoint was counted at a listed model's price when its id contained that name (for example… |
+| APP-1314 | Completed | Node Space lost a change made less than 0.3 s before leaving the page |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |

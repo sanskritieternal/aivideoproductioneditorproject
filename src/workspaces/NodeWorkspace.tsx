@@ -1122,6 +1122,8 @@ const lastingUrl = async (url: string): Promise<string> => {
 type NodeWorkspaceProps = {
   nodeGraph?: NodeGraphState | null;
   onNodeGraphChange?: (graph: NodeGraphState) => void;
+  /** False once another project has been opened: a change still waiting to be saved belongs to the old one. */
+  sameProjectStillOpen?: () => boolean;
   onAddGeneratedMedia?: (item: MediaItem) => void;
   /** True while a run is working, so the app keeps this page alive when another one is shown. */
   onRunningChange?: (running: boolean) => void;
@@ -1251,6 +1253,7 @@ type EvaluatedOutput = {
 const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   nodeGraph,
   onNodeGraphChange,
+  sameProjectStillOpen,
   onAddGeneratedMedia,
   onRunningChange,
   onUpdateMediaItem,
@@ -1298,6 +1301,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const grainCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const unsavedGraphRef = useRef<{ from: unknown; emit: () => void } | null>(null);
+  const latestGraphRef = useRef<unknown>(nodeGraph);
+  latestGraphRef.current = nodeGraph;
+  const stillOpenRef = useRef(sameProjectStillOpen);
+  stillOpenRef.current = sameProjectStillOpen;
   const lastEmittedGraphRef = useRef<string | null>(null);
   const cancelRequestedRef = useRef(false);
   const startedInRef = useRef(projectSerial());
@@ -1568,11 +1576,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (saveTimerRef.current) {
       window.clearTimeout(saveTimerRef.current);
     }
-    saveTimerRef.current = window.setTimeout(() => {
+    const emit = () => {
+      unsavedGraphRef.current = null;
       const graph = buildGraphState(nodes, edges, viewport);
       lastEmittedGraphRef.current = JSON.stringify(graph);
       onNodeGraphChange(graph);
-    }, 300);
+    };
+    // Remembered with the graph it was made from: after another project's graph has arrived it must not be written.
+    unsavedGraphRef.current = { from: latestGraphRef.current, emit };
+    saveTimerRef.current = window.setTimeout(emit, 300);
     return () => {
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
@@ -1580,6 +1592,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       }
     };
   }, [nodes, edges, viewport, executionMode, safetyMode, jobs, onNodeGraphChange, buildGraphState]);
+
+  // Leaving the page inside the short save delay must not lose the last change (APP-1314).
+  useEffect(() => () => {
+    const pending = unsavedGraphRef.current;
+    // The page is keyed by project: a switch closes it before it ever sees the new project, so the app is asked.
+    if (pending && pending.from === latestGraphRef.current && stillOpenRef.current?.() !== false) pending.emit();
+  }, []);
 
   // A connection must fit the types of the two ports (a clip cannot go into a prompt input); a second connection into one input replaces nothing, it is refused.
   const connectionProblem = useCallback((params: { source: string | null; target: string | null; targetHandle?: string | null }): string | null => {
