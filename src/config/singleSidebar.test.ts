@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getAllowedWorkspacesForMode, type UIMode } from './uiModes.ts';
 import { STUDIO_TOOLS } from '../workspaces/studioToolsRegistry.ts';
-import { buildSingleSidebar, readStringList, toggleFolded, togglePinned } from './singleSidebarModel.ts';
+import { CALM_MODES, CALM_SYSTEM_IDS, buildSingleSidebar, calmModeForWorkspace, readStringList, toggleFolded, togglePinned } from './singleSidebarModel.ts';
 import { buildPaletteEntries, filterPalette, fuzzyScore, shouldOpenPalette } from './commandPalette.ts';
 
 // The nav file imports icons (tsx), so, as in uiModesNavDrift.test.ts, group and page ids are read from its source.
@@ -73,11 +73,11 @@ test('palette lists every page plus the actions, and filters fuzzily', () => {
   assert.equal(fuzzyScore('Filming', 'xyz'), -1);
 });
 
-test('Ctrl K does not clash: the Edit page keeps it for split at playhead', () => {
+test('Ctrl K opens the palette everywhere including the Edit page (split moved to Ctrl B)', () => {
   const ev = { key: 'k', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false };
   assert.equal(shouldOpenPalette(ev, 'DASHBOARD'), true);
   assert.equal(shouldOpenPalette({ ...ev, ctrlKey: false, metaKey: true }, 'PROJECT'), true);
-  assert.equal(shouldOpenPalette(ev, 'EDIT'), false);
+  assert.equal(shouldOpenPalette(ev, 'EDIT'), true);
   assert.equal(shouldOpenPalette({ ...ev, ctrlKey: false }, 'DASHBOARD'), false);
   assert.equal(shouldOpenPalette({ ...ev, shiftKey: true }, 'DASHBOARD'), false);
   assert.equal(shouldOpenPalette({ ...ev, defaultPrevented: true }, 'DASHBOARD'), false);
@@ -85,7 +85,7 @@ test('Ctrl K does not clash: the Edit page keeps it for split at playhead', () =
 
 test('the single sidebar component keeps the Studio Agent hooks and is used for layout single', () => {
   const sidebar = readFileSync(new URL('../components/SingleSidebar.tsx', import.meta.url), 'utf8');
-  assert.match(sidebar, /data-studio-action=\{group\.pinned \? undefined : `workspace:\$\{item\.id\.toLowerCase\(\)\}`\}/);
+  assert.match(sidebar, /data-studio-action=\{`workspace:\$\{id\.toLowerCase\(\)\}`\}/);
   assert.match(sidebar, /workspace-group:/);
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(app, /designLayout === 'single' \? SingleSidebar/);
@@ -95,4 +95,16 @@ test('the find box shows its Ctrl K hint only where Ctrl K opens the palette', (
   const sidebar = readFileSync(new URL('../components/SingleSidebar.tsx', import.meta.url), 'utf8');
   assert.match(sidebar, /keyOpensPalette \? <kbd>Ctrl K<\/kbd> : null/);
   assert.match(sidebar, /shouldOpenPalette\(\{ key: 'k'/);
+});
+
+test('every workspace id belongs to exactly one of the 6 Calm Modes or System footer', () => {
+  const placed = [...CALM_MODES.flatMap((m) => [...m.ids]), ...CALM_SYSTEM_IDS];
+  assert.equal(new Set(placed).size, placed.length, 'no duplicate workspace id across modes');
+  assert.equal(CALM_MODES.length, 6);
+  for (const item of all) {
+    assert.ok(placed.includes(item.id), `workspace ${item.id} missing from CALM_MODES / CALM_SYSTEM_IDS`);
+  }
+  assert.equal(calmModeForWorkspace('IMAGE_GEN'), 'create');
+  assert.equal(calmModeForWorkspace('EDIT'), 'post');
+  assert.equal(calmModeForWorkspace('EXPORT'), 'ship');
 });

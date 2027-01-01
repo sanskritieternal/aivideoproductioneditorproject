@@ -153,8 +153,9 @@ test('shortcut mapping', () => {
     assert.deepEqual(resolveProShortcut({ key: 'c' }, 'timeline'), { kind: 'tool', tool: 'razor' });
     assert.deepEqual(resolveProShortcut({ key: 'A' }, null), { kind: 'tool', tool: 'trackForward' });
     assert.deepEqual(resolveProShortcut({ key: 't' }, 'program'), { kind: 'tool', tool: 'type' });
-    assert.deepEqual(resolveProShortcut({ key: 'k', metaKey: true }, 'timeline'), { kind: 'splitAtPlayhead' });
-    assert.deepEqual(resolveProShortcut({ key: 'k', ctrlKey: true }, 'timeline'), { kind: 'splitAtPlayhead' });
+    assert.deepEqual(resolveProShortcut({ key: 'b', metaKey: true }, 'timeline'), { kind: 'splitAtPlayhead' });
+    assert.deepEqual(resolveProShortcut({ key: 'b', ctrlKey: true }, 'timeline'), { kind: 'splitAtPlayhead' });
+    assert.equal(resolveProShortcut({ key: 'k', ctrlKey: true }, 'timeline'), null, 'Ctrl+K stays free for the command palette');
     assert.equal(resolveProShortcut({ key: 'k' }, 'timeline'), null, 'plain K stays with the App transport');
     assert.equal(resolveProShortcut({ key: ' ' }, 'timeline'), null, 'Space stays with the App');
     assert.deepEqual(resolveProShortcut({ key: ' ' }, 'source'), { kind: 'toggleSourcePlayback' });

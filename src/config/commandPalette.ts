@@ -65,7 +65,7 @@ export const filterPalette = (entries: PaletteEntry[], query: string): PaletteEn
     .map((row) => row.entry);
 };
 
-/** True when Ctrl/Cmd+K should open the palette. The Edit page keeps Ctrl+K for "Split clip at playhead". */
-export const shouldOpenPalette = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; defaultPrevented?: boolean }, activeWorkspace: string): boolean =>
+/** True when Ctrl/Cmd+K should open the palette (works everywhere, including Edit — split moved to Ctrl/Cmd+B). */
+export const shouldOpenPalette = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; defaultPrevented?: boolean }, _activeWorkspace?: string): boolean =>
   (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.defaultPrevented
-  && event.key.toLowerCase() === 'k' && activeWorkspace !== 'EDIT';
+  && event.key.toLowerCase() === 'k';

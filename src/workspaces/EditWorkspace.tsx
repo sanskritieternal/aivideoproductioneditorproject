@@ -490,7 +490,7 @@ const SHORTCUT_SECTIONS: Array<{ title: string; shortcuts: Array<{ keys: string;
         shortcuts: [
             { keys: 'V / A / B / C', desc: 'Selection / Track Select Forward / Ripple / Razor' },
             { keys: 'Y / H / T', desc: 'Slip / Hand / Text' },
-            { keys: 'Cmd/Ctrl+K', desc: 'Split clip at playhead' },
+            { keys: 'Cmd/Ctrl+B', desc: 'Split clip at playhead' },
             { keys: 'I / O', desc: 'In/Out (source when Source Monitor is focused)' },
             { keys: 'Space', desc: 'Play (focused monitor)' },
             { keys: '`', desc: 'Maximize panel' },
@@ -1836,9 +1836,22 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         openProPanel: isPro ? (panel: string) => dispatchPro({ type: 'openPanel', panel: panel as never }) : null,
     } as unknown as EditLegacyLiveProps);
     useEffect(() => {
+        // Capture phase: Ctrl/Cmd+B splits the clip at the playhead in BOTH Pro and Classic Edit (freeing Ctrl+K for the command palette).
+        const splitHandler = (event: KeyboardEvent) => {
+            if (event.defaultPrevented || event.repeat || isTypingTarget(event.target)) return;
+            if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && (event.key || '').toLowerCase() === 'b') {
+                event.preventDefault();
+                event.stopPropagation();
+                proKeyRef.current.splitAtPlayhead();
+            }
+        };
+        window.addEventListener('keydown', splitHandler, true);
+        return () => window.removeEventListener('keydown', splitHandler, true);
+    }, []);
+    useEffect(() => {
         if (!isPro) return;
         // Capture phase: runs before the App/Timeline window listeners so pro-only keys
-        // (C = razor tool, T = type tool, Cmd/Ctrl+K, I/O) don't also trigger their classic meaning.
+        // (C = razor tool, T = type tool, Cmd/Ctrl+B = split, I/O) don't also trigger their classic meaning.
         const handler = (event: KeyboardEvent) => {
             if (event.defaultPrevented || isTypingTarget(event.target)) return;
             // The fullscreen key (default P, DaVinci-style) wins over tool keys such as the planned pen tool.

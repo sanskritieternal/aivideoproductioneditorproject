@@ -4,7 +4,9 @@ import CommandPalette from './CommandPalette';
 import { ChevronRightIcon, ExportIcon, FolderIcon, SearchIcon, SettingsIcon } from './icons';
 import { buildPaletteEntries, shouldOpenPalette, type PaletteEntry } from '../config/commandPalette';
 import {
-  SG_FOLDED_KEY, SG_MINI_KEY, SG_PINNED_KEY, buildSingleSidebar, readStringList, toggleFolded, togglePinned,
+  CALM_MODES, CALM_SYSTEM_IDS, SG_FOLDED_KEY, SG_MINI_KEY, SG_PINNED_KEY,
+  buildSingleSidebar, calmModeForWorkspace, readStringList, toggleFolded, togglePinned,
+  type CalmModeId,
 } from '../config/singleSidebarModel';
 
 const load = (key: string): string | null => { try { return window.localStorage.getItem(key); } catch { return null; } };
@@ -20,11 +22,32 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
   const [folded, setFolded] = useState<string[]>(() => readStringList(load(SG_FOLDED_KEY)));
   const [miniOwn, setMiniOwn] = useState<boolean>(() => load(SG_MINI_KEY) === 'true');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activeMode, setActiveMode] = useState<CalmModeId>(() => calmModeForWorkspace(String(activeWorkspace)));
   const mini = miniOwn || collapsed;
 
+  // Keep the 6-mode tab synced when navigating via Ctrl+K, links, or Studio Agent.
+  useEffect(() => {
+    const id = String(activeWorkspace);
+    if (!CALM_SYSTEM_IDS.includes(id)) setActiveMode(calmModeForWorkspace(id));
+  }, [activeWorkspace]);
+
   const groups = useMemo(() => buildSingleSidebar(nav, String(activeWorkspace), pinned, folded), [nav, activeWorkspace, pinned, folded]);
+  const modeItemsById = useMemo(() => {
+    const map = new Map<string, (typeof nav.items)[number]>();
+    for (const item of nav.items) map.set(String(item.id), item);
+    return map;
+  }, [nav.items]);
+  const activeModeDef = useMemo(() => CALM_MODES.find((m) => m.id === activeMode) || CALM_MODES[0], [activeMode]);
+  const modeItems = useMemo(
+    () => activeModeDef.ids.map((id) => modeItemsById.get(id)).filter((item): item is (typeof nav.items)[number] => Boolean(item)),
+    [activeModeDef, modeItemsById],
+  );
+  const systemItems = useMemo(
+    () => CALM_SYSTEM_IDS.map((id) => modeItemsById.get(id)).filter((item): item is (typeof nav.items)[number] => Boolean(item)),
+    [modeItemsById],
+  );
   const entries = useMemo(() => buildPaletteEntries(nav), [nav]);
-  // On the Edit page Ctrl K splits the clip (see shouldOpenPalette), so the hint is not shown there.
+  // Ctrl K opens the palette everywhere (Edit clip-split moved to Ctrl B).
   const keyOpensPalette = shouldOpenPalette({ key: 'k', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, String(activeWorkspace));
   const hasDeliver = nav.items.some((item) => item.id === 'EXPORT');
 
@@ -61,57 +84,132 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
             <span className="sg__project-status">{projectStatus.label}</span>
           </span>
         </button>
-        <button type="button" className="sg__find" onClick={() => setPaletteOpen(true)} title={keyOpensPalette ? 'Find a page or tool (Ctrl K)' : 'Find a page or tool (on the Edit page Ctrl K splits the clip)'}>
+        <button type="button" className="sg__find" onClick={() => setPaletteOpen(true)} title="Find a page or tool (Ctrl K)">
           <SearchIcon className="w-4 h-4" />
           <span className="sg__find-text">Find a page or tool…</span>
           {keyOpensPalette ? <kbd>Ctrl K</kbd> : null}
         </button>
+        <div className="sg__modes" role="tablist" aria-label="Studio modes">
+          {CALM_MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              role="tab"
+              aria-selected={activeMode === mode.id}
+              className={`sg__mode${activeMode === mode.id ? ' is-active' : ''}`}
+              onClick={() => setActiveMode(mode.id)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="sg__scroll">
-        {groups.map((group) => (
-          <section key={group.id} className={`sg__group${group.open ? ' is-open' : ''}`} aria-label={group.name}>
-            <button type="button" className="sg__group-head" aria-expanded={group.open} onClick={() => updateFolded(group.id)} title={group.description}>
-              <ChevronRightIcon className="sg__chev" />
-              <span className="sg__group-name">{group.name}</span>
-            </button>
-            <ul className="sg__list" role="list" hidden={!group.open && !mini}>
-              {group.items.map((item) => {
+        {pinned.length > 0 && groups[0]?.pinned && (
+          <section className="sg__group is-open" aria-label="Pinned">
+            <div className="sg__group-head sg__group-head--static"><span className="sg__group-name">Pinned</span></div>
+            <ul className="sg__list" role="list">
+              {groups[0].items.map((item) => {
                 const isActive = item.id === activeWorkspace && !settingsOpen;
-                const isPinned = pinned.includes(item.id);
-                const Icon = nav.items.find((entry) => entry.id === item.id)?.icon;
+                const Icon = modeItemsById.get(item.id)?.icon;
                 return (
                   <li key={item.id} className="sg__row">
+                    <button type="button" className={`sg__item${isActive ? ' is-active' : ''}`} aria-current={isActive ? 'page' : undefined} title={item.description} onClick={() => go(item.id)}>
+                      {Icon ? <Icon className="sg__icon" /> : <span className="sg__icon" />}
+                      <span className="sg__text">{item.name}</span>
+                    </button>
+                    <button type="button" className="sg__pin is-on" aria-pressed="true" aria-label={`Unpin ${item.name}`} title="Unpin" onClick={() => updatePinned(item.id)}>★</button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        <section className="sg__group is-open" aria-label={activeModeDef.label}>
+          <div className="sg__group-head sg__group-head--static">
+            <span className="sg__group-name">{activeModeDef.label}</span>
+          </div>
+          <ul className="sg__list" role="list">
+            {modeItems.map((item) => {
+              const id = String(item.id);
+              const isActive = item.id === activeWorkspace && !settingsOpen;
+              const isPinned = pinned.includes(id);
+              const Icon = item.icon;
+              return (
+                <li key={id} className="sg__row">
+                  <button
+                    type="button"
+                    className={`sg__item${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={mini ? `${item.name} · ${item.description}` : item.description}
+                    data-studio-action={`workspace:${id.toLowerCase()}`}
+                    onClick={() => go(id)}
+                  >
+                    {Icon ? <Icon className="sg__icon" /> : <span className="sg__icon" />}
+                    <span className="sg__text">{item.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`sg__pin${isPinned ? ' is-on' : ''}`}
+                    aria-pressed={isPinned}
+                    aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
+                    title={isPinned ? 'Unpin' : 'Pin to the top'}
+                    onClick={() => updatePinned(id)}
+                  >
+                    {isPinned ? '★' : '☆'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {systemItems.length > 0 && (
+          <section className={`sg__group${!folded.includes('SYSTEM') || CALM_SYSTEM_IDS.includes(String(activeWorkspace)) ? ' is-open' : ''}`} aria-label="System & Help">
+            <button type="button" className="sg__group-head" aria-expanded={!folded.includes('SYSTEM') || CALM_SYSTEM_IDS.includes(String(activeWorkspace))} onClick={() => updateFolded('SYSTEM')}>
+              <ChevronRightIcon className="sg__chev" />
+              <span className="sg__group-name">System &amp; Help</span>
+            </button>
+            <ul className="sg__list" role="list" hidden={folded.includes('SYSTEM') && !CALM_SYSTEM_IDS.includes(String(activeWorkspace)) && !mini}>
+              {systemItems.map((item) => {
+                const id = String(item.id);
+                const isActive = item.id === activeWorkspace && !settingsOpen;
+                const Icon = item.icon;
+                return (
+                  <li key={id} className="sg__row">
                     <button
                       type="button"
                       className={`sg__item${isActive ? ' is-active' : ''}`}
                       aria-current={isActive ? 'page' : undefined}
                       title={mini ? `${item.name} · ${item.description}` : item.description}
-                      // The Pinned group repeats pages; only the real group carries the automation hook.
-                      data-studio-action={group.pinned ? undefined : `workspace:${item.id.toLowerCase()}`}
-                      onClick={() => go(item.id)}
+                      data-studio-action={`workspace:${id.toLowerCase()}`}
+                      onClick={() => go(id)}
                     >
                       {Icon ? <Icon className="sg__icon" /> : <span className="sg__icon" />}
                       <span className="sg__text">{item.name}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`sg__pin${isPinned ? ' is-on' : ''}`}
-                      aria-pressed={isPinned}
-                      aria-label={isPinned ? `Unpin ${item.name}` : `Pin ${item.name}`}
-                      title={isPinned ? 'Unpin' : 'Pin to the top'}
-                      onClick={() => updatePinned(item.id)}
-                    >
-                      {isPinned ? '★' : '☆'}
                     </button>
                   </li>
                 );
               })}
             </ul>
-            {/* Group-level hook for the Studio Agent, as in the list sidebar. */}
-            <button type="button" className="sg__hook" tabIndex={-1} aria-hidden="true" data-studio-action={`workspace-group:${group.id.toLowerCase()}`} onClick={() => go(group.items[0].id)} />
           </section>
-        ))}
+        )}
+
+        {/* Keep hidden automation hooks for every group & workspace outside the active mode so Studio Agent/tests always find them. */}
+        <div className="sg__hook" aria-hidden="true">
+          {groups.filter((group) => !group.pinned).map((group) => (
+            <React.Fragment key={group.id}>
+              <button type="button" tabIndex={-1} data-studio-action={`workspace-group:${group.id.toLowerCase()}`} onClick={() => go(group.items[0].id)} />
+              {group.items.map((item) => (
+                !modeItems.some((m) => String(m.id) === item.id) && !systemItems.some((s) => String(s.id) === item.id) ? (
+                  <button key={item.id} type="button" tabIndex={-1} data-studio-action={`workspace:${item.id.toLowerCase()}`} onClick={() => go(item.id)} />
+                ) : null
+              ))}
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       <div className="sg__foot">

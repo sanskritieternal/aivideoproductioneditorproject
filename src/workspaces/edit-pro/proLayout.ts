@@ -555,7 +555,7 @@ export function resolveProShortcut(event: ShortcutKeyEvent, focusedPanel: ProPan
     const key = (event.key || '').toLowerCase();
     const mod = Boolean(event.metaKey || event.ctrlKey);
     if (mod) {
-        if (key === 'k' && !event.altKey && !event.shiftKey) return { kind: 'splitAtPlayhead' };
+        if (key === 'b' && !event.altKey && !event.shiftKey) return { kind: 'splitAtPlayhead' };
         return null;
     }
     if (event.altKey) return null;
