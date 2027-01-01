@@ -170,8 +170,12 @@ module.exports = async (req, res) => {
       method,
       headers,
       body: requestBody,
+      redirect: 'manual',
       signal: abort.signal,
     });
+    if (response.status >= 300 && response.status < 400) {
+      return res.status(502).json({ error: 'Upstream provider redirect blocked for credential safety.' });
+    }
   } catch (error) {
     clearTimeout(timer);
     if (error?.name === 'AbortError') {

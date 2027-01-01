@@ -576,6 +576,8 @@ const fileStem = (filename) => String(filename || 'export')
     .replace(/\.[^/.]+$/, '')
     .replace(/[/\\]+/g, '-')
     .replace(/[^a-z0-9._ -]+/gi, '-')
+    .replace(/\.{2,}/g, '-')
+    .replace(/^[.\s-]+|[.\s-]+$/g, '')
     .trim() || 'export';
 
 /**

@@ -20,6 +20,7 @@ const cache = require('./playback-cache');
 const MB = 1024 * 1024;
 const IDLE_MS = 120000;
 const MAX_FRAME_BYTES = 64 * MB;
+const MAX_SESSIONS = 4;
 
 const resolveFfmpegPath = () => {
   try {
@@ -121,6 +122,9 @@ const registerPlaybackRender = ({ ipcMain, getDir, getLimitBytes = () => cache.D
   };
 
   ipcMain.handle('playbackRender:start', wrap(async ({ key, width, height, fps, seconds }) => {
+    if (sessions.size >= MAX_SESSIONS) {
+      throw new Error(`Too many active renders (max ${MAX_SESSIONS}). Cancel or wait for one to finish.`);
+    }
     const dir = cache.ensureDir(getDir());
     if (!cache.isKey(key)) throw new Error('Not a render cache key.');
     if (batchGuard && typeof batchGuard.freeSpace === 'function') {

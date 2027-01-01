@@ -6,10 +6,20 @@
  * in. Deleting that "project" would move everything inside along with it. This decides, before
  * anything is touched, whether a folder is safe to remove as a project.
  */
+const fs = require('fs');
 const path = require('path');
 
+const resolveReal = (value) => {
+  const resolved = path.resolve(String(value || ''));
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+};
+
 const normalize = (value) => {
-  const resolved = path.resolve(String(value || '')).replace(/[\\/]+$/, '');
+  const resolved = resolveReal(value).replace(/[\\/]+$/, '');
   // Windows paths compare without case; POSIX paths keep theirs.
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 };
