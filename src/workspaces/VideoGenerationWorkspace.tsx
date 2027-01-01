@@ -22,6 +22,7 @@ import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
 import { compileCameraPrompt, isCameraChoiceEmpty, loadStandaloneCameraChoice, saveStandaloneCameraChoice, type CameraChoice } from '../services/cameraPromptCompiler';
 import { UploadIcon, SparklesIcon, DownloadIcon } from '../components/icons';
 import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
+import { appendVideoHistory, clearVideoHistory, loadVideoHistory, videoHistoryStorageKey, type VideoHistoryEntry } from '../services/videoHistoryStore';
 import './generatorsCalm.css';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
@@ -1823,6 +1824,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       onAddGeneratedMedia(itemWithMeta);
       { const evidenceRecord = findModelCapability(resolvedModelId, 'video-workspace'); if (evidenceRecord) recordModelEvidence(evidenceRecord.key, { kind: 'sample-succeeded', provider: evidenceRecord.provider, operation: 'video', outputType: 'video', costUsd: generationCostEstimate && billingMode === 'byok' ? generationCostEstimate.providerUsd : null, note: 'Your own generation' }); }
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
+      setVideoHistory((prev) => appendVideoHistory(prev, {
+        id: itemWithMeta.id,
+        name: itemWithMeta.name,
+        url: itemWithMeta.url,
+        prompt: prompt.trim(),
+        modelId: resolvedModelId,
+        modelLabel: itemWithMeta.generatedBy,
+        aspectRatio,
+        durationSeconds: normalizedDurationSeconds,
+        createdAt: new Date().toISOString(),
+      }, typeof window !== 'undefined' ? window.localStorage : null, videoHistoryKey));
       setStatus('Video generated and added to your project.');
     } catch (error) {
       if (generationOperationRef.current !== operationId) return;
@@ -1842,6 +1854,16 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
   const [comparingResults, setComparingResults] = useState(false);
   const [stageSelectedId, setStageSelectedId] = useState<string | null>(null);
+  const videoHistoryKey = useMemo(
+    () => videoHistoryStorageKey(currentProjectPath, currentProjectName),
+    [currentProjectPath, currentProjectName],
+  );
+  const [videoHistory, setVideoHistory] = useState<VideoHistoryEntry[]>(() =>
+    loadVideoHistory(typeof window !== 'undefined' ? window.localStorage : null, videoHistoryKey),
+  );
+  useEffect(() => {
+    setVideoHistory(loadVideoHistory(typeof window !== 'undefined' ? window.localStorage : null, videoHistoryKey));
+  }, [videoHistoryKey]);
   const latestResults = useMemo(() => {
     const projectVideos = mediaItems.filter((item) => item.type === 'video');
     const combined = [...generated, ...projectVideos];
@@ -2980,9 +3002,47 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               )}
             </section>
 
-            <section className="app-panel p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Library assets</span>
+          <section className="app-panel p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">History ({videoHistory.length})</div>
+              {videoHistory.length > 0 && (
+                <button
+                  type="button"
+                  className="app-button app-tertiary text-xs"
+                  onClick={() => setVideoHistory(clearVideoHistory(typeof window !== 'undefined' ? window.localStorage : null, videoHistoryKey))}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {videoHistory.length === 0 ? (
+              <div className="text-sm text-fg-subtle">No saved clips yet. Generated videos are remembered here across reloads.</div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {videoHistory.slice(0, 6).map((entry) => (
+                  <div key={entry.id} className="app-card p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-fg truncate">{entry.name}</span>
+                      {entry.modelLabel && <span className="text-[10px] text-accent truncate">{entry.modelLabel}</span>}
+                    </div>
+                    {entry.prompt && <p className="text-[11px] text-fg-muted line-clamp-2">{entry.prompt}</p>}
+                    <div className="flex items-center gap-2">
+                      <button type="button" className="app-button app-primary text-[10px] flex-1" onClick={() => setPrompt(entry.prompt)}>
+                        Reuse Prompt
+                      </button>
+                      <button type="button" className="app-button app-secondary text-[10px]" onClick={() => setAssetPreview({ url: entry.url, kind: 'video', title: entry.name })}>
+                        Preview
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="app-panel p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Library assets</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
