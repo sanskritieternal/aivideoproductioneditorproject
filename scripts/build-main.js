@@ -2,7 +2,7 @@ const esbuild = require('esbuild');
 const path = require('path');
 const fs = require('fs');
 
-const production = process.env.NODE_ENV === 'production';
+const production = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
 const external = [
@@ -26,7 +26,7 @@ esbuild.build({
     sourcemap: !production,
     format: 'cjs',
 }).then(() => {
-    console.log('Main process build finished successfully.');
+    console.log(`Main process build finished successfully (${production ? 'production' : 'development'}).`);
 }).catch(() => {
     console.error('Main process build failed.');
     process.exit(1);

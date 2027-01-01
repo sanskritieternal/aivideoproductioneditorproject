@@ -31,7 +31,7 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/prepare-whisper-lib.cjs && tsc -p tsconfig.build.json && vite build --config vite.desktop.config.ts && node scripts/build-main.js",
+    "build": "node scripts/prepare-whisper-lib.cjs && tsc -p tsconfig.build.json && vite build --config vite.desktop.config.ts && node scripts/build-main.js --production",
     "guide:bundle": "node scripts/build-guide-bundle.mjs",
     "docs:build": "node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check",
