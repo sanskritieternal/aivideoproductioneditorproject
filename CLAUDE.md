@@ -40,3 +40,13 @@ When you finish work and something is left for the owner (a decision, a check on
 - Report what was checked live and what was only unit-tested; do not call something fixed that was not seen working.
 - Reports of tests live in `qa-reports/`, plans in `future-improvements/`.
 - When you add or change a saved field of Project work (a key of `ShotPrompt`, `ReferenceItem`, `StoryBible`, the world types or the outfit and age types in `src/types.ts`), decide in the same pull request what the Script Generator does with it, in `src/scriptgen/fieldGuide.ts`: `written` (and write it, and read it back in the importer), `planned` (with a tracker item) or `skipped` (with the reason). The build fails until you do. A field you mark `written` must also be given a value in `src/scriptgen/cartoonFixture.ts` or `src/scriptgen/sampleFilms.ts`: `src/scriptgen/fieldRoundtrip.test.ts` writes that full package, imports it and fails when a `written` field does not arrive on the saved project. The generator rules exist in three forms, all made from the app (the master): the app itself, the files of the generator folder and the skill file with the Claude skill (Library → Generator kit). The master documents are in `src/scriptgen/kit/docs`; `src/scriptgen/kit/kit.test.ts` fails when they do not describe a `written` field. When you change a rule or a field, change the master document in the same pull request. `src/scriptgen/fieldFiles.test.ts` does the same for the fields of the brief and the bible: a new one needs a value in `cartoonFixture.ts` or `sampleFilms.ts` (a commercial and a documentary), or a reason in its list.
+
+## Live browser check rule
+
+After any UI, CSS, layout, shortcut, or user-visible feature change:
+1. Ensure the Vite dev server for the active folder is running (`127.0.0.1:5174` for `F:\wt-calm-studio`, `127.0.0.1:5173` for `main`).
+2. Open `http://127.0.0.1:<port>/studio.html` in the browser (using the browser subagent or Playwright) with a clean/isolated state.
+3. Click through every added or changed feature and check both **dark and light** themes at **1600×900** and **1024×700** for overlap, clipping, overflow, or unintended wrapping.
+4. Report any `pageerror`, console errors, and failed network requests (`4xx`/`5xx`), distinguishing real issues from expected missing-Electron-bridge noise in pure browser preview.
+5. Never trigger paid AI calls or touch real project folders during verification.
+
