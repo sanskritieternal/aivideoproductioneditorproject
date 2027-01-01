@@ -508,8 +508,15 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                   <button
                     className="app-button app-secondary text-xs w-full"
                     onClick={() => {
-                      if (selectedWorld.assets.viewUrl) {
-                        window.open(selectedWorld.assets.viewUrl, '_blank', 'noopener,noreferrer');
+                      const raw = selectedWorld.assets.viewUrl;
+                      if (!raw) return;
+                      try {
+                        const parsed = new URL(raw);
+                        if (parsed.protocol === 'https:') {
+                          window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+                        }
+                      } catch {
+                        // ignore invalid viewer URL
                       }
                     }}
                     disabled={!selectedWorld.assets.viewUrl}
@@ -607,6 +614,8 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
               <iframe
                 title={viewerTitle}
                 src={viewerUrl}
+                sandbox="allow-scripts allow-same-origin allow-popups"
+                referrerPolicy="no-referrer"
                 className="w-full h-[70vh] rounded-lg border border-line"
               />
               <p className="text-[10px] text-fg-subtle mt-3">

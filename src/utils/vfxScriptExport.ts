@@ -55,13 +55,18 @@ const escapeNuke = (value: unknown) =>
   scriptString(value)
     .replace(/\\/g, '\\\\')
     .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
     .replace(/\n/g, '\\n');
 
 const escapePython = (value: unknown) =>
   scriptString(value)
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
     .replace(/\n/g, '\\n');
+
+const sanitizeCommentLine = (value: unknown) =>
+  scriptString(value).replace(/[\r\n]+/g, ' ').trim();
 
 const sanitizeNodeName = (value: unknown, fallback = 'shot') => {
   const cleaned = scriptString(value)
@@ -210,7 +215,7 @@ export const buildNatronPythonScriptFromVfxHandoffManifest = (handoffManifest: s
   });
 
   getWarnings(manifest).forEach((warning) => {
-    lines.push(`# WARNING: ${warning}`);
+    lines.push(`# WARNING: ${sanitizeCommentLine(warning)}`);
   });
 
   return `${lines.join('\n')}\n`;
