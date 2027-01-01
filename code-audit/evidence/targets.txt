@@ -1,0 +1,17 @@
+src/services/bulkQueue.test.ts
+src/services/shotIdentity.test.ts
+src/services/projectSchema.test.ts
+src/services/shotLinks.test.ts
+src/services/spendGuard.test.ts
+src/services/promptCompiler.test.ts
+src/services/modelCapabilityRegistry.test.ts
+src/series/progressRun.test.ts
+src/config/workspaceNav.test.ts
+src/scriptgen/fieldRoundtrip.test.ts
+src/services/reviewLogic.test.ts
+src/services/animatic.test.ts
+src/workspaces/edit-pro/editOps.test.ts
+src/workspaces/cut-pro/editOps.test.ts
+src/services/providerJobLedger.test.ts
+src/services/continuityDefects.test.ts
+src/mcp/paidApproval.test.ts

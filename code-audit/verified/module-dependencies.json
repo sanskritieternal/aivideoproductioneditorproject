@@ -1,0 +1,1174 @@
+{
+  "method": "Resolved static file edges including type imports, tests and documentation. Same-module edges retained. Separate runtime contracts in report 23.",
+  "edges": {
+    "AGENTS": {
+      "PROJECT": 22,
+      "AGENTS": 15,
+      "SHELL": 14,
+      "SHARED": 8,
+      "PROVIDERS": 5,
+      "JOBS": 3,
+      "SCRIPT_GEN_WIZARD": 2,
+      "DATA": 2,
+      "EXPORT": 1,
+      "LOCAL_AI": 1,
+      "GUIDE": 1,
+      "WORLD_GEN": 1,
+      "SOUND": 1,
+      "REVIEW": 1
+    },
+    "AI_ASSISTANT": {
+      "PROVIDERS": 9,
+      "AI_ASSISTANT": 8,
+      "SHELL": 6,
+      "SHARED": 4,
+      "AGENTS": 2,
+      "IMPORT": 1,
+      "LOCAL_AI": 1
+    },
+    "AI_CLIPPING": {
+      "AI_CLIPPING": 51,
+      "PROVIDERS": 6,
+      "SHARED": 5,
+      "EDIT": 5,
+      "ANALYSIS": 4,
+      "VOICE": 4,
+      "SHELL": 3,
+      "JOBS": 2,
+      "MCP": 1,
+      "EXPORT": 1,
+      "PROJECT": 1
+    },
+    "ANALYSIS": {
+      "ANALYSIS": 66,
+      "SHARED": 9,
+      "PROVIDERS": 9,
+      "SHELL": 7,
+      "EXPORT": 3,
+      "BULK_QUEUE": 3,
+      "DATA": 3,
+      "PROJECT": 3,
+      "MCP": 2,
+      "GUIDE": 1,
+      "LOCAL_AI": 1,
+      "VIDEO_GEN": 1
+    },
+    "ASSET_LIBRARY": {
+      "SHELL": 6,
+      "SCRIPT_GEN_WIZARD": 5,
+      "SHARED": 5,
+      "DATA": 2,
+      "SCRIPT_GEN_LIBRARY": 2
+    },
+    "AUTEUR_SCRIPT_STUDIO": {
+      "AUTEUR_SCRIPT_STUDIO": 93,
+      "PROVIDERS": 7,
+      "SHARED": 4,
+      "SHELL": 3,
+      "PROJECT": 1,
+      "SERIES": 1,
+      "MCP": 1,
+      "JOBS": 1
+    },
+    "AVATAR": {
+      "PROVIDERS": 17,
+      "SHELL": 9,
+      "SHARED": 7,
+      "AVATAR": 4,
+      "PROJECT": 3,
+      "VOICE": 2,
+      "IMAGE_GEN": 1
+    },
+    "BRAND_KIT": {
+      "BRAND_KIT": 27,
+      "SHELL": 10,
+      "SHARED": 4,
+      "REEL_MAKER": 3,
+      "PROVIDERS": 2,
+      "PROMO_TEMPLATES": 2,
+      "EDIT": 1,
+      "DESIGN": 1,
+      "IMAGE_GEN": 1
+    },
+    "BULK_QUEUE": {
+      "BULK_QUEUE": 11,
+      "PROVIDERS": 9,
+      "SHELL": 8,
+      "JOBS": 5,
+      "SHARED": 5,
+      "MCP": 4,
+      "SCRIPTFLOW": 2,
+      "VIDEO_GEN": 2,
+      "DATA": 1,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "PROJECT": 1,
+      "IMAGE_GEN": 1
+    },
+    "B_ROLL": {
+      "B_ROLL": 14,
+      "AI_CLIPPING": 9,
+      "SHELL": 7,
+      "PROVIDERS": 3,
+      "MCP": 3,
+      "SHARED": 2,
+      "JOBS": 2,
+      "ANALYSIS": 1,
+      "BULK_QUEUE": 1,
+      "VIDEO_GEN": 1,
+      "PROJECT": 1,
+      "VOICE": 1,
+      "TRIM": 1
+    },
+    "CHANGELOG": {
+      "CHANGELOG": 2,
+      "GUIDE": 2,
+      "SHELL": 2
+    },
+    "CHOREOGRAPHY": {
+      "CHOREOGRAPHY": 81,
+      "SHELL": 8,
+      "PROJECT": 4,
+      "SHARED": 3,
+      "MCP": 1,
+      "EDIT": 1
+    },
+    "COMPOSITING": {
+      "COMPOSITING": 459,
+      "SHELL": 23,
+      "PROMO_TEMPLATES": 16,
+      "SHARED": 12,
+      "MCP": 9,
+      "PROVIDERS": 8,
+      "VOICE": 7,
+      "IMPORT": 7,
+      "EDIT": 5,
+      "AI_CLIPPING": 4,
+      "REEL_MAKER": 3,
+      "POST": 2,
+      "IMAGE_GEN": 2,
+      "SERIES": 2,
+      "PROJECT": 2,
+      "NODES": 2,
+      "DATA": 1,
+      "JOBS": 1,
+      "REVIEW": 1
+    },
+    "DASHBOARD": {
+      "SHELL": 8,
+      "JOBS": 6,
+      "DASHBOARD": 5,
+      "PROJECT": 3,
+      "DESIGN_SYSTEM": 1,
+      "AGENTS": 1,
+      "PROVIDERS": 1,
+      "EXPORT": 1
+    },
+    "DATA": {
+      "DATA": 23,
+      "SHARED": 11,
+      "PROJECT": 11,
+      "SHELL": 5,
+      "IMPORT": 3,
+      "JOBS": 2,
+      "SCRIPT_GEN_WIZARD": 1,
+      "ERROR_LOG": 1,
+      "MOODBOARD": 1,
+      "AGENTS": 1,
+      "DISTRIBUTION": 1,
+      "AUTEUR_SCRIPT_STUDIO": 1,
+      "CHOREOGRAPHY": 1,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "EDIT": 1,
+      "PREVIS": 1,
+      "IMAGE_GEN": 1,
+      "SOUND": 1
+    },
+    "DESIGN": {
+      "SHELL": 6,
+      "SHARED": 5,
+      "DESIGN": 2,
+      "PROVIDERS": 2,
+      "MCP": 1,
+      "BRAND_KIT": 1,
+      "IMAGE_GEN": 1,
+      "JOBS": 1
+    },
+    "DESIGN_SYSTEM": {
+      "SHELL": 4,
+      "DESIGN_SYSTEM": 1
+    },
+    "DESKTOP": {
+      "DESKTOP": 432,
+      "REEL_MAKER": 30,
+      "EDIT": 26,
+      "EXPLAINER_VIDEOS": 14,
+      "VOICE": 10,
+      "PROMO_TEMPLATES": 7,
+      "SOUND": 4,
+      "AI_CLIPPING": 2,
+      "RELEASE": 1,
+      "NATIVE": 1
+    },
+    "DISTRIBUTION": {
+      "DISTRIBUTION": 57,
+      "SHARED": 10,
+      "SHELL": 9,
+      "MCP": 2,
+      "SCRIPT_GEN_WIZARD": 1,
+      "JOBS": 1
+    },
+    "EDIT": {
+      "EDIT": 148,
+      "SHELL": 66,
+      "SHARED": 36,
+      "COMPOSITING": 13,
+      "PROVIDERS": 12,
+      "MCP": 11,
+      "VOICE": 7,
+      "AI_CLIPPING": 6,
+      "SOUND": 6,
+      "IMPORT": 5,
+      "JOBS": 4,
+      "POST": 4,
+      "ASSET_LIBRARY": 3,
+      "AGENTS": 3,
+      "PROJECT": 3,
+      "LOCAL_AI": 2,
+      "REVIEW": 2,
+      "AI_ASSISTANT": 2,
+      "DESKTOP": 1,
+      "VIDEO_GEN": 1,
+      "SCRIPT_GEN_WIZARD": 1,
+      "SCRIPT_CUE_TIMELINE": 1
+    },
+    "ERROR_LOG": {
+      "ERROR_LOG": 6,
+      "PROVIDERS": 1,
+      "SHELL": 1,
+      "SHARED": 1
+    },
+    "EXPLAINER_VIDEOS": {
+      "EXPLAINER_VIDEOS": 40,
+      "REEL_MAKER": 8,
+      "VOICE": 6,
+      "EDIT": 4,
+      "PROVIDERS": 3,
+      "SHELL": 2,
+      "BULK_QUEUE": 1,
+      "PROJECT": 1
+    },
+    "EXPORT": {
+      "EXPORT": 76,
+      "SHELL": 22,
+      "SHARED": 6,
+      "EDIT": 4,
+      "POST": 3,
+      "REVIEW": 2,
+      "COMPOSITING": 2,
+      "PROVIDERS": 2,
+      "BRAND_KIT": 2,
+      "SETTINGS": 2,
+      "PROJECT": 2,
+      "MCP": 1,
+      "DATA": 1,
+      "JOBS": 1,
+      "DESKTOP": 1
+    },
+    "GOVERNANCE": {
+      "GOVERNANCE": 1003,
+      "SHELL": 9,
+      "HOSTED": 4,
+      "PROJECT": 3,
+      "IMAGE_GEN": 2,
+      "SCENE_MAP": 2,
+      "DISTRIBUTION": 2,
+      "MCP": 1,
+      "LOCAL_AI": 1,
+      "PROVIDERS": 1,
+      "WORLD_GEN": 1,
+      "VIDEO_GEN": 1,
+      "AI_ASSISTANT": 1,
+      "SETTINGS": 1,
+      "COMPOSITING": 1,
+      "AGENTS": 1,
+      "ANALYSIS": 1,
+      "EXPORT": 1,
+      "ASSET_LIBRARY": 1,
+      "PREVIS": 1,
+      "REVIEW": 1,
+      "SCRIPTFLOW": 1,
+      "GUIDE": 1
+    },
+    "GUIDE": {
+      "GUIDE": 21,
+      "SHELL": 5,
+      "SHARED": 1,
+      "PROJECT": 1
+    },
+    "HOSTED": {
+      "HOSTED": 19,
+      "SHELL": 9,
+      "SHARED": 5,
+      "VOICE": 1
+    },
+    "IMAGE_GEN": {
+      "PROVIDERS": 27,
+      "PROJECT": 14,
+      "IMAGE_GEN": 9,
+      "SHELL": 9,
+      "ASSET_LIBRARY": 9,
+      "SHARED": 8,
+      "LOCAL_AI": 2,
+      "JOBS": 1,
+      "REVIEW": 1,
+      "MCP": 1,
+      "SCRIPT_GEN_WIZARD": 1,
+      "POST": 1,
+      "DATA": 1,
+      "HOSTED": 1,
+      "GUIDE": 1
+    },
+    "IMPORT": {
+      "IMPORT": 45,
+      "SHELL": 8,
+      "COMPOSITING": 4,
+      "SHARED": 3,
+      "ASSET_LIBRARY": 2,
+      "DATA": 1,
+      "PROJECT": 1,
+      "MCP": 1,
+      "EXPORT": 1
+    },
+    "JOBS": {
+      "JOBS": 55,
+      "PROJECT": 15,
+      "SHARED": 10,
+      "PROVIDERS": 8,
+      "SHELL": 7,
+      "VOICE": 7,
+      "ERROR_LOG": 5,
+      "MCP": 3,
+      "DATA": 2,
+      "EXPORT": 2,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "EDIT": 1,
+      "VIDEO_GEN": 1,
+      "LOCAL_AI": 1
+    },
+    "LAYER_SPLIT": {
+      "LAYER_SPLIT": 11,
+      "PROVIDERS": 6,
+      "COMPOSITING": 5,
+      "SHELL": 4,
+      "SHARED": 4,
+      "PHOTO": 4,
+      "MCP": 3,
+      "AI_CLIPPING": 2,
+      "ANALYSIS": 2,
+      "JOBS": 2,
+      "AI_ASSISTANT": 1
+    },
+    "LEGACY": {
+      "LEGACY": 63
+    },
+    "LOCAL_AI": {
+      "LOCAL_AI": 23,
+      "VOICE": 11,
+      "PROVIDERS": 9,
+      "SHARED": 5,
+      "SHELL": 4,
+      "PROJECT": 4,
+      "JOBS": 3
+    },
+    "MCP": {
+      "MCP": 313,
+      "SHELL": 66,
+      "COMPOSITING": 41,
+      "PROJECT": 30,
+      "PROVIDERS": 25,
+      "SHARED": 22,
+      "VOICE": 22,
+      "SOUND": 20,
+      "EDIT": 20,
+      "SCENE_MAP": 20,
+      "SERIES": 19,
+      "SCRIPT_GEN_WIZARD": 17,
+      "EXPORT": 11,
+      "SET_DESIGN": 11,
+      "POST": 8,
+      "PHOTO": 8,
+      "WORLD_GEN": 6,
+      "JOBS": 5,
+      "BULK_QUEUE": 4,
+      "MUSIC_VIDEO": 4,
+      "UPSCALE": 4,
+      "DISTRIBUTION": 3,
+      "AVATAR": 2,
+      "SCRIPTFLOW": 2,
+      "TRIM": 2,
+      "NODES": 2,
+      "ANALYSIS": 2,
+      "PREVIS": 2,
+      "AGENTS": 1,
+      "VIDEO_GEN": 1,
+      "IMAGE_GEN": 1,
+      "PLUGINS": 1,
+      "DATA": 1,
+      "REVIEW": 1,
+      "SCRIPT_GEN_LIBRARY": 1,
+      "AI_CLIPPING": 1,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "SETTINGS": 1,
+      "LOCAL_AI": 1
+    },
+    "MICRODRAMA": {
+      "SHELL": 7,
+      "MICRODRAMA": 6,
+      "SERIES": 6,
+      "SHARED": 1,
+      "PROVIDERS": 1,
+      "PROJECT": 1
+    },
+    "MOODBOARD": {
+      "SHELL": 4,
+      "SHARED": 3,
+      "MOODBOARD": 2
+    },
+    "MUSIC_VIDEO": {
+      "MUSIC_VIDEO": 16,
+      "SHELL": 7,
+      "SHARED": 3,
+      "JOBS": 3,
+      "EDIT": 3,
+      "MCP": 3,
+      "AI_CLIPPING": 2,
+      "PROVIDERS": 2,
+      "SOUND": 2,
+      "VOICE": 1,
+      "AGENTS": 1
+    },
+    "NATIVE": {
+      "NATIVE": 22
+    },
+    "NODES": {
+      "NODES": 38,
+      "PROVIDERS": 28,
+      "SHELL": 7,
+      "SHARED": 6,
+      "PROJECT": 6,
+      "JOBS": 5,
+      "VIDEO_GEN": 2,
+      "EXPORT": 2,
+      "COMPOSITING": 1,
+      "ASSET_LIBRARY": 1,
+      "MCP": 1,
+      "POST": 1,
+      "IMAGE_GEN": 1
+    },
+    "NOTEBOOKLM": {
+      "SHELL": 10,
+      "NOTEBOOKLM": 6,
+      "MOODBOARD": 1,
+      "SHARED": 1
+    },
+    "OUTFIT": {
+      "SHELL": 1,
+      "SHARED": 1
+    },
+    "PHOTO": {
+      "PHOTO": 103,
+      "COMPOSITING": 8,
+      "MCP": 4,
+      "PROVIDERS": 3,
+      "AI_ASSISTANT": 1,
+      "SHELL": 1,
+      "SHARED": 1
+    },
+    "PLUGINS": {
+      "PLUGINS": 4,
+      "SHELL": 4,
+      "SHARED": 3
+    },
+    "PORTAL": {
+      "PORTAL": 23,
+      "HOSTED": 5,
+      "SHELL": 1
+    },
+    "POST": {
+      "POST": 44,
+      "COMPOSITING": 29,
+      "SHARED": 16,
+      "SHELL": 12,
+      "PROJECT": 7,
+      "PROVIDERS": 4,
+      "EDIT": 4,
+      "MCP": 2,
+      "IMPORT": 2,
+      "SETTINGS": 1,
+      "EXPORT": 1,
+      "PLUGINS": 1
+    },
+    "PREVIS": {
+      "PREVIS": 15,
+      "SHARED": 2,
+      "MCP": 1,
+      "PROVIDERS": 1,
+      "SHELL": 1
+    },
+    "PROJECT": {
+      "PROJECT": 1417,
+      "PROVIDERS": 373,
+      "SHELL": 232,
+      "SHARED": 203,
+      "ASSET_LIBRARY": 137,
+      "JOBS": 85,
+      "REVIEW": 64,
+      "WORLD_GEN": 56,
+      "SOUND": 55,
+      "VOICE": 43,
+      "LOCAL_AI": 42,
+      "AGENTS": 40,
+      "VIDEO_GEN": 38,
+      "IMPORT": 25,
+      "EXPORT": 24,
+      "DISTRIBUTION": 23,
+      "MCP": 17,
+      "EDIT": 16,
+      "SCRIPT_CUE_TIMELINE": 14,
+      "GUIDE": 14,
+      "DATA": 14,
+      "DESIGN": 12,
+      "SDK": 12,
+      "BRAND_KIT": 11,
+      "AI_ASSISTANT": 11,
+      "SCENE_WALL": 11,
+      "IMAGE_GEN": 7,
+      "ERROR_LOG": 7,
+      "POST": 5,
+      "SCRIPT_GEN_WIZARD": 3,
+      "SET_DESIGN": 3,
+      "SCENE_MAP": 3,
+      "NODES": 2,
+      "SCRIPTFLOW": 2,
+      "SERIES": 2,
+      "AI_CLIPPING": 1,
+      "MICRODRAMA": 1
+    },
+    "PROJECTS": {
+      "SHELL": 6,
+      "PROJECTS": 1,
+      "DATA": 1
+    },
+    "PROMO_TEMPLATES": {
+      "PROMO_TEMPLATES": 78,
+      "PROVIDERS": 9,
+      "REEL_MAKER": 9,
+      "SHELL": 6,
+      "VOICE": 5,
+      "COMPOSITING": 4,
+      "EDIT": 4,
+      "PROJECT": 3,
+      "IMAGE_GEN": 2,
+      "AI_CLIPPING": 2,
+      "SHARED": 2,
+      "BRAND_KIT": 2,
+      "SERIES": 2,
+      "DATA": 1,
+      "JOBS": 1,
+      "EXPORT": 1,
+      "DESKTOP": 1
+    },
+    "PROVIDERS": {
+      "PROVIDERS": 302,
+      "SHARED": 52,
+      "SHELL": 25,
+      "JOBS": 21,
+      "PROJECT": 16,
+      "LOCAL_AI": 15,
+      "VOICE": 9,
+      "VIDEO_GEN": 7,
+      "HOSTED": 6,
+      "SOUND": 6,
+      "SETTINGS": 4,
+      "AGENTS": 3,
+      "NODES": 2,
+      "ANALYSIS": 1,
+      "DESKTOP": 1,
+      "BULK_QUEUE": 1,
+      "IMAGE_GEN": 1,
+      "AI_ASSISTANT": 1,
+      "REVIEW": 1,
+      "DATA": 1
+    },
+    "REEL_MAKER": {
+      "REEL_MAKER": 145,
+      "VOICE": 10,
+      "SHELL": 7,
+      "EDIT": 7,
+      "SCRIPT_GEN_WIZARD": 5,
+      "PROVIDERS": 4,
+      "AVATAR": 3,
+      "SCRIPT_GEN_LIBRARY": 2,
+      "PROJECT": 2,
+      "PROMO_TEMPLATES": 1,
+      "SHARED": 1
+    },
+    "RELEASE": {
+      "RELEASE": 42,
+      "COMPOSITING": 10,
+      "PROJECT": 6,
+      "DESKTOP": 6,
+      "REVIEW": 1,
+      "GUIDE": 1,
+      "SCRIPT_GEN_WIZARD": 1,
+      "SHELL": 1,
+      "NATIVE": 1
+    },
+    "REQUESTS": {
+      "SHELL": 3,
+      "REVIEW": 1,
+      "SHARED": 1,
+      "REQUESTS": 1
+    },
+    "REVIEW": {
+      "REVIEW": 28,
+      "SHELL": 13,
+      "PROJECT": 9,
+      "EDIT": 6,
+      "SHARED": 5,
+      "BRAND_KIT": 3,
+      "JOBS": 3,
+      "PROVIDERS": 3,
+      "SOUND": 2,
+      "COMPOSITING": 1,
+      "IMPORT": 1,
+      "IMAGE_GEN": 1,
+      "AGENTS": 1,
+      "SCRIPT_CUE_TIMELINE": 1
+    },
+    "SCENE_MAP": {
+      "SCENE_MAP": 125,
+      "PROJECT": 57,
+      "SHELL": 17,
+      "SET_DESIGN": 8,
+      "SHARED": 2
+    },
+    "SCENE_WALL": {
+      "PROJECT": 2,
+      "SHARED": 1,
+      "SHELL": 1
+    },
+    "SCRIPTFLOW": {
+      "PROJECT": 7,
+      "VOICE": 6,
+      "SHELL": 4,
+      "SCRIPTFLOW": 2,
+      "SHARED": 2,
+      "PROVIDERS": 2,
+      "MCP": 1,
+      "BULK_QUEUE": 1,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "VIDEO_GEN": 1,
+      "AGENTS": 1,
+      "EDIT": 1,
+      "JOBS": 1
+    },
+    "SCRIPT_CUE_TIMELINE": {
+      "SCRIPT_CUE_TIMELINE": 26,
+      "SHELL": 10,
+      "SOUND": 9,
+      "PROVIDERS": 5,
+      "MCP": 4,
+      "SHARED": 4,
+      "PROJECT": 2,
+      "JOBS": 2,
+      "REVIEW": 1
+    },
+    "SCRIPT_GEN_LIBRARY": {
+      "SCRIPT_GEN_WIZARD": 17,
+      "SHELL": 3,
+      "SCRIPT_GEN_LIBRARY": 1,
+      "DATA": 1
+    },
+    "SCRIPT_GEN_RUNS": {
+      "SCRIPT_GEN_WIZARD": 7,
+      "SHELL": 4,
+      "SHARED": 2,
+      "PROVIDERS": 1,
+      "PROJECT": 1,
+      "SCRIPT_GEN_LIBRARY": 1
+    },
+    "SCRIPT_GEN_SETTINGS": {
+      "SCRIPT_GEN_WIZARD": 10,
+      "SHARED": 3,
+      "SHELL": 3,
+      "PROVIDERS": 2,
+      "SCRIPT_GEN_LIBRARY": 2,
+      "SCRIPT_GEN_SETTINGS": 1
+    },
+    "SCRIPT_GEN_TOPICS": {
+      "SCRIPT_GEN_WIZARD": 12,
+      "SHELL": 3,
+      "SHARED": 3,
+      "PROJECT": 2,
+      "PROVIDERS": 1,
+      "SCRIPT_GEN_TOPICS": 1,
+      "SCRIPT_GEN_LIBRARY": 1
+    },
+    "SCRIPT_GEN_WIZARD": {
+      "SCRIPT_GEN_WIZARD": 769,
+      "PROJECT": 54,
+      "SHARED": 34,
+      "SCRIPT_GEN_LIBRARY": 25,
+      "SHELL": 18,
+      "DATA": 18,
+      "PROVIDERS": 11,
+      "SOUND": 4,
+      "EDIT": 2,
+      "REEL_MAKER": 1,
+      "DISTRIBUTION": 1,
+      "AGENTS": 1,
+      "VOICE": 1,
+      "NOTEBOOKLM": 1,
+      "BULK_QUEUE": 1
+    },
+    "SDK": {
+      "SDK": 15,
+      "SHELL": 5,
+      "PROJECT": 1,
+      "WORLD_GEN": 1
+    },
+    "SERIES": {
+      "SERIES": 483,
+      "SHELL": 38,
+      "SHARED": 36,
+      "AUTEUR_SCRIPT_STUDIO": 16,
+      "PROVIDERS": 14,
+      "PROJECT": 13,
+      "SCRIPT_CUE_TIMELINE": 7,
+      "DATA": 5,
+      "CHOREOGRAPHY": 5,
+      "JOBS": 2,
+      "REVIEW": 2,
+      "WORLD_GEN": 2,
+      "VOICE": 1,
+      "BRAND_KIT": 1,
+      "DISTRIBUTION": 1,
+      "MICRODRAMA": 1
+    },
+    "SETTINGS": {
+      "PROVIDERS": 23,
+      "SHELL": 9,
+      "SETTINGS": 8,
+      "AGENTS": 5,
+      "LOCAL_AI": 4,
+      "VIDEO_GEN": 3,
+      "VOICE": 2,
+      "SHARED": 2,
+      "DISTRIBUTION": 1,
+      "HOSTED": 1,
+      "PROJECT": 1,
+      "SET_DESIGN": 1
+    },
+    "SET_DESIGN": {
+      "SET_DESIGN": 160,
+      "SHELL": 37,
+      "SHARED": 9,
+      "MCP": 4,
+      "PROJECT": 3,
+      "ASSET_LIBRARY": 2,
+      "PROVIDERS": 2,
+      "WORLD_GEN": 2,
+      "SCENE_MAP": 2,
+      "AGENTS": 1,
+      "DESIGN": 1
+    },
+    "SHARED": {
+      "SHARED": 85,
+      "SHELL": 28,
+      "PROJECT": 19,
+      "PROVIDERS": 18,
+      "ASSET_LIBRARY": 5,
+      "MCP": 4,
+      "BRAND_KIT": 3,
+      "POST": 3,
+      "JOBS": 3,
+      "DATA": 3,
+      "DESKTOP": 2,
+      "EDIT": 2,
+      "HOSTED": 1,
+      "DESIGN": 1,
+      "AGENTS": 1,
+      "WORLD_GEN": 1,
+      "LOCAL_AI": 1,
+      "MOODBOARD": 1,
+      "IMAGE_GEN": 1,
+      "BULK_QUEUE": 1,
+      "REVIEW": 1,
+      "REEL_MAKER": 1,
+      "SOUND": 1,
+      "EXPORT": 1,
+      "SETTINGS": 1
+    },
+    "SHELL": {
+      "SHELL": 144,
+      "SHARED": 51,
+      "PROJECT": 20,
+      "PROVIDERS": 16,
+      "BRAND_KIT": 12,
+      "DATA": 10,
+      "AGENTS": 9,
+      "JOBS": 8,
+      "HOSTED": 8,
+      "MCP": 8,
+      "SERIES": 6,
+      "SOUND": 5,
+      "TEAM": 5,
+      "EDIT": 5,
+      "GUIDE": 4,
+      "ASSET_LIBRARY": 4,
+      "VIDEO_GEN": 4,
+      "EXPORT": 4,
+      "AI_ASSISTANT": 3,
+      "SETTINGS": 3,
+      "IMPORT": 3,
+      "REVIEW": 3,
+      "MOODBOARD": 3,
+      "COMPOSITING": 3,
+      "BULK_QUEUE": 3,
+      "SCENE_MAP": 3,
+      "TRIM": 3,
+      "UPSCALE": 3,
+      "AUTEUR_SCRIPT_STUDIO": 2,
+      "CHOREOGRAPHY": 2,
+      "SCRIPT_CUE_TIMELINE": 2,
+      "WORLD_GEN": 2,
+      "PREVIS": 2,
+      "NOTEBOOKLM": 2,
+      "DESIGN_SYSTEM": 2,
+      "PROJECTS": 2,
+      "SET_DESIGN": 2,
+      "POST": 2,
+      "AVATAR": 2,
+      "ERROR_LOG": 2,
+      "IMAGE_GEN": 2,
+      "PHOTO": 2,
+      "REQUESTS": 2,
+      "SCRIPT_GEN_WIZARD": 2,
+      "B_ROLL": 2,
+      "AI_CLIPPING": 2,
+      "EXPLAINER_VIDEOS": 2,
+      "LAYER_SPLIT": 2,
+      "MUSIC_VIDEO": 2,
+      "PROMO_TEMPLATES": 2,
+      "REEL_MAKER": 2,
+      "ANALYSIS": 1,
+      "CHANGELOG": 1,
+      "DASHBOARD": 1,
+      "DESIGN": 1,
+      "DISTRIBUTION": 1,
+      "MICRODRAMA": 1,
+      "NODES": 1,
+      "OUTFIT": 1,
+      "PLUGINS": 1,
+      "SCRIPTFLOW": 1,
+      "SHOT_MANAGER": 1,
+      "VOICE": 1,
+      "SCRIPT_GEN_LIBRARY": 1,
+      "SCRIPT_GEN_RUNS": 1,
+      "SCRIPT_GEN_SETTINGS": 1,
+      "SCRIPT_GEN_TOPICS": 1
+    },
+    "SHOT_MANAGER": {
+      "SHELL": 8,
+      "SHOT_MANAGER": 6
+    },
+    "SOUND": {
+      "SOUND": 108,
+      "SHELL": 28,
+      "PROVIDERS": 20,
+      "SHARED": 11,
+      "EDIT": 7,
+      "MCP": 6,
+      "ASSET_LIBRARY": 3,
+      "SCRIPT_GEN_WIZARD": 1,
+      "REVIEW": 1,
+      "LOCAL_AI": 1,
+      "JOBS": 1
+    },
+    "TEAM": {
+      "SHELL": 7,
+      "TEAM": 3,
+      "HOSTED": 2
+    },
+    "TRIM": {
+      "TRIM": 23,
+      "SHELL": 6,
+      "SHARED": 5,
+      "EDIT": 1,
+      "MCP": 1,
+      "REVIEW": 1
+    },
+    "UPSCALE": {
+      "UPSCALE": 28,
+      "SHELL": 5,
+      "COMPOSITING": 5,
+      "PROVIDERS": 4,
+      "ASSET_LIBRARY": 3,
+      "MCP": 3,
+      "HOSTED": 2,
+      "JOBS": 1,
+      "VIDEO_GEN": 1,
+      "SHARED": 1
+    },
+    "VIDEO_GEN": {
+      "PROVIDERS": 27,
+      "VIDEO_GEN": 12,
+      "SHELL": 12,
+      "PROJECT": 11,
+      "SHARED": 5,
+      "LOCAL_AI": 3,
+      "IMAGE_GEN": 2,
+      "JOBS": 1,
+      "REVIEW": 1,
+      "ASSET_LIBRARY": 1,
+      "MCP": 1,
+      "POST": 1,
+      "HOSTED": 1,
+      "GUIDE": 1
+    },
+    "VOICE": {
+      "VOICE": 196,
+      "PROVIDERS": 41,
+      "PROJECT": 38,
+      "SHELL": 32,
+      "SHARED": 18,
+      "LOCAL_AI": 11,
+      "EDIT": 7,
+      "SETTINGS": 4,
+      "DATA": 1,
+      "JOBS": 1,
+      "MCP": 1,
+      "SCRIPT_CUE_TIMELINE": 1,
+      "SCRIPTFLOW": 1,
+      "EXPORT": 1
+    },
+    "WEB": {
+      "WEB": 75,
+      "SHELL": 27,
+      "COMPOSITING": 1,
+      "SOUND": 1,
+      "GUIDE": 1
+    },
+    "WORLD_GEN": {
+      "WORLD_GEN": 22,
+      "SHELL": 10,
+      "PROVIDERS": 5,
+      "SHARED": 3,
+      "HOSTED": 1,
+      "JOBS": 1
+    }
+  },
+  "highestFanIn": [
+    [
+      "src/types.ts",
+      542
+    ],
+    [
+      "src/services/appDialogs.ts",
+      152
+    ],
+    [
+      "src/utils/helpers.ts",
+      100
+    ],
+    [
+      "src/mcp/toolModules.ts",
+      88
+    ],
+    [
+      "src/components/icons.tsx",
+      85
+    ],
+    [
+      "src/scriptgen/types.ts",
+      81
+    ],
+    [
+      "src/services/geminiService.ts",
+      74
+    ],
+    [
+      "src/mcp/liveCommands.ts",
+      59
+    ],
+    [
+      "src/services/customEndpoints.ts",
+      58
+    ],
+    [
+      "src/fx/types.ts",
+      57
+    ],
+    [
+      "src/components/calm/CalmParts.tsx",
+      56
+    ],
+    [
+      "src/services/pipelineTextService.ts",
+      55
+    ],
+    [
+      "src/services/taskCenter.ts",
+      55
+    ],
+    [
+      "src/series/types.ts",
+      55
+    ],
+    [
+      "src/series/series.ts",
+      49
+    ],
+    [
+      "src/services/spendGuard.ts",
+      40
+    ],
+    [
+      "src/services/replicateService.ts",
+      37
+    ],
+    [
+      "src/data/shotPresetIds.ts",
+      37
+    ],
+    [
+      "src/services/modelCapabilityRegistry.ts",
+      36
+    ],
+    [
+      "src/services/localLlmService.ts",
+      35
+    ],
+    [
+      "src/workspaces/script-generator/useLibrary.ts",
+      35
+    ],
+    [
+      "src/series/SeriesBuilder.tsx",
+      34
+    ],
+    [
+      "src/utils/usageTracker.ts",
+      33
+    ],
+    [
+      "src/workspaces/fusion-shared/compModel.ts",
+      33
+    ],
+    [
+      "src/fx/registry.ts",
+      32
+    ],
+    [
+      "src/components/PriceLine.tsx",
+      32
+    ],
+    [
+      "src/utils/formatDay.ts",
+      31
+    ],
+    [
+      "src/services/falAiService.ts",
+      31
+    ],
+    [
+      "src/services/voiceTiming.ts",
+      29
+    ],
+    [
+      "src/series/seriesUi.tsx",
+      29
+    ],
+    [
+      "src/utils/timecode.ts",
+      28
+    ],
+    [
+      "components/icons.tsx",
+      27
+    ],
+    [
+      "src/services/projectService.ts",
+      27
+    ],
+    [
+      "src/services/voiceStudio.ts",
+      27
+    ],
+    [
+      "src/services/customVideoAdapter.ts",
+      26
+    ],
+    [
+      "src/services/falVideoCatalog.ts",
+      26
+    ],
+    [
+      "src/scene/stageModel.ts",
+      26
+    ],
+    [
+      "src/services/endpointGenerate.ts",
+      26
+    ],
+    [
+      "src/utils/fcpxmlExport.ts",
+      25
+    ],
+    [
+      "src/services/filmLook.ts",
+      25
+    ],
+    [
+      "src/services/characterVoice.ts",
+      24
+    ],
+    [
+      "src/reel/reelTypes.ts",
+      23
+    ],
+    [
+      "src/services/audioPolicy.ts",
+      23
+    ],
+    [
+      "src/services/aiProviderDefaults.ts",
+      23
+    ],
+    [
+      "src/services/videoNarrationPrompt.ts",
+      23
+    ],
+    [
+      "src/services/endpointPages.ts",
+      23
+    ],
+    [
+      "src/services/elevenLabsService.ts",
+      22
+    ],
+    [
+      "src/services/priceLine.ts",
+      22
+    ],
+    [
+      "src/services/modelPrefs.ts",
+      22
+    ],
+    [
+      "src/scriptgen/brief.ts",
+      22
+    ]
+  ]
+}

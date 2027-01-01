@@ -1,0 +1,1553 @@
+{
+  "version": "4.0.24",
+  "commit": "1323b963",
+  "count": 95,
+  "features": [
+    {
+      "id": "F-001",
+      "module": "DASHBOARD",
+      "group": "Home",
+      "functionality": "Dashboard",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REDESIGN",
+      "targetSystem": "Home / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Dashboard preserves 100% of v4.0.24 functionality (Classic/Vivid rail parity; 50+ project index) and passes unit + typecheck + UI verification.",
+      "notes": "Classic/Vivid rail parity; 50+ project index"
+    },
+    {
+      "id": "F-002",
+      "module": "PROJECTS",
+      "group": "Home",
+      "functionality": "Projects Index",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Home / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Projects Index preserves 100% of v4.0.24 functionality (Recent list extracted to useRecentProjects (4.0.23)) and passes unit + typecheck + UI verification.",
+      "notes": "Recent list extracted to useRecentProjects (4.0.23)"
+    },
+    {
+      "id": "F-003",
+      "module": "DISTRIBUTION",
+      "group": "Home",
+      "functionality": "Distribution & Publishing",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "EXPAND",
+      "targetSystem": "Home / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Distribution & Publishing preserves 100% of v4.0.24 functionality (YouTube private upload + social connectors pending live keys) and passes unit + typecheck + UI verification.",
+      "notes": "YouTube private upload + social connectors pending live keys"
+    },
+    {
+      "id": "F-004",
+      "module": "PROJECT",
+      "group": "Plan",
+      "functionality": "Project Hub (12-Phase Shell)",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REDESIGN",
+      "targetSystem": "Plan / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Project Hub (12-Phase Shell) preserves 100% of v4.0.24 functionality (Core hub; large workspace file needs continued decomposition) and passes unit + typecheck + UI verification.",
+      "notes": "Core hub; large workspace file needs continued decomposition"
+    },
+    {
+      "id": "F-005",
+      "module": "MICRODRAMA",
+      "group": "Home",
+      "functionality": "Microdrama",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Home System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Microdrama preserves 100% of v4.0.24 functionality (Series builder moved to SERIES; keep alias/link) and passes unit + typecheck + UI verification.",
+      "notes": "Series builder moved to SERIES; keep alias/link"
+    },
+    {
+      "id": "F-006",
+      "module": "SERIES",
+      "group": "Home",
+      "functionality": "Series Universe & Season Run",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Home / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Series Universe & Season Run preserves 100% of v4.0.24 functionality (Background season run + Run next shipped in 4.0.23; APP-1296 fixed in 1323b963) and passes unit + typecheck + UI verification.",
+      "notes": "Background season run + Run next shipped in 4.0.23; APP-1296 fixed in 1323b963"
+    },
+    {
+      "id": "F-007",
+      "module": "OUTFIT",
+      "group": "Plan",
+      "functionality": "Legacy Outfit Route",
+      "status": "Deprecated",
+      "sourceEvidence": "src/types.ts",
+      "action": "DEPRECATE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Legacy Outfit Route preserves 100% of v4.0.24 functionality (Dead route retained for compatibility; redirect to Identity Vault) and passes unit + typecheck + UI verification.",
+      "notes": "Dead route retained for compatibility; redirect to Identity Vault"
+    },
+    {
+      "id": "F-008",
+      "module": "ASSET_LIBRARY",
+      "group": "Create",
+      "functionality": "Asset & Creative Library",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "EXPAND",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Asset & Creative Library preserves 100% of v4.0.24 functionality (Cross-project import shipped in 4.0.22; add full typed asset graph) and passes unit + typecheck + UI verification.",
+      "notes": "Cross-project import shipped in 4.0.22; add full typed asset graph"
+    },
+    {
+      "id": "F-009",
+      "module": "IMPORT",
+      "group": "Post",
+      "functionality": "Import & Media Pool",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Import & Media Pool preserves 100% of v4.0.24 functionality (Large video save crash fixed (APP-1318); package double-remap fixed (APP-1214)) and passes unit + typecheck + UI verification.",
+      "notes": "Large video save crash fixed (APP-1318); package double-remap fixed (APP-1214)"
+    },
+    {
+      "id": "F-010",
+      "module": "DESIGN",
+      "group": "Create",
+      "functionality": "Design Canvas",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Design Canvas preserves 100% of v4.0.24 functionality (SVG/PNG design & brand overlay) and passes unit + typecheck + UI verification.",
+      "notes": "SVG/PNG design & brand overlay"
+    },
+    {
+      "id": "F-011",
+      "module": "EDIT",
+      "group": "Post",
+      "functionality": "Edit NLE Timeline",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REFACTOR",
+      "targetSystem": "Consolidated Post System",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Edit NLE Timeline preserves 100% of v4.0.24 functionality (3 divergent editOps.ts files still exist; unify into clipOps.ts) and passes unit + typecheck + UI verification.",
+      "notes": "3 divergent editOps.ts files still exist; unify into clipOps.ts"
+    },
+    {
+      "id": "F-012",
+      "module": "IMAGE_GEN",
+      "group": "Create",
+      "functionality": "Image Generation Workbench",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REDESIGN",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Image Generation Workbench preserves 100% of v4.0.24 functionality (Upgrade to 4-zone workbench with filmstrip & pre-spend flight check) and passes unit + typecheck + UI verification.",
+      "notes": "Upgrade to 4-zone workbench with filmstrip & pre-spend flight check"
+    },
+    {
+      "id": "F-013",
+      "module": "VIDEO_GEN",
+      "group": "Create",
+      "functionality": "Video Generation Workbench",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REDESIGN",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Video Generation Workbench preserves 100% of v4.0.24 functionality (Upgrade to 4-zone workbench with keyframe strip & I2V handoff) and passes unit + typecheck + UI verification.",
+      "notes": "Upgrade to 4-zone workbench with keyframe strip & I2V handoff"
+    },
+    {
+      "id": "F-014",
+      "module": "NODES",
+      "group": "Create",
+      "functionality": "Workflow Nodes (DAG)",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Workflow Nodes (DAG) preserves 100% of v4.0.24 functionality (Save-on-leave fixed (APP-1314); thumbnail hydration fixed (APP-1319)) and passes unit + typecheck + UI verification.",
+      "notes": "Save-on-leave fixed (APP-1314); thumbnail hydration fixed (APP-1319)"
+    },
+    {
+      "id": "F-015",
+      "module": "SET_DESIGN",
+      "group": "Plan",
+      "functionality": "Set Design 3D Stage",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Set Design 3D Stage preserves 100% of v4.0.24 functionality (Classic tab folded into newer tabs (4.0.23); converge CameraPose with PREVIS) and passes unit + typecheck + UI verification.",
+      "notes": "Classic tab folded into newer tabs (4.0.23); converge CameraPose with PREVIS"
+    },
+    {
+      "id": "F-016",
+      "module": "SCENE_MAP",
+      "group": "Plan",
+      "functionality": "Scene Map 2D",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Scene Map 2D preserves 100% of v4.0.24 functionality (Converge with Unified 3D Stage) and passes unit + typecheck + UI verification.",
+      "notes": "Converge with Unified 3D Stage"
+    },
+    {
+      "id": "F-017",
+      "module": "PREVIS",
+      "group": "Plan",
+      "functionality": "3D Previs",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "3D Previs preserves 100% of v4.0.24 functionality (Shot sizes/moves unified in 3872600b; converge CameraPose with SET_DESIGN) and passes unit + typecheck + UI verification.",
+      "notes": "Shot sizes/moves unified in 3872600b; converge CameraPose with SET_DESIGN"
+    },
+    {
+      "id": "F-018",
+      "module": "SCENE_WALL",
+      "group": "Plan",
+      "functionality": "Scene Wall",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Plan / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Scene Wall preserves 100% of v4.0.24 functionality (Shot link remapping wired via shotLinks.ts) and passes unit + typecheck + UI verification.",
+      "notes": "Shot link remapping wired via shotLinks.ts"
+    },
+    {
+      "id": "F-019",
+      "module": "WORLD_GEN",
+      "group": "Create",
+      "functionality": "World Generation",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "World Generation preserves 100% of v4.0.24 functionality (Marble BYOK world gen; multi-image & typed glb/spz) and passes unit + typecheck + UI verification.",
+      "notes": "Marble BYOK world gen; multi-image & typed glb/spz"
+    },
+    {
+      "id": "F-020",
+      "module": "UPSCALE",
+      "group": "Post",
+      "functionality": "Upscale & HDR",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Upscale & HDR preserves 100% of v4.0.24 functionality (RIFE/Topaz live checks still pending keys) and passes unit + typecheck + UI verification.",
+      "notes": "RIFE/Topaz live checks still pending keys"
+    },
+    {
+      "id": "F-021",
+      "module": "PHOTO",
+      "group": "Post",
+      "functionality": "Photo Pro",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Photo Pro preserves 100% of v4.0.24 functionality (Layer masks, selection brush, Shot-Matcher) and passes unit + typecheck + UI verification.",
+      "notes": "Layer masks, selection brush, Shot-Matcher"
+    },
+    {
+      "id": "F-022",
+      "module": "SOUND",
+      "group": "Post",
+      "functionality": "Sound DAW",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REFACTOR",
+      "targetSystem": "Consolidated Post System",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Sound DAW preserves 100% of v4.0.24 functionality (Start-trim keyframes fixed (APP-1262); unify editOps.ts) and passes unit + typecheck + UI verification.",
+      "notes": "Start-trim keyframes fixed (APP-1262); unify editOps.ts"
+    },
+    {
+      "id": "F-023",
+      "module": "TRIM",
+      "group": "Post",
+      "functionality": "Cut / Trim Page",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "REFACTOR",
+      "targetSystem": "Consolidated Post System",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Cut / Trim Page preserves 100% of v4.0.24 functionality (Unify cut-pro/editOps.ts with edit-pro/editOps.ts) and passes unit + typecheck + UI verification.",
+      "notes": "Unify cut-pro/editOps.ts with edit-pro/editOps.ts"
+    },
+    {
+      "id": "F-024",
+      "module": "POST",
+      "group": "Post",
+      "functionality": "Color Pro",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Color Pro preserves 100% of v4.0.24 functionality (brightness 0 pure-black parity fixed (APP-1215)) and passes unit + typecheck + UI verification.",
+      "notes": "brightness 0 pure-black parity fixed (APP-1215)"
+    },
+    {
+      "id": "F-025",
+      "module": "COMPOSITING",
+      "group": "Post",
+      "functionality": "Compositing (Fusion/Nuke/AE)",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Compositing (Fusion/Nuke/AE) preserves 100% of v4.0.24 functionality (Node Studio & Natron panel folded into composition views (4.0.23)) and passes unit + typecheck + UI verification.",
+      "notes": "Node Studio & Natron panel folded into composition views (4.0.23)"
+    },
+    {
+      "id": "F-026",
+      "module": "EXPORT",
+      "group": "Review & Ship",
+      "functionality": "Export & QC Gate",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Review & Ship / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Export & QC Gate preserves 100% of v4.0.24 functionality (Title track order, AI review draft titles, hideGuides in Fast export (APP-1215)) and passes unit + typecheck + UI verification.",
+      "notes": "Title track order, AI review draft titles, hideGuides in Fast export (APP-1215)"
+    },
+    {
+      "id": "F-027",
+      "module": "AVATAR",
+      "group": "Create",
+      "functionality": "Avatar & Performance",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Avatar & Performance preserves 100% of v4.0.24 functionality (Uniform likeness consent gate across all 3 modes) and passes unit + typecheck + UI verification.",
+      "notes": "Uniform likeness consent gate across all 3 modes"
+    },
+    {
+      "id": "F-028",
+      "module": "ANALYSIS",
+      "group": "Review & Ship",
+      "functionality": "Analysis Tools",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Review & Ship / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Analysis Tools preserves 100% of v4.0.24 functionality (Neurocinematics, breakdown & pace analysis) and passes unit + typecheck + UI verification.",
+      "notes": "Neurocinematics, breakdown & pace analysis"
+    },
+    {
+      "id": "F-029",
+      "module": "AI_ASSISTANT",
+      "group": "System",
+      "functionality": "AI Assistant & Local Agents",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "AI Assistant & Local Agents preserves 100% of v4.0.24 functionality (Background turn + undo (4.0.23); CLI undo/project-wait (APP-1289)) and passes unit + typecheck + UI verification.",
+      "notes": "Background turn + undo (4.0.23); CLI undo/project-wait (APP-1289)"
+    },
+    {
+      "id": "F-030",
+      "module": "REVIEW",
+      "group": "Review & Ship",
+      "functionality": "Director Review",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Review & Ship / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Director Review preserves 100% of v4.0.24 functionality (Linked with shotIds & requests) and passes unit + typecheck + UI verification.",
+      "notes": "Linked with shotIds & requests"
+    },
+    {
+      "id": "F-031",
+      "module": "REQUESTS",
+      "group": "Review & Ship",
+      "functionality": "Artist Requests",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "Review & Ship / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Artist Requests preserves 100% of v4.0.24 functionality (Synced with Director Review) and passes unit + typecheck + UI verification.",
+      "notes": "Synced with Director Review"
+    },
+    {
+      "id": "F-032",
+      "module": "RUNS",
+      "group": "Home",
+      "functionality": "Background Runs Center",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "Home / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Background Runs Center preserves 100% of v4.0.24 functionality (New in 4.0.22\u20134.0.23: Pause/Cancel/Retry/Resume/Run next; APP-1315 fixed) and passes unit + typecheck + UI verification.",
+      "notes": "New in 4.0.22\u20134.0.23: Pause/Cancel/Retry/Resume/Run next; APP-1315 fixed"
+    },
+    {
+      "id": "F-033",
+      "module": "MOODBOARD",
+      "group": "Develop",
+      "functionality": "Unified Moodboard",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "Develop / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Unified Moodboard preserves 100% of v4.0.24 functionality (Consolidated into one moodboardBoard.ts per project (4.0.23)) and passes unit + typecheck + UI verification.",
+      "notes": "Consolidated into one moodboardBoard.ts per project (4.0.23)"
+    },
+    {
+      "id": "F-034",
+      "module": "BRAND_KIT",
+      "group": "Plan",
+      "functionality": "Brand Kit",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "Plan / Calm Studio Shell",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Brand Kit preserves 100% of v4.0.24 functionality (Logo overlays & brand styling) and passes unit + typecheck + UI verification.",
+      "notes": "Logo overlays & brand styling"
+    },
+    {
+      "id": "F-035",
+      "module": "PLUGINS",
+      "group": "System",
+      "functionality": "Plugins & Extensions",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Plugins & Extensions preserves 100% of v4.0.24 functionality (Enforce SHA-256 verification on installPlugin) and passes unit + typecheck + UI verification.",
+      "notes": "Enforce SHA-256 verification on installPlugin"
+    },
+    {
+      "id": "F-036",
+      "module": "LOCAL_AI",
+      "group": "System",
+      "functionality": "Local AI & Models",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Local AI & Models preserves 100% of v4.0.24 functionality (Ollama/ComfyUI/Kokoro/Whisper local integration) and passes unit + typecheck + UI verification.",
+      "notes": "Ollama/ComfyUI/Kokoro/Whisper local integration"
+    },
+    {
+      "id": "F-037",
+      "module": "SCRIPT_GEN_RUNS",
+      "group": "Develop",
+      "functionality": "Script Gen Runs",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Gen Runs preserves 100% of v4.0.24 functionality (Part of unified Script Studio consolidation) and passes unit + typecheck + UI verification.",
+      "notes": "Part of unified Script Studio consolidation"
+    },
+    {
+      "id": "F-038",
+      "module": "SCRIPT_GEN_TOPICS",
+      "group": "Develop",
+      "functionality": "Script Gen Topics",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Gen Topics preserves 100% of v4.0.24 functionality (Part of unified Script Studio consolidation) and passes unit + typecheck + UI verification.",
+      "notes": "Part of unified Script Studio consolidation"
+    },
+    {
+      "id": "F-039",
+      "module": "SCRIPT_GEN_WIZARD",
+      "group": "Develop",
+      "functionality": "Script Gen Wizard",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Gen Wizard preserves 100% of v4.0.24 functionality (Part of unified Script Studio consolidation) and passes unit + typecheck + UI verification.",
+      "notes": "Part of unified Script Studio consolidation"
+    },
+    {
+      "id": "F-040",
+      "module": "SCRIPT_GEN_LIBRARY",
+      "group": "Develop",
+      "functionality": "Script Gen Library",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Gen Library preserves 100% of v4.0.24 functionality (Part of unified Script Studio consolidation) and passes unit + typecheck + UI verification.",
+      "notes": "Part of unified Script Studio consolidation"
+    },
+    {
+      "id": "F-041",
+      "module": "SCRIPT_GEN_SETTINGS",
+      "group": "Develop",
+      "functionality": "Script Gen Settings",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Gen Settings preserves 100% of v4.0.24 functionality (Part of unified Script Studio consolidation) and passes unit + typecheck + UI verification.",
+      "notes": "Part of unified Script Studio consolidation"
+    },
+    {
+      "id": "F-042",
+      "module": "GUIDE",
+      "group": "System",
+      "functionality": "User Guide",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "User Guide preserves 100% of v4.0.24 functionality (Generated from docs/pages/*.md) and passes unit + typecheck + UI verification.",
+      "notes": "Generated from docs/pages/*.md"
+    },
+    {
+      "id": "F-043",
+      "module": "CHANGELOG",
+      "group": "System",
+      "functionality": "Changelog Viewer",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Changelog Viewer preserves 100% of v4.0.24 functionality (Reads CHANGELOG.md dynamically) and passes unit + typecheck + UI verification.",
+      "notes": "Reads CHANGELOG.md dynamically"
+    },
+    {
+      "id": "F-044",
+      "module": "ERROR_LOG",
+      "group": "System",
+      "functionality": "Error Log",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Error Log preserves 100% of v4.0.24 functionality (Redacted error history) and passes unit + typecheck + UI verification.",
+      "notes": "Redacted error history"
+    },
+    {
+      "id": "F-045",
+      "module": "MCP",
+      "group": "System",
+      "functionality": "MCP Tool Catalog",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "MCP Tool Catalog preserves 100% of v4.0.24 functionality (59 modules, 595 literal tool names; optional small tool list (4.0.22)) and passes unit + typecheck + UI verification.",
+      "notes": "59 modules, 595 literal tool names; optional small tool list (4.0.22)"
+    },
+    {
+      "id": "F-046",
+      "module": "DESIGN_SYSTEM",
+      "group": "System",
+      "functionality": "Design System Tokens",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "KEEP",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Design System Tokens preserves 100% of v4.0.24 functionality (Live token viewer backed by DESIGN.md) and passes unit + typecheck + UI verification.",
+      "notes": "Live token viewer backed by DESIGN.md"
+    },
+    {
+      "id": "F-047",
+      "module": "TEAM",
+      "group": "System",
+      "functionality": "Team & Collaboration",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "EXPAND",
+      "targetSystem": "System / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Team & Collaboration preserves 100% of v4.0.24 functionality (Live presence/locks require server verification) and passes unit + typecheck + UI verification.",
+      "notes": "Live presence/locks require server verification"
+    },
+    {
+      "id": "F-048",
+      "module": "NOTEBOOKLM",
+      "group": "Develop",
+      "functionality": "NotebookLM Research",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "NotebookLM Research preserves 100% of v4.0.24 functionality (Combine with Research Hub) and passes unit + typecheck + UI verification.",
+      "notes": "Combine with Research Hub"
+    },
+    {
+      "id": "F-049",
+      "module": "SCRIPTFLOW",
+      "group": "Develop",
+      "functionality": "ScriptFlow Gen",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "ScriptFlow Gen preserves 100% of v4.0.24 functionality (Unified PDF & DOCX readers (4.0.23 + APP-1287)) and passes unit + typecheck + UI verification.",
+      "notes": "Unified PDF & DOCX readers (4.0.23 + APP-1287)"
+    },
+    {
+      "id": "F-050",
+      "module": "VOICE",
+      "group": "Create",
+      "functionality": "Voice Studio",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Voice Studio preserves 100% of v4.0.24 functionality (Unified PDF & DOCX readers (4.0.23 + APP-1287); real ElevenLabs key pending) and passes unit + typecheck + UI verification.",
+      "notes": "Unified PDF & DOCX readers (4.0.23 + APP-1287); real ElevenLabs key pending"
+    },
+    {
+      "id": "F-051",
+      "module": "BULK_QUEUE",
+      "group": "Create",
+      "functionality": "Bulk Generation Queue",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Bulk Generation Queue preserves 100% of v4.0.24 functionality (Batch spend limits enforced; add full migration/isolation hardening) and passes unit + typecheck + UI verification.",
+      "notes": "Batch spend limits enforced; add full migration/isolation hardening"
+    },
+    {
+      "id": "F-052",
+      "module": "SCRIPT_CUE_TIMELINE",
+      "group": "Plan",
+      "functionality": "Script Cue Timeline",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Script Cue Timeline preserves 100% of v4.0.24 functionality (Merge cues view with Unified Stage / Shot Manager) and passes unit + typecheck + UI verification.",
+      "notes": "Merge cues view with Unified Stage / Shot Manager"
+    },
+    {
+      "id": "F-053",
+      "module": "CHOREOGRAPHY",
+      "group": "Plan",
+      "functionality": "Choreography",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Plan System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Choreography preserves 100% of v4.0.24 functionality (Converge with Unified 3D Stage) and passes unit + typecheck + UI verification.",
+      "notes": "Converge with Unified 3D Stage"
+    },
+    {
+      "id": "F-054",
+      "module": "SHOT_MANAGER",
+      "group": "Plan",
+      "functionality": "Shot & Take Manager",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Plan / Calm Studio Shell",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Shot & Take Manager preserves 100% of v4.0.24 functionality (Large take view & compare window shipped in 4.0.22) and passes unit + typecheck + UI verification.",
+      "notes": "Large take view & compare window shipped in 4.0.22"
+    },
+    {
+      "id": "F-055",
+      "module": "AUTEUR_SCRIPT_STUDIO",
+      "group": "Develop",
+      "functionality": "Auteur Script Studio",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/types.ts",
+      "action": "MERGE",
+      "targetSystem": "Consolidated Develop System",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Auteur Script Studio preserves 100% of v4.0.24 functionality (Connect directly to project script & shots inside Script Studio) and passes unit + typecheck + UI verification.",
+      "notes": "Connect directly to project script & shots inside Script Studio"
+    },
+    {
+      "id": "F-056",
+      "module": "REEL_MAKER",
+      "group": "Create",
+      "functionality": "Reel Maker",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Reel Maker preserves 100% of v4.0.24 functionality (Paid real-provider presenter check pending (APP-167)) and passes unit + typecheck + UI verification.",
+      "notes": "Paid real-provider presenter check pending (APP-167)"
+    },
+    {
+      "id": "F-057",
+      "module": "PROMO_TEMPLATES",
+      "group": "Create",
+      "functionality": "Promo Templates",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Promo Templates preserves 100% of v4.0.24 functionality (Registered Studio Tool) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool"
+    },
+    {
+      "id": "F-058",
+      "module": "EXPLAINER_VIDEOS",
+      "group": "Create",
+      "functionality": "Explainer Videos",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Explainer Videos preserves 100% of v4.0.24 functionality (Registered Studio Tool (keepAlive)) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool (keepAlive)"
+    },
+    {
+      "id": "F-059",
+      "module": "AI_CLIPPING",
+      "group": "Create",
+      "functionality": "AI Clipping",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "AI Clipping preserves 100% of v4.0.24 functionality (Registered Studio Tool) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool"
+    },
+    {
+      "id": "F-060",
+      "module": "B_ROLL",
+      "group": "Post",
+      "functionality": "B-roll Finder",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "B-roll Finder preserves 100% of v4.0.24 functionality (Registered Studio Tool) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool"
+    },
+    {
+      "id": "F-061",
+      "module": "LAYER_SPLIT",
+      "group": "Post",
+      "functionality": "Split into Layers",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Post / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Split into Layers preserves 100% of v4.0.24 functionality (Registered Studio Tool) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool"
+    },
+    {
+      "id": "F-062",
+      "module": "MUSIC_VIDEO",
+      "group": "Create",
+      "functionality": "Music Video",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/studioToolsRegistry.ts",
+      "action": "KEEP",
+      "targetSystem": "Create / Calm Studio Shell",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL",
+        "BACKGROUND_RUNS"
+      ],
+      "acceptanceCriteria": "Music Video preserves 100% of v4.0.24 functionality (Registered Studio Tool) and passes unit + typecheck + UI verification.",
+      "notes": "Registered Studio Tool"
+    },
+    {
+      "id": "F-063",
+      "module": "ELECTRON_BACKEND",
+      "group": "Core Desktop",
+      "functionality": "Electron Main/Preload Backend",
+      "status": "Fully implemented",
+      "sourceEvidence": "electron/main.js, electron/preload.js, electron/ffmpeg-handler.js",
+      "action": "IMPROVE",
+      "targetSystem": "Electron Main/Preload Backend",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Electron Main/Preload Backend satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-064",
+      "module": "SERVICES_CORE",
+      "group": "Shared Platform",
+      "functionality": "Core Services Layer",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/services/",
+      "action": "REFACTOR",
+      "targetSystem": "Core Services Layer",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Core Services Layer satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-065",
+      "module": "AI_PROVIDERS",
+      "group": "AI Infrastructure",
+      "functionality": "AI Provider Adapters & Model Registry",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/services/aiProviderDefaults.ts, src/services/modelCapabilityRegistry.ts",
+      "action": "CENTRALIZE",
+      "targetSystem": "AI Provider Adapters & Model Registry",
+      "priority": "P0",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "AI Provider Adapters & Model Registry satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-066",
+      "module": "PROMPT_SYSTEM",
+      "group": "Prompt Engine",
+      "functionality": "Prompt Intelligence & Shaping",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/services/promptStyle.ts, src/services/promptCompiler.ts",
+      "action": "CENTRALIZE",
+      "targetSystem": "Prompt Intelligence & Shaping",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Prompt Intelligence & Shaping satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-067",
+      "module": "MCP_SERVER",
+      "group": "Automation",
+      "functionality": "MCP Tool Modules & Server",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/mcp/modules/ (59 modules, 595 literal tool names)",
+      "action": "IMPROVE",
+      "targetSystem": "MCP Tool Modules & Server",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "MCP Tool Modules & Server satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-068",
+      "module": "FX_ENGINE",
+      "group": "Media Engine",
+      "functionality": "FX, Keyframes & Title Bake Engine",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/fx/",
+      "action": "IMPROVE",
+      "targetSystem": "FX, Keyframes & Title Bake Engine",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "FX, Keyframes & Title Bake Engine satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-069",
+      "module": "PLAYBACK",
+      "group": "Media Engine",
+      "functionality": "Compositor & Playback Engine",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/playback/",
+      "action": "IMPROVE",
+      "targetSystem": "Compositor & Playback Engine",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Compositor & Playback Engine satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-070",
+      "module": "MEDIA_EXR",
+      "group": "Media Engine",
+      "functionality": "OpenEXR Decoder & Media Loaders",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/media/",
+      "action": "KEEP",
+      "targetSystem": "OpenEXR Decoder & Media Loaders",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "OpenEXR Decoder & Media Loaders satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-071",
+      "module": "NATIVE_OFX",
+      "group": "Native Plugin Host",
+      "functionality": "Native OpenFX Host (macOS/CMake)",
+      "status": "Partially implemented",
+      "sourceEvidence": "native/",
+      "action": "EXPAND",
+      "targetSystem": "Native OpenFX Host (macOS/CMake)",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Native OpenFX Host (macOS/CMake) satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-072",
+      "module": "HOSTED_API",
+      "group": "Hosted Platform",
+      "functionality": "Hosted Vercel API & BYOK Proxy",
+      "status": "Partially implemented",
+      "sourceEvidence": "api/, server/byok/, docs/supabase-*.sql",
+      "action": "IMPROVE",
+      "targetSystem": "Hosted Vercel API & BYOK Proxy",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Hosted Vercel API & BYOK Proxy satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-073",
+      "module": "APP_SHELL",
+      "group": "Shell",
+      "functionality": "App Shell, Routing & Lifecycle",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/App.tsx, src/config/workspaceNav.ts, src/hooks/useProjectFile.ts",
+      "action": "REFACTOR",
+      "targetSystem": "App Shell, Routing & Lifecycle",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptanceCriteria": "App Shell, Routing & Lifecycle satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-074",
+      "module": "BACKGROUND_RUNS",
+      "group": "Jobs & Budget",
+      "functionality": "Background Runs & Spend Guard",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/hooks/useBackgroundRuns.ts, src/services/spendGuard.ts",
+      "action": "IMPROVE",
+      "targetSystem": "Background Runs & Spend Guard",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Background Runs & Spend Guard satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-075",
+      "module": "TRACKER_DOCS",
+      "group": "Governance",
+      "functionality": "Tracker, Plans & Guide Bundle",
+      "status": "Fully implemented",
+      "sourceEvidence": "tracker/, tasks.md, docs/pages/",
+      "action": "KEEP",
+      "targetSystem": "Tracker, Plans & Guide Bundle",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Tracker, Plans & Guide Bundle satisfies security, reliability, and contract tests at v4.0.24+.",
+      "notes": "Core/platform/backend subsystem"
+    },
+    {
+      "id": "F-076",
+      "module": "APP_1213_SAFETY",
+      "group": "Cross-Cutting",
+      "functionality": "Child Safety Gate (Structured Age & 'aged 8')",
+      "status": "Partially implemented",
+      "sourceEvidence": "src/workspaces/project-hub/referencePrompts.ts",
+      "action": "IMPROVE",
+      "targetSystem": "APP_1213_SAFETY",
+      "priority": "P0",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Deferred by owner; mandatory before any public release (APP-1213 / F-0084 / L-43)",
+      "notes": "Deferred by owner; mandatory before any public release (APP-1213 / F-0084 / L-43)"
+    },
+    {
+      "id": "F-077",
+      "module": "BATCH1_SPEND",
+      "group": "Cross-Cutting",
+      "functionality": "Normalized Spend Path Guard",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/spendGuard.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH1_SPEND",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1286): /, \\, trailing slash & case unified",
+      "notes": "Fixed in 1323b963 (APP-1286): /, \\, trailing slash & case unified"
+    },
+    {
+      "id": "F-078",
+      "module": "BATCH1_IMPORT",
+      "group": "Cross-Cutting",
+      "functionality": "Package Import Single-Remap",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/projectPackage.ts, src/services/shotLinks.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH1_IMPORT",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1214)",
+      "notes": "Fixed in 1323b963 (APP-1214)"
+    },
+    {
+      "id": "F-079",
+      "module": "BATCH1_EXPORT",
+      "group": "Cross-Cutting",
+      "functionality": "Preview-Equals-Export Parity (Titles/Brightness/Guides)",
+      "status": "Fully implemented",
+      "sourceEvidence": "electron/ffmpeg-handler.js, src/playback/compositor.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH1_EXPORT",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed all 4 items in 1323b963 (APP-1215)",
+      "notes": "Fixed all 4 items in 1323b963 (APP-1215)"
+    },
+    {
+      "id": "F-080",
+      "module": "BATCH1_SOUND_KF",
+      "group": "Cross-Cutting",
+      "functionality": "Sound Start-Trim Keyframe Slicing",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/sound-pro/editOps.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH1_SOUND_KF",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1262)",
+      "notes": "Fixed in 1323b963 (APP-1262)"
+    },
+    {
+      "id": "F-081",
+      "module": "BATCH2_PROMPT_ORDER",
+      "group": "Cross-Cutting",
+      "functionality": "Prompt Story-Order Preservation",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/promptStyle.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH2_PROMPT_ORDER",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1221)",
+      "notes": "Fixed in 1323b963 (APP-1221)"
+    },
+    {
+      "id": "F-082",
+      "module": "BATCH2_DOCX_UNIFY",
+      "group": "Cross-Cutting",
+      "functionality": "Unified DOCX Reader (HTML Import Path)",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/documentParsingService.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH2_DOCX_UNIFY",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1287)",
+      "notes": "Fixed in 1323b963 (APP-1287)"
+    },
+    {
+      "id": "F-083",
+      "module": "BATCH2_PDF_NOTES",
+      "group": "Cross-Cutting",
+      "functionality": "PDF Outline/Note Indent Breaks",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/scriptImport.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH2_PDF_NOTES",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1298); dual-column dialogue remains separate",
+      "notes": "Fixed in 1323b963 (APP-1298); dual-column dialogue remains separate"
+    },
+    {
+      "id": "F-084",
+      "module": "BATCH2_CLI_UNDO",
+      "group": "Cross-Cutting",
+      "functionality": "Local CLI Turn Undo & Project-Switch Wait",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/localAgentsService.ts, src/services/assistantRunner.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH2_CLI_UNDO",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1289)",
+      "notes": "Fixed in 1323b963 (APP-1289)"
+    },
+    {
+      "id": "F-085",
+      "module": "BATCH3_RUN_NOTICE",
+      "group": "Cross-Cutting",
+      "functionality": "Waiting Run Project-Name Accuracy",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/hooks/useBackgroundRuns.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH3_RUN_NOTICE",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1315)",
+      "notes": "Fixed in 1323b963 (APP-1315)"
+    },
+    {
+      "id": "F-086",
+      "module": "BATCH3_AGENT_FRAME",
+      "group": "Cross-Cutting",
+      "functionality": "Mid-Call Project Switch Safe Return",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/projectAgentTools.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH3_AGENT_FRAME",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1316)",
+      "notes": "Fixed in 1323b963 (APP-1316)"
+    },
+    {
+      "id": "F-087",
+      "module": "BATCH3_BATCH_COPY",
+      "group": "Cross-Cutting",
+      "functionality": "Kind-Aware Paused Run Copy & Hide 0-Failed",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/services/batchRun.ts, src/hooks/useBatchRun.ts",
+      "action": "KEEP",
+      "targetSystem": "BATCH3_BATCH_COPY",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1317)",
+      "notes": "Fixed in 1323b963 (APP-1317)"
+    },
+    {
+      "id": "F-088",
+      "module": "BATCH3_NODE_THUMB",
+      "group": "Cross-Cutting",
+      "functionality": "Node Space Thumbnail Hydration",
+      "status": "Fully implemented",
+      "sourceEvidence": "src/workspaces/NodeWorkspace.tsx",
+      "action": "KEEP",
+      "targetSystem": "BATCH3_NODE_THUMB",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Fixed in 1323b963 (APP-1319)",
+      "notes": "Fixed in 1323b963 (APP-1319)"
+    },
+    {
+      "id": "F-089",
+      "module": "CONSOLIDATE_EDITOPS",
+      "group": "Cross-Cutting",
+      "functionality": "Shared clipOps.ts Unification",
+      "status": "Duplicate",
+      "sourceEvidence": "src/workspaces/edit-pro/editOps.ts, cut-pro/editOps.ts, sound-pro/editOps.ts",
+      "action": "CENTRALIZE",
+      "targetSystem": "CONSOLIDATE_EDITOPS",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "3 separate editOps.ts files remain in v4.0.24",
+      "notes": "3 separate editOps.ts files remain in v4.0.24"
+    },
+    {
+      "id": "F-090",
+      "module": "CSP_HEADER_FIX",
+      "group": "Cross-Cutting",
+      "functionality": "CSP form-action/child-src Typo",
+      "status": "Broken",
+      "sourceEvidence": "studio.html / Electron CSP",
+      "action": "IMPROVE",
+      "targetSystem": "CSP_HEADER_FIX",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Console warning observed during live Chrome verification",
+      "notes": "Console warning observed during live Chrome verification"
+    },
+    {
+      "id": "F-091",
+      "module": "DUAL_DIALOGUE",
+      "group": "Cross-Cutting",
+      "functionality": "Dual-Column Dialogue Speaker Splitting (PDF)",
+      "status": "Missing",
+      "sourceEvidence": "src/services/pdfScript.ts",
+      "action": "ADD",
+      "targetSystem": "DUAL_DIALOGUE",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Noted in APP-1298",
+      "notes": "Noted in APP-1298"
+    },
+    {
+      "id": "F-092",
+      "module": "LIVE_PROVIDERS",
+      "group": "Cross-Cutting",
+      "functionality": "Live Provider Verification (218/226 models)",
+      "status": "Unable to verify",
+      "sourceEvidence": "src/services/aiProviderDefaults.ts",
+      "action": "INVESTIGATE",
+      "targetSystem": "LIVE_PROVIDERS",
+      "priority": "P1",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Requires real API keys (APP-459, APP-913, APP-915)",
+      "notes": "Requires real API keys (APP-459, APP-913, APP-915)"
+    },
+    {
+      "id": "F-093",
+      "module": "BLENDER_BRIDGE",
+      "group": "Cross-Cutting",
+      "functionality": "Set Design Blender Round-Trip",
+      "status": "Documented but not implemented",
+      "sourceEvidence": "src/setdesign/",
+      "action": "EXPAND",
+      "targetSystem": "BLENDER_BRIDGE",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Scope to be decided (APP-1308)",
+      "notes": "Scope to be decided (APP-1308)"
+    },
+    {
+      "id": "F-094",
+      "module": "SHOT_SCREENSHOT_FIX",
+      "group": "Cross-Cutting",
+      "functionality": "studio_screenshot Voice Bounding Box",
+      "status": "Broken",
+      "sourceEvidence": "src/workspaces/project-hub/",
+      "action": "IMPROVE",
+      "targetSystem": "SHOT_SCREENSHOT_FIX",
+      "priority": "P3",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Open row APP-1147",
+      "notes": "Open row APP-1147"
+    },
+    {
+      "id": "F-095",
+      "module": "BLANK_CLIPS_CHECK",
+      "group": "Cross-Cutting",
+      "functionality": "Blank Generated Clips Diagnostics",
+      "status": "Unable to verify",
+      "sourceEvidence": "src/playback/, src/media/",
+      "action": "INVESTIGATE",
+      "targetSystem": "BLANK_CLIPS_CHECK",
+      "priority": "P2",
+      "dependencies": [
+        "APP_SHELL"
+      ],
+      "acceptanceCriteria": "Open row APP-1098 awaiting owner confirmation",
+      "notes": "Open row APP-1098 awaiting owner confirmation"
+    }
+  ]
+}

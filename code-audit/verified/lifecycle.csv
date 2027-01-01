@@ -1,0 +1,171 @@
+Scope,Requested capability,Closest product ID,Area,Related source or proposal,Order
+A01,Project management,F-007,PROJECTS,"src/workspaces/ProjectsTableView.tsx:57, src/App.tsx:3350, electron/trash-guard.js:1",I02
+A02,Production management,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+A03,Research and knowledge management,F-037,NOTEBOOKLM,"src/components/ProjectResearchPanel.tsx:123, src/components/KnowledgeGraphPanel.tsx:69",G02
+A04,Content strategy,F-030,SCRIPT_GEN_WIZARD,"src/workspaces/script-generator/TopicsWorkspace.tsx:79, src/scriptgen/topics.ts:364",G02
+A05,Idea development,F-029,SCRIPT_GEN_WIZARD,src/scriptgen/store.ts:45,G02
+A06,Story development,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+A07,Scriptwriting,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+A08,Screenplay management,F-032,AUTEUR_SCRIPT_STUDIO,"src/workspaces/AuteurScriptStudioWorkspace.tsx:267, src/App.tsx:9935, src/auteurScript/ui/useAuteurStudio.ts:29",G02
+A09,Story structure,F-030,SCRIPT_GEN_WIZARD,"src/workspaces/script-generator/TopicsWorkspace.tsx:79, src/scriptgen/topics.ts:364",G02
+A10,Narrative intelligence,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+A11,Series universe,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+A12,Episode continuity,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+A13,Character development,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+A14,Character relationships,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+A15,World-building,F-012,PROJECT,"src/workspaces/project-hub/WorldbuildingPhase.tsx:412, src/data/worldbuildingTypes.ts:1",I02
+A16,Visual development,F-040,MOODBOARD,"src/workspaces/MoodboardWorkspace.tsx:142, src/services/projectService.ts:1255",T03
+A17,Style development,F-043,IMAGE_GEN,"src/workspaces/ImageGenerationWorkspace.tsx:1542, src/services/storageGuard.ts:8",R02
+A18,Production planning,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+A19,Creative briefs,F-029,SCRIPT_GEN_WIZARD,src/scriptgen/store.ts:45,G02
+A20,Director's treatment,F-013,PROJECT,src/workspaces/project-hub/ConceptPhase.tsx:1,I02
+A21,Audience targeting,F-029,SCRIPT_GEN_WIZARD,src/scriptgen/store.ts:45,G02
+A22,Budgeting and scheduling,F-021,SERIES,"src/series/SeasonRunStep.tsx:64, src/App.tsx:9926",S01
+B01,Scene management,F-019,SCENE_WALL,"src/workspaces/SceneWallWorkspace.tsx:1, src/workspaces/project-hub/SceneWallPhase.tsx:1, src/App.tsx:1309",K02
+B02,Sequence management,F-019,SCENE_WALL,"src/workspaces/SceneWallWorkspace.tsx:1, src/workspaces/project-hub/SceneWallPhase.tsx:1, src/App.tsx:1309",K02
+B03,Shot management,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+B04,Storyboarding,F-014,PROJECT,src/workspaces/project-hub/StoryboardPhase.tsx:1,I02
+B05,Animatics,F-014,PROJECT,src/workspaces/project-hub/StoryboardPhase.tsx:1,I02
+B06,Camera shots,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B07,Camera movements,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B08,Camera angles,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B09,Lens and optics,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B10,Lighting,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B11,Composition,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B12,Blocking,F-058,SCENE_MAP,"src/scene/setDesignAdapter.ts:15, src/shotdesigner/session.ts:209",K02
+B13,Character expressions,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+B14,Body language,F-035,CHOREOGRAPHY,"src/workspaces/ChoreographySketchbookWorkspace.tsx:1, src/choreography/glbModel.ts:12",K02
+B15,Character actions,F-035,CHOREOGRAPHY,"src/workspaces/ChoreographySketchbookWorkspace.tsx:1, src/choreography/glbModel.ts:12",K02
+B16,Animation and motion,F-056,SET_DESIGN,src/workspaces/SetDesignWorkspace.tsx:3269,T03
+B17,Costume,F-018,OUTFIT,"src/workspaces/OutfitWorkspace.tsx:1, src/App.tsx:309",T03
+B18,Props,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+B19,Locations,F-012,PROJECT,"src/workspaces/project-hub/WorldbuildingPhase.tsx:412, src/data/worldbuildingTypes.ts:1",I02
+B20,Set design,F-056,SET_DESIGN,src/workspaces/SetDesignWorkspace.tsx:3269,T03
+B21,Production design,F-058,SCENE_MAP,"src/scene/setDesignAdapter.ts:15, src/shotdesigner/session.ts:209",K02
+B22,Cinematic continuity,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+B23,Emotional rhythm,F-086,ANALYSIS,src/workspaces/AnalysisWorkspace.tsx:130,U03
+B24,Visual storytelling,F-013,PROJECT,src/workspaces/project-hub/ConceptPhase.tsx:1,I02
+C01,Text generation,F-106,PROVIDERS,src/services/geminiService.ts:1,R02
+C02,Image generation,F-042,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:1209,R02
+C03,Video generation,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+C04,Audio generation,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+C05,Music generation,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+C06,Sound effects,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+C07,Voice generation,F-052,VOICE,"src/workspaces/VoiceStudioWorkspace.tsx:1, src/services/characterVoice.ts:8",V02
+C08,Voice cloning with consent,F-052,VOICE,"src/workspaces/VoiceStudioWorkspace.tsx:1, src/services/characterVoice.ts:8",V02
+C09,Lip synchronization,F-050,AVATAR,src/workspaces/AvatarWorkspace.tsx:183,V02
+C10,Character reference generation,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+C11,Character consistency,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+C12,Environment consistency,F-012,PROJECT,"src/workspaces/project-hub/WorldbuildingPhase.tsx:412, src/data/worldbuildingTypes.ts:1",I02
+C13,Style consistency,F-043,IMAGE_GEN,"src/workspaces/ImageGenerationWorkspace.tsx:1542, src/services/storageGuard.ts:8",R02
+C14,Reference-based generation,F-042,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:1209,R02
+C15,Image-to-image,F-042,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:1209,R02
+C16,Image-to-video,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+C17,Video-to-video,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+C18,Multi-reference generation,F-042,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:1209,R02
+C19,First and last frame workflows,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+C20,Video extension,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+C21,Inpainting and outpainting,F-042,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:1209,R02
+C22,Upscaling,F-068,UPSCALE,src/workspaces/upscale-pro/upscaleRuntime.ts:69,L02
+C23,Restoration,F-068,UPSCALE,src/workspaces/upscale-pro/upscaleRuntime.ts:69,L02
+C24,Background replacement,F-069,COMPOSITING,src/workspaces/CompositingWorkspace.tsx:30,E02
+C25,Motion control,F-046,VIDEO_GEN,src/workspaces/VideoGenerationWorkspace.tsx:801,R02
+D01,Prompt management,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D02,Prompt templates,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D03,Structured prompts,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D04,Plain script workflows,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+D05,Blueprint workflows,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+D06,Auteur workflows,F-032,AUTEUR_SCRIPT_STUDIO,"src/workspaces/AuteurScriptStudioWorkspace.tsx:267, src/App.tsx:9935, src/auteurScript/ui/useAuteurStudio.ts:29",G02
+D07,Hybrid workflows,F-020,SERIES,"src/workspaces/SeriesWorkspace.tsx:1, src/series/SeriesBuilder.tsx:1, src/series/store.ts:1",S01
+D08,User-provided creative inputs,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+D09,Prompt compilation,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D10,Provider-specific prompt adaptation,F-111,IMAGE_GEN,src/services/wordRules.ts:24,R02
+D11,Prompt validation,F-112,IMAGE_GEN,src/workspaces/ImageGenerationWorkspace.tsx:3201,R02
+D12,Prompt versioning,F-032,AUTEUR_SCRIPT_STUDIO,"src/workspaces/AuteurScriptStudioWorkspace.tsx:267, src/App.tsx:9935, src/auteurScript/ui/useAuteurStudio.ts:29",G02
+D13,Prompt comparison,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D14,Prompt optimization,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+D15,Context injection,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+D16,Continuity-aware generation,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+D17,Generated output evaluation,F-086,ANALYSIS,src/workspaces/AnalysisWorkspace.tsx:130,U03
+E01,Central media library,F-041,ASSET_LIBRARY,"src/workspaces/AssetLibraryWorkspace.tsx:95, src/data/assetPacks.ts:349",L02
+E02,Characters,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+E03,Environments,F-012,PROJECT,"src/workspaces/project-hub/WorldbuildingPhase.tsx:412, src/data/worldbuildingTypes.ts:1",I02
+E04,Locations,F-012,PROJECT,"src/workspaces/project-hub/WorldbuildingPhase.tsx:412, src/data/worldbuildingTypes.ts:1",I02
+E05,Props,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+E06,Costumes,F-018,OUTFIT,"src/workspaces/OutfitWorkspace.tsx:1, src/App.tsx:309",T03
+E07,Reference images,F-011,PROJECT,src/workspaces/project-hub/ScriptPhase.tsx:1,I02
+E08,Visual styles,F-043,IMAGE_GEN,"src/workspaces/ImageGenerationWorkspace.tsx:1542, src/services/storageGuard.ts:8",R02
+E09,Camera presets,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+E10,Lighting presets,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+E11,Animation presets,F-056,SET_DESIGN,src/workspaces/SetDesignWorkspace.tsx:3269,T03
+E12,Audio assets,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+E13,Video assets,F-063,IMPORT,src/workspaces/media-pro/MediaImportPage.tsx:100,L02
+E14,Prompt libraries,F-110,IMAGE_GEN,src/services/promptCompiler.ts:1,R02
+E15,Cinematography master libraries,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+E16,Custom presets,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+E17,Asset relationships,F-041,ASSET_LIBRARY,"src/workspaces/AssetLibraryWorkspace.tsx:95, src/data/assetPacks.ts:349",L02
+E18,Asset versioning,F-036,SHOT_MANAGER,"src/workspaces/ShotTakeManagerWorkspace.tsx:612, src/takeManager/shotManagerExport.ts:138",I02
+E19,Asset provenance,F-041,ASSET_LIBRARY,"src/workspaces/AssetLibraryWorkspace.tsx:95, src/data/assetPacks.ts:349",L02
+E20,Asset reuse across projects,F-041,ASSET_LIBRARY,"src/workspaces/AssetLibraryWorkspace.tsx:95, src/data/assetPacks.ts:349",L02
+E21,Search and discovery,F-041,ASSET_LIBRARY,"src/workspaces/AssetLibraryWorkspace.tsx:95, src/data/assetPacks.ts:349",L02
+F01,Timeline editor,F-064,EDIT,"src/workspaces/edit-pro/editOps.ts:33, src/workspaces/cut-pro/editOps.ts:206",E02
+F02,Multitrack editing,F-064,EDIT,"src/workspaces/edit-pro/editOps.ts:33, src/workspaces/cut-pro/editOps.ts:206",E02
+F03,Scene assembly,F-014,PROJECT,src/workspaces/project-hub/StoryboardPhase.tsx:1,I02
+F04,Shot assembly,F-036,SHOT_MANAGER,"src/workspaces/ShotTakeManagerWorkspace.tsx:612, src/takeManager/shotManagerExport.ts:138",I02
+F05,Transitions,F-064,EDIT,"src/workspaces/edit-pro/editOps.ts:33, src/workspaces/cut-pro/editOps.ts:206",E02
+F06,Motion graphics,F-080,PROMO_TEMPLATES,"src/promo/PromoWorkspace.tsx:96, src/motion/MotionWorkspace.tsx:242, electron/promo-ipc.js:117",T03
+F07,Compositing,F-069,COMPOSITING,src/workspaces/CompositingWorkspace.tsx:30,E02
+F08,Color correction,F-072,POST,src/utils/colorGrading.ts:1,E02
+F09,Color grading,F-072,POST,src/utils/colorGrading.ts:1,E02
+F10,Audio editing,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+F11,Audio mixing,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+F12,Subtitles and captions,F-065,EDIT,"src/captionStyles/captionStylesAss.ts:1, electron/caption-fonts.js:1",E02
+F13,Voiceover synchronization,F-052,VOICE,"src/workspaces/VoiceStudioWorkspace.tsx:1, src/services/characterVoice.ts:8",V02
+F14,Sound design,F-054,SOUND,src/services/audioMastering/providers/remoteAudioMasteringProvider.ts:7,X02
+F15,Visual effects,F-075,COMPOSITING,"src/fx/renderer.ts:41, src/fx/bake.ts:157, src/fx/ofx.ts:242, src/fx/dev/fxLab.ts:114",E02
+F16,Quality control,F-086,ANALYSIS,src/workspaces/AnalysisWorkspace.tsx:130,U03
+F17,Rendering,F-096,DESKTOP,electron/ffmpeg-handler.js:307,H02
+F18,Exporting,F-073,EXPORT,src/workspaces/ExportWorkspace.tsx:287,X02
+F19,Delivery formats,F-074,EXPORT,tracker/OWNER_TODO.md:1,X02
+F20,Platform-specific output,F-024,DISTRIBUTION,"src/workspaces/DistributionWorkspace.tsx:43, src/publishing/YouTubeUploadPanel.tsx:77",X02
+F21,Publishing workflows,F-025,DISTRIBUTION,"tracker/OWNER_TODO.md:1, future-improvements/51-social-media-publishing.md:1",X02
+G01,AI Director,F-013,PROJECT,src/workspaces/project-hub/ConceptPhase.tsx:1,I02
+G02,AI Cinematographer,F-039,PROJECT,"src/knowledge/registry.ts:1, src/knowledge/coverageDoc.ts:1, src/data/productionLibraries.ts:1",I02
+G03,AI Scriptwriter,F-010,PROJECT,src/workspaces/ProjectHubWorkspace.tsx:1,I02
+G04,AI Storyboard Artist,F-014,PROJECT,src/workspaces/project-hub/StoryboardPhase.tsx:1,I02
+G05,AI Production Designer,F-056,SET_DESIGN,src/workspaces/SetDesignWorkspace.tsx:3269,T03
+G06,AI Continuity Supervisor,F-113,PROJECT,src/services/geminiEmbeddingService.ts:1,I02
+G07,AI Video Editor,F-064,EDIT,"src/workspaces/edit-pro/editOps.ts:33, src/workspaces/cut-pro/editOps.ts:206",E02
+G08,AI Sound Designer,F-053,SOUND,src/workspaces/SoundWorkspace.tsx:1,X02
+G09,AI Quality Reviewer,F-086,ANALYSIS,src/workspaces/AnalysisWorkspace.tsx:130,U03
+G10,AI Production Manager,F-021,SERIES,"src/series/SeasonRunStep.tsx:64, src/App.tsx:9926",S01
+G11,Multi-agent orchestration,F-121,AGENTS,Proposed or unconfirmed · F-121,J02
+G12,Context and memory management,F-087,AI_ASSISTANT,src/components/AIAssistant.tsx:395,C01
+G13,Workflow automation,F-021,SERIES,"src/series/SeasonRunStep.tsx:64, src/App.tsx:9926",S01
+G14,Task planning,F-087,AI_ASSISTANT,src/components/AIAssistant.tsx:395,C01
+G15,Human approval checkpoints,F-093,MCP,"electron/studio-mcp-server.js:91, src/workspaces/McpWorkspace.tsx:32, src/mcp/toolModules.ts:88",J02
+G16,Automated quality evaluation,F-086,ANALYSIS,src/workspaces/AnalysisWorkspace.tsx:130,U03
+G17,Intelligent recommendations,F-087,AI_ASSISTANT,src/components/AIAssistant.tsx:395,C01
+G18,Error recovery,F-049,BULK_QUEUE,"src/services/bulkQueue.ts:332, src/services/bulkQueue.ts:374",Q01
+H01,AI provider management,F-106,PROVIDERS,src/services/geminiService.ts:1,R02
+H02,API key management,F-095,DESKTOP,"electron/secret-store.js:1, electron/key-injection.js:18, electron/secure-network-proxy.js:41, src/services/secretStorage.ts:1",H02
+H03,Model registry,F-107,PROVIDERS,src/services/modelCapabilityRegistry.ts:174,R02
+H04,Provider capability detection,F-107,PROVIDERS,src/services/modelCapabilityRegistry.ts:174,R02
+H05,Model routing,F-106,PROVIDERS,src/services/geminiService.ts:1,R02
+H06,Usage tracking,F-115,JOBS,src/utils/usageCost.ts:49,J02
+H07,Cost estimation,F-115,JOBS,src/utils/usageCost.ts:49,J02
+H08,Budget controls,F-115,JOBS,src/utils/usageCost.ts:49,J02
+H09,Generation queues,F-049,BULK_QUEUE,"src/services/bulkQueue.ts:332, src/services/bulkQueue.ts:374",Q01
+H10,Retry management,F-049,BULK_QUEUE,"src/services/bulkQueue.ts:332, src/services/bulkQueue.ts:374",Q01
+H11,Job monitoring,F-049,BULK_QUEUE,"src/services/bulkQueue.ts:332, src/services/bulkQueue.ts:374",Q01
+H12,Notifications,F-092,ERROR_LOG,"src/workspaces/ErrorLogWorkspace.tsx:1, src/services/errorLog.ts:21",J02
+H13,Settings,F-028,LOCAL_AI,"src/services/localModelService.ts:18, electron/local-ai.js:83, electron/local-ai-utils.js:21",U03
+H14,Permissions,F-026,TEAM,"src/workspaces/TeamWorkspace.tsx:1, src/workspaces/project-hub/TeamPhase.tsx:1",P02
+H15,Project collaboration,F-026,TEAM,"src/workspaces/TeamWorkspace.tsx:1, src/workspaces/project-hub/TeamPhase.tsx:1",P02
+H16,Backup and restore,F-008,PROJECTS,"src/workspaces/ProjectsTableView.tsx:297, src/services/autonomousProject.ts:1",I02
+H17,Import and export,F-063,IMPORT,src/workspaces/media-pro/MediaImportPage.tsx:100,L02
+H18,Audit logging,F-092,ERROR_LOG,"src/workspaces/ErrorLogWorkspace.tsx:1, src/services/errorLog.ts:21",J02
+H19,Plugin architecture,F-027,PLUGINS,"src/workspaces/PluginsWorkspace.tsx:1, src/services/pluginService.ts:107",U03
+H20,Security,F-001,SHELL,"electron/main.js:158, electron/ipc-sender-guard.js:1, electron/navigation-guard.js:1",H02
+H21,Diagnostics,F-002,SHELL,"electron/main.js:40, electron/diagnostics-log.js:1, electron/hang-stack.js:1",H02
+H22,Application updates,F-105,RELEASE,"scripts/build-main.js:5, .github/workflows/pr-checks.yml:1, tracker/APP.md:1",H02

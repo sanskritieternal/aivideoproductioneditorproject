@@ -1,0 +1,262 @@
+{
+  "appVersion": "4.0.18",
+  "consolidationCount": 14,
+  "keepIndependent": [
+    {
+      "modules": [
+        "VOICE",
+        "SOUND"
+      ],
+      "reason": "Distinct TTS/casting/pronunciation workflow vs multi-track DAW/mixing/mastering; share VoicePicker & audio assets only."
+    },
+    {
+      "modules": [
+        "REVIEW",
+        "REQUESTS"
+      ],
+      "reason": "Intentional Director vs Artist role views over one shared reviewLogic.ts reducer."
+    },
+    {
+      "modules": [
+        "DESIGN",
+        "PHOTO"
+      ],
+      "reason": "Template-driven social/title layout vs full raster/mask/smart-filter photo retouching; share layer/export primitives."
+    },
+    {
+      "modules": [
+        "EDIT",
+        "TRIM"
+      ],
+      "reason": "Classic full NLE timeline vs fast DaVinci Cut-page workflow; share clipOps.ts & program timeline."
+    },
+    {
+      "modules": [
+        "SERIES",
+        "PROJECT"
+      ],
+      "reason": "Multi-episode universe/season orchestration vs single-film production hub; linked via seriesProjectBridge."
+    },
+    {
+      "modules": [
+        "WORLD_GEN",
+        "SET_DESIGN"
+      ],
+      "reason": "Generative 3D Gaussian splat/world synthesis vs deterministic 3D staging/lighting/cameras; linked via asset handoff."
+    },
+    {
+      "modules": [
+        "CHOREOGRAPHY",
+        "PREVIS",
+        "SET_DESIGN"
+      ],
+      "reason": "Keep distinct creative modes (text DSL vs script-to-animatic vs full PBR set), unified only by shared CameraPose/GLB/asset schema."
+    }
+  ],
+  "consolidations": [
+    {
+      "id": "CON-01",
+      "title": "Retire Standalone OutfitWorkspace into Character Identity System",
+      "involved": [
+        "OUTFIT",
+        "PROJECT/ConceptPhase"
+      ],
+      "action": "DEPRECATE/MERGE",
+      "priority": "P2",
+      "target": "Character Identity System",
+      "evidence": "OUTFIT missing from workspaceNav/uiModes; App.tsx:2984 redirects startup to PROJECT; ConceptPhase + useConceptPhase fully supersede it with AI gen."
+    },
+    {
+      "id": "CON-02",
+      "title": "Eliminate Split-Brain Moodboard (storyBible.moodboard vs categorizedMoodboard)",
+      "involved": [
+        "MOODBOARD",
+        "PROJECT/ScriptPhase",
+        "NOTEBOOKLM/ProjectResearchPanel"
+      ],
+      "action": "MERGE",
+      "priority": "P0",
+      "target": "Unified Visual Moodboard",
+      "evidence": "ScriptPhase (useMoodboard.ts) uses legacy storyBible.moodboard; MoodboardWorkspace uses categorizedMoodboard and hides legacy on first edit; projectService drops connectors."
+    },
+    {
+      "id": "CON-03",
+      "title": "Consolidate Set Design Classic Tab into Set Pro (setDesignBus)",
+      "involved": [
+        "SET_DESIGN Classic",
+        "SET_DESIGN Set Pro",
+        "services/sketchfabService.ts",
+        "services/setDesignAIMutationService.ts"
+      ],
+      "action": "MERGE",
+      "priority": "P0",
+      "target": "Unified 3D Stage Core (Set Pro)",
+      "evidence": "3,281L Classic tab bypasses undo/redo, duplicates Sketchfab, Blender export (w/ Python injection), AI mutations, primitive sizing, sun & WebGL renderer."
+    },
+    {
+      "id": "CON-04",
+      "title": "Unify Camera Plan, Lighting Plan & Legacy 2D Scene Map",
+      "involved": [
+        "SCENE_MAP Legacy 2D",
+        "SCENE_MAP Shot Designer",
+        "src/scene/setDesignAdapter.ts"
+      ],
+      "action": "DEPRECATE/CENTRALIZE",
+      "priority": "P2",
+      "target": "Unified 3D Stage Core",
+      "evidence": "Legacy pixel canvas kept mounted with display:none; SceneMap3DView leaks GPU resources; setDesignAdapter duplicates coords.ts/cameraMath.ts."
+    },
+    {
+      "id": "CON-05",
+      "title": "Retire Duplicate ReactFlow Natron Compositing Panels",
+      "involved": [
+        "CompositingNodeStudioView.tsx",
+        "NatronCompositorPanel.tsx",
+        "fusion-pro/NodeGraph.tsx"
+      ],
+      "action": "MERGE",
+      "priority": "P1",
+      "target": "Unified Compositing Suite (CompShell)",
+      "evidence": "2 duplicate ReactFlow Natron panels copy-paste identical chroma/canvas helpers; CompShell already hosts Fusion, AE, and Nuke cleanly."
+    },
+    {
+      "id": "CON-06",
+      "title": "Extract Shared Timeline Clip Operations Core",
+      "involved": [
+        "edit-pro/editOps.ts",
+        "cut-pro/editOps.ts",
+        "sound-pro/editOps.ts"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P1",
+      "target": "src/timeline/clipOps.ts",
+      "evidence": "3 divergent editOps.ts files disagree on transitionOut split handling, MIN_CLIP_LENGTH (1/48 vs 0.05 vs 0.04s), and keyframes."
+    },
+    {
+      "id": "CON-07",
+      "title": "Unify 104 Prompt Builders & Dual Word-Rule Engines",
+      "involved": [
+        "promptCompiler.ts",
+        "modelPromptGuides.ts",
+        "promptStyle.ts",
+        "wordRules.ts",
+        "promptModeration.ts",
+        "ImageGen",
+        "VideoGen",
+        "ProjectHub",
+        "ScriptFlow"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P1",
+      "target": "Prompt Intelligence System",
+      "evidence": "compilePrompt has only 1 caller; ImageGen/VideoGen double-shape under Auto; wordRules & promptModeration duplicate and distort dramatic intent."
+    },
+    {
+      "id": "CON-08",
+      "title": "Unify 5 Model Catalogs, 4 Retry Loops & Provider Transport",
+      "involved": [
+        "ImageGen",
+        "VideoGen",
+        "NodeWorkspace",
+        "BulkQueue",
+        "ProjectHub",
+        "geminiRetry",
+        "replicateJob",
+        "providerFailure",
+        "visionReviewProviders"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P0",
+      "target": "AI Provider Gateway & Capability Registry",
+      "evidence": "providerFailure has 0 imports in 24 provider files; raw fetch bypasses abort; label-keyed Node switches; Auto billing bypasses."
+    },
+    {
+      "id": "CON-09",
+      "title": "Consolidate Studio Tool Routing & IPC Helpers",
+      "involved": [
+        "src/clipping/clippingApp.ts",
+        "src/reel/*",
+        "electron/reel-ipc.js",
+        "electron/promo-ipc.js",
+        "electron/explainer-ipc.js",
+        "electron/stickman-ipc.js"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P1",
+      "target": "src/services/studioRoutes.ts & electron/studio-ipc-helpers.js",
+      "evidence": "5 tools import AI routing from clippingApp.ts; 4 tools import media helpers from reel/; duplicated toBuffer & audio prep; reel-ipc leaks .rendering.mp4."
+    },
+    {
+      "id": "CON-10",
+      "title": "Consolidate Secret Redaction & Key Injection",
+      "involved": [
+        "electron/redactSecrets.js",
+        "src/services/errorLog.ts",
+        "veoStudioImage.ts",
+        "visionReviewProviders.ts",
+        "electron/key-injection.js"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P0",
+      "target": "Shared Security Redaction Module",
+      "evidence": "4 inconsistent redactors; diagnostics.log misses Bearer/prefixed keys; key-injection RULES misses 12+ providers."
+    },
+    {
+      "id": "CON-11",
+      "title": "Merge ScriptFlow into Unified Script + Bulk Pipeline (Keep Quick Mode)",
+      "involved": [
+        "SCRIPTFLOW",
+        "SCRIPT_GEN",
+        "BULK_QUEUE",
+        "PROJECT/ScriptPhase",
+        "AUTEUR_SCRIPT_STUDIO"
+      ],
+      "action": "MERGE/INTEGRATE",
+      "priority": "P1",
+      "target": "Unified Script Platform (with Quick/Auteur/Wizard modes)",
+      "evidence": "4 separate script authoring surfaces; ScriptFlow uses global localStorage and ignores pipelineTextService; Auteur discards project script/shots."
+    },
+    {
+      "id": "CON-12",
+      "title": "Unify Asset Mapping & Library Consumers",
+      "involved": [
+        "AssetLibraryWorkspace.tsx",
+        "src/hooks/useLibraryAssets.ts",
+        "src/data/assetPacks.ts"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P1",
+      "target": "Central Asset Management System",
+      "evidence": "AssetLibrary duplicates useLibraryAssets.ts mappers used by 8 other workspaces; productionLibraries unexposed; packs in localStorage."
+    },
+    {
+      "id": "CON-13",
+      "title": "Unify Interchange Exporter Track/Rate/Disabled Logic",
+      "involved": [
+        "fcpxmlExport.ts",
+        "openTimelineIOExport.ts",
+        "openTimelineIOImport.ts",
+        "vfxHandoffManifest.ts",
+        "interchangeCompatibility.ts",
+        "ExportWorkspace.tsx"
+      ],
+      "action": "CENTRALIZE",
+      "priority": "P0",
+      "target": "Interchange Engine Core",
+      "evidence": "3x duplicated createTrackActivityResolver; NTSC Math.round truncation; inconsistent clip.disabled filtering; ExportWorkspace duplicates switch."
+    },
+    {
+      "id": "CON-14",
+      "title": "Decouple TeamWorkspace & Clean Dead SceneWall Route Guards",
+      "involved": [
+        "TEAM",
+        "PROJECT/TeamPhase",
+        "SCENE_WALL"
+      ],
+      "action": "REFACTOR",
+      "priority": "P2",
+      "target": "Collaboration Module & Hub Phase",
+      "evidence": "TeamWorkspace mounts full 6,038L ProjectHub just for TeamPhase; dead standalone SCENE_WALL guards remain in App.tsx:1309,3497."
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "version": "4.0.24",
+  "commit": "1323b963",
+  "packages": [
+    {
+      "id": "PKG-01",
+      "priority": "P0",
+      "status": "DEFERRED (Owner)",
+      "title": "Child-safety structured Age & 'aged 8' rule (APP-1213 / F-0084)",
+      "files": [
+        "src/workspaces/project-hub/referencePrompts.ts"
+      ]
+    },
+    {
+      "id": "PKG-02",
+      "priority": "P1",
+      "status": "READY",
+      "title": "Calm Studio Shell & 6-Mode Sidebar + Ctrl+K Omnibox (Ctrl+B split)",
+      "files": [
+        "src/config/workspaceNav.ts",
+        "src/config/commandPalette.ts",
+        "src/App.tsx"
+      ],
+      "worktree": "F:/wt-calm-studio"
+    },
+    {
+      "id": "PKG-03",
+      "priority": "P1",
+      "status": "READY",
+      "title": "4-Zone Image & Video Workbenches (Filmstrip, Compare, Flight Check)",
+      "files": [
+        "src/workspaces/ImageGenerationWorkspace.tsx",
+        "src/workspaces/VideoGenerationWorkspace.tsx"
+      ],
+      "worktree": "F:/wt-calm-studio"
+    },
+    {
+      "id": "PKG-04",
+      "priority": "P1",
+      "status": "READY",
+      "title": "Unify 3 editOps.ts into shared clipOps.ts",
+      "files": [
+        "src/workspaces/edit-pro/editOps.ts",
+        "src/workspaces/cut-pro/editOps.ts",
+        "src/workspaces/sound-pro/editOps.ts"
+      ]
+    },
+    {
+      "id": "PKG-05",
+      "priority": "P1",
+      "status": "READY",
+      "title": "Provider Gateway & Live Key Verification (APP-459, 913, 915)",
+      "files": [
+        "src/services/aiProviderDefaults.ts",
+        "src/services/modelCapabilityRegistry.ts"
+      ]
+    },
+    {
+      "id": "PKG-06",
+      "priority": "P2",
+      "status": "READY",
+      "title": "Continue App.tsx Decomposition (10,351 lines)",
+      "files": [
+        "src/App.tsx"
+      ]
+    },
+    {
+      "id": "PKG-07",
+      "priority": "P2",
+      "status": "READY",
+      "title": "Unified Script Studio & ProjectScriptDocument",
+      "files": [
+        "src/workspaces/AuteurScriptStudioWorkspace.tsx",
+        "src/scriptgen/"
+      ]
+    },
+    {
+      "id": "PKG-08",
+      "priority": "P2",
+      "status": "READY",
+      "title": "Break remaining 42 two-module import cycles",
+      "files": [
+        "src/"
+      ]
+    },
+    {
+      "id": "PKG-09",
+      "priority": "P3",
+      "status": "READY",
+      "title": "Fix CSP form-action/child-src warning & APP-1147 screenshot offset",
+      "files": [
+        "studio.html",
+        "electron/"
+      ]
+    },
+    {
+      "id": "PKG-10",
+      "priority": "P3",
+      "status": "READY",
+      "title": "Retire deprecated OUTFIT literal & add dual-column PDF dialogue",
+      "files": [
+        "src/types.ts",
+        "src/services/pdfScript.ts"
+      ]
+    }
+  ]
+}

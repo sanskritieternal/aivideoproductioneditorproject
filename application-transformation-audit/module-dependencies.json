@@ -1,0 +1,1739 @@
+{
+  "generatedAt": "2026-12-29",
+  "appVersion": "4.0.18",
+  "moduleCount": 127,
+  "totalCrossModuleEdges": 564,
+  "twoModuleCycleCount": 77,
+  "topFanOut": [
+    [
+      "ws-project-hub",
+      1650
+    ],
+    [
+      "ws-top",
+      1003
+    ],
+    [
+      "src-components",
+      575
+    ],
+    [
+      "src-mcp",
+      388
+    ],
+    [
+      "src-services",
+      374
+    ],
+    [
+      "ws-script-generator",
+      256
+    ],
+    [
+      "src-App.tsx",
+      203
+    ],
+    [
+      "src-data",
+      166
+    ],
+    [
+      "src-series",
+      144
+    ],
+    [
+      "electron",
+      94
+    ],
+    [
+      "src-utils",
+      86
+    ],
+    [
+      "src-shotdesigner",
+      81
+    ],
+    [
+      "src-scriptgen",
+      78
+    ],
+    [
+      "ws-fusion-pro",
+      66
+    ],
+    [
+      "ws-color-pro",
+      58
+    ],
+    [
+      "ws-sound-pro",
+      56
+    ],
+    [
+      "ws-set-pro",
+      50
+    ],
+    [
+      "src-motion",
+      47
+    ],
+    [
+      "src-reel",
+      42
+    ],
+    [
+      "src-hooks",
+      37
+    ],
+    [
+      "src-setdesign",
+      36
+    ],
+    [
+      "src-analysisTools",
+      34
+    ],
+    [
+      "src-ads",
+      33
+    ],
+    [
+      "src-layerSplit",
+      33
+    ],
+    [
+      "ws-export-pro",
+      33
+    ]
+  ],
+  "topFanIn": [
+    [
+      "src-services",
+      2277
+    ],
+    [
+      "src-types.ts",
+      659
+    ],
+    [
+      "src-components",
+      604
+    ],
+    [
+      "src-utils",
+      556
+    ],
+    [
+      "src-data",
+      324
+    ],
+    [
+      "src-scriptgen",
+      194
+    ],
+    [
+      "src-assets",
+      144
+    ],
+    [
+      "src-mcp",
+      107
+    ],
+    [
+      "src-fx",
+      99
+    ],
+    [
+      "ws-fusion-shared",
+      98
+    ],
+    [
+      "ws-top",
+      91
+    ],
+    [
+      "ws-project-hub",
+      69
+    ],
+    [
+      "src-setdesign",
+      64
+    ],
+    [
+      "src-scene",
+      62
+    ],
+    [
+      "src-captionStyles",
+      59
+    ],
+    [
+      "src-reel",
+      58
+    ],
+    [
+      "src-config",
+      56
+    ],
+    [
+      "src-hooks",
+      55
+    ],
+    [
+      "src-series",
+      42
+    ],
+    [
+      "ws-edit-pro",
+      42
+    ],
+    [
+      "ws-export-pro",
+      41
+    ],
+    [
+      "src-landing",
+      39
+    ],
+    [
+      "ws-sound-pro",
+      38
+    ],
+    [
+      "ws-photo-pro",
+      38
+    ],
+    [
+      "src-auteurScript",
+      35
+    ]
+  ],
+  "cycles": [
+    {
+      "moduleA": "src-services",
+      "moduleB": "ws-project-hub",
+      "aToB": 5,
+      "bToA": 909,
+      "totalCoupling": 914,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-services",
+      "moduleB": "src-types.ts",
+      "aToB": 148,
+      "bToA": 17,
+      "totalCoupling": 165,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "ws-project-hub",
+      "aToB": 2,
+      "bToA": 114,
+      "totalCoupling": 116,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-services",
+      "moduleB": "src-utils",
+      "aToB": 104,
+      "bToA": 8,
+      "totalCoupling": 112,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-services",
+      "aToB": 99,
+      "bToA": 10,
+      "totalCoupling": 109,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "src-services",
+      "aToB": 20,
+      "bToA": 71,
+      "totalCoupling": 91,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-services",
+      "moduleB": "ws-script-generator",
+      "aToB": 2,
+      "bToA": 66,
+      "totalCoupling": 68,
+      "severity": "high"
+    },
+    {
+      "moduleA": "ws-project-hub",
+      "moduleB": "ws-top",
+      "aToB": 10,
+      "bToA": 53,
+      "totalCoupling": 63,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-scene",
+      "moduleB": "src-shotdesigner",
+      "aToB": 3,
+      "bToA": 55,
+      "totalCoupling": 58,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-types.ts",
+      "moduleB": "src-utils",
+      "aToB": 1,
+      "bToA": 53,
+      "totalCoupling": 54,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-scriptgen",
+      "moduleB": "src-services",
+      "aToB": 45,
+      "bToA": 8,
+      "totalCoupling": 53,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-types.ts",
+      "moduleB": "ws-top",
+      "aToB": 2,
+      "bToA": 47,
+      "totalCoupling": 49,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 39,
+      "totalCoupling": 40,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-series",
+      "moduleB": "src-types.ts",
+      "aToB": 33,
+      "bToA": 1,
+      "totalCoupling": 34,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-fx",
+      "moduleB": "ws-color-pro",
+      "aToB": 2,
+      "bToA": 29,
+      "totalCoupling": 31,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-utils",
+      "aToB": 23,
+      "bToA": 6,
+      "totalCoupling": 29,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 27,
+      "totalCoupling": 28,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-services",
+      "moduleB": "ws-sound-pro",
+      "aToB": 2,
+      "bToA": 24,
+      "totalCoupling": 26,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "src-scriptgen",
+      "aToB": 1,
+      "bToA": 21,
+      "totalCoupling": 22,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-sound-pro",
+      "aToB": 19,
+      "bToA": 2,
+      "totalCoupling": 21,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-fusion-shared",
+      "aToB": 16,
+      "bToA": 4,
+      "totalCoupling": 20,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-config",
+      "moduleB": "ws-top",
+      "aToB": 4,
+      "bToA": 15,
+      "totalCoupling": 19,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-auteurScript",
+      "moduleB": "src-series",
+      "aToB": 1,
+      "bToA": 16,
+      "totalCoupling": 17,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-motion",
+      "moduleB": "src-promo",
+      "aToB": 16,
+      "bToA": 1,
+      "totalCoupling": 17,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "src-utils",
+      "aToB": 7,
+      "bToA": 9,
+      "totalCoupling": 16,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "src-config",
+      "aToB": 13,
+      "bToA": 1,
+      "totalCoupling": 14,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-knowledge",
+      "moduleB": "ws-project-hub",
+      "aToB": 1,
+      "bToA": 12,
+      "totalCoupling": 13,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-setdesign",
+      "aToB": 11,
+      "bToA": 2,
+      "totalCoupling": 13,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "electron",
+      "moduleB": "src-services",
+      "aToB": 10,
+      "bToA": 2,
+      "totalCoupling": 12,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-data",
+      "moduleB": "src-types.ts",
+      "aToB": 9,
+      "bToA": 3,
+      "totalCoupling": 12,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-hooks",
+      "moduleB": "ws-project-hub",
+      "aToB": 1,
+      "bToA": 11,
+      "totalCoupling": 12,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-photo-pro",
+      "aToB": 8,
+      "bToA": 3,
+      "totalCoupling": 11,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-series",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 9,
+      "totalCoupling": 10,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-auteurScript",
+      "moduleB": "src-services",
+      "aToB": 8,
+      "bToA": 1,
+      "totalCoupling": 9,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "ws-edit-pro",
+      "aToB": 7,
+      "bToA": 2,
+      "totalCoupling": 9,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-config",
+      "moduleB": "src-services",
+      "aToB": 3,
+      "bToA": 6,
+      "totalCoupling": 9,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-edit-pro",
+      "aToB": 6,
+      "bToA": 3,
+      "totalCoupling": 9,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "ws-sound-pro",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 8,
+      "totalCoupling": 9,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "electron",
+      "moduleB": "src-promo",
+      "aToB": 7,
+      "bToA": 1,
+      "totalCoupling": 8,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-utils",
+      "moduleB": "ws-edit-pro",
+      "aToB": 1,
+      "bToA": 7,
+      "totalCoupling": 8,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "electron",
+      "moduleB": "scripts",
+      "aToB": 1,
+      "bToA": 6,
+      "totalCoupling": 7,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-color-pro",
+      "aToB": 6,
+      "bToA": 1,
+      "totalCoupling": 7,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-musicVideo",
+      "aToB": 4,
+      "bToA": 3,
+      "totalCoupling": 7,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "ws-fusion-nuke",
+      "moduleB": "ws-fusion-pro",
+      "aToB": 5,
+      "bToA": 2,
+      "totalCoupling": 7,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-captionStyles",
+      "moduleB": "src-services",
+      "aToB": 4,
+      "bToA": 2,
+      "totalCoupling": 6,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "src-momentEdit",
+      "aToB": 3,
+      "bToA": 3,
+      "totalCoupling": 6,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-splash",
+      "aToB": 4,
+      "bToA": 2,
+      "totalCoupling": 6,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-reel",
+      "moduleB": "src-scriptgen",
+      "aToB": 5,
+      "bToA": 1,
+      "totalCoupling": 6,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-ads",
+      "moduleB": "src-reel",
+      "aToB": 4,
+      "bToA": 1,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-cueTimeline",
+      "moduleB": "src-services",
+      "aToB": 4,
+      "bToA": 1,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-fx",
+      "moduleB": "src-types.ts",
+      "aToB": 4,
+      "bToA": 1,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-upscale-pro",
+      "aToB": 4,
+      "bToA": 1,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "src-publishing",
+      "aToB": 3,
+      "bToA": 2,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-media",
+      "moduleB": "ws-fusion-shared",
+      "aToB": 4,
+      "bToA": 1,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-reel",
+      "moduleB": "ws-top",
+      "aToB": 2,
+      "bToA": 3,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-series",
+      "moduleB": "ws-project-hub",
+      "aToB": 3,
+      "bToA": 2,
+      "totalCoupling": 5,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-analysisTools",
+      "moduleB": "src-mcp",
+      "aToB": 2,
+      "bToA": 2,
+      "totalCoupling": 4,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-characterChat",
+      "moduleB": "src-mcp",
+      "aToB": 2,
+      "bToA": 2,
+      "totalCoupling": 4,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "ws-sound-pro",
+      "aToB": 1,
+      "bToA": 3,
+      "totalCoupling": 4,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-config",
+      "moduleB": "ws-project-hub",
+      "aToB": 1,
+      "bToA": 3,
+      "totalCoupling": 4,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-broll",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-clipping",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "src-multicam",
+      "aToB": 2,
+      "bToA": 1,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-components",
+      "moduleB": "src-transcriptEdit",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-config",
+      "moduleB": "src-types.ts",
+      "aToB": 2,
+      "bToA": 1,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-explainer",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-layerSplit",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-musicVideo",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-promo",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 2,
+      "totalCoupling": 3,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-services",
+      "moduleB": "ws-export-pro",
+      "aToB": 2,
+      "bToA": 1,
+      "totalCoupling": 3,
+      "severity": "high"
+    },
+    {
+      "moduleA": "src-clipping",
+      "moduleB": "src-mcp",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-fusion-ae",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-mcp",
+      "moduleB": "ws-fusion-nuke",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-playback",
+      "moduleB": "src-services",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-reel",
+      "moduleB": "src-utils",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "src-sdk",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    },
+    {
+      "moduleA": "ws-media-pro",
+      "moduleB": "ws-top",
+      "aToB": 1,
+      "bToA": 1,
+      "totalCoupling": 2,
+      "severity": "medium"
+    }
+  ],
+  "duplicateSrcBasenames": {
+    "ChannelStrip.tsx": [
+      "src/workspaces/script-generator/ChannelStrip.tsx",
+      "src/workspaces/sound-pro/ui/ChannelStrip.tsx"
+    ],
+    "ModelsPanel.tsx": [
+      "src/choreography/ui/ModelsPanel.tsx",
+      "src/components/ModelsPanel.tsx"
+    ],
+    "Timeline.tsx": [
+      "src/components/Timeline.tsx",
+      "src/workspaces/set-pro/Timeline.tsx"
+    ],
+    "commands.ts": [
+      "src/setdesign/commands.ts",
+      "src/shotdesigner/commands.ts",
+      "src/workspaces/export-pro/commands.ts",
+      "src/workspaces/sound-pro/commands.ts"
+    ],
+    "compositor.ts": [
+      "src/playback/compositor.ts",
+      "src/workspaces/photo-pro/compositor.ts"
+    ],
+    "cpu.ts": [
+      "src/fx/effects/acesTransform/cpu.ts",
+      "src/fx/effects/deband/cpu.ts",
+      "src/fx/effects/fakeDiagnostic/cpu.ts",
+      "src/fx/effects/filmEmulation/cpu.ts",
+      "src/fx/effects/lensPhysics/cpu.ts",
+      "src/fx/effects/opticsLab/cpu.ts",
+      "src/fx/effects/photorealizer/cpu.ts",
+      "src/fx/effects/primaryGrade/cpu.ts"
+    ],
+    "editOps.ts": [
+      "src/workspaces/cut-pro/editOps.ts",
+      "src/workspaces/edit-pro/editOps.ts",
+      "src/workspaces/sound-pro/editOps.ts"
+    ],
+    "filmLook.ts": [
+      "src/scriptgen/checker/filmLook.ts",
+      "src/services/filmLook.ts"
+    ],
+    "glsl.ts": [
+      "src/fx/glsl.ts",
+      "src/vr/glsl.ts"
+    ],
+    "guideHistory.ts": [
+      "src/data/guideHistory.ts",
+      "src/services/guideHistory.ts"
+    ],
+    "helpers.ts": [
+      "src/utils/helpers.ts",
+      "src/workspaces/fusion-shared/nk/helpers.ts"
+    ],
+    "idbBackend.ts": [
+      "src/scriptgen/idbBackend.ts",
+      "src/series/idbBackend.ts"
+    ],
+    "index.ts": [
+      "src/fx/effects/acesTransform/index.ts",
+      "src/fx/effects/deband/index.ts",
+      "src/fx/effects/fakeDiagnostic/index.ts",
+      "src/fx/effects/filmEmulation/index.ts",
+      "src/fx/effects/lensPhysics/index.ts",
+      "src/fx/effects/opticsLab/index.ts",
+      "src/fx/effects/photorealizer/index.ts",
+      "src/fx/effects/primaryGrade/index.ts",
+      "src/fx/effects/vr360Reframe/index.ts",
+      "src/i18n/index.ts",
+      "src/media/exr/index.ts",
+      "src/scriptgen/checker/index.ts",
+      "src/sdk/index.ts"
+    ],
+    "index.tsx": [
+      "src/index.tsx",
+      "src/portal/index.tsx"
+    ],
+    "lut.ts": [
+      "src/fx/effects/filmEmulation/spectral/lut.ts",
+      "src/utils/lut.ts"
+    ],
+    "mcpModel.ts": [
+      "src/previs/mcpModel.ts",
+      "src/workspaces/photo-pro/mcpModel.ts"
+    ],
+    "model.ts": [
+      "src/fx/effects/acesTransform/model.ts",
+      "src/fx/effects/deband/model.ts",
+      "src/fx/effects/fakeDiagnostic/model.ts",
+      "src/fx/effects/filmEmulation/model.ts",
+      "src/fx/effects/lensPhysics/model.ts",
+      "src/fx/effects/opticsLab/model.ts",
+      "src/fx/effects/photorealizer/model.ts",
+      "src/fx/effects/primaryGrade/model.ts",
+      "src/workspaces/sound-pro/model.ts"
+    ],
+    "pacing.ts": [
+      "src/analysisTools/pacing.ts",
+      "src/workspaces/export-pro/pacing.ts"
+    ],
+    "parity.ts": [
+      "src/fx/effects/deband/parity.ts",
+      "src/fx/effects/fakeDiagnostic/parity.ts",
+      "src/fx/effects/filmEmulation/parity.ts",
+      "src/fx/effects/lensPhysics/parity.ts",
+      "src/fx/effects/photorealizer/parity.ts"
+    ],
+    "parts.tsx": [
+      "src/auteurScript/ui/parts.tsx",
+      "src/choreography/ui/parts.tsx"
+    ],
+    "projectExtras.ts": [
+      "src/mcp/projectExtras.ts",
+      "src/series/projectExtras.ts"
+    ],
+    "projectLink.ts": [
+      "src/analysisTools/projectLink.ts",
+      "src/workspaces/script-generator/projectLink.ts"
+    ],
+    "registry.ts": [
+      "src/fx/registry.ts",
+      "src/knowledge/registry.ts",
+      "src/setdesign/libraries/registry.ts",
+      "src/workspaces/fusion-shared/nk/registry.ts"
+    ],
+    "shader.ts": [
+      "src/fx/effects/acesTransform/shader.ts",
+      "src/fx/effects/deband/shader.ts",
+      "src/fx/effects/fakeDiagnostic/shader.ts",
+      "src/fx/effects/filmEmulation/shader.ts",
+      "src/fx/effects/lensPhysics/shader.ts",
+      "src/fx/effects/opticsLab/shader.ts",
+      "src/fx/effects/photorealizer/shader.ts",
+      "src/fx/effects/primaryGrade/shader.ts",
+      "src/fx/effects/vr360Reframe/shader.ts"
+    ],
+    "store.ts": [
+      "src/scriptgen/store.ts",
+      "src/series/store.ts"
+    ],
+    "supabase.ts": [
+      "src/lib/supabase.ts",
+      "src/types/supabase.ts"
+    ],
+    "types.ts": [
+      "src/auteurScript/types.ts",
+      "src/choreography/types.ts",
+      "src/cueTimeline/types.ts",
+      "src/fx/types.ts",
+      "src/previs/types.ts",
+      "src/scriptgen/types.ts",
+      "src/series/types.ts",
+      "src/services/audioMastering/types.ts",
+      "src/setdesign/libraries/types.ts",
+      "src/types.ts",
+      "src/workspaces/fusion-shared/nk/types.ts",
+      "src/workspaces/project-hub/types.ts"
+    ],
+    "ui.tsx": [
+      "src/workspaces/script-generator/ui.tsx",
+      "src/workspaces/set-pro/ui.tsx"
+    ],
+    "zip.ts": [
+      "src/scriptgen/kit/zip.ts",
+      "src/setdesign/libraries/zip.ts"
+    ]
+  },
+  "ipcSummary": {
+    "mainHandlersLiteral": 244,
+    "uniqueMainLiteral": 244,
+    "rendererCallsLiteral": 268,
+    "uniqueRendererLiteral": 265,
+    "note": "storeCopy:* (5) are registered via helper handle() in electron/store-copy.js; remaining renderer-only strings are main->renderer push events (webContents.send)."
+  },
+  "adjacency": {
+    "electron": {
+      "src-reel": 30,
+      "src-captionStyles": 26,
+      "src-explainer": 14,
+      "src-services": 10,
+      "src-promo": 7,
+      "ws-sound-pro": 4,
+      "src-clipping": 2,
+      "scripts": 1
+    },
+    "scripts": {
+      "src-services": 6,
+      "electron": 6,
+      "src-scriptgen": 1,
+      "src-config": 1,
+      "src-knowledge": 1,
+      "repo-root": 1,
+      "src-data": 1
+    },
+    "src-App.tsx": {
+      "src-services": 60,
+      "ws-top": 49,
+      "src-components": 27,
+      "src-utils": 14,
+      "src-hooks": 6,
+      "ws-script-generator": 6,
+      "src-series": 6,
+      "src-data": 6,
+      "src-config": 5,
+      "src-mcp": 3,
+      "ws-edit-pro": 3,
+      "ws-cut-pro": 2,
+      "ws-project-hub": 2,
+      "src-shotdesigner": 2,
+      "src-previs": 1,
+      "src-setdesign": 1,
+      "src-types.ts": 1,
+      "src-lib": 1,
+      "ws-export-pro": 1,
+      "src-choreography": 1,
+      "src-auteurScript": 1,
+      "src-constants.tsx": 1,
+      "src-cueTimeline": 1,
+      "ws-avatar": 1,
+      "src-fx": 1,
+      "ws-photo-pro": 1
+    },
+    "src-ads": {
+      "src-services": 16,
+      "src-reel": 4,
+      "src-components": 3,
+      "src-motion": 3,
+      "src-clipping": 2,
+      "src-series": 2,
+      "ws-top": 1,
+      "src-utils": 1,
+      "src-types.ts": 1
+    },
+    "src-agb.tsx": {
+      "src-landing": 3,
+      "src-landing.css": 1
+    },
+    "src-analysisTools": {
+      "src-services": 21,
+      "src-types.ts": 5,
+      "src-utils": 3,
+      "src-data": 3,
+      "src-mcp": 2
+    },
+    "src-auteurScript": {
+      "src-services": 8,
+      "src-components": 2,
+      "src-utils": 2,
+      "src-data": 1,
+      "src-series": 1,
+      "src-mcp": 1
+    },
+    "src-brand": {
+      "src-services": 8,
+      "src-types.ts": 4,
+      "src-reel": 3,
+      "src-components": 2,
+      "src-promo": 2,
+      "src-captionStyles": 1,
+      "src-utils": 1,
+      "src-data": 1
+    },
+    "src-broll": {
+      "src-services": 9,
+      "src-clipping": 9,
+      "src-types.ts": 5,
+      "src-mcp": 3,
+      "src-components": 2,
+      "src-analysisTools": 1,
+      "src-utils": 1,
+      "ws-top": 1,
+      "ws-cut-pro": 1
+    },
+    "src-captionStyles": {
+      "src-services": 4
+    },
+    "src-characterChat": {
+      "src-services": 8,
+      "src-types.ts": 3,
+      "src-mcp": 2,
+      "src-components": 1,
+      "src-clipping": 1
+    },
+    "src-choreography": {
+      "src-types.ts": 6,
+      "src-data": 3,
+      "src-scene": 1,
+      "src-utils": 1,
+      "src-mcp": 1,
+      "src-playback": 1
+    },
+    "src-clipping": {
+      "src-services": 12,
+      "src-utils": 5,
+      "src-captionStyles": 5,
+      "src-analysisTools": 4,
+      "src-components": 2,
+      "src-types.ts": 2,
+      "ws-top": 1,
+      "src-mcp": 1
+    },
+    "src-components": {
+      "src-services": 357,
+      "src-types.ts": 63,
+      "src-utils": 57,
+      "src-data": 22,
+      "src-hooks": 18,
+      "src-config": 13,
+      "ws-edit-pro": 7,
+      "src-mcp": 5,
+      "src-playback": 5,
+      "src-media": 4,
+      "src-scriptgen": 4,
+      "src-constants.tsx": 3,
+      "src-momentEdit": 3,
+      "ws-fusion-shared": 2,
+      "src-fx": 2,
+      "src-multicam": 2,
+      "src-splash": 1,
+      "src-setdesign": 1,
+      "ws-sound-pro": 1,
+      "src-docs": 1,
+      "src-analysisTools": 1,
+      "src-publishing": 1,
+      "src-knowledge": 1,
+      "src-transcriptEdit": 1
+    },
+    "src-config": {
+      "ws-top": 4,
+      "src-services": 3,
+      "src-types.ts": 2,
+      "ws-upscale-pro": 2,
+      "ws-project-hub": 1,
+      "src-components": 1
+    },
+    "src-constants.tsx": {
+      "src-types.ts": 1
+    },
+    "src-contact.tsx": {
+      "src-landing": 4,
+      "src-landing.css": 1
+    },
+    "src-contexts": {
+      "src-lib": 1,
+      "src-types": 1
+    },
+    "src-cueTimeline": {
+      "src-types.ts": 5,
+      "src-services": 4,
+      "src-mcp": 1,
+      "src-data": 1,
+      "src-components": 1
+    },
+    "src-data": {
+      "src-assets": 125,
+      "src-services": 20,
+      "src-types.ts": 9,
+      "src-utils": 7,
+      "ws-project-hub": 2,
+      "ws-top": 1,
+      "server": 1,
+      "src-scriptgen": 1
+    },
+    "src-datenschutz.tsx": {
+      "src-landing": 3,
+      "src-landing.css": 1
+    },
+    "src-docs.tsx": {
+      "src-landing": 3,
+      "src-components": 1,
+      "src-docs": 1,
+      "src-landing.css": 1
+    },
+    "src-editSound": {
+      "ws-sound-pro": 2,
+      "src-types.ts": 1
+    },
+    "src-electron.d.ts": {
+      "src-services": 7,
+      "src-clipping": 2,
+      "src-momentEdit": 1,
+      "src-publishing": 1,
+      "src-explainer": 1,
+      "src-fx": 1
+    },
+    "src-embed-host-demo.ts": {
+      "src-sdk": 1
+    },
+    "src-embed.tsx": {
+      "src-sdk": 1
+    },
+    "src-explainer": {
+      "src-services": 10,
+      "src-reel": 8,
+      "src-captionStyles": 4,
+      "src-components": 1,
+      "ws-top": 1,
+      "src-types.ts": 1
+    },
+    "src-faq.tsx": {
+      "src-landing": 4,
+      "src-landing.css": 1
+    },
+    "src-fx": {
+      "src-types.ts": 4,
+      "src-vr": 4,
+      "ws-color-pro": 2
+    },
+    "src-hooks": {
+      "src-services": 31,
+      "src-utils": 3,
+      "src-types.ts": 2,
+      "ws-project-hub": 1
+    },
+    "src-index.tsx": {
+      "src-services": 7,
+      "src-utils": 1,
+      "src-splash": 1,
+      "src-App.tsx": 1,
+      "src-desktopNetworkProxy.ts": 1,
+      "src-mcp": 1
+    },
+    "src-knowledge": {
+      "src-data": 6,
+      "ws-project-hub": 1
+    },
+    "src-landing": {
+      "src-i18n": 9,
+      "src-config": 1
+    },
+    "src-landing-en.tsx": {
+      "src-landing.css": 1,
+      "src-landing": 1
+    },
+    "src-landing-fr.tsx": {
+      "src-landing.css": 1,
+      "src-landing": 1
+    },
+    "src-landing.tsx": {
+      "src-landing.css": 1,
+      "src-landing": 1
+    },
+    "src-layerSplit": {
+      "src-services": 9,
+      "ws-photo-pro": 4,
+      "src-utils": 3,
+      "src-mcp": 3,
+      "ws-fusion-shared": 3,
+      "src-clipping": 2,
+      "src-components": 2,
+      "ws-fusion-ae": 2,
+      "src-types.ts": 2,
+      "src-analysisTools": 2,
+      "ws-top": 1
+    },
+    "src-lib": {
+      "src-config": 1,
+      "src-types": 1
+    },
+    "src-mcp": {
+      "src-services": 99,
+      "src-types.ts": 58,
+      "src-utils": 23,
+      "src-fx": 23,
+      "src-shotdesigner": 20,
+      "src-series": 19,
+      "ws-sound-pro": 19,
+      "src-scriptgen": 17,
+      "ws-fusion-shared": 16,
+      "ws-export-pro": 11,
+      "src-setdesign": 11,
+      "src-data": 8,
+      "ws-photo-pro": 8,
+      "ws-color-pro": 6,
+      "ws-edit-pro": 6,
+      "src-musicVideo": 4,
+      "src-splash": 4,
+      "src-transcriptEdit": 4,
+      "ws-upscale-pro": 4,
+      "src-momentEdit": 3,
+      "src-multicam": 3,
+      "src-publishing": 3,
+      "src-scene": 3,
+      "src-characterChat": 2,
+      "ws-cut-pro": 2,
+      "src-analysisTools": 2,
+      "src-previs": 2,
+      "src-vr": 2,
+      "ws-fusion-ae": 1,
+      "ws-fusion-nuke": 1,
+      "ws-script-generator": 1,
+      "src-clipping": 1,
+      "ws-top": 1,
+      "src-config": 1
+    },
+    "src-media": {
+      "ws-fusion-shared": 4
+    },
+    "src-momentEdit": {
+      "src-services": 5,
+      "src-types.ts": 4,
+      "src-components": 3,
+      "src-utils": 3,
+      "src-hooks": 1,
+      "src-clipping": 1,
+      "electron": 1,
+      "ws-edit-pro": 1,
+      "src-editSound": 1
+    },
+    "src-motion": {
+      "src-promo": 16,
+      "src-services": 14,
+      "src-clipping": 4,
+      "src-components": 3,
+      "src-reel": 3,
+      "src-utils": 2,
+      "src-types.ts": 2,
+      "src-series": 2,
+      "ws-top": 1
+    },
+    "src-multicam": {
+      "src-types.ts": 4,
+      "src-hooks": 1,
+      "src-utils": 1,
+      "src-components": 1,
+      "src-clipping": 1,
+      "ws-sound-pro": 1,
+      "src-editSound": 1
+    },
+    "src-musicVideo": {
+      "src-services": 7,
+      "src-types.ts": 6,
+      "src-mcp": 3,
+      "src-clipping": 2,
+      "src-utils": 2,
+      "src-multicam": 2,
+      "src-components": 1,
+      "ws-top": 1,
+      "src-transcriptEdit": 1,
+      "src-editSound": 1,
+      "ws-sound-pro": 1
+    },
+    "src-playback": {
+      "src-utils": 9,
+      "src-types.ts": 7,
+      "src-fx": 2,
+      "src-services": 1
+    },
+    "src-portal": {
+      "src-lib": 3,
+      "src-types": 2,
+      "src-config": 1
+    },
+    "src-portfolio.tsx": {
+      "src-landing": 4,
+      "src-config": 1,
+      "src-landing.css": 1
+    },
+    "src-pricing.tsx": {
+      "src-landing": 4,
+      "src-landing.css": 1
+    },
+    "src-promo": {
+      "src-reel": 5,
+      "src-services": 5,
+      "src-captionStyles": 4,
+      "src-types.ts": 2,
+      "src-components": 1,
+      "src-motion": 1,
+      "ws-top": 1,
+      "electron": 1
+    },
+    "src-publishing": {
+      "src-services": 9,
+      "src-mcp": 2,
+      "src-utils": 1,
+      "src-types.ts": 1
+    },
+    "src-reel": {
+      "src-services": 16,
+      "src-captionStyles": 7,
+      "src-scriptgen": 5,
+      "src-components": 4,
+      "src-types.ts": 3,
+      "ws-script-generator": 2,
+      "ws-top": 2,
+      "src-ads": 1,
+      "src-data": 1,
+      "src-utils": 1
+    },
+    "src-scene": {
+      "src-setdesign": 3,
+      "src-types.ts": 3,
+      "src-shotdesigner": 3,
+      "src-utils": 1
+    },
+    "src-scriptgen": {
+      "src-services": 45,
+      "src-data": 21,
+      "src-config": 5,
+      "src-types.ts": 4,
+      "src-reel": 1,
+      "src-captionStyles": 1,
+      "src-knowledge": 1
+    },
+    "src-sdk": {
+      "src-types.ts": 4,
+      "ws-top": 1,
+      "src-data": 1
+    },
+    "src-series": {
+      "src-services": 56,
+      "src-types.ts": 33,
+      "src-auteurScript": 16,
+      "src-utils": 9,
+      "src-components": 8,
+      "src-cueTimeline": 7,
+      "src-data": 5,
+      "src-choreography": 5,
+      "ws-project-hub": 3,
+      "src-publishing": 1,
+      "ws-top": 1
+    },
+    "src-services": {
+      "src-types.ts": 148,
+      "src-utils": 104,
+      "src-data": 71,
+      "src-mcp": 10,
+      "src-scriptgen": 8,
+      "src-config": 6,
+      "ws-project-hub": 5,
+      "src-lib": 4,
+      "src-knowledge": 3,
+      "ws-export-pro": 2,
+      "electron": 2,
+      "ws-sound-pro": 2,
+      "ws-script-generator": 2,
+      "src-captionStyles": 2,
+      "src-auteurScript": 1,
+      "src-previs": 1,
+      "src-playback": 1,
+      "src-cueTimeline": 1,
+      "src-choreography": 1
+    },
+    "src-services.tsx": {
+      "src-landing": 4,
+      "src-landing.css": 1
+    },
+    "src-setdesign": {
+      "src-types.ts": 30,
+      "src-data": 2,
+      "src-services": 2,
+      "src-mcp": 2
+    },
+    "src-shotdesigner": {
+      "src-scene": 55,
+      "src-types.ts": 16,
+      "src-setdesign": 8,
+      "src-utils": 2
+    },
+    "src-software.tsx": {
+      "src-landing": 4,
+      "src-landing.css": 1
+    },
+    "src-splash": {
+      "src-brand": 10,
+      "src-mcp": 2
+    },
+    "src-takeManager": {
+      "src-types.ts": 6
+    },
+    "src-transcriptEdit": {
+      "src-types.ts": 6,
+      "src-clipping": 4,
+      "src-components": 2,
+      "src-services": 2,
+      "src-editSound": 2,
+      "src-hooks": 1,
+      "ws-edit-pro": 1
+    },
+    "src-types.ts": {
+      "src-services": 17,
+      "src-data": 3,
+      "ws-top": 2,
+      "src-series": 1,
+      "src-fx": 1,
+      "src-utils": 1,
+      "src-config": 1
+    },
+    "src-utils": {
+      "src-types.ts": 53,
+      "src-data": 9,
+      "src-services": 8,
+      "src-mcp": 6,
+      "src-assets": 5,
+      "src-knowledge": 1,
+      "src-reel": 1,
+      "ws-edit-pro": 1,
+      "src-scriptgen": 1,
+      "electron": 1
+    },
+    "src-widerruf.tsx": {
+      "src-landing": 3,
+      "src-landing.css": 1
+    },
+    "ws-avatar": {
+      "src-services": 8,
+      "src-components": 3,
+      "src-types.ts": 2,
+      "src-utils": 2
+    },
+    "ws-color-pro": {
+      "src-fx": 29,
+      "src-utils": 13,
+      "src-types.ts": 5,
+      "src-components": 4,
+      "src-services": 4,
+      "src-media": 2,
+      "src-mcp": 1
+    },
+    "ws-cut-pro": {
+      "src-types.ts": 4,
+      "src-utils": 4,
+      "src-components": 1
+    },
+    "ws-edit-pro": {
+      "src-fx": 9,
+      "src-utils": 7,
+      "src-types.ts": 6,
+      "src-mcp": 3,
+      "src-components": 2,
+      "src-constants.tsx": 2,
+      "src-services": 2,
+      "src-playback": 1
+    },
+    "ws-export-pro": {
+      "src-utils": 15,
+      "src-types.ts": 12,
+      "src-captionStyles": 3,
+      "src-components": 1,
+      "src-services": 1,
+      "electron": 1
+    },
+    "ws-fusion-ae": {
+      "ws-fusion-shared": 9,
+      "src-fx": 7,
+      "src-types.ts": 3,
+      "src-utils": 3,
+      "src-mcp": 1
+    },
+    "ws-fusion-nuke": {
+      "ws-fusion-shared": 17,
+      "ws-fusion-pro": 5,
+      "src-mcp": 1
+    },
+    "ws-fusion-pro": {
+      "ws-fusion-shared": 46,
+      "src-media": 6,
+      "src-types.ts": 4,
+      "ws-fusion-nuke": 2,
+      "src-mcp": 2,
+      "src-utils": 2,
+      "src-fx": 2,
+      "src-services": 1,
+      "ws-fusion-ae": 1
+    },
+    "ws-fusion-shared": {
+      "src-fx": 6,
+      "src-types.ts": 4,
+      "src-mcp": 4,
+      "src-media": 1,
+      "src-services": 1
+    },
+    "ws-imageGen": {
+      "src-utils": 1
+    },
+    "ws-media-pro": {
+      "src-media": 3,
+      "src-components": 2,
+      "src-utils": 2,
+      "src-types.ts": 1,
+      "src-hooks": 1,
+      "ws-top": 1,
+      "src-mcp": 1
+    },
+    "ws-nodes": {
+      "src-services": 7,
+      "src-utils": 3,
+      "src-data": 2,
+      "src-types.ts": 1,
+      "src-components": 1,
+      "src-hooks": 1
+    },
+    "ws-photo-pro": {
+      "src-fx": 3,
+      "src-mcp": 3
+    },
+    "ws-project-hub": {
+      "src-services": 909,
+      "src-components": 340,
+      "src-utils": 160,
+      "src-data": 114,
+      "src-types.ts": 38,
+      "src-knowledge": 12,
+      "src-mcp": 12,
+      "src-sdk": 11,
+      "src-hooks": 11,
+      "ws-top": 10,
+      "src-constants.tsx": 10,
+      "ws-export-pro": 10,
+      "src-assets": 7,
+      "src-config": 3,
+      "src-series": 2,
+      "src-characterChat": 1
+    },
+    "ws-script-generator": {
+      "src-scriptgen": 156,
+      "src-services": 66,
+      "ws-top": 10,
+      "src-components": 8,
+      "src-utils": 6,
+      "src-data": 3,
+      "src-types.ts": 2,
+      "src-config": 2,
+      "src-captionStyles": 1,
+      "src-knowledge": 1,
+      "ws-project-hub": 1
+    },
+    "ws-set-pro": {
+      "src-setdesign": 38,
+      "src-types.ts": 5,
+      "src-shotdesigner": 2,
+      "src-scene": 2,
+      "src-utils": 1,
+      "src-hooks": 1,
+      "src-mcp": 1
+    },
+    "ws-sound-pro": {
+      "src-services": 24,
+      "src-types.ts": 15,
+      "src-utils": 5,
+      "ws-edit-pro": 5,
+      "src-components": 3,
+      "src-mcp": 2,
+      "src-hooks": 1,
+      "ws-top": 1
+    },
+    "ws-top": {
+      "src-services": 355,
+      "src-components": 171,
+      "src-utils": 72,
+      "ws-project-hub": 53,
+      "src-types.ts": 47,
+      "src-data": 39,
+      "src-mcp": 27,
+      "ws-photo-pro": 25,
+      "ws-edit-pro": 18,
+      "src-auteurScript": 17,
+      "ws-export-pro": 17,
+      "src-config": 15,
+      "src-choreography": 14,
+      "src-hooks": 11,
+      "ws-upscale-pro": 10,
+      "src-series": 9,
+      "src-fx": 8,
+      "ws-sound-pro": 8,
+      "ws-cut-pro": 8,
+      "src-assets": 7,
+      "ws-imageGen": 6,
+      "src-previs": 6,
+      "src-analysisTools": 5,
+      "src-captionStyles": 5,
+      "src-playback": 4,
+      "src-cueTimeline": 4,
+      "src-publishing": 3,
+      "src-shotdesigner": 3,
+      "src-takeManager": 3,
+      "src-reel": 3,
+      "ws-avatar": 2,
+      "src-brand": 2,
+      "src-setdesign": 2,
+      "src-clipping": 2,
+      "src-promo": 2,
+      "src-layerSplit": 2,
+      "src-broll": 2,
+      "src-musicVideo": 2,
+      "src-explainer": 2,
+      "ws-fusion-shared": 1,
+      "ws-fusion-pro": 1,
+      "src-media": 1,
+      "ws-color-pro": 1,
+      "src-scriptgen": 1,
+      "ws-media-pro": 1,
+      "ws-nodes": 1,
+      "src-sdk": 1,
+      "src-knowledge": 1,
+      "src-constants.tsx": 1,
+      "src-scene": 1,
+      "ws-set-pro": 1
+    },
+    "ws-upscale-pro": {
+      "src-fx": 5,
+      "src-types.ts": 3,
+      "src-services": 3,
+      "src-hooks": 2,
+      "src-utils": 2,
+      "src-data": 1,
+      "src-mcp": 1
+    }
+  }
+}

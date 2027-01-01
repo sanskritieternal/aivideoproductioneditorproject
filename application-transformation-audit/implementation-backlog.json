@@ -1,0 +1,660 @@
+{
+  "appVersion": "4.0.18",
+  "packageCount": 24,
+  "packages": [
+    {
+      "taskId": "PKG-01",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Fix Uncommitted Series APP-1147 Bugs",
+      "featureIds": [
+        "F-021",
+        "F-020"
+      ],
+      "affectedPaths": [
+        "src/series/SeasonRunStep.tsx",
+        "src/series/SeriesBuilder.tsx",
+        "src/series/autonomousWait.ts",
+        "src/App.tsx"
+      ],
+      "dependencies": [],
+      "effort": "S",
+      "summaryAndAcceptance": "Pass active episode [projectPath] to held(paths); invoke autonomous.stop() unconditionally on stop; read fresh storyBible; zero cost on failed breakIntoShots."
+    },
+    {
+      "taskId": "PKG-02",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Electron IPC, Path, Proxy & SSRF Hardening",
+      "featureIds": [
+        "F-001",
+        "F-002",
+        "F-078",
+        "F-093",
+        "F-095",
+        "F-096",
+        "F-097",
+        "F-098",
+        "F-099"
+      ],
+      "affectedPaths": [
+        "electron/main.js",
+        "electron/local-ai.js",
+        "electron/local-ai-utils.js",
+        "electron/secure-network-proxy.js",
+        "electron/ofx/registerOfxIpc.js",
+        "electron/ffmpeg-handler.js",
+        "electron/studio-mcp-server.js",
+        "electron/midjourney-agent.js",
+        "electron/trash-guard.js",
+        "electron/export-settings.js"
+      ],
+      "dependencies": [],
+      "effort": "L",
+      "summaryAndAcceptance": "Fix IPv6 ULA check + 169.254.*, localModels path guards, timingSafeEqual + body limit, ofx:bake ffmpegPath trust, ffmpeg protocol_whitelist, PDF CSP+mkdtemp, Midjourney window guards, realpath trash-guard, uncaughtException logging, studio-mcp resolveFileArgs + labelForClient."
+    },
+    {
+      "taskId": "PKG-03",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Unified Secret Redaction & Key-Injection Expansion",
+      "featureIds": [
+        "F-100",
+        "F-095",
+        "F-092",
+        "F-028"
+      ],
+      "affectedPaths": [
+        "electron/redactSecrets.js",
+        "electron/key-injection.js",
+        "src/services/errorLog.ts",
+        "src/services/secretStorage.ts",
+        "src/services/localModelService.ts",
+        "src/services/veoStudioImage.ts",
+        "src/services/visionReviewProviders.ts"
+      ],
+      "dependencies": [],
+      "effort": "M",
+      "summaryAndAcceptance": "Single redactor across main & renderer; expand key-injection RULES; move hfToken out of local_models_settings_v1 into safeStorage; fix localModelService video extension precedence."
+    },
+    {
+      "taskId": "PKG-04",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Hosted API, BYOK Proxy, Stripe & Embed SDK Security",
+      "featureIds": [
+        "F-101",
+        "F-103",
+        "F-102"
+      ],
+      "affectedPaths": [
+        "api/**",
+        "server/byok/**",
+        "src/sdk/**",
+        "packages/storyboard-embed-sdk/**",
+        "docs/LEGACY_ROOT_FOLDERS.md",
+        "vercel.json",
+        "index.html",
+        "landing.html",
+        "embed.html"
+      ],
+      "dependencies": [],
+      "effort": "L",
+      "summaryAndAcceptance": "Remove demo auth stub; SSRF/redirect/HKDF fixes; Stripe URL/role validation; atomic credit RPC; fail-closed Embed postMessage; schema sync; web CSP & stale CDN cleanup; fix LEGACY_ROOT_FOLDERS.md."
+    },
+    {
+      "taskId": "PKG-05",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Data-Loss Fixes: Moodboard, Plugins, SwapTab & AIAssistant",
+      "featureIds": [
+        "F-040",
+        "F-027",
+        "F-050",
+        "F-087",
+        "F-079",
+        "F-083",
+        "F-085"
+      ],
+      "affectedPaths": [
+        "src/services/projectService.ts",
+        "src/services/projectSchema.ts",
+        "src/workspaces/MoodboardWorkspace.tsx",
+        "src/services/pluginService.ts",
+        "src/workspaces/avatar/SwapTab.tsx",
+        "src/components/AIAssistant.tsx",
+        "electron/reel-ipc.js",
+        "src/broll/brollApp.ts",
+        "src/musicVideo/musicVideoApp.ts"
+      ],
+      "dependencies": [],
+      "effort": "M",
+      "summaryAndAcceptance": "Preserve moodboard connectors + migrate legacy moodboard + fix double wheel; enforce SHA-256 + https: in installPlugin; SwapTab ownsUploadUrl; AIAssistant bounded loop + remove onScroll persistence; reel-ipc cleanup; broll POSIX path; musicVideo per-project key; projectSchema KNOWN_PROJECT_KEYS."
+    },
+    {
+      "taskId": "PKG-06",
+      "priority": "P0",
+      "wave": "Wave 1 (Parallel)",
+      "title": "Urgent Model Deprecations & Cost Ledger Bugfixes",
+      "featureIds": [
+        "F-107",
+        "F-115",
+        "F-030",
+        "F-073",
+        "F-062"
+      ],
+      "affectedPaths": [
+        "src/services/modelLifecycle.ts",
+        "src/services/modelCapabilityRegistry.ts",
+        "src/utils/usageCost.ts",
+        "src/utils/generationPricing.ts",
+        "src/data/defaultCostRates.ts",
+        "src/workspaces/script-generator/TopicsWorkspace.tsx",
+        "src/utils/fcpxmlExport.ts",
+        "src/utils/openTimelineIOExport.ts",
+        "src/utils/openTimelineIOImport.ts",
+        "src/utils/vfxHandoffManifest.ts",
+        "src/utils/vfxScriptExport.ts",
+        "src/mcp/modules/vrTools.ts",
+        "src/vr/Vr360Viewer.tsx"
+      ],
+      "dependencies": [],
+      "effort": "M",
+      "summaryAndAcceptance": "Handle fal 2027-01-03/04/16 deprecations; fix APP-913/APP-915; stop readonly array mutation; fix summarizeByScene NO_GENERAL_RATE; default topicAutoRefill false; unify interchange exporters & fix Python warning newline; bound vr_spherical_metadata + dispose WebGL2."
+    },
+    {
+      "taskId": "PKG-07",
+      "priority": "P0",
+      "wave": "Wave 2 (Sequential after PKG-03)",
+      "title": "Set Design Classic Security & World Gen Hardening",
+      "featureIds": [
+        "F-056",
+        "F-057",
+        "F-061"
+      ],
+      "affectedPaths": [
+        "src/workspaces/SetDesignWorkspace.tsx",
+        "src/setdesign/blenderExport.ts",
+        "src/workspaces/WorldGenerationWorkspace.tsx",
+        "src/services/worldHistory.ts"
+      ],
+      "dependencies": [
+        "PKG-03"
+      ],
+      "effort": "M",
+      "summaryAndAcceptance": "Replace buildBlenderImportScript with blenderExport.ts; fix blob revoke & spot/area lights; sandbox World Labs iframe, validate window.open, fix BYOK proxy gate, add model/splat media types."
+    },
+    {
+      "taskId": "PKG-08",
+      "priority": "P0",
+      "wave": "Wave 2 (Parallel)",
+      "title": "Node Space Port Contract, Spend Guard & Word Rules",
+      "featureIds": [
+        "F-047",
+        "F-048",
+        "F-049",
+        "F-088"
+      ],
+      "affectedPaths": [
+        "src/workspaces/NodeWorkspace.tsx",
+        "src/data/nodePortTypes.ts",
+        "src/workspaces/BulkQueueWorkspace.tsx",
+        "src/services/bulkQueueRunner.ts",
+        "src/services/bulkQueueRoutes.ts",
+        "src/mcp/toolModules.ts",
+        "src/mcp/modules/reviewTools.ts"
+      ],
+      "dependencies": [
+        "PKG-02"
+      ],
+      "effort": "M",
+      "summaryAndAcceptance": "Align output/filter/chroma/blend ports with executors; wire spendGuard + gatePrompt in Nodes; add unattended wordRules & fix preflight/! crash in BulkQueue; fix review_get_annotation_image vs shortenDataUrls."
+    },
+    {
+      "taskId": "PKG-09",
+      "priority": "P1",
+      "wave": "Wave 2 (Parallel)",
+      "title": "Unified Secret/Blob Lifecycle & File-Based Asset Extraction",
+      "featureIds": [
+        "F-140",
+        "F-034",
+        "F-035",
+        "F-060",
+        "F-063",
+        "F-077",
+        "F-068"
+      ],
+      "affectedPaths": [
+        "src/utils/blobRegistry.ts",
+        "src/services/projectService.ts",
+        "src/workspaces/ScriptCueTimelineWorkspace.tsx",
+        "src/choreography/glbModel.ts",
+        "src/workspaces/PrevisWorkspace.tsx",
+        "src/media/exr/exrLoader.ts",
+        "src/workspaces/upscale-pro/upscaleRuntime.ts"
+      ],
+      "dependencies": [
+        "PKG-05"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Ref-counted blob URL manager; extract choreography GLBs & previs clips to media/; stop dead blob: in CueTimeline; revoke EXR/Upscale/Photo blobs; fix upscale mock guard & >4K grain."
+    },
+    {
+      "taskId": "PKG-10",
+      "priority": "P1",
+      "wave": "Wave 3 (Sequential after PKG-06)",
+      "title": "Unified AI Provider Gateway & Resilient Transport",
+      "featureIds": [
+        "F-106",
+        "F-108",
+        "F-136"
+      ],
+      "affectedPaths": [
+        "src/services/providerGateway.ts",
+        "src/services/geminiService.ts",
+        "src/services/falAiService.ts",
+        "src/services/replicateService.ts",
+        "src/services/providerFailure.ts",
+        "src/services/visionReviewProviders.ts",
+        "src/services/appWidePreferredProvider.ts",
+        "src/services/apiKeyCheck.ts"
+      ],
+      "dependencies": [
+        "PKG-06"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "All 24 providers adopt providerFetch AbortSignal, timeout, classifyFailure/withProviderRetry, BYOK proxy toggle, and mandatory recordUsage with explicit tags."
+    },
+    {
+      "taskId": "PKG-11",
+      "priority": "P1",
+      "wave": "Wave 3 (Parallel after PKG-06)",
+      "title": "Unified Prompt Intelligence & Creative Policy Engine",
+      "featureIds": [
+        "F-110",
+        "F-111",
+        "F-112"
+      ],
+      "affectedPaths": [
+        "src/services/promptCompiler.ts",
+        "src/utils/modelPromptGuides.ts",
+        "src/services/promptStyle.ts",
+        "src/services/wordRules.ts",
+        "src/services/wordRulesGate.ts",
+        "src/services/promptModeration.ts"
+      ],
+      "dependencies": [
+        "PKG-06"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Merge wordRules + promptModeration; fix meaning-inverting starter rows; separate safety vs advisory hints; unify compilePrompt across all modes + versioning."
+    },
+    {
+      "taskId": "PKG-12",
+      "priority": "P1",
+      "wave": "Wave 3 (Parallel after PKG-06)",
+      "title": "Unified Persistent Spend Guard & Project Budgets",
+      "featureIds": [
+        "F-116",
+        "F-052",
+        "F-053",
+        "F-054",
+        "F-055"
+      ],
+      "affectedPaths": [
+        "src/services/spendGuard.ts",
+        "src/workspaces/SoundWorkspace.tsx",
+        "src/workspaces/AvatarWorkspace.tsx",
+        "src/workspaces/VoiceStudioWorkspace.tsx",
+        "src/workspaces/DesignWorkspace.tsx",
+        "src/reel/ReelMakerWorkspace.tsx",
+        "src/explainer/ExplainerWorkspace.tsx"
+      ],
+      "dependencies": [
+        "PKG-06"
+      ],
+      "effort": "M",
+      "summaryAndAcceptance": "Canonical provider:model keys; persistent project/session spend; fail-closed/warn unpriced cap; wire Sound/Avatar/Voice/Design/Reel/Explainer."
+    },
+    {
+      "taskId": "PKG-13",
+      "priority": "P1",
+      "wave": "Wave 4 (Sequential after PKG-10, PKG-11, PKG-12)",
+      "title": "ImageGen & VideoGen Studio Redesign + History IDB",
+      "featureIds": [
+        "F-042",
+        "F-043",
+        "F-044",
+        "F-045",
+        "F-046"
+      ],
+      "affectedPaths": [
+        "src/workspaces/ImageGenerationWorkspace.tsx",
+        "src/workspaces/VideoGenerationWorkspace.tsx",
+        "src/workspaces/imageGen/*",
+        "src/services/comfyUiService.ts"
+      ],
+      "dependencies": [
+        "PKG-10",
+        "PKG-11",
+        "PKG-12",
+        "PKG-09"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "Resolve Auto before billing/refs/shaping; eliminate double shaping & compounding reuse; persistent IDB history; lazy ref encoding; mask/inpaint + take compare strip; real HTTP cancel."
+    },
+    {
+      "taskId": "PKG-14",
+      "priority": "P1",
+      "wave": "Wave 4 (Parallel)",
+      "title": "ProjectHub Slimming, Dead Route Cleanup & Team Decoupling",
+      "featureIds": [
+        "F-003",
+        "F-006",
+        "F-007",
+        "F-008",
+        "F-009",
+        "F-010",
+        "F-011",
+        "F-012",
+        "F-013",
+        "F-014",
+        "F-015",
+        "F-016",
+        "F-017",
+        "F-018",
+        "F-019",
+        "F-022",
+        "F-026",
+        "F-104"
+      ],
+      "affectedPaths": [
+        "src/App.tsx",
+        "src/workspaces/ProjectHubWorkspace.tsx",
+        "src/workspaces/project-hub/*.tsx",
+        "src/workspaces/OutfitWorkspace.tsx",
+        "src/workspaces/TeamWorkspace.tsx",
+        "src/workspaces/MicrodramaWorkspace.tsx"
+      ],
+      "dependencies": [
+        "PKG-01",
+        "PKG-05"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Strip 4,100 unused copied imports; retire OUTFIT & dead SCENE_WALL guards & NewProjectModal; decouple TeamWorkspace from ProjectHub; fix Microdrama default tab; fix App.tsx recentProjects cap & close reset."
+    },
+    {
+      "taskId": "PKG-15",
+      "priority": "P1",
+      "wave": "Wave 4 (Parallel)",
+      "title": "Script Platform Unification (ScriptFlow + Auteur + ScriptGen)",
+      "featureIds": [
+        "F-029",
+        "F-031",
+        "F-032",
+        "F-033"
+      ],
+      "affectedPaths": [
+        "src/scriptgen/*",
+        "src/workspaces/ScriptFlowWorkspace.tsx",
+        "src/workspaces/AuteurScriptStudioWorkspace.tsx",
+        "src/auteurScript/*",
+        "tracker/SCRIPT_GENERATOR.md"
+      ],
+      "dependencies": [
+        "PKG-10",
+        "PKG-11"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Single-key IDB get + diskCopy tombstones; resolve GEN-056; ScriptFlow uses pipelineTextService & per-project store; Auteur explicit Import/Push bridge to storyBible/shotPrompts."
+    },
+    {
+      "taskId": "PKG-16",
+      "priority": "P1",
+      "wave": "Wave 4 (Parallel)",
+      "title": "Consolidate Legacy Natron Panels & Shared Timeline clipOps",
+      "featureIds": [
+        "F-064",
+        "F-065",
+        "F-066",
+        "F-067",
+        "F-069",
+        "F-070",
+        "F-071",
+        "F-072",
+        "F-075"
+      ],
+      "affectedPaths": [
+        "src/timeline/clipOps.ts",
+        "src/workspaces/edit-pro/editOps.ts",
+        "src/workspaces/cut-pro/editOps.ts",
+        "src/workspaces/sound-pro/editOps.ts",
+        "src/components/CompositingNodeStudioView.tsx",
+        "src/components/NatronCompositorPanel.tsx",
+        "src/workspaces/PhotoWorkspace.tsx",
+        "src/fx/bake.ts",
+        "src/fx/ofx.ts"
+      ],
+      "dependencies": [
+        "PKG-09"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Unified clipOps.ts; retire duplicate ReactFlow Natron panels into CompShell; lower/spill Photo 1.6GB budget; fix FX OFX destroyInstance & WebGL retry; SRI on Depth Anything V2."
+    },
+    {
+      "taskId": "PKG-17",
+      "priority": "P1",
+      "wave": "Wave 4 (Parallel)",
+      "title": "Studio Tools Routing/IPC Core & Full MCP Parity + Tests",
+      "featureIds": [
+        "F-079",
+        "F-080",
+        "F-081",
+        "F-082",
+        "F-084",
+        "F-086"
+      ],
+      "affectedPaths": [
+        "src/services/studioRoutes.ts",
+        "electron/studio-ipc-helpers.js",
+        "src/clipping/clippingApp.ts",
+        "src/mcp/modules/*",
+        "src/workspaces/AnalysisWorkspace.tsx"
+      ],
+      "dependencies": [
+        "PKG-12"
+      ],
+      "effort": "M",
+      "summaryAndAcceptance": "Extract studioRoutes & studio-ipc-helpers; add MCP modules for Reel, Promo, Explainer, and 3 Analysis tabs; add tests for broll/layerSplit/musicVideo/pacing MCP tools."
+    },
+    {
+      "taskId": "PKG-18",
+      "priority": "P1",
+      "wave": "Wave 4 (Parallel)",
+      "title": "Asset Library Unification & Distribution Expansion",
+      "featureIds": [
+        "F-041",
+        "F-024",
+        "F-023",
+        "F-036",
+        "F-037",
+        "F-038",
+        "F-039",
+        "F-089"
+      ],
+      "affectedPaths": [
+        "src/workspaces/AssetLibraryWorkspace.tsx",
+        "src/data/assetPacks.ts",
+        "src/workspaces/DistributionWorkspace.tsx",
+        "src/workspaces/BrandKitWorkspace.tsx",
+        "src/workspaces/ShotTakeManagerWorkspace.tsx",
+        "src/components/ProjectResearchPanel.tsx",
+        "src/components/KnowledgeGraphPanel.tsx"
+      ],
+      "dependencies": [
+        "PKG-14"
+      ],
+      "effort": "M",
+      "summaryAndAcceptance": "Reuse useLibraryAssets.ts, fix recent sort & placeholder pack, move packs to IDB; Distribution >8 projects & parallel reads; ShotManager folder export & shotId key; Research href guard & deterministic graph."
+    },
+    {
+      "taskId": "PKG-19",
+      "priority": "P1",
+      "wave": "Wave 5 (Parallel)",
+      "title": "Build, Signing, Auto-Update & Full CI Coverage",
+      "featureIds": [
+        "F-105"
+      ],
+      "affectedPaths": [
+        "scripts/build-main.js",
+        "package.json",
+        ".github/workflows/pr-checks.yml",
+        ".github/workflows/desktop-release.yml",
+        "scripts/run-tests.mjs"
+      ],
+      "dependencies": [
+        "PKG-02",
+        "PKG-04"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "NODE_ENV=production main build; ffmpeg-static unpack check; dev/server dep cleanup; Windows code signing; electron-updater or artifact cleanup; CI covers api/server/packages & release env."
+    },
+    {
+      "taskId": "PKG-20",
+      "priority": "P2",
+      "wave": "Wave 5 (Parallel)",
+      "title": "Project Context, Event Bus, Global Undo & Command Palette",
+      "featureIds": [
+        "F-004",
+        "F-119",
+        "F-138",
+        "F-005",
+        "F-132",
+        "F-134",
+        "F-094",
+        "F-109"
+      ],
+      "affectedPaths": [
+        "src/core/*",
+        "src/config/commandPalette.ts",
+        "src/services/taskCenter.ts",
+        "src/services/errorLog.ts"
+      ],
+      "dependencies": [
+        "PKG-14"
+      ],
+      "effort": "L",
+      "summaryAndAcceptance": "Typed context + event bus; shared undo stack across canvases; universal Ctrl+K search over scripts/shots/assets; unified Notification & Activity inbox."
+    },
+    {
+      "taskId": "PKG-21",
+      "priority": "P2",
+      "wave": "Wave 5 (Parallel)",
+      "title": "Unified Storage v3, Durable Job Queue & Continuity Engine",
+      "featureIds": [
+        "F-117",
+        "F-118",
+        "F-113",
+        "F-114",
+        "F-126"
+      ],
+      "affectedPaths": [
+        "src/services/projectSchema.ts",
+        "src/services/taskCenter.ts",
+        "src/services/nodeJobQueue.ts",
+        "src/services/geminiEmbeddingService.ts",
+        "src/services/projectAgentTools.ts"
+      ],
+      "dependencies": [
+        "PKG-10",
+        "PKG-13"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "Durable IDB/disk Job Queue; split projectAgentTools & geminiEmbeddingService; complete staleness hashing; unified Pre-Delivery QC Gate."
+    },
+    {
+      "taskId": "PKG-22",
+      "priority": "P2",
+      "wave": "Wave 6 (Parallel)",
+      "title": "Unified 3D Stage Core (Set Pro + Scene Map + Previs + Choreography)",
+      "featureIds": [
+        "F-131",
+        "F-058",
+        "F-059",
+        "F-060",
+        "F-035"
+      ],
+      "affectedPaths": [
+        "src/setdesign/*",
+        "src/scene/*",
+        "src/shotdesigner/*",
+        "src/previs/*",
+        "src/choreography/*"
+      ],
+      "dependencies": [
+        "PKG-07",
+        "PKG-09"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "Canonical Y-up/-Z CameraPose & animation track; retire legacy 2D SceneMap; load SetDesign scenes in Previs; share coords/cameraMath."
+    },
+    {
+      "taskId": "PKG-23",
+      "priority": "P2",
+      "wave": "Wave 6 (Parallel)",
+      "title": "Dockable Pro Workspaces, Asset UUID Graph & A11y CI",
+      "featureIds": [
+        "F-120",
+        "F-124",
+        "F-125",
+        "F-123"
+      ],
+      "affectedPaths": [
+        "src/layout/*",
+        "src/media/exr/*",
+        "src/fx/effects/acesTransform/*",
+        "scripts/audit-ui-pages.mjs"
+      ],
+      "dependencies": [
+        "PKG-20",
+        "PKG-21"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "UUID asset graph with cross-project reuse & provenance; dockable multi-panel workspace engine; ACEScg HDR EXR path; automated axe/keyboard checks."
+    },
+    {
+      "taskId": "PKG-24",
+      "priority": "P2\u2013P4",
+      "wave": "Wave 7 (Strategic Expansion)",
+      "title": "Multi-Agent Studio, Production Mgmt, Cross-Platform OFX & Plugin SDK",
+      "featureIds": [
+        "F-121",
+        "F-122",
+        "F-130",
+        "F-133",
+        "F-135",
+        "F-137",
+        "F-139",
+        "F-025",
+        "F-051",
+        "F-074",
+        "F-076",
+        "F-127",
+        "F-128",
+        "F-129"
+      ],
+      "affectedPaths": [
+        "src/agents/*",
+        "src/production/*",
+        "native/ofx-host/CMakeLists.txt",
+        "src/plugins/*"
+      ],
+      "dependencies": [
+        "PKG-21",
+        "PKG-23"
+      ],
+      "effort": "XL",
+      "summaryAndAcceptance": "10 specialist AI agents; SQLite project index; budgeting/stripboard/call sheets; multi-keyframe video control; CMake Win/Linux OFX; AAF export; social connectors; enterprise RBAC/audit; sandboxed Plugin SDK."
+    }
+  ]
+}

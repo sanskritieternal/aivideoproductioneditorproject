@@ -1,0 +1,110 @@
+{
+  "version": "4.0.24",
+  "consolidations": [
+    {
+      "id": "CON-01",
+      "title": "Unified Moodboard",
+      "status": "COMPLETED (4.0.23)",
+      "modules": [
+        "MOODBOARD"
+      ],
+      "notes": "Single moodboardBoard.ts per project."
+    },
+    {
+      "id": "CON-02",
+      "title": "Unified Look List",
+      "status": "COMPLETED (4.0.23)",
+      "modules": [
+        "IMAGE_GEN",
+        "PROJECT"
+      ],
+      "notes": "Shared saved looks list."
+    },
+    {
+      "id": "CON-03",
+      "title": "Node Studio & Natron Removal",
+      "status": "COMPLETED (4.0.23)",
+      "modules": [
+        "COMPOSITING",
+        "NODES"
+      ],
+      "notes": "Folded into composition views."
+    },
+    {
+      "id": "CON-04",
+      "title": "Set Design Classic Fold",
+      "status": "COMPLETED (4.0.23)",
+      "modules": [
+        "SET_DESIGN"
+      ],
+      "notes": "Classic tab removed with backup copy."
+    },
+    {
+      "id": "CON-05",
+      "title": "Unified PDF & DOCX Script Reading",
+      "status": "COMPLETED (4.0.23 + 1323b963)",
+      "modules": [
+        "PROJECT",
+        "SCRIPTFLOW",
+        "VOICE"
+      ],
+      "notes": "Shared HTML/PDF parsing path (APP-1287, APP-1298)."
+    },
+    {
+      "id": "CON-06",
+      "title": "Shared Previs/Stage Shot Size & Move Enums",
+      "status": "COMPLETED (3872600b)",
+      "modules": [
+        "PREVIS",
+        "SET_DESIGN"
+      ],
+      "notes": "Single list per model; MCU aligned."
+    },
+    {
+      "id": "CON-07",
+      "title": "Shared clipOps.ts",
+      "status": "OPEN (P1)",
+      "modules": [
+        "EDIT",
+        "TRIM",
+        "SOUND"
+      ],
+      "notes": "3 editOps.ts files remain."
+    },
+    {
+      "id": "CON-08",
+      "title": "Unified Script Studio",
+      "status": "OPEN (P2)",
+      "modules": [
+        "SCRIPT_GEN_WIZARD",
+        "SCRIPTFLOW",
+        "AUTEUR_SCRIPT_STUDIO"
+      ],
+      "notes": "Keep modes, share ProjectScriptDocument."
+    },
+    {
+      "id": "CON-09",
+      "title": "Unified 3D Stage (CameraPose)",
+      "status": "OPEN (P2)",
+      "modules": [
+        "SET_DESIGN",
+        "PREVIS",
+        "SCENE_MAP",
+        "CHOREOGRAPHY"
+      ],
+      "notes": "Share Y-up/-Z CameraPose contract."
+    },
+    {
+      "id": "CON-10",
+      "title": "Centralized AI Provider Gateway & Prompt Compiler",
+      "status": "OPEN (P1)",
+      "modules": [
+        "AI_PROVIDERS",
+        "PROMPT_SYSTEM",
+        "IMAGE_GEN",
+        "VIDEO_GEN"
+      ],
+      "notes": "Single routing/cost/prompt pipeline."
+    }
+  ]
+}

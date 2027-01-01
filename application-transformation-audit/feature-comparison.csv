@@ -1,0 +1,141 @@
+Feature ID,Module,Functionality,Lifecycle Category,Current Status,Recommended Action,Target System,Priority,User Impact,Business Impact,Technical Impact,Complexity,Effort,Confidence
+F-001,SHELL_APP,Electron Desktop Shell & Sandbox Security,Platform,Fully implemented,KEEP,Desktop Shell,P0,High,High,High,Low,Low,High
+F-002,SHELL_APP,Main-Process Crash & Diagnostics Logging,Platform,Partially implemented,IMPROVE,Observability System,P0,High,Medium,High,Low,S,High
+F-003,SHELL_APP,App.tsx Central State & Routing Hub,Architecture,Partially implemented,REFACTOR,Project Context & Router,P1,Medium,High,High,High,XL,High
+F-004,SHELL_APP,"Single Sidebar, UI Modes & Design Styles",UI/UX,Fully implemented,KEEP,Design System & Navigation,P2,High,Medium,Low,Low,S,High
+F-005,SHELL_APP,Ctrl+K Command Palette,UI/UX,Partially implemented,EXPAND,Global Command & Search,P2,High,Medium,Medium,Medium,M,High
+F-006,DASHBOARD,Classic & Vivid Rail Home Dashboard,Pre-production,Partially implemented,IMPROVE,Studio Home,P2,Medium,Medium,Low,Low,S,High
+F-007,PROJECTS,"Project CRUD, Trash Recovery & Duplicate",Pre-production,Fully implemented,IMPROVE,Project Index Service,P1,High,High,Medium,Medium,M,High
+F-008,PROJECTS,Autonomous Multi-Project Queue,Automation,Fully implemented,KEEP,Workflow Engine,P1,High,High,Medium,Medium,M,High
+F-009,PROJECTS,Unused ProjectHub NewProjectModal,Pre-production,Disconnected,REMOVE,PROJECTS,P3,Low,Low,Low,Low,XS,High
+F-010,PROJECT,Project Hub 12-Phase Production Pipeline,Pre-production,Fully implemented,REFACTOR,Project Hub Studio,P1,High,High,High,High,L,High
+F-011,PROJECT,Project Hub Script Phase,Pre-production,Fully implemented,IMPROVE,Unified Script Workspace,P1,High,Medium,Medium,Medium,M,High
+F-012,PROJECT,Project Hub Worldbuilding & Narrative Lore,Pre-production,Fully implemented,IMPROVE,Series Universe & Lore,P2,Medium,Medium,Medium,Low,S,High
+F-013,PROJECT,"Project Hub Concept, Characters & Turnarounds",Pre-production,Fully implemented,CENTRALIZE,Character Identity System,P1,High,High,High,High,L,High
+F-014,PROJECT,Project Hub Storyboard & Continuity Review,Cinematic Planning,Fully implemented,IMPROVE,Cinematic Planning Suite,P1,High,High,High,Medium,L,High
+F-015,PROJECT,Project Hub Filming & Frame Chaining,AI Generation,Fully implemented,IMPROVE,Unified Generation Engine,P1,High,High,High,Medium,M,High
+F-016,PROJECT,Project Hub Director Phase & Creative DNA,AI Intelligence,Fully implemented,EXPAND,AI Director & Memory,P2,High,High,Medium,Medium,M,High
+F-017,PROJECT,Project Hub Marketing & Publishing Phases,Delivery,Partially implemented,MERGE,Distribution & Campaigns,P2,Medium,Medium,Low,Low,S,High
+F-018,OUTFIT,Standalone Outfit Workspace,Pre-production,Disconnected,DEPRECATE,Character Identity System (ConceptPhase),P2,Low,Low,Low,Low,XS,High
+F-019,SCENE_WALL,Scene Wall Card Board (Phase + Dead Route),Cinematic Planning,Partially implemented,IMPROVE,Cinematic Planning Suite,P2,Medium,Low,Medium,Low,S,High
+F-020,SERIES,Series & Season Multi-Episode Builder,Pre-production,Fully implemented,IMPROVE,Series Universe System,P1,High,High,Medium,Medium,M,High
+F-021,SERIES,Season Run Autonomous Orchestrator (APP-1147),Automation,Broken,IMPROVE,Workflow Engine,P0,High,High,High,Low,S,High
+F-022,MICRODRAMA,9:16 Vertical Microdrama Pipeline,Pre-production,Partially implemented,MERGE,Project Templates / Series,P2,Medium,Medium,Low,Low,S,High
+F-023,BRAND_KIT,Brand Kits & Campaign Generator,Delivery,Fully implemented,IMPROVE,Asset & Brand System,P2,Medium,High,Low,Low,S,High
+F-024,DISTRIBUTION,Cross-Project Distribution & YouTube Upload,Delivery,Partially implemented,EXPAND,Publishing & Delivery Hub,P1,High,High,Medium,Medium,M,High
+F-025,DISTRIBUTION,Direct Multi-Platform Social Publishing,Delivery,Missing,ADD,Publishing & Delivery Hub,P3,Medium,High,Medium,High,L,Medium
+F-026,TEAM,Team Collaboration & Sync Wrapper,Platform,Partially implemented,REFACTOR,Collaboration System,P2,Medium,High,Medium,Medium,M,High
+F-027,PLUGINS,GitHub Plugin & LUT Installer,Platform,Broken,IMPROVE,Extension & Plugin System,P0,Medium,Medium,High,Low,S,High
+F-028,LOCAL_AI,"Local AI Models, ComfyUI & CLI Agents",AI Providers,Partially implemented,IMPROVE,Local AI Runtime,P0,High,Medium,High,Medium,M,High
+F-029,SCRIPT_GEN,"Script Generator Runs, Wizard & Library",Pre-production,Fully implemented,IMPROVE,Unified Script Platform,P1,High,High,Medium,Medium,M,High
+F-030,SCRIPT_GEN,Script Generator Topics Auto-Refill,Pre-production,Broken,IMPROVE,Unified Script Platform,P1,High,Medium,Medium,Low,XS,High
+F-031,SCRIPT_GEN,Script Generator Kit & TS/Python Parity Checker,Pre-production,Partially implemented,IMPROVE,Unified Script Platform,P1,Medium,Medium,High,Low,S,High
+F-032,AUTEUR_SCRIPT_STUDIO,Auteur Script Grammar Studio & Co-Writer,Pre-production,Partially implemented,EXPAND,Unified Script Platform,P1,High,Medium,Medium,Medium,M,High
+F-033,SCRIPTFLOW,ScriptFlow Quick Script-to-Prompts & Rough Cut,Pre-production,Broken,MERGE,Unified Script & Batch Hub,P1,High,Medium,High,Medium,M,High
+F-034,SCRIPT_CUE_TIMELINE,Script Cue Timeline & Reference Video Sync,Cinematic Planning,Partially implemented,IMPROVE,Review & Alignment Suite,P1,Medium,Low,Medium,Medium,M,High
+F-035,CHOREOGRAPHY,Choreography Sketchbook 3D Camera DSL,Cinematic Planning,Fully implemented,IMPROVE,Shared 3D Stage Ecosystem,P2,Medium,Medium,High,Medium,M,High
+F-036,SHOT_MANAGER,"Shot & Take Manager (Archive, Notes, Reorder)",Cinematic Planning,Fully implemented,IMPROVE,Cinematic Planning Suite,P2,High,Medium,Medium,Low,S,High
+F-037,NOTEBOOKLM,Internal Brave Research & Knowledge Graph,Pre-production,Partially implemented,IMPROVE,Research & Knowledge System,P2,Medium,Low,Medium,Low,S,High
+F-038,NOTEBOOKLM,NotebookLM MCP Server Bridge,Pre-production,Partially implemented,EXPAND,Research & Knowledge System,P2,Medium,Medium,Low,Low,S,High
+F-039,KNOWLEDGE_CORE,Cinematic Knowledge Registry & Conflict Rules,Cinematic Planning,Fully implemented,CENTRALIZE,Knowledge & Prompt Core,P2,High,High,High,Low,S,High
+F-040,MOODBOARD,Categorized Moodboard Infinite Canvas,Visual Development,Broken,IMPROVE,Unified Visual Board,P0,High,Medium,High,Medium,M,High
+F-041,ASSET_LIBRARY,Central Asset Library & JSON Asset Packs,Asset Management,Partially implemented,REFACTOR,Central Asset Management System,P1,High,Medium,Medium,Medium,M,High
+F-042,IMAGE_GEN,Image Generation Studio (Generate/Relight/Photoreal/Director/LoRA),AI Generation,Partially implemented,REDESIGN,Unified Generation Workbench,P1,High,High,High,High,XL,High
+F-043,IMAGE_GEN,Image Generation History Persistence,AI Generation,Broken,REFACTOR,Generation History System,P1,High,Medium,High,Medium,M,High
+F-044,IMAGE_GEN,ComfyUI Local Workflow & FreeFuse Multi-LoRA,AI Generation,Fully implemented,IMPROVE,Local AI Runtime,P2,High,Medium,Medium,Low,S,High
+F-045,IMAGE_GEN,Native Inpaint/Outpaint/Compare Take Strip,AI Generation,Partially implemented,EXPAND,Unified Generation Workbench,P1,High,High,Medium,Medium,L,High
+F-046,VIDEO_GEN,Video Generation Studio (Multi-Model + Burst Frame),AI Generation,Partially implemented,REDESIGN,Unified Generation Workbench,P1,High,High,High,High,XL,High
+F-047,NODES,"Node Space Graph Canvas, Recipes & Resume Queue",Workflow Automation,Partially implemented,REFACTOR,Unified Workflow Graph,P0,High,High,High,High,L,High
+F-048,NODES,Node Space Sampler Node,Workflow Automation,Placeholder,DEPRECATE,Unified Workflow Graph,P2,Low,Low,Medium,Low,XS,High
+F-049,BULK_QUEUE,Bulk Prompt Queue Runner (CSV/JSON/Virtualized),Automation,Fully implemented,IMPROVE,Job Queue System,P1,High,High,Medium,Medium,M,High
+F-050,AVATAR,"Talking Avatar, Lip Sync & Character Swap",AI Generation,Partially implemented,IMPROVE,Character & Performance Studio,P0,High,High,High,Medium,M,High
+F-051,AVATAR,Character Chat Sandbox,AI Intelligence,Fully implemented,KEEP,Character Identity System,P3,Medium,Low,Low,Low,S,High
+F-052,VOICE,"Voice Studio (9 Engines, Casting, Consent & 300MB IDB Cache)",Audio/Voice,Fully implemented,IMPROVE,Voice & Dialogue System,P2,High,High,Medium,Medium,M,High
+F-053,SOUND,Sound Pro DAW (Fairlight / Pro Tools / Studio + AI Audio),Audio/Post,Fully implemented,IMPROVE,Audio Finishing Suite,P1,High,High,Medium,Medium,M,High
+F-054,SOUND,Remote Audio Mastering Provider,Audio/Post,Placeholder,DEPRECATE,Audio Finishing Suite,P3,Low,Low,Low,Low,XS,High
+F-055,DESIGN,Graphic Design & Title Card Canvas,Visual Development,Partially implemented,IMPROVE,Visual Design & Photo Suite,P2,Medium,Medium,Medium,Medium,M,High
+F-056,SET_DESIGN,Set Pro 3D Studio & CC0 Asset Libraries,Cinematic Planning,Fully implemented,KEEP,Unified 3D Stage Core,P2,High,Medium,Medium,Medium,M,High
+F-057,SET_DESIGN,Set Design Classic Legacy Tab,Cinematic Planning,Partially implemented,MERGE,Unified 3D Stage Core (Set Pro),P0,High,Medium,High,High,L,High
+F-058,SCENE_MAP,Shot Designer Camera Plan & Lighting Plan,Cinematic Planning,Fully implemented,IMPROVE,Unified 3D Stage Core,P2,High,Medium,Medium,Low,S,High
+F-059,SCENE_MAP,Legacy Pixel 2D Scene Map & SceneMap3DView,Cinematic Planning,Deprecated,DEPRECATE,Shot Designer Camera Plan,P2,Low,Low,Medium,Low,S,High
+F-060,PREVIS,3D Previs Script-to-Animatic MVP,Cinematic Planning,Partially implemented,EXPAND,Unified 3D Stage Core,P2,Medium,Medium,High,Medium,L,High
+F-061,WORLD_GEN,World Labs 3D World Generation,Visual Development,Partially implemented,IMPROVE,3D & Environment Studio,P0,Medium,Medium,High,Medium,M,High
+F-062,VR_360,"VR/360 Reframe FX, Viewer & Metadata Tool",Post-production,Fully implemented,IMPROVE,FX & Media Engine,P0,Medium,Low,High,Low,S,High
+F-063,IMPORT,Media Pro Browser & Import,Post-production,Fully implemented,IMPROVE,Central Asset Management,P2,High,Low,Low,Low,S,High
+F-064,EDIT,"Edit Pro NLE, Multicam, Transcript & Moment Edit",Post-production,Fully implemented,REFACTOR,Shared Timeline Core,P1,High,High,High,High,XL,High
+F-065,EDIT,Caption Styles & Multi-Script ASS Rendering,Post-production,Fully implemented,KEEP,Subtitle & Caption System,P2,High,High,Medium,Low,XS,High
+F-066,TRIM,Trim / Cut Page (DaVinci Cut equivalent),Post-production,Fully implemented,IMPROVE,Shared Timeline Core,P2,Medium,Low,Medium,Low,S,High
+F-067,PHOTO,"Photo Pro Layer, Mask & AI Retouch Editor",Post-production,Fully implemented,IMPROVE,Visual Design & Photo Suite,P1,High,Medium,High,Medium,L,High
+F-068,UPSCALE,Upscale Pro Cloud Orchestrator & HDR Color Science,Post-production,Partially implemented,IMPROVE,Media Finishing Engine,P1,High,Medium,High,Medium,M,High
+F-069,COMPOSITING,Fusion / AE / Nuke Unified CompShell,Post-production,Fully implemented,IMPROVE,Unified Compositing Suite,P1,High,Medium,Medium,Medium,M,High
+F-070,COMPOSITING,Legacy ReactFlow Natron Compositor Panels,Post-production,Duplicate,MERGE,Unified Compositing Suite (CompShell),P1,Medium,Low,High,Medium,M,High
+F-071,COMPOSITING,"AI VFX Tools (CorridorKey, ArtRelight, OpenPose, Reframe)",Post-production,Fully implemented,IMPROVE,Unified Compositing Suite,P2,Medium,Medium,Medium,Low,S,High
+F-072,POST,Color Pro GPU Node Grading & Scopes,Post-production,Fully implemented,IMPROVE,Color & Film Look System,P2,High,Medium,Medium,Low,S,High
+F-073,EXPORT,Deliver / Export Pro & Interchange (FCPXML/OTIO/VFX),Delivery,Partially implemented,IMPROVE,Interchange & Delivery Engine,P0,High,High,High,Medium,M,High
+F-074,EXPORT,AAF Export Support,Delivery,Missing,ADD,Interchange & Delivery Engine,P3,Medium,Medium,Medium,High,L,Medium
+F-075,FX_ENGINE,WebGL2 Float Multi-Pass FX Engine & Bake,Post-production,Partially implemented,IMPROVE,FX & Media Engine,P1,High,Medium,High,Medium,M,High
+F-076,FX_ENGINE,Photorealizer CoreML Mask Provider,Post-production,Placeholder,INVESTIGATE,FX & Media Engine,P3,Medium,Low,Medium,High,L,High
+F-077,MEDIA_EXR,OpenEXR Decoder/Encoder & LRU Cache,Post-production,Partially implemented,IMPROVE,FX & Media Engine,P1,Medium,Medium,High,Medium,M,High
+F-078,NATIVE_OFX,Native OpenFX Host C++ Binary & IPC,Post-production,Partially implemented,IMPROVE,Native Plugin Host,P0,Medium,High,High,High,L,High
+F-079,REEL_MAKER,Reel Maker & Ad Studio,Studio Tools,Partially implemented,IMPROVE,Short-Form Production Suite,P1,High,High,Medium,Medium,M,High
+F-080,PROMO_TEMPLATES,Promo Templates & Motion Graphics Studio,Studio Tools,Partially implemented,IMPROVE,Short-Form Production Suite,P2,High,High,Low,Medium,M,High
+F-081,EXPLAINER_VIDEOS,Explainer Whiteboard & Stickman Videos,Studio Tools,Partially implemented,IMPROVE,Short-Form Production Suite,P1,High,Medium,Medium,Medium,M,High
+F-082,AI_CLIPPING,AI Clipping (Long-to-Short),Studio Tools,Fully implemented,REFACTOR,Shared Studio Routing Core,P2,High,High,Medium,Low,S,High
+F-083,B_ROLL,B-roll Finder (Stock & AI Clips),Studio Tools,Partially implemented,IMPROVE,Short-Form Production Suite,P2,Medium,Medium,Low,Low,XS,High
+F-084,LAYER_SPLIT,Split into Layers (Subject/BG + Inpaint),Studio Tools,Fully implemented,IMPROVE,Visual Design & Photo Suite,P2,Medium,Low,Low,Low,XS,High
+F-085,MUSIC_VIDEO,Music Video Beat-Synced Shot Generator,Studio Tools,Partially implemented,IMPROVE,Short-Form Production Suite,P2,Medium,Medium,Low,Low,XS,High
+F-086,ANALYSIS,"Viewer Reaction, Pace & Prompt Extraction Tools",Quality/Review,Partially implemented,EXPAND,Quality & Analysis Engine,P2,High,Medium,Medium,Medium,M,High
+F-087,AI_ASSISTANT,AI Production Copilot & Live Conversation,AI Intelligence,Broken,REFACTOR,AI Agent Orchestrator,P0,High,High,High,Medium,M,High
+F-088,REVIEW,"Director Review, Annotations & Naming Templates",Quality/Review,Partially implemented,IMPROVE,Unified Review & QC Hub,P1,High,Medium,Medium,Medium,M,High
+F-089,REQUESTS,Artist Change Requests & Printable Report,Quality/Review,Fully implemented,IMPROVE,Unified Review & QC Hub,P2,Medium,Low,Low,Low,XS,High
+F-090,GUIDE,Live Build-Bundled Guide & Tutorial Hub,Platform,Fully implemented,KEEP,Help & Documentation,P3,Medium,Low,Low,Low,XS,High
+F-091,CHANGELOG,Live Release History Viewer,Platform,Fully implemented,KEEP,Help & Documentation,P3,Low,Low,Low,Low,XS,High
+F-092,ERROR_LOG,Redacted Failure Error Log,Observability,Fully implemented,IMPROVE,Observability System,P2,Medium,Low,Medium,Low,S,High
+F-093,MCP,Local AI Video Studio MCP Server & Paid Guard,AI Intelligence,Fully implemented,IMPROVE,AI Agent Orchestrator,P0,High,High,High,Medium,M,High
+F-094,DESIGN_SYSTEM,Design System Viewer & Token Enforcement Tests,UI/UX,Fully implemented,IMPROVE,Design System,P3,Medium,Low,Low,Low,XS,High
+F-095,ELECTRON_BACKEND,Secret Store & Key-Injection Proxy,Security,Partially implemented,EXPAND,Security & Credentials Vault,P0,High,High,High,Medium,M,High
+F-096,ELECTRON_BACKEND,"FFmpeg Timeline Render, Proxy & Delivery Guard",Media Processing,Fully implemented,IMPROVE,Media Processing System,P0,High,Medium,High,Medium,M,High
+F-097,ELECTRON_BACKEND,PDF Storyboard Export Sandbox,Security,Partially implemented,IMPROVE,Security & Delivery,P0,Medium,Low,High,Low,XS,High
+F-098,ELECTRON_BACKEND,Local Agents (Claude/Codex/Gemini ACP) Security,Security,Partially implemented,IMPROVE,AI Agent Orchestrator,P0,Medium,Medium,High,Low,S,High
+F-099,ELECTRON_BACKEND,Midjourney Browser Agent Isolation,Security,Partially implemented,IMPROVE,Provider Gateway,P0,Medium,Low,High,Low,S,High
+F-100,ELECTRON_BACKEND,Unified Secret Redaction Utility,Security,Duplicate,CENTRALIZE,Observability & Security,P0,High,High,High,Low,S,High
+F-101,HOSTED_PORTAL_API,"Hosted BYOK Proxy, Billing, Auth & Stripe API",Security,Broken,REDESIGN,Hosted Cloud Backend (or Separate Repo),P0,High,High,High,High,L,High
+F-102,HOSTED_PORTAL_API,"Marketing HTML Pages, Web CSP & Portal Auth",Platform,Partially implemented,IMPROVE,Web & Portal Surface,P1,Medium,High,High,Medium,M,High
+F-103,EMBED_SDK,Storyboard Embed SDK & Host PostMessage Bridge,Interoperability,Broken,IMPROVE,Public SDK,P0,Medium,High,High,Medium,M,High
+F-104,LEGACY_ROOT,Unimported Root Copies (components/services/workspaces/hooks/utils),Technical Debt,Deprecated,DEPRECATE,Archive / Clean Root,P3,Low,Low,Medium,Low,XS,High
+F-105,BUILD_RELEASE,"Build Config, Signing, Auto-Update & CI Checks",Platform,Partially implemented,EXPAND,Release Engineering,P1,High,High,High,Medium,L,High
+F-106,MODEL_PROVIDERS,Unified AI Provider Gateway & Transport,AI Providers,Partially implemented,CENTRALIZE,AI Provider Gateway,P0,High,High,High,High,XL,High
+F-107,MODEL_PROVIDERS,Model Capability Registry & Imminent Deprecations,AI Providers,Partially implemented,IMPROVE,Model Capability Registry,P0,High,High,High,Medium,M,High
+F-108,MODEL_PROVIDERS,Provider Readiness & Key Testing Coverage,AI Providers,Partially implemented,EXPAND,AI Provider Gateway,P2,High,Medium,Medium,Low,S,High
+F-109,MODEL_PROVIDERS,Service Directory Modularization (428 Flat Files),Architecture,Partially implemented,REFACTOR,Domain-Layered src/services/,P2,Low,Medium,High,High,L,High
+F-110,PROMPT_SYSTEM,Unified Prompt Intelligence & Compiler,Prompt Intelligence,Partially implemented,CENTRALIZE,Prompt Intelligence System,P1,High,High,High,High,XL,High
+F-111,PROMPT_SYSTEM,Creative-Preserving Moderation & Word Rules,Prompt Intelligence,Broken,REDESIGN,Prompt Policy & Review Engine,P1,High,High,High,Medium,M,High
+F-112,PROMPT_SYSTEM,"Prompt Version History, A/B Compare & Eval",Prompt Intelligence,Missing,ADD,Prompt Intelligence System,P2,High,High,Medium,Medium,M,Medium
+F-113,CONTINUITY_MEMORY,Continuity Engine & Multimodal Embedding Memory,AI Intelligence,Partially implemented,IMPROVE,Continuity & Memory System,P1,High,High,High,High,L,High
+F-114,CONTINUITY_MEMORY,Project Agent Tools Surface (63 Tools),AI Intelligence,Partially implemented,REFACTOR,AI Agent Orchestrator,P1,Medium,Medium,High,Medium,M,High
+F-115,COST_DATA,Usage Ledger & Accurate Cost Attribution,Platform,Broken,IMPROVE,Cost & Budget System,P0,High,High,High,Medium,M,High
+F-116,COST_DATA,Unified Persistent Spend Guard & Project Budgets,Platform,Broken,CENTRALIZE,Cost & Budget System,P1,High,High,High,Medium,M,High
+F-117,COST_DATA,"Unified Persistence, Schema v3 & Storage Layer",Data Architecture,Partially implemented,REFACTOR,Unified Storage Engine,P1,High,High,High,High,XL,High
+F-118,COST_DATA,Durable Background Job Queue & Retry Recovery,Platform,Partially implemented,EXPAND,Job Queue System,P1,High,High,High,High,L,High
+F-119,SHARED_SYSTEMS,Unified Project Context & Event Bus,Architecture,Missing,ADD,Project Context & Event Bus,P1,High,High,High,High,L,High
+F-120,SHARED_SYSTEMS,Centralized Asset & Reference Graph (UUID + Provenance),Asset Management,Missing,ADD,Knowledge & Asset Graph,P1,High,High,High,High,XL,High
+F-121,AI_AGENTS,Multi-Agent Studio Orchestrator (10 Specialist Roles),AI Intelligence,Missing,ADD,AI Agent Orchestrator,P2,High,High,High,High,XL,Medium
+F-122,PREPROD_GAPS,"Production Budgeting, Call Sheets & Stripboard Scheduling",Pre-production,Missing,ADD,Production Management Suite,P3,Medium,High,Low,Medium,L,Medium
+F-123,POST_GAPS,HDR 16-bit EXR End-to-End Color Pipeline,Post-production,Partially implemented,EXPAND,FX & Media Engine,P2,Medium,High,High,High,XL,Medium
+F-124,UI_UX,Dockable Multi-Panel Creative Workspaces & Presets,UI/UX,Partially implemented,EXPAND,Workspace Layout Engine,P2,High,High,Medium,Medium,L,High
+F-125,UI_UX,Automated Accessibility & Keyboard Audit Suite,UI/UX,Missing,ADD,QA & Design System,P2,High,Medium,Low,Low,M,High
+F-126,AI_AGENTS,Automated Pre-Delivery & Continuity QC Gate,Quality/Review,Partially implemented,EXPAND,Quality Assessment Engine,P2,High,High,Medium,Medium,M,High
+F-127,INTERACTIVE,Interactive / Branching Story Export,Innovation,Missing,ADD,Future Innovation,P4,Low,Medium,Low,High,XL,Low
+F-128,SECURITY_ENT,"Enterprise RBAC, Audit Log & Encrypted Project Archive",Platform,Missing,ADD,Enterprise Platform Layer,P4,Medium,High,Medium,High,XL,Medium
+F-129,PLUGIN_API,Versioned Sandboxed Studio Plugin SDK,Platform,Missing,ADD,Extension & Plugin System,P4,Medium,High,Medium,High,XL,Medium
+F-130,WORKFLOW_AUTO,Targeted Shot Retake / In-Shot Region Repair,AI Generation,Partially implemented,EXPAND,Unified Generation Workbench,P2,High,High,Medium,High,L,Medium
+F-131,SHARED_SYSTEMS,Unified 3D Scene Graph & Camera Pose Contract,Cinematic Planning,Partially implemented,CENTRALIZE,Unified 3D Stage Core,P2,High,Medium,High,High,XL,High
+F-132,AI_AGENTS,Local-First Full-Text & Semantic Project Search,Asset Management,Missing,ADD,Search Engine,P2,High,Medium,Medium,Medium,M,High
+F-133,SECURITY_ENT,Cross-Platform Native OpenFX / Metal / Vulkan Host,Post-production,Missing,ADD,Native Plugin Host,P3,Medium,Medium,High,High,XL,Medium
+F-134,SHARED_SYSTEMS,Cross-Module Notification & Activity Center,Platform,Partially implemented,IMPROVE,Notification & Task Hub,P2,High,Medium,Low,Low,M,High
+F-135,PREPROD_GAPS,"Live-Action Script Breakdown, Stripboard & Prop/Costume Sheet",Pre-production,Partially implemented,EXPAND,Pre-production Suite,P3,Medium,High,Low,Medium,M,Medium
+F-136,MODEL_PROVIDERS,Live Multi-Model Verification Harness,QA & Testing,Missing,ADD,Model Capability Registry,P1,High,High,High,Medium,M,High
+F-137,COST_DATA,Local SQLite Project Index & Asset Metadata DB,Data Architecture,Missing,ADD,Unified Storage Engine,P3,High,Medium,High,High,L,Medium
+F-138,SHARED_SYSTEMS,Global Undo/Redo Command Bus,UI/UX,Partially implemented,CENTRALIZE,Command & Undo System,P2,High,Medium,Medium,Medium,L,High
+F-139,AI_AGENTS,Multi-Keyframes & 16-Keyframe Video Motion Control,AI Generation,Missing,ADD,Unified Generation Workbench,P3,Medium,High,Medium,Medium,L,Medium
+F-140,SHARED_SYSTEMS,Centralized Blob URL & Temp-File Lifecycle Manager,Reliability,Missing,CENTRALIZE,Resource Management System,P1,High,Low,High,Low,S,High

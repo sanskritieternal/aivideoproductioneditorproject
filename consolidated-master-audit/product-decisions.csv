@@ -1,0 +1,141 @@
+Product ID,Functionality,Transformation status,Codex status,Transformation action,Codex action,Transformation priority,Codex priority,Claude findings sharing cited files
+F-001,Electron Desktop Shell & Sandbox Security,Fully implemented,Fully implemented,KEEP,KEEP,P0,P0,F-0426 F-0427 F-0428 F-0437 F-0438
+F-002,Main-Process Crash & Diagnostics Logging,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0426 F-0427 F-0428 F-0437 F-0438
+F-003,App.tsx Central State & Routing Hub,Partially implemented,Partially implemented,REFACTOR,REFACTOR,P1,P1,F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0399 F-0413 F-0429 F-0469 F-0476 F-0481 F-0506 F-0522 F-0546 F-0630 F-0631 F-0688 F-0689 F-0690
+F-004,"Single Sidebar, UI Modes & Design Styles",Fully implemented,Fully implemented,KEEP,KEEP,P2,P2,
+F-005,Ctrl+K Command Palette,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-006,Classic & Vivid Rail Home Dashboard,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0167 F-0523
+F-007,"Project CRUD, Trash Recovery & Duplicate",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0399 F-0413 F-0429 F-0440 F-0469 F-0476 F-0481 F-0506 F-0522 F-0546 F-0587 F-0630 F-0631 F-0688 F-0689 F-0690
+F-008,Autonomous Multi-Project Queue,Fully implemented,Fully implemented,KEEP,KEEP,P1,P1,F-0009 F-0082 F-0087 F-0400 F-0587
+F-009,Unused ProjectHub NewProjectModal,Disconnected,Disconnected,REMOVE,REMOVE,P3,P3,
+F-010,Project Hub 12-Phase Production Pipeline,Fully implemented,Fully implemented,REFACTOR,REFACTOR,P1,P1,F-0061 F-0062 F-0063 F-0286 F-0287 F-0288 F-0289 F-0290 F-0291 F-0292 F-0293 F-0422 F-0583 F-0584 F-0585 F-0586 F-0633 F-0677
+F-011,Project Hub Script Phase,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0275
+F-012,Project Hub Worldbuilding & Narrative Lore,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-013,"Project Hub Concept, Characters & Turnarounds",Fully implemented,Fully implemented,CENTRALIZE,CENTRALIZE,P1,P1,F-0004 F-0055 F-0273
+F-014,Project Hub Storyboard & Continuity Review,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0451 F-0577 F-0578
+F-015,Project Hub Filming & Frame Chaining,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,
+F-016,Project Hub Director Phase & Creative DNA,Fully implemented,Fully implemented,EXPAND,EXPAND,P2,P2,
+F-017,Project Hub Marketing & Publishing Phases,Partially implemented,Partially implemented,MERGE,MERGE,P2,P2,F-0274
+F-018,Standalone Outfit Workspace,Disconnected,Disconnected,DEPRECATE,DEPRECATE,P2,P2,F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0399 F-0413 F-0429 F-0469 F-0476 F-0481 F-0506 F-0522 F-0546 F-0630 F-0631 F-0688 F-0689 F-0690 F-0726
+F-019,Scene Wall Card Board (Phase + Dead Route),Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0399 F-0413 F-0429 F-0453 F-0469 F-0476 F-0481 F-0506 F-0522 F-0546 F-0630 F-0631 F-0678 F-0688 F-0689 F-0690
+F-020,Series & Season Multi-Episode Builder,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0074
+F-021,Season Run Autonomous Orchestrator (APP-1147),Broken,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0006 F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0348 F-0349 F-0399 F-0413 F-0429 F-0469 F-0476 F-0481 F-0506 F-0522 F-0546 F-0630 F-0631 F-0688 F-0689 F-0690
+F-022,9:16 Vertical Microdrama Pipeline,Partially implemented,Partially implemented,MERGE,MERGE,P2,P2,F-0551 F-0552 F-0553
+F-023,Brand Kits & Campaign Generator,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0017 F-0136 F-0138
+F-024,Cross-Project Distribution & YouTube Upload,Partially implemented,Partially implemented,EXPAND,EXPAND,P1,P1,
+F-025,Direct Multi-Platform Social Publishing,Missing,Missing,ADD,ADD,P3,P3,
+F-026,Team Collaboration & Sync Wrapper,Partially implemented,Partially implemented,REFACTOR,REFACTOR,P2,P2,F-0704
+F-027,GitHub Plugin & LUT Installer,Broken,Broken,IMPROVE,IMPROVE,P0,P0,F-0048 F-0565 F-0566
+F-028,"Local AI Models, ComfyUI & CLI Agents",Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0223 F-0224 F-0686
+F-029,"Script Generator Runs, Wizard & Library",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,
+F-030,Script Generator Topics Auto-Refill,Broken,Broken,IMPROVE,IMPROVE,P1,P1,F-0331 F-0602
+F-031,Script Generator Kit & TS/Python Parity Checker,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,
+F-032,Auteur Script Grammar Studio & Co-Writer,Partially implemented,Partially implemented,EXPAND,EXPAND,P1,P1,F-0012 F-0013 F-0035 F-0037 F-0044 F-0049 F-0064 F-0066 F-0090 F-0109 F-0119 F-0125 F-0126 F-0139 F-0146 F-0171 F-0172 F-0173 F-0174 F-0255 F-0399 F-0413 F-0429 F-0469 F-0476 F-0481 F-0506 F-0513 F-0522 F-0546 F-0630 F-0631 F-0688 F-0689 F-0690
+F-033,ScriptFlow Quick Script-to-Prompts & Rough Cut,Broken,Broken,MERGE,MERGE,P1,P1,F-0072 F-0336 F-0338 F-0339 F-0340 F-0341 F-0607
+F-034,Script Cue Timeline & Reference Video Sync,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0323 F-0324 F-0325 F-0594 F-0595
+F-035,Choreography Sketchbook 3D Camera DSL,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-036,"Shot & Take Manager (Archive, Notes, Reorder)",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0375 F-0376 F-0377
+F-037,Internal Brave Research & Knowledge Graph,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0246 F-0560
+F-038,NotebookLM MCP Server Bridge,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,F-0245
+F-039,Cinematic Knowledge Registry & Conflict Rules,Fully implemented,Fully implemented,CENTRALIZE,CENTRALIZE,P2,P2,
+F-040,Categorized Moodboard Infinite Canvas,Broken,Broken,IMPROVE,IMPROVE,P0,P0,F-0001 F-0002 F-0014 F-0036 F-0038 F-0091 F-0092 F-0093 F-0094 F-0229 F-0230 F-0231 F-0358 F-0444 F-0445 F-0446 F-0473 F-0592
+F-041,Central Asset Library & JSON Asset Packs,Partially implemented,Partially implemented,REFACTOR,REFACTOR,P1,P1,F-0123 F-0124
+F-042,Image Generation Studio (Generate/Relight/Photoreal/Director/LoRA),Partially implemented,Partially implemented,REDESIGN,REDESIGN,P1,P1,F-0034 F-0208 F-0209 F-0210 F-0211 F-0212 F-0213 F-0214 F-0215 F-0216 F-0225 F-0420 F-0421 F-0474 F-0542 F-0543 F-0544 F-0545
+F-043,Image Generation History Persistence,Broken,Broken,REFACTOR,REFACTOR,P1,P1,F-0034 F-0208 F-0209 F-0210 F-0211 F-0212 F-0213 F-0214 F-0215 F-0216 F-0225 F-0420 F-0421 F-0474 F-0542 F-0543 F-0544 F-0545
+F-044,ComfyUI Local Workflow & FreeFuse Multi-LoRA,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0207
+F-045,Native Inpaint/Outpaint/Compare Take Strip,Partially implemented,Partially implemented,EXPAND,EXPAND,P1,P1,
+F-046,Video Generation Studio (Multi-Model + Burst Frame),Partially implemented,Partially implemented,REDESIGN,REDESIGN,P1,P1,F-0105 F-0423 F-0496 F-0709 F-0710 F-0711
+F-047,"Node Space Graph Canvas, Recipes & Resume Queue",Partially implemented,Partially implemented,REFACTOR,REFACTOR,P0,P0,F-0003 F-0040 F-0041 F-0042 F-0043 F-0233 F-0234 F-0235 F-0236 F-0237 F-0238 F-0239 F-0240 F-0241 F-0242 F-0243 F-0244 F-0557 F-0558 F-0559
+F-048,Node Space Sampler Node,Placeholder,Placeholder,DEPRECATE,DEPRECATE,P2,P2,F-0003 F-0040 F-0041 F-0042 F-0043 F-0233 F-0234 F-0235 F-0236 F-0237 F-0238 F-0239 F-0240 F-0241 F-0242 F-0243 F-0244 F-0557 F-0558 F-0559
+F-049,Bulk Prompt Queue Runner (CSV/JSON/Virtualized),Fully implemented,Broken,IMPROVE,IMPROVE,P1,P0,F-0141 F-0142 F-0143 F-0516
+F-050,"Talking Avatar, Lip Sync & Character Swap",Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0016 F-0131
+F-051,Character Chat Sandbox,Fully implemented,Fully implemented,KEEP,KEEP,P3,P3,
+F-052,"Voice Studio (9 Engines, Casting, Consent & 300MB IDB Cache)",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0107 F-0108 F-0503
+F-053,Sound Pro DAW (Fairlight / Pro Tools / Studio + AI Audio),Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0391
+F-054,Remote Audio Mastering Provider,Placeholder,Placeholder,DEPRECATE,DEPRECATE,P3,P3,
+F-055,Graphic Design & Title Card Canvas,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0021 F-0168
+F-056,Set Pro 3D Studio & CC0 Asset Libraries,Fully implemented,Fully implemented,KEEP,KEEP,P2,P2,F-0007 F-0081 F-0368 F-0369 F-0370 F-0371 F-0372 F-0373 F-0374
+F-057,Set Design Classic Legacy Tab,Partially implemented,Partially implemented,MERGE,MERGE,P0,P0,F-0007 F-0081 F-0368 F-0369 F-0370 F-0371 F-0372 F-0373 F-0374
+F-058,Shot Designer Camera Plan & Lighting Plan,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-059,Legacy Pixel 2D Scene Map & SceneMap3DView,Deprecated,Deprecated,DEPRECATE,DEPRECATE,P2,P2,F-0067
+F-060,3D Previs Script-to-Animatic MVP,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,F-0050 F-0256 F-0257 F-0258
+F-061,World Labs 3D World Generation,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0505
+F-062,"VR/360 Reframe FX, Viewer & Metadata Tool",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P0,P0,
+F-063,Media Pro Browser & Import,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0219 F-0548 F-0549
+F-064,"Edit Pro NLE, Multicam, Transcript & Moment Edit",Fully implemented,Partially implemented,REFACTOR,REFACTOR,P1,P1,F-0024 F-0025 F-0182 F-0185 F-0186 F-0187 F-0477 F-0478
+F-065,Caption Styles & Multi-Script ASS Rendering,Fully implemented,Fully implemented,KEEP,KEEP,P2,P2,
+F-066,Trim / Cut Page (DaVinci Cut equivalent),Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0477 F-0478 F-0479 F-0480 F-0705
+F-067,"Photo Pro Layer, Mask & AI Retouch Editor",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0046 F-0047 F-0248 F-0249 F-0250 F-0563 F-0564
+F-068,Upscale Pro Cloud Orchestrator & HDR Color Science,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0101 F-0485 F-0486 F-0487
+F-069,Fusion / AE / Nuke Unified CompShell,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P1,P1,F-0018 F-0154 F-0155 F-0156
+F-070,Legacy ReactFlow Natron Compositor Panels,Duplicate,Duplicate,MERGE,MERGE,P1,P1,F-0148 F-0149 F-0150 F-0151
+F-071,"AI VFX Tools (CorridorKey, ArtRelight, OpenPose, Reframe)",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,F-0018 F-0154 F-0155 F-0156
+F-072,Color Pro GPU Node Grading & Scopes,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-073,Deliver / Export Pro & Interchange (FCPXML/OTIO/VFX),Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0200
+F-074,AAF Export Support,Missing,Missing,ADD,ADD,P3,P3,
+F-075,WebGL2 Float Multi-Pass FX Engine & Bake,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0033 F-0194 F-0195 F-0196 F-0649 F-0673
+F-076,Photorealizer CoreML Mask Provider,Placeholder,Placeholder,INVESTIGATE,INVESTIGATE,P3,P3,
+F-077,OpenEXR Decoder/Encoder & LRU Cache,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,
+F-078,Native OpenFX Host C++ Binary & IPC,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0672
+F-079,Reel Maker & Ad Studio,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0065 F-0306 F-0307 F-0308 F-0309
+F-080,Promo Templates & Motion Graphics Studio,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0297 F-0298 F-0299 F-0300
+F-081,Explainer Whiteboard & Stickman Videos,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0026 F-0027 F-0188 F-0531
+F-082,AI Clipping (Long-to-Short),Fully implemented,Fully implemented,REFACTOR,REFACTOR,P2,P2,
+F-083,B-roll Finder (Stock & AI Clips),Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,F-0514
+F-084,Split into Layers (Subject/BG + Inpaint),Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-085,Music Video Beat-Synced Shot Generator,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,
+F-086,"Viewer Reaction, Pace & Prompt Extraction Tools",Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,F-0122
+F-087,AI Production Copilot & Live Conversation,Broken,Broken,REFACTOR,REFACTOR,P0,P0,F-0015 F-0110 F-0111 F-0112 F-0113 F-0114 F-0115 F-0116 F-0507
+F-088,"Director Review, Annotations & Naming Templates",Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0311 F-0313
+F-089,Artist Change Requests & Printable Report,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-090,Live Build-Bundled Guide & Tutorial Hub,Fully implemented,Fully implemented,KEEP,KEEP,P3,P3,
+F-091,Live Release History Viewer,Fully implemented,Fully implemented,KEEP,KEEP,P3,P3,
+F-092,Redacted Failure Error Log,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P2,P2,
+F-093,Local AI Video Studio MCP Server & Paid Guard,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P0,P0,
+F-094,Design System Viewer & Token Enforcement Tests,Fully implemented,Fully implemented,IMPROVE,IMPROVE,P3,P3,
+F-095,Secret Store & Key-Injection Proxy,Partially implemented,Partially implemented,EXPAND,EXPAND,P0,P0,F-0464 F-0466
+F-096,"FFmpeg Timeline Render, Proxy & Delivery Guard",Fully implemented,Fully implemented,IMPROVE,IMPROVE,P0,P0,F-0029 F-0030 F-0031 F-0190 F-0191 F-0192
+F-097,PDF Storyboard Export Sandbox,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0426 F-0427 F-0428 F-0437 F-0438
+F-098,Local Agents (Claude/Codex/Gemini ACP) Security,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,F-0426 F-0427 F-0428 F-0437 F-0438 F-0619
+F-099,Midjourney Browser Agent Isolation,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,
+F-100,Unified Secret Redaction Utility,Duplicate,Duplicate,CENTRALIZE,CENTRALIZE,P0,P0,
+F-101,"Hosted BYOK Proxy, Billing, Auth & Stripe API",Broken,Broken,REDESIGN,REDESIGN,P0,P0,F-0654 F-0655 F-0656 F-0660 F-0661
+F-102,"Marketing HTML Pages, Web CSP & Portal Auth",Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,
+F-103,Storyboard Embed SDK & Host PostMessage Bridge,Broken,Broken,IMPROVE,IMPROVE,P0,P0,F-0647
+F-104,Unimported Root Copies (components/services/workspaces/hooks/utils),Deprecated,Deprecated,DEPRECATE,DEPRECATE,P3,P3,
+F-105,"Build Config, Signing, Auto-Update & CI Checks",Partially implemented,Partially implemented,EXPAND,EXPAND,P1,P1,
+F-106,Unified AI Provider Gateway & Transport,Partially implemented,Partially implemented,CENTRALIZE,CENTRALIZE,P0,P0,F-0120 F-0121 F-0270 F-0393 F-0394 F-0419 F-0508 F-0567
+F-107,Model Capability Registry & Imminent Deprecations,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P0,P0,
+F-108,Provider Readiness & Key Testing Coverage,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-109,Service Directory Modularization (428 Flat Files),Partially implemented,Partially implemented,REFACTOR,REFACTOR,P2,P2,
+F-110,Unified Prompt Intelligence & Compiler,Partially implemented,Partially implemented,CENTRALIZE,CENTRALIZE,P1,P1,
+F-111,Creative-Preserving Moderation & Word Rules,Broken,Broken,REDESIGN,REDESIGN,P1,P1,
+F-112,"Prompt Version History, A/B Compare & Eval",Missing,Missing,ADD,ADD,P2,P2,F-0034 F-0208 F-0209 F-0210 F-0211 F-0212 F-0213 F-0214 F-0215 F-0216 F-0225 F-0420 F-0421 F-0474 F-0542 F-0543 F-0544 F-0545
+F-113,Continuity Engine & Multimodal Embedding Memory,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P1,P1,F-0629
+F-114,Project Agent Tools Surface (63 Tools),Partially implemented,Partially implemented,REFACTOR,REFACTOR,P1,P1,
+F-115,Usage Ledger & Accurate Cost Attribution,Broken,Broken,IMPROVE,IMPROVE,P0,P0,F-0632
+F-116,Unified Persistent Spend Guard & Project Budgets,Broken,Broken,CENTRALIZE,CENTRALIZE,P1,P1,F-0010
+F-117,"Unified Persistence, Schema v3 & Storage Layer",Partially implemented,Partially implemented,REFACTOR,REFACTOR,P1,P1,
+F-118,Durable Background Job Queue & Retry Recovery,Partially implemented,Partially implemented,EXPAND,EXPAND,P1,P1,
+F-119,Unified Project Context & Event Bus,Missing,Missing,ADD,ADD,P1,P1,
+F-120,Centralized Asset & Reference Graph (UUID + Provenance),Missing,Missing,ADD,ADD,P1,P1,
+F-121,Multi-Agent Studio Orchestrator (10 Specialist Roles),Missing,Missing,ADD,ADD,P2,P2,
+F-122,"Production Budgeting, Call Sheets & Stripboard Scheduling",Missing,Missing,ADD,ADD,P3,P3,
+F-123,HDR 16-bit EXR End-to-End Color Pipeline,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-124,Dockable Multi-Panel Creative Workspaces & Presets,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-125,Automated Accessibility & Keyboard Audit Suite,Missing,Missing,ADD,ADD,P2,P2,
+F-126,Automated Pre-Delivery & Continuity QC Gate,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-127,Interactive / Branching Story Export,Missing,Missing,ADD,ADD,P4,P4,
+F-128,"Enterprise RBAC, Audit Log & Encrypted Project Archive",Missing,Missing,ADD,ADD,P4,P4,
+F-129,Versioned Sandboxed Studio Plugin SDK,Missing,Missing,ADD,ADD,P4,P4,
+F-130,Targeted Shot Retake / In-Shot Region Repair,Partially implemented,Partially implemented,EXPAND,EXPAND,P2,P2,
+F-131,Unified 3D Scene Graph & Camera Pose Contract,Partially implemented,Partially implemented,CENTRALIZE,CENTRALIZE,P2,P2,
+F-132,Local-First Full-Text & Semantic Project Search,Missing,Missing,ADD,ADD,P2,P2,
+F-133,Cross-Platform Native OpenFX / Metal / Vulkan Host,Missing,Missing,ADD,ADD,P3,P3,
+F-134,Cross-Module Notification & Activity Center,Partially implemented,Partially implemented,IMPROVE,IMPROVE,P2,P2,
+F-135,"Live-Action Script Breakdown, Stripboard & Prop/Costume Sheet",Partially implemented,Partially implemented,EXPAND,EXPAND,P3,P3,
+F-136,Live Multi-Model Verification Harness,Missing,Missing,ADD,ADD,P1,P1,
+F-137,Local SQLite Project Index & Asset Metadata DB,Missing,Missing,ADD,ADD,P3,P3,
+F-138,Global Undo/Redo Command Bus,Partially implemented,Partially implemented,CENTRALIZE,CENTRALIZE,P2,P2,
+F-139,Multi-Keyframes & 16-Keyframe Video Motion Control,Missing,Missing,ADD,ADD,P3,P3,
+F-140,Centralized Blob URL & Temp-File Lifecycle Manager,Missing,Missing,CENTRALIZE,CENTRALIZE,P1,P1,
