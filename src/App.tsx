@@ -297,65 +297,66 @@ import { getUnsavedAssistantProjectId, hashAssistantProjectPath } from './servic
 import { cancelStudioAgentTask, loadStudioAgentHandoffRecord, saveStudioAgentHandoffRecord } from './services/studioAgentHandoffStore';
 import { noteWorkspace } from './services/healthProbe';
 
-// Audit A-023: each page is its own chunk, loaded the first time it is opened. Only the open page is mounted (see renderWorkspace), so nothing needs the page code before then.
-const TeamWorkspace = lazy(() => import('./workspaces/TeamWorkspace'));
-const OutfitWorkspace = lazy(() => import('./workspaces/OutfitWorkspace'));
-const ImportWorkspace = lazy(() => import('./workspaces/ImportWorkspace'));
-const EditWorkspace = lazy(() => import('./workspaces/EditWorkspace'));
-const AssetLibraryWorkspace = lazy(() => import('./workspaces/AssetLibraryWorkspace'));
-const DesignWorkspace = lazy(() => import('./workspaces/DesignWorkspace'));
-const ImageGenerationWorkspace = lazy(() => import('./workspaces/ImageGenerationWorkspace'));
-const VideoGenerationWorkspace = lazy(() => import('./workspaces/VideoGenerationWorkspace'));
-const NodeWorkspace = lazy(() => import('./workspaces/NodeWorkspace'));
-const SetDesignWorkspace = lazy(() => import('./workspaces/SetDesignWorkspace'));
-const SceneMapWorkspace = lazy(() => import('./workspaces/SceneMapWorkspace'));
-const WorldGenerationWorkspace = lazy(() => import('./workspaces/WorldGenerationWorkspace'));
-const UpscaleWorkspace = lazy(() => import('./workspaces/UpscaleWorkspace'));
-const PhotoWorkspace = lazy(() => import('./workspaces/PhotoWorkspace'));
-const PrevisWorkspace = lazy(() => import('./workspaces/PrevisWorkspace'));
-const SoundWorkspace = lazy(() => import('./workspaces/SoundWorkspace'));
-const TrimWorkspace = lazy(() => import('./workspaces/TrimWorkspace'));
-const PostWorkspace = lazy(() => import('./workspaces/GradingWorkspace'));
-const ExportWorkspace = lazy(() => import('./workspaces/ExportWorkspace'));
-const ScriptWorkspace = lazy(() => import('./workspaces/ScriptWorkspace'));
-const AvatarWorkspace = lazy(() => import('./workspaces/AvatarWorkspace'));
-const AnalysisWorkspace = lazy(() => import('./workspaces/AnalysisWorkspace'));
-const ReviewWorkspace = lazy(() => import('./workspaces/ReviewWorkspace'));
-const RequestsWorkspace = lazy(() => import('./workspaces/RequestsWorkspace'));
-const RunsWorkspace = lazy(() => import('./workspaces/RunsWorkspace'));
-const CompositingWorkspace = lazy(() => import('./workspaces/CompositingWorkspace'));
-const DashboardWorkspace = lazy(() => import('./workspaces/DashboardWorkspace'));
-const ProjectsTableView = lazy(() => import('./workspaces/ProjectsTableView'));
-const DistributionWorkspace = lazy(() => import('./workspaces/DistributionWorkspace'));
-const MoodboardWorkspace = lazy(() => import('./workspaces/MoodboardWorkspace'));
-const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
-const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
-const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
 import { addChangeRequest } from './services/reviewLogic';
 import { extractSetupFromPackage } from './services/projectSetup';
 import { readProjectHubUiPrefs, writeProjectHubUiPrefs } from './workspaces/project-hub/hubPrefs';
 import { setupPrefsPatchFromPackage } from './workspaces/project-hub/setupPatch';
-const ScriptCueTimelineWorkspace = lazy(() => import('./workspaces/ScriptCueTimelineWorkspace'));
-const ChoreographySketchbookWorkspace = lazy(() => import('./workspaces/ChoreographySketchbookWorkspace'));
-const AuteurScriptStudioWorkspace = lazy(() => import('./workspaces/AuteurScriptStudioWorkspace'));
-const ShotTakeManagerWorkspace = lazy(() => import('./workspaces/ShotTakeManagerWorkspace'));
-const VoiceStudioWorkspace = lazy(() => import('./workspaces/VoiceStudioWorkspace'));
-const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'));
-const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
-const SeriesWorkspace = lazy(() => import('./workspaces/SeriesWorkspace'));
 import type { SeriesProject } from './series/SeriesBuilder';
 // plan 108 follow-up: intro and end card on the real timeline
 import { packagedClips, packKey, packMediaItem, packPending, packTimelineClip, planForEpisode } from './series/timelineBridge';
 import type { PackagingPlan } from './series/packaging';
 import { getSeriesStore } from './series/useSeries';
 import { heldReason, waitForAutonomousEnd, waitForBackgroundEnd } from './series/autonomousWait.ts';
-const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
-const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
-const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
-const ErrorLogWorkspace = lazy(() => import('./workspaces/ErrorLogWorkspace'));
-const McpWorkspace = lazy(() => import('./workspaces/McpWorkspace'));
-const DesignSystemWorkspace = lazy(() => import('./workspaces/DesignSystemWorkspace'));
-const ProjectHubWorkspace = lazy(() => import('./workspaces/ProjectHubWorkspace'));
+import {
+    AnalysisWorkspace,
+    AssetLibraryWorkspace,
+    AuteurScriptStudioWorkspace,
+    AvatarWorkspace,
+    BrandKitWorkspace,
+    BulkQueueWorkspace,
+    ChangelogWorkspace,
+    ChoreographySketchbookWorkspace,
+    CompositingWorkspace,
+    DashboardWorkspace,
+    DesignSystemWorkspace,
+    DesignWorkspace,
+    DistributionWorkspace,
+    EditWorkspace,
+    ErrorLogWorkspace,
+    ExportWorkspace,
+    GuideWorkspace,
+    ImageGenerationWorkspace,
+    ImportWorkspace,
+    McpWorkspace,
+    MicrodramaWorkspace,
+    MoodboardWorkspace,
+    NodeWorkspace,
+    NotebookLMWorkspace,
+    OutfitWorkspace,
+    PhotoWorkspace,
+    PluginsWorkspace,
+    PostWorkspace,
+    PrevisWorkspace,
+    ProjectHubWorkspace,
+    ProjectsTableView,
+    RequestsWorkspace,
+    ReviewWorkspace,
+    RunsWorkspace,
+    SceneMapWorkspace,
+    ScriptCueTimelineWorkspace,
+    ScriptFlowWorkspace,
+    ScriptWorkspace,
+    SeriesWorkspace,
+    SetDesignWorkspace,
+    ShotTakeManagerWorkspace,
+    SoundWorkspace,
+    TeamWorkspace,
+    TrimWorkspace,
+    UpscaleWorkspace,
+    VideoGenerationWorkspace,
+    VoiceStudioWorkspace,
+    WorldGenerationWorkspace,
+} from './app/lazyWorkspaces';
 
 
 
