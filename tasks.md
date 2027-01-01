@@ -34,7 +34,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
-| APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
+| APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into 2027-01-01 fix committed (763bf063): LOCATE_SCRIPT in electron/studio-mcp-server.js n… |
 | APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
