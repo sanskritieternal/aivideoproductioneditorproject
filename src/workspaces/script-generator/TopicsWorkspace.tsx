@@ -76,7 +76,8 @@ const ScriptGeneratorTopicsWorkspace: React.FC<Props> = ({ onOpenWizard, project
   /** The rows as shown: in list order, or with the newest added topics first (the built-in topics, which share one date, after the ones you added). */
   const shown = useMemo(() => (newestFirst ? [...rows].sort((a, b) => addedAtOf(b.details).localeCompare(addedAtOf(a.details))) : rows), [rows, newestFirst]);
   const lowTypes = useMemo(() => nicheTypes.filter((type) => isRunningLow(type, library.runs)), [nicheTypes, library.runs]);
-  const autoRefill = library.settings.topicAutoRefill !== false;
+  // Default off so opening Topics never triggers unrequested paid text calls.
+  const autoRefill = library.settings.topicAutoRefill === true;
   const setup = useMemo(() => nicheSetupOf(library.settings, niche), [library.settings, niche]);
   const nicheName = (id: string) => library.niches.find((entry) => entry.id.toLowerCase() === id.toLowerCase())?.name ?? id;
   const runLibrary: RunLibrary = { niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules };

@@ -135,7 +135,7 @@ export const summarizeByScene = (entries: UsageEntry[], rates: CostRate[], estim
   });
   const costOf = (entry: UsageEntry): number | null => {
     const modelKey = entry.model ? `${entry.provider}:${entry.model}:${entry.kind}` : null;
-    const rate = (modelKey && byModel.get(modelKey)) || byProvider.get(`${entry.provider}:${entry.kind}`);
+    const rate = (modelKey && byModel.get(modelKey)) || (modelKey && NO_GENERAL_RATE.has(modelKey) ? undefined : byProvider.get(`${entry.provider}:${entry.kind}`));
     if (rate) return entry.units * rate.unitCost;
     return FREE_PROVIDERS.has(entry.provider) ? 0 : null;
   };
