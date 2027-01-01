@@ -273,7 +273,10 @@ const buildClipBaseFilters = (rawFilters) => {
     const brightness = (normalized.brightness - 100) / 100;
     const contrast = normalized.contrast / 100;
     const saturation = normalized.saturate / 100;
-    if (
+    if (normalized.brightness <= 0.0001) {
+        // Match CSS filter: brightness(0), which multiplies every channel to pure black (APP-1215).
+        filters.push('lutyuv=y=0:u=128:v=128');
+    } else if (
         Math.abs(brightness) > 0.0001 ||
         Math.abs(contrast - 1) > 0.0001 ||
         Math.abs(saturation - 1) > 0.0001
@@ -1366,7 +1369,26 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         return outLabel;
     };
 
+    const trackOrderMap = deliveryJob?.trackOrderMap || null;
+    let titleLayerInserted = false;
+    const insertTitleLayer = () => {
+        if (!titleLayer || titleLayerInserted) return;
+        titleLayerInserted = true;
+        const pattern = writeTitleSequence(titleLayer, workDir.dir);
+        addLocalInput(cmd, path.join(workDir.dir, pattern), [`-framerate ${titleLayer.fps}`]);
+        complexFilter.push(...buildTitleOverlay(titleLayer, { inputIndex, canvasLabel, outLabel: 'canvas_titles', width, height, conversion: colorMatrix.imageConversion(targetMatrix) }));
+        canvasLabel = 'canvas_titles';
+        inputIndex += 1;
+    };
+
     (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).forEach((entry, clipIndex) => {
+        // Place drawn titles below any video/image clip on a strictly higher track (APP-1215).
+        if (titleLayer && !titleLayerInserted && Number.isFinite(titleLayer.maxTrackOrder) && trackOrderMap) {
+            const entryTrackOrder = trackOrderMap.get(entry.clip?.trackId);
+            if (Number.isFinite(entryTrackOrder) && entryTrackOrder > titleLayer.maxTrackOrder) {
+                insertTitleLayer();
+            }
+        }
         const { clip, mediaItem, sourcePath, sourceIn, sourceOut, sourceRange, speed, playbackDuration } = entry;
         // A transition holds the first or last frame for half the fade; the picture then starts earlier or ends later
         // than the clip does, while the sound (which uses entry.start and entry.end) stays where it is.
@@ -1630,13 +1652,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     }
 
     // Titles the page drew itself (motion, keyframes, blur and auto contrast as in the monitor), one picture per frame.
-    if (titleLayer) {
-        const pattern = writeTitleSequence(titleLayer, workDir.dir);
-        addLocalInput(cmd, path.join(workDir.dir, pattern), [`-framerate ${titleLayer.fps}`]);
-        complexFilter.push(...buildTitleOverlay(titleLayer, { inputIndex, canvasLabel, outLabel: 'canvas_titles', width, height, conversion: colorMatrix.imageConversion(targetMatrix) }));
-        canvasLabel = 'canvas_titles';
-        inputIndex += 1;
-    }
+    insertTitleLayer();
 
     // The chosen caption look, burned in over the finished picture (after any titles, before the bumpers).
     if (captionsDir) {
@@ -2054,6 +2070,12 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     applyExportCaptions({ deliveryJob, options, project, width, height });
     const titleLayer = isAudio ? null : readTitleLayer(folderPath, project.titleLayer);
     if (titleLayer) {
+        const trackOrderMap = new Map((project.timelineTracks || []).map((track, idx) => [track.id, idx]));
+        const titleOrders = (project.timelineClips || [])
+            .filter((clip) => titleLayer.clipIds.has(clip?.id) && trackOrderMap.has(clip?.trackId))
+            .map((clip) => trackOrderMap.get(clip.trackId));
+        if (titleOrders.length > 0) titleLayer.maxTrackOrder = Math.max(...titleOrders);
+        deliveryJob.trackOrderMap = trackOrderMap;
         deliveryJob.titleLayer = titleLayer;
         deliveryJob.textEntries = deliveryJob.textEntries.filter((entry) => !titleLayer.clipIds.has(entry.clip?.id));
     }

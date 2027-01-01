@@ -189,16 +189,17 @@ export const isTransientFailure = (error?: string): boolean => {
 };
 
 /** One line on what to do next, for the notice when a batch pauses by itself. */
-export const suggestNextStep = (error?: string): string => {
+export const suggestNextStep = (error?: string, kind?: string): string => {
+  const media = kind === 'image' ? 'image' : kind === 'audio' ? 'audio' : 'video';
   const text = String(error || '');
   if (/polling limit|in progress\. Wait for one/i.test(text)) return explainFailure(text).nextStep;
-  if (/timed? ?out|timeout|ETIMEDOUT/i.test(text)) return 'Timeouts usually mean the video server is busy or stuck. Check that it is running and not overloaded, then Resume. If it is just slow, raise "Request timeout" under Settings > Custom video, or switch to another video model.';
-  if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return 'The video server could not be reached. Start it or check its address in Settings, then Resume.';
-  if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return 'The provider is limiting requests. Wait a while and Resume, or switch to another video model.';
+  if (/timed? ?out|timeout|ETIMEDOUT/i.test(text)) return `Timeouts usually mean the ${media} server is busy or stuck. Check that it is running and not overloaded, then Resume.${media === 'video' ? ' If it is just slow, raise "Request timeout" under Settings > Custom video, or switch to another video model.' : ` Or switch to another ${media} model.`}`;
+  if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return `The ${media} server could not be reached. Start it or check its address in Settings, then Resume.`;
+  if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return `The provider is limiting requests. Wait a while and Resume, or switch to another ${media} model.`;
   if (/\b(401|403)\b|PERMISSION_DENIED|API key/i.test(text)) return 'The provider refused the key. Check it in Settings, then Resume.';
   const failure = classifyFailure(text);
   if (failure.kind === 'quota-exhausted' || failure.kind === 'content-policy' || failure.kind === 'bad-request') return `${failure.summary} ${failure.nextStep}`;
-  return 'Open the failed list for the reason on each shot. Fix the cause and Resume, or switch to another video model.';
+  return `Open the failed list for the reason on each shot. Fix the cause and Resume, or switch to another ${media} model.`;
 };
 
 export const estimateBatchEtaMs = (durationsMs: number[], itemsLeft: number, parallel: number): number | null => {

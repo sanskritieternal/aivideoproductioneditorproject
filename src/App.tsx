@@ -29,7 +29,7 @@ import { resolveSourceEditTrack } from './workspaces/cut-pro/sourceEditTrack';
 import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
 import { sourceSeconds } from './services/clipLength';
 import { dragStepKey } from './services/dragStep';
-import { remapLinkedShotNumbers, remapReviewShotLinks, remapPrevisShotNumbers, shotNumberChanges } from './services/shotLinks';
+import { remapLinkedShotNumbers, remapReviewShotLinks, remapPrevisShotNumbers, shotNumberChanges, consumeSkipExtraAssetRemap } from './services/shotLinks';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
 import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
@@ -236,6 +236,7 @@ import {
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { bakeFxForExport, clipsNeedingBake } from './fx/bake';
+import { bakeTitlesForExport } from './fx/titleBake';
 import { bindSessionMediaForExport } from './services/exportSessionMedia';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
@@ -1190,6 +1191,7 @@ function App() {
     useEffect(() => {
         const before = shotsForLinksRef.current;
         shotsForLinksRef.current = shotPrompts;
+        const skipExtra = consumeSkipExtraAssetRemap();
         const changes = shotNumberChanges(before, shotPrompts);
         if (changes.size === 0) return;
         setReviewData((previous) => remapReviewShotLinks(previous, changes));
@@ -1197,10 +1199,12 @@ function App() {
         setSetDesignState((previous) => remapLinkedShotNumbers(previous, changes));
         setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
         setPrevisState((previous) => remapPrevisShotNumbers(previous, changes));
-        amendStoryBible((previous) => {
-            const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
-            return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
-        });
+        if (!skipExtra) {
+            amendStoryBible((previous) => {
+                const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
+                return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
+            });
+        }
     }, [shotPrompts]);
     // Scene Map (Kameraplan) ↔ project state for UI and MCP tools (scene_map_*).
     useSceneMapBridge({
@@ -5521,9 +5525,19 @@ ${recoveredPath}`, {
         if (canRenderDraft && projectPath) {
             try {
                 const filename = `agent-review-${Date.now()}.mp4`;
-                // The review hears and sees what an export would: effects baked in, sound mixed (E-004).
+                // The review hears and sees what an export would: effects baked in, drawn titles, sound mixed (E-004, APP-1215).
                 let draftProject = await bindSessionMediaForExport(projectPath, { timelineClips, timelineTracks, mediaItems }, collectMediaIntoProject);
                 if (clipsNeedingBake(draftProject).length > 0) draftProject = await bakeFxForExport(draftProject, { folderPath: projectPath, fps: 24 });
+                const draftEnd = Math.max(0.1, ...timelineClips.map((clip) => clip.end));
+                draftProject = await bakeTitlesForExport(draftProject, {
+                    folderPath: projectPath,
+                    monitor: { timelineClips, timelineTracks, mediaItems },
+                    from: 0,
+                    to: draftEnd,
+                    fps: 24,
+                    width: 1280,
+                    height: 720,
+                });
                 const renderResult = await window.electron.project.exportVideo({
                     folderPath: projectPath,
                     project: draftProject,

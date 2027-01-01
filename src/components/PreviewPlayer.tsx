@@ -35,6 +35,8 @@ interface PreviewPlayerProps {
     showControls?: boolean;
     /** Show the open project's brand kit logos over the frame, as the export will burn them in. */
     showBrandKit?: boolean;
+    /** Hide on-canvas title-safe guides (used when recording or snapshotting the canvas; APP-1215). */
+    hideGuides?: boolean;
 }
 
 
@@ -66,6 +68,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     aspectStyle,
     showControls = true,
     showBrandKit = true,
+    hideGuides = false,
 }, ref) => {
     const brandKit = useActiveBrandKit();
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -311,6 +314,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             fxMaxDimension: fxMaxDimensionRef.current,
             scratch: scratchRef.current,
             skipPicture: fromCache,
+            hideGuides,
         });
     };
 

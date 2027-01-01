@@ -37,8 +37,8 @@ test('saturation 0, brightness 0, a look at 0 % and an effect at 0 % are exporte
   const grey = await centre({ saturate: 0 });
   assert.ok(spread(grey) < 12, `saturation 0 is black and white: ${grey}`);
   const dark = await centre({ brightness: 0 });
-  // FFmpeg's eq moves the light only, so a strong colour stays a little: darker than half is what tells it was not read as 100.
-  assert.ok(Math.max(...dark) < Math.max(...plain) / 2, `brightness 0 darkens: ${dark} against ${plain}`);
+  // brightness 0 matches CSS filter: brightness(0): pure black (APP-1215).
+  assert.ok(dark.every((v) => v <= 8), `brightness 0 is pure black: ${dark} against ${plain}`);
   const noLook = await centre({ lut: 'bleach-bypass', lutIntensity: 0 });
   assert.ok(near(noLook, plain), `look at 0 % changes nothing: ${noLook} against ${plain}`);
   const noEffect = await centre(undefined, [{ id: 'e', effect: 'Grayscale', intensity: 0, enabled: true }]);

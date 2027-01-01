@@ -266,21 +266,22 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           const readableReason = reason ? readableProviderError(reason).message : '';
           const retried = current.retries ? ` after ${current.retries} ${current.retries === 1 ? 'retry' : 'retries'}` : '';
           const failedIds = next.failed.map((failure) => failure.id);
-          notify(`${current.title} paused: ${next.pauseReason}${retried ? ` (tried again${retried})` : ''}${names ? ` Failed: ${names}.` : ''}${readableReason ? ` Reason: ${readableReason}` : ''}\nNext step: ${suggestNextStep(reason || next.pauseReason)}\nOpen "${next.failed.length} failed" on the page for the full list.`, {
+          const actions = [
+            { label: 'Resume, skip failed', onSelect: () => target.run?.resume() },
+            ...(failedIds.length > 0 ? [{
+              label: `Retry only the ${failedIds.length} failed`,
+              onSelect: () => {
+                // Ends this batch (what is done is kept) and films just the failed items again.
+                target.run?.stop();
+                setTimeout(() => { void startRef.current('failed', { failedIds }); }, 0);
+              },
+            }] : []),
+          ];
+          notify(`${current.title} paused: ${next.pauseReason}${retried ? ` (tried again${retried})` : ''}${names ? ` Failed: ${names}.` : ''}${readableReason ? ` Reason: ${readableReason}` : ''}\nNext step: ${suggestNextStep(reason || next.pauseReason, current.kind)}\nOpen "${next.failed.length} failed" on the page for the full list.`, {
             tone: 'warning',
             sticky: true,
             key: `batch:${current.page}`,
-            actions: [
-              { label: 'Resume, skip failed', onSelect: () => target.run?.resume() },
-              {
-                label: `Retry only the ${failedIds.length} failed`,
-                onSelect: () => {
-                  // Ends this batch (what is done is kept) and films just the failed items again.
-                  target.run?.stop();
-                  setTimeout(() => { void startRef.current('failed', { failedIds }); }, 0);
-                },
-              },
-            ],
+            actions,
           });
         }
         announce();

@@ -31,3 +31,12 @@ test('a spoken line is not turned into lettering on the picture (audit F-0448)',
   assert.doesNotMatch(image('Close-up of Ravi at the door. DIALOGUE: Ravi says: "Come home, Amma."'), /only text shown/);
   assert.match(image('A shop front. The sign says "Open".'), /only text shown is exactly "Open"/);
 });
+
+test('a story sentence that mentions close-up stays in order before the next sentence (APP-1221)', () => {
+  const out = image('He waits, close-up of his hands. He says nothing.');
+  const waitsAt = out.indexOf('He waits, close-up of his hands');
+  const saysAt = out.indexOf('He says nothing');
+  assert.ok(waitsAt >= 0 && saysAt >= 0 && waitsAt < saysAt, out);
+  // A standalone camera directive is still classified as camera.
+  assert.match(image('A detective in rain. Close-up of his hands.'), /Close-up of his hands/);
+});

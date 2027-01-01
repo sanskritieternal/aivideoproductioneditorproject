@@ -309,6 +309,22 @@ test('a Word import puts the notes last and leaves out a contents page and Guten
   assert.match(script.notes.join(' '), /Left out as not part of the text: "Contents"\..*1 footnote was taken out/);
 });
 
+test('a PDF of notes keeps headings and indented lines apart without blank gaps (APP-1298)', () => {
+  const pages: PdfLine[][] = [[
+    { text: 'Lighting Notes', x: 72, y: 740, size: 11 },
+    { text: 'Cyan key from left window', x: 96, y: 726, size: 11 },
+    { text: 'Warm practical lamp behind desk', x: 96, y: 712, size: 11 },
+    { text: 'Camera Setup', x: 72, y: 698, size: 11 },
+    { text: '50mm anamorphic locked tripod', x: 96, y: 684, size: 11 },
+  ]];
+  const blocks = pdfPagesToBlocks(pages);
+  assert.ok(blocks.length >= 4, `expected headings and notes separated, got: ${JSON.stringify(blocks)}`);
+  assert.equal(blocks[0].text, 'Lighting Notes');
+  assert.match(blocks[1].text, /Cyan key from left window/);
+  assert.ok(blocks.some((b) => b.text === 'Camera Setup'));
+  assert.ok(blocks.some((b) => b.text === '50mm anamorphic locked tripod'));
+});
+
 test('a heading in capitals keeps its Roman numerals in capitals and leaves words that only look like one', () => {
   const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
   const titles = ['BOOK II.', 'BOOK XIV', 'CHAPTER C', 'XII. THE RETURN', 'THE MIX OF ALL', "I'M HERE AT LAST"];

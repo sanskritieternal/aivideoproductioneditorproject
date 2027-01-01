@@ -5,6 +5,7 @@ import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type
 import type { ImportRow } from '../services/projectSetup';
 import { notify } from '../services/appDialogs';
 import { requestProjectSnapshot, requestSaveSoon } from '../services/saveSoon';
+import { markPackageExtraAssetsApplied } from '../services/shotLinks';
 
 type Props = {
   storyBible: StoryBible;
@@ -86,6 +87,7 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
     // The saved project is kept as a version first, so an import can be undone with Restore Earlier Version.
     requestProjectSnapshot('before-import');
     const result = applyProjectPackage({ storyBible, references, shotPrompts, sceneWall: sceneWallState ?? null }, preview.pkg);
+    markPackageExtraAssetsApplied();
     setStoryBible(() => result.state.storyBible);
     setReferences(() => result.state.references);
     setShotPrompts(() => result.state.shotPrompts);

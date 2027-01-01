@@ -193,7 +193,10 @@ export const useBackgroundRuns = (app: BackgroundRunsApp) => {
       const key = `${run.runId}:${run.status}`;
       if (run.status !== 'needs-you' || told.has(key)) return;
       told.add(key);
-      notify(`A run in ${run.projectName || 'another project'} is waiting for you: ${run.waitingReason}`, { tone: 'warning', sticky: true });
+      // Use the real project name when known; never call the open project "another project" (APP-1315).
+      const isOpen = samePath(latest.current.projectPath, run.projectPath);
+      const where = run.projectName ? ` in ${run.projectName}` : isOpen ? ' in this project' : run.projectPath ? ' in another project' : '';
+      notify(`A run${where} is waiting for you: ${run.waitingReason}`, { tone: 'warning', sticky: true });
     });
     const sendLanes = () => api.setLanes({ image: getGenerationLanesFor('image'), video: getGenerationLanesFor('video') });
     sendLanes();

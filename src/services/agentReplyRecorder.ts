@@ -50,6 +50,8 @@ export const recordAgentReply = (turn: Turn, subscribe: (listener: (event: Local
   });
 
   return {
+    /** The id of the reply message created for this turn, if any text arrived. */
+    lastReplyId: () => replyId,
     /** A message of the turn's own, such as why it failed. */
     say: (text: string) => write((messages) => [...messages, newMessage(text)]),
     stop: () => { off(); recording.delete(contextId); },

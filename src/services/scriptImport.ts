@@ -448,7 +448,13 @@ export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
     page.forEach((line, index) => {
       const previous = index > 0 && page[index - 1].flow === line.flow ? page[index - 1] : null;
       const bigGap = previous ? previous.y - line.y > usual * 1.45 : false;
-      const indented = line.x - (line.margin ?? margin) > body * 0.8 && SENTENCE_END.test(paragraph.trim());
+      const lineIndent = line.x - (line.margin ?? margin);
+      const indented = lineIndent > body * 0.8 && SENTENCE_END.test(paragraph.trim());
+      // Outline / notes PDFs put short headings at the margin with indented notes underneath (no blank gap or period; APP-1298).
+      // Use the relative step between adjacent lines so a page with more indented lines than headings still detects the break.
+      const stepRight = previous ? line.x - previous.x : 0;
+      const noteIndent = Boolean(previous) && stepRight > body * 0.8 && previous!.text.length < 70;
+      const noteDedent = Boolean(previous) && stepRight < -body * 0.8 && line.text.length < 70 && !/^[a-z]/.test(line.text);
       // A row of a table is not joined to the lines around it.
       if (line.table) {
         push();
@@ -462,7 +468,7 @@ export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
         return;
       }
       // At the start of a page or column the paragraph goes on when the last one did not end a sentence; otherwise a gap or an indent starts a new one.
-      if (!previous ? (paragraph && SENTENCE_END.test(paragraph.trim()) && !/^[a-z]/.test(line.text)) : (bigGap || indented)) push();
+      if (!previous ? (paragraph && SENTENCE_END.test(paragraph.trim()) && !/^[a-z]/.test(line.text)) : (bigGap || indented || noteIndent || noteDedent)) push();
       paragraph = paragraph ? join(paragraph, line.text) : line.text;
     });
   }

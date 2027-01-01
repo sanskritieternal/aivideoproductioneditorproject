@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 52 |
+| Tracker rows (APP, GEN) | 39 |
 | Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1149 (listed at the end) |
+| Completed or closed tracker rows | 1162 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -36,20 +36,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into |
 | APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
-| APP-1214 | App | Bug | Import with renumbering may remap extra-asset shot links twice | Pending |  |
-| APP-1215 | App | Bug | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles | Pending |  |
-| APP-1221 | App | Bug | A story sentence that mentions "close-up" is moved after the other sentences for some models | Pending |  |
-| APP-1262 | App | Bug | Trimming the start of a clip on the Sound page does not move its keyframes with it | Pending |  |
-| APP-1286 | App | Bug | A project's counted spend is filed under the path as written, so the same folder written with / and with \\ gets two totals | Pending |  |
-| APP-1287 | App | Improvement | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other | Pending |  |
-| APP-1289 | App | Improvement | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens another project | Pending |  |
-| APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
-| APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
-| APP-1315 | App | Bug | The notice for a waiting run says "A run in another project" when the run has no project name, even when it is the open project | Pending |  |
-| APP-1316 | App | Bug | An agent is told "No new frame was produced" when the project is switched while a picture is being made, although the picture is saved in its own project, so i… | Pending |  |
-| APP-1317 | App | Bug | A paused storyboard picture run suggests switching the video model and offers "Retry only the 0 failed" | Pending |  |
-| APP-1319 | App | Bug | A Nodes result made while you were on another page is saved and linked, but its node shows no thumbnail on return | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -333,7 +320,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1149 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1162 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -663,11 +650,14 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1210 | Completed | Series choices do not reach the episode: format, folder, Setup boxes, carried looks, stages, final video ending |
 | APP-1211 | Completed | Script Generator: AI fill replaces a chosen look; a revised film puts media on the wrong shots |
 | APP-1212 | Completed | Typing changed under your hands: spaces and commas eaten, letters lost in boxes |
+| APP-1214 | Completed | Import with renumbering may remap extra-asset shot links twice |
+| APP-1215 | Completed | Titles still differ in two places: above clips on higher tracks; the AI review draft uses plain titles |
 | APP-1216 | Completed | A sentence with "without", "never", "close-up" or "says" was taken as a keep-out list, a shape hint or a banner and moved or dropped |
 | APP-1217 | Completed | The Storyboard prompt preview was not what was sent; own style, shot type and lighting presets sent nothing on the Images page |
 | APP-1218 | Completed | A refused request was sent again without references, shape, length or sound |
 | APP-1219 | Completed | Midjourney sent a softer prompt without asking; a two-word AI answer replaced the shot action as the motion prompt |
 | APP-122 | Completed | The format documents in docs/ did not describe what the importer reads today |
+| APP-1221 | Completed | A story sentence that mentions "close-up" is moved after the other sentences for some models |
 | APP-1222 | Completed | One failed status check or a time limit lost a paid job (VEO Studio, Sonilo, Sonauto, BytePlus, custom endpoints, MachGen, Higgsfield, LTX,… |
 | APP-1223 | Completed | A clip arriving after Stop waiting, a presenter video and finished character-swap parts were thrown away |
 | APP-1224 | Completed | Many paid buttons ignored the spending limit or did not count (Explainer, voice lines, ScriptFlow, Sound page, Create Images and Videos, re… |
@@ -712,6 +702,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-126 | Completed | The continuity sentence in the motion prompt is drawn onto a clip as garbled captions |
 | APP-1260 | Completed | Start over, batches and the agent drew a character without the pose, framing and clothes Generate asks for |
 | APP-1261 | Completed | Script reading, shot size words and stage camera words still have separate copies |
+| APP-1262 | Completed | Trimming the start of a clip on the Sound page does not move its keyframes with it |
 | APP-1263 | Completed | Gemini and local chats had no Stop, no step limit and lost the record of tools already run |
 | APP-1264 | Completed | Enter while the assistant worked started a second turn that overwrote messages |
 | APP-1265 | Completed | A picture attached for Claude Code, Codex or Gemini CLI was silently not sent |
@@ -737,7 +728,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1283 | Completed | Quitting while a run was working showed it as Finished after reopening, though its step never got an answer |
 | APP-1284 | Completed | A project's own spending limit (Setup, or a series' amount per episode) was not applied inside a background Autonomous run |
 | APP-1285 | Completed | A background run of a project whose shots have no internal id said the person had changed a shot they had not touched, and waited |
+| APP-1286 | Completed | A project's counted spend is filed under the path as written, so the same folder written with / and with \\ gets two totals |
+| APP-1287 | Completed | Word files are still read two ways, and the tables that guess a shot size or camera move from words still differ from each other |
 | APP-1288 | Completed | A Gemini or local assistant turn now goes on apart from the panel, waits while another project is open, and can be undone |
+| APP-1289 | Completed | Claude Code, Codex and Gemini CLI turns have no "Undo this turn", and nothing checked makes their tool calls wait when the person opens ano… |
 | APP-129 | Completed | Assemble rough cut says no shot has a filmed clip although 38 clips exist; Filming buttons say "send the clips to the Timeline first" witho… |
 | APP-1290 | Completed | A project has one moodboard: Project work and the Moodboard page read and write the same board; the old picture list is joined into it once… |
 | APP-1291 | Completed | Own picture styles (Images page) and saved looks (Project work, World) are one list; old styles are copied in once and the old store is kept |
@@ -745,7 +739,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1293 | Completed | App.tsx split, first part: the Projects list's add, delete, rename and duplicate actions moved to `src/hooks/useRecentProjects.ts`, behavio… |
 | APP-1294 | Completed | A Natron panel setup turned into a composition applied saturation after the grade, so colours differed from what the panel showed whenever… |
 | APP-1295 | Completed | Season run: pressing Stop while an episode's own run was waiting marked that episode Failed, and Resume skipped it |
+| APP-1296 | Completed | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished |
 | APP-1297 | Completed | Since the two PDF readers were joined (L-45), a short screenplay PDF with as many character names as speech lines lost its scene and charac… |
+| APP-1298 | Completed | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined… |
 | APP-130 | Completed | Prop pictures with VEO Studio break "plain background, only this object": room behind a lamp, a second object, a pasted rectangle |
 | APP-1300 | Completed | Plan 110 stage 1: before the newer Set Design tabs first save a set, project.json is copied to history/replaced, and unknown fields on the… |
 | APP-1301 | Completed | Plan 110 stage 2: the newer Set Design World tab has the sun, procedural sky, render quality, exposure, render presets and HDRI import and… |
@@ -762,7 +758,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1312 | Completed | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous… |
 | APP-1313 | Completed | With a spending limit set, a model on your own endpoint was counted at a listed model's price when its id contained that name (for example… |
 | APP-1314 | Completed | Node Space lost a change made less than 0.3 s before leaving the page |
+| APP-1315 | Completed | The notice for a waiting run says "A run in another project" when the run has no project name, even when it is the open project |
+| APP-1316 | Completed | An agent is told "No new frame was produced" when the project is switched while a picture is being made, although the picture is saved in i… |
+| APP-1317 | Completed | A paused storyboard picture run suggests switching the video model and offers "Retry only the 0 failed" |
 | APP-1318 | Completed | Adding a very large video from the Library, or saving such a project under a new folder, crashed the editor window: the save read the whole… |
+| APP-1319 | Completed | A Nodes result made while you were on another page is saved and linked, but its node shows no thumbnail on return |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |

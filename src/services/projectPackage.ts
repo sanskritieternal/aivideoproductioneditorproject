@@ -1011,7 +1011,27 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     sceneWall = { ...(sceneWall || { scenes: [] }), reels } as SceneWallState;
   }
 
-  // Extra deliverables
+  // Extra deliverables: remap pre-existing links if this import renumbered shots, before merging package links that already use the new numbers (APP-1214).
+  if (state.shotPrompts.length && shotPrompts.length && storyBible.extraAssets) {
+    const nowById = new Map<string, number>();
+    for (const shot of shotPrompts) if (shot.shotId) nowById.set(shot.shotId, shot.shot);
+    const shotChanges = new Map<number, number>();
+    for (const shot of state.shotPrompts) {
+      if (!shot.shotId) continue;
+      const now = nowById.get(shot.shotId);
+      if (now !== undefined && now !== shot.shot) shotChanges.set(shot.shot, now);
+    }
+    if (shotChanges.size > 0 && Array.isArray(storyBible.extraAssets.assets)) {
+      storyBible.extraAssets = {
+        ...storyBible.extraAssets,
+        assets: storyBible.extraAssets.assets.map((entry) => {
+          if (!Array.isArray(entry.linkedShotNumbers)) return entry;
+          const mapped = entry.linkedShotNumbers.map((num) => (shotChanges.has(num) ? shotChanges.get(num)! : num));
+          return mapped.some((num, idx) => num !== entry.linkedShotNumbers![idx]) ? { ...entry, linkedShotNumbers: mapped } : entry;
+        }),
+      };
+    }
+  }
   if (pkg.extraAssets.length) {
     const assets = [...(storyBible.extraAssets?.assets || [])];
     for (const asset of pkg.extraAssets) {

@@ -74,3 +74,13 @@ export const remapPrevisShotNumbers = <T extends { scenes?: Array<{ shots: Array
 /** Picks the shot a job was started for, by its fixed id: its number moves when a shot is inserted meanwhile (audit F-0290). */
 export const sameShot = (target: Pick<ShotPrompt, 'shotId'> | undefined, shotNumber: number) => (shot: Pick<ShotPrompt, 'shot' | 'shotId'>): boolean =>
   (target?.shotId ? shot.shotId === target.shotId : shot.shot === shotNumber);
+
+// When a script package import applies renumbered shots and extraAssets together, applyProjectPackage already remaps
+// pre-existing extraAssets before merging the package's own (new-numbered) links, so App.tsx must not remap them twice (APP-1214).
+let skipExtraAssetRemapOnce = false;
+export const markPackageExtraAssetsApplied = (): void => { skipExtraAssetRemapOnce = true; };
+export const consumeSkipExtraAssetRemap = (): boolean => {
+  const skip = skipExtraAssetRemapOnce;
+  skipExtraAssetRemapOnce = false;
+  return skip;
+};

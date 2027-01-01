@@ -624,3 +624,38 @@ Hair & Makeup:
   const bare = summarizeProjectPackage(parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\n' }]));
   assert.deepEqual([bare.musicCues, bare.sfxCues, bare.plannedTransitions, bare.moodboardNotes], [0, 0, 0, 0]);
 });
+
+test('importing a package that renumbers shots remaps existing extraAsset links once and preserves package links (APP-1214)', () => {
+  const existing = emptyState();
+  existing.shotPrompts = [
+    { shot: 1, shotId: 'id-a', prompt: 'a red kite', description: '', characters: [], environment: null, sceneSlugline: 'EXT. ROOF - DAY', sceneShotNumber: 1 } as never,
+    { shot: 2, shotId: 'id-b', prompt: 'a blue door', description: '', characters: [], environment: null, sceneSlugline: 'INT. HALL - DAY', sceneShotNumber: 1 } as never,
+  ];
+  existing.storyBible = {
+    ...existing.storyBible,
+    extraAssets: {
+      assets: [
+        { id: 'ex-old', category: 'thumbnail', name: 'Old Thumb', imageUrl: null, createdAt: '2026-01-01', linkedShotNumbers: [1] } as never,
+      ],
+    },
+  };
+  const shotsMd = [
+    '### Shot 1\n\nshot: 1\nsceneSlugline: EXT. STREET - DAY\nsceneShotNumber: 1\nprompt: a wet street\n',
+    '### Shot 2\n\nshot: 2\nsceneSlugline: EXT. ROOF - DAY\nsceneShotNumber: 1\nprompt: a red kite\n',
+    '### Shot 3\n\nshot: 3\nsceneSlugline: INT. HALL - DAY\nsceneShotNumber: 1\nprompt: a blue door\n',
+  ].join('\n');
+  const bibleMd = `# Production Bible — T
+
+## 15. Marketing / extra deliverables
+
+| \`category\` | \`name\` | \`linkedConceptIds\` | \`linkedShotNumbers\` | \`linkedScriptExcerpt\` | \`aspectRatio\` |
+|---|---|---|---|---|---|
+| poster | New Poster | | 2 | | 16:9 |
+`;
+  const pkg = parseProjectPackage([{ name: '3_Production_Bible.md', text: bibleMd }, { name: '5_Shots.md', text: shotsMd }]);
+  const result = applyProjectPackage(existing, pkg, { now: () => 1000 });
+  const oldThumb = result.state.storyBible.extraAssets!.assets.find((entry) => entry.name === 'Old Thumb')!;
+  const newPoster = result.state.storyBible.extraAssets!.assets.find((entry) => entry.name === 'New Poster')!;
+  assert.deepEqual(oldThumb.linkedShotNumbers, [2], 'existing link follows shot id-a from 1 -> 2');
+  assert.deepEqual(newPoster.linkedShotNumbers, [2], 'package link stays at its new shot number 2');
+});

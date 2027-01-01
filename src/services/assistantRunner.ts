@@ -16,10 +16,12 @@ export type AssistantHost = {
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Turn = { stop: boolean; waiting: boolean };
-type Step = { before: ProjectParts; after: ProjectParts };
+export type AssistantTurnStep = { before: ProjectParts; after: ProjectParts };
+type Step = AssistantTurnStep;
 
 let host: AssistantHost | null = null;
 export const setAssistantHost = (next: AssistantHost | null) => { host = next; };
+export const getAssistantHost = (): AssistantHost | null => host;
 
 const turns = new Map<string, Turn>();
 /** What each finished turn changed, by the id of its last reply. Kept until the app closes. */
@@ -105,6 +107,12 @@ export const runAssistantTurn = async (options: {
 };
 
 export const canUndoTurn = (messageId: string): boolean => undos.has(messageId);
+/** Records steps from a local CLI agent turn (Claude Code, Codex, Gemini CLI) so "Undo this turn" works the same way (APP-1289). */
+export const registerAssistantTurnUndo = (messageId: string | null | undefined, projectId: string, steps: Step[]): void => {
+  if (!messageId || !steps.length) return;
+  undos.set(messageId, { projectId, steps: [...steps] });
+  changed();
+};
 
 /** Puts back what the turn changed, newest step first. What the person changed since stays. */
 export const undoAssistantTurn = async (messageId: string): Promise<{ ok: boolean; message?: string }> => {

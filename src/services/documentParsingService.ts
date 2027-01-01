@@ -1,7 +1,7 @@
 import mammoth from 'mammoth/mammoth.browser';
 import * as XLSX from '@e965/xlsx';
 import { parsePdfScript } from './pdfParsingService';
-import { chaptersToText, importedFromEpub, readEpub } from './scriptImport';
+import { chaptersToText, importedFromEpub, importedFromHtml, readEpub } from './scriptImport';
 
 const readFileAsText = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -26,8 +26,10 @@ const getFileExtension = (name: string) => {
 
 const parseDocx = async (file: File) => {
     const arrayBuffer = await readFileAsArrayBuffer(file);
-    const result = await mammoth.extractRawText({ arrayBuffer });
-    return (result.value || '').trim();
+    // Same Word reading path as Script Flow and Voice (scriptFileImport.ts; APP-1287).
+    const result = await mammoth.convertToHtml({ arrayBuffer });
+    const script = importedFromHtml(file.name, 'docx', result.value || '');
+    return chaptersToText(script.chapters).trim();
 };
 
 const parseSpreadsheet = async (file: File, extension: string) => {

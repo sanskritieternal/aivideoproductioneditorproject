@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runAssistantTurn, setAssistantHost, stopAssistantTurn, assistantTurn, canUndoTurn, undoAssistantTurn } from './assistantRunner.ts';
+import { runAssistantTurn, setAssistantHost, stopAssistantTurn, assistantTurn, canUndoTurn, undoAssistantTurn, registerAssistantTurnUndo } from './assistantRunner.ts';
 import { createAssistantThread, createEmptyAssistantStore, ensureAssistantProject, loadAssistantConversationStore, saveAssistantConversationStore } from './assistantConversations.ts';
 
 const makeStore = () => { const data = new Map<string, string>(); return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } }; };
@@ -110,4 +110,18 @@ test('Undo is refused from another project, leaves the spend ledger alone and is
   const idle = custom({ tools: { look: () => ({ success: true }) }, answers: [() => ({ text: '', calls: [{ name: 'look' }] }), () => ({ text: 'Seen.' })] });
   await idle.start();
   assert.equal(canUndoTurn(idle.messages().at(-1)!.id!), false);
+});
+
+test('local CLI agent turns registered via registerAssistantTurnUndo can be undone safely (APP-1289)', async () => {
+  const before: any = { shotPrompts: [{ shotId: 's1', shot: 1, description: 'before' }] };
+  const after: any = { shotPrompts: [{ shotId: 's1', shot: 1, description: 'after' }] };
+  registerAssistantTurnUndo('cli-msg-1', 'proj-cli', [{ before, after }]);
+  assert.equal(canUndoTurn('cli-msg-1'), true);
+  setAssistantHost({ projectId: 'other-proj', tools: {}, parts: () => after, replaceParts: () => assert.fail('wrong project') });
+  assert.equal((await undoAssistantTurn('cli-msg-1')).ok, false);
+  let restored: any = null;
+  setAssistantHost({ projectId: 'proj-cli', tools: {}, parts: () => after, replaceParts: (next) => { restored = next; } });
+  assert.equal((await undoAssistantTurn('cli-msg-1')).ok, true);
+  assert.equal(restored.shotPrompts[0].description, 'before');
+  assert.equal(canUndoTurn('cli-msg-1'), false);
 });

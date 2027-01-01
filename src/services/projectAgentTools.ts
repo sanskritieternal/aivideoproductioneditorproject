@@ -2377,6 +2377,8 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         const limit = checkSpend({ runItems: submitted });
         if (!limit.ok) { results.push({ shot, ok: false, error: limit.reason }); continue; }
         submitted += 1;
+        const originProjectPath = ctx.getState().projectPath;
+        const originShotId = before.shotId;
         try {
           const bindings = await ctx.automation('storyboard');
           const { detail } = await withTimeout(
@@ -2384,8 +2386,17 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
             SHOT_IMAGE_TIMEOUT_MS,
             `Timed out after ${SHOT_IMAGE_TIMEOUT_MS / 60000} minutes waiting for the image provider on shot ${shot}. It may still finish in the background; check the shot or retry it on its own.`,
           );
-          const newFrame = await waitForNewFrame(() => ctx.getState().shotPrompts.find((entry) => entry.shot === shot)?.imageUrl, before.imageUrl, ctx.settle);
-          const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
+          // If the user switched projects mid-generation, the frame was saved into its origin project (APP-1316).
+          if (ctx.getState().projectPath !== originProjectPath) {
+            results.push({ shot, ok: true, savedInOriginProject: true, model: imageModelLabel, detail, note: 'The open project was switched while this frame was being made, so it was saved in its original project. Do not regenerate it just because it is not on screen.' });
+            continue;
+          }
+          const findCurrentShot = () => {
+            const list = ctx.getState().shotPrompts;
+            return (originShotId ? list.find((entry) => entry.shotId === originShotId) : undefined) || list.find((entry) => entry.shot === shot);
+          };
+          const newFrame = await waitForNewFrame(() => findCurrentShot()?.imageUrl, before.imageUrl, ctx.settle);
+          const after = findCurrentShot();
           const changed = Boolean(newFrame);
           results.push(changed
             ? { shot, ok: true, model: imageModelLabel, detail, imageUrl: describeMediaUrl(after?.imageUrl) }

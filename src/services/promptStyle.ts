@@ -129,6 +129,13 @@ const FRAMING_WORDS = /^(?:aspect|ratio|widescreen|vertical|portrait|landscape|f
 /** Only about the shape of the frame, so it can be left out when the app sets the shape itself (audit F-0449). */
 const isFramingOnly = (clause: string): boolean => stripTerminal(clause).split(/[^\p{L}\p{N}.:-]+/u).filter((word) => word && !FRAMING_WORDS.test(stripTerminal(word))).length <= 2;
 
+// A story sentence with a camera term embedded after a comma ("He waits, close-up of his hands.") must stay in story order
+// rather than being moved behind later subject sentences (APP-1221).
+const CAMERA_LEAD_RX = /^\s*(?:(?:a|an|the|slow|fast|tight|wide|gentle|subtle|steady|static|locked|smooth|low|high|extreme|medium|cinematic|intimate|sweeping|handheld|aerial|macro|establishing)\s+)*(?:camera|shot|close-?up|wide|medium|establishing|over-the-shoulder|ots|pov|dolly|push[- ]in|pull[- ]out|pan(?:s|ning)?|tilt|track(?:ing|s)?|crane|handheld|steadicam|gimbal|zoom|orbit|rack focus|depth of field|bokeh|\d{2,3}\s?mm|f\/\d|lens|anamorphic|dutch|bird'?s[- ]eye|top[- ]down|eye level|framing|frame|composition|rule of thirds|centered)\b/i;
+const EMBEDDED_CAMERA_RX = /,\s*[^,]*\b(?:close-?up|wide|medium|over-the-shoulder|ots|pov|dolly|push[- ]in|pull[- ]out|pan(?:s|ning)?|tilt|track(?:ing|s)?|crane|zoom|rack focus)\b/i;
+const isCameraDirective = (text: string, words: number): boolean =>
+  RX.camera.test(text) && words <= 28 && (CAMERA_LEAD_RX.test(text) || !EMBEDDED_CAMERA_RX.test(text));
+
 export const classifyChunk = (chunk: string): PromptSlot => {
   const text = chunk.trim();
   if (!text) return 'subject';
@@ -141,7 +148,7 @@ export const classifyChunk = (chunk: string): PromptSlot => {
   if (RX.aspect.test(text) && stripTerminal(text).split(/\s*[,;]\s*/).filter((clause) => RX.aspect.test(clause)).some(isFramingOnly)) return 'aspect';
   // Camera beats lighting beats style when a sentence mixes them; subject sentences rarely contain these terms alone.
   const words = text.split(/\s+/).length;
-  if (RX.camera.test(text) && words <= 28) return 'camera';
+  if (isCameraDirective(text, words)) return 'camera';
   if (RX.lighting.test(text) && words <= 22) return 'lighting';
   if (RX.style.test(text) && words <= 22) return 'style';
   return 'subject';

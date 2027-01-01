@@ -102,6 +102,7 @@ const ExportViewer: React.FC<ExportViewerProps> = (props) => {
                             aspectClassName=""
                             aspectStyle={{ border: 'none', borderRadius: 0 }}
                             showControls={false}
+                            hideGuides={recording}
                         />
                         {effects?.timecode.enabled ? (
                             <span className="xp-viewer__burn" style={burnStyle(effects.timecode.position, effects.timecode.sizePercent, box.height)}>{formatTimecode(time, fps)}</span>

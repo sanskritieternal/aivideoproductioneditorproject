@@ -110,23 +110,42 @@ export const seedSessionSpend = (spent: { items: number; cost: number }) => { se
 
 const money = (value: number) => (Math.round(value * 100) / 100).toString();
 
+/** One key for a project folder regardless of slash style, trailing slash or letter case (APP-1286). */
+export const normalizeSpendPath = (path: string | null | undefined): string =>
+  String(path || '').trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+
 /** The open project: its own limit (Setup, or the series it came from) counts what was spent on it, across restarts (audit F-0075). */
 let openProject = '';
-export const setSpendProject = (path: string | null | undefined) => { openProject = String(path || '').trim().toLowerCase(); };
+export const setSpendProject = (path: string | null | undefined) => { openProject = normalizeSpendPath(path); };
 const projectSpentKey = (project: string) => `studio_spend_project_v1:${project}`;
+const legacyBackslashKey = (project: string) => project.replace(/\//g, '\\');
+const readStoredProjectSpent = (key: string, store: Store | null): number => {
+  const current = clean(store?.getItem(projectSpentKey(key)));
+  const legacyKey = legacyBackslashKey(key);
+  const legacy = legacyKey !== key ? clean(store?.getItem(projectSpentKey(legacyKey))) : 0;
+  return current + legacy;
+};
 /** A background run window holds its project's total in memory, from the editor's figure; only the editor saves it. */
 let seeded: { path: string; spent: number } | null = null;
-export const seedProjectSpend = (path: string | null, spent = 0) => { seeded = path ? { path: path.trim().toLowerCase(), spent: clean(spent) } : null; };
+export const seedProjectSpend = (path: string | null, spent = 0) => { seeded = path ? { path: normalizeSpendPath(path), spent: clean(spent) } : null; };
 export const projectSpent = (path: string, store: Store | null = defaultStore()): number => {
-  const key = path.trim().toLowerCase();
-  return seeded?.path === key ? seeded.spent : clean(store?.getItem(projectSpentKey(key)));
+  const key = normalizeSpendPath(path);
+  return seeded?.path === key ? seeded.spent : readStoredProjectSpent(key, store);
 };
 /** Read straight from the Project work prefs (PROJECT_HUB_UI_PREFS_KEY), where Setup and "Send" from a series keep it. */
 const projectLimit = (store: Store | null, project: string = openProject): number => {
-  if (!project) return 0;
-  try { return clean(JSON.parse(store?.getItem('project_hub_ui_prefs_v1') || '{}')?.[project]?.setup?.spendLimit); } catch { return 0; }
+  const target = normalizeSpendPath(project);
+  if (!target) return 0;
+  try {
+    const prefs = JSON.parse(store?.getItem('project_hub_ui_prefs_v1') || '{}') as Record<string, { setup?: { spendLimit?: unknown } }>;
+    if (prefs?.[target]?.setup?.spendLimit !== undefined) return clean(prefs[target].setup?.spendLimit);
+    for (const [rawKey, entry] of Object.entries(prefs || {})) {
+      if (normalizeSpendPath(rawKey) === target) return clean(entry?.setup?.spendLimit);
+    }
+    return 0;
+  } catch { return 0; }
 };
-const ownerOf = (request: { project?: string }) => (request.project ? request.project.trim().toLowerCase() : openProject);
+const ownerOf = (request: { project?: string }) => (request.project ? normalizeSpendPath(request.project) : openProject);
 
 /** The money a season run has left (audit F-0006); null when no run holds a limit. */
 let run: { left: number } | null = null;
@@ -184,7 +203,15 @@ export const recordSpend = (request: Pick<Request, 'items' | 'provider' | 'proje
   if (run) run.left = Math.max(0, run.left - price * items);
   const owner = ownerOf(request);
   if (owner && seeded && seeded.path === owner) seeded.spent += price * items;
-  else if (owner) try { store?.setItem(projectSpentKey(owner), String(projectSpent(owner, store) + price * items)); } catch { /* storage full */ }
+  else if (owner) try {
+    const next = projectSpent(owner, store) + price * items;
+    store?.setItem(projectSpentKey(owner), String(next));
+    const legacyKey = legacyBackslashKey(owner);
+    if (legacyKey !== owner) {
+      if (store?.removeItem) store.removeItem(projectSpentKey(legacyKey));
+      else store?.setItem(projectSpentKey(legacyKey), '0');
+    }
+  } catch { /* storage full */ }
 };
 
 export const describeSpendStatus = (store: Store | null = defaultStore()) => {

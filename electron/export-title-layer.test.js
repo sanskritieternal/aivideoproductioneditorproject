@@ -52,6 +52,43 @@ test('a title layer moves over the picture frame by frame and replaces the plain
   }
 });
 
+test('a clip on a higher track covers a drawn title on a lower track (APP-1215)', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-titles-order-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'media'));
+    fs.mkdirSync(path.join(dir, 'renders', 'fx'), { recursive: true });
+    run(['-f', 'lavfi', '-i', `color=c=blue:s=${W}x${H}:r=25:d=1`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', path.join(dir, 'media', 'blue.mp4')]);
+    run(['-f', 'lavfi', '-i', `color=c=red:s=${W}x${H}:r=25:d=1`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', path.join(dir, 'media', 'red.mp4')]);
+    const titlePic = path.join(dir, 'renders', 'fx', 'white.png');
+    run(['-f', 'lavfi', '-i', `color=c=white:s=${W}x${H}:d=1`, '-frames:v', '1', titlePic]);
+    const titleLayer = { startFrame: 0, fps: 25, images: [titlePic], runs: [[0, 25]], clipIds: ['t2'] };
+    const output = await renderTimeline(dir, {
+      mediaItems: [
+        { id: 'blue', name: 'blue', type: 'video', url: '', path: 'media/blue.mp4' },
+        { id: 'title', name: 'title', type: 'image', url: '' },
+        { id: 'red', name: 'red', type: 'video', url: '', path: 'media/red.mp4' },
+      ],
+      timelineTracks: [
+        { id: 'v1', type: 'video', name: 'V1' },
+        { id: 'v2', type: 'video', name: 'V2' },
+        { id: 'v3', type: 'video', name: 'V3' },
+      ],
+      timelineClips: [
+        { id: 'b1', mediaId: 'blue', trackId: 'v1', start: 0, end: 1, duration: 1, speed: 1, sourceIn: 0, sourceOut: 1 },
+        { id: 't2', mediaId: 'title', trackId: 'v2', start: 0, end: 1, duration: 1, speed: 1, sourceIn: 0, sourceOut: 1, textConfig: { content: 'Hidden', fontSize: 32 } },
+        { id: 'r3', mediaId: 'red', trackId: 'v3', start: 0, end: 1, duration: 1, speed: 1, sourceIn: 0, sourceOut: 1 },
+      ],
+      titleLayer,
+    }, { width: W, height: H, fps: 25, bitrateKbps: 2000, gpuAcceleration: 'off', videoCodec: 'h264', container: 'mp4', bitDepth: 8, colorProfile: 'rec709', filename: 'out.mp4', delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
+    const raw = spawnSync(ffmpegStatic, ['-v', 'error', '-ss', '0.4', '-i', output, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 20 * 1024 * 1024 }).stdout;
+    const at = ((H / 2) * W + W / 2) * 3;
+    const rgb = [raw[at], raw[at + 1], raw[at + 2]];
+    assert.ok(rgb[0] > 180 && rgb[1] < 60 && rgb[2] < 60, `red V3 clip covers white V2 title: ${rgb}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a layer that names a file outside the bake folder is refused', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-titles-'));
   try {

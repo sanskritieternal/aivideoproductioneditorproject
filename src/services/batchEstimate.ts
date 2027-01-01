@@ -14,6 +14,7 @@ export type EstimateKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'up
 export type EstimateStore = {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
+  removeItem?: (key: string) => void;
 };
 
 const defaultStore = (): EstimateStore | null => {

@@ -1528,6 +1528,28 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     }
   }, [nodes, selectedNodeId]);
 
+  // Restore node thumbnails from linked media items (e.g. background results completed while on another page; APP-1319).
+  useEffect(() => {
+    setNodes((prev) => {
+      let changed = false;
+      const next = prev.map((node) => {
+        const linkedId = node.data.resultMediaId;
+        if (!linkedId || node.data.params?.previewUrl) return node;
+        const item = mediaItems.find((entry) => entry.id === linkedId);
+        if (!item?.url) return node;
+        changed = true;
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            params: { ...(node.data.params || {}), previewUrl: item.url, previewType: item.type },
+          },
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, [mediaItems, nodes.length, setNodes]);
+
   // A deleted node's result must not pass to a later node that gets the same id.
   useEffect(() => {
     setSessionResults((prev) => {

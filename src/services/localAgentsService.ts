@@ -1,4 +1,5 @@
 import { withAgentCall } from './agentCall.ts';
+import { getAssistantHost, registerAssistantTurnUndo, type AssistantTurnStep } from './assistantRunner.ts';
 import type { FunctionDeclaration } from '@google/genai';
 
 /**
@@ -171,6 +172,27 @@ const toJsonSchema = (schema: any): any => {
   return out;
 };
 
+// Active CLI agent turns (Claude Code, Codex, Gemini CLI): wait for their own project before executing tools,
+// and record before/after snapshots so "Undo this turn" works just like the built-in assistant (APP-1289).
+type ActiveCliTurn = { projectId: string; steps: AssistantTurnStep[]; ended: boolean };
+const activeCliTurns = new Map<string, ActiveCliTurn>();
+const clonePartsForUndo = (parts: ReturnType<NonNullable<ReturnType<typeof getAssistantHost>>['parts']>) => {
+  const { usageLedger: _spent, ...rest } = parts;
+  return JSON.parse(JSON.stringify(rest));
+};
+export const beginLocalAgentTurn = (contextId: string, projectId: string) => {
+  const turn: ActiveCliTurn = { projectId, steps: [], ended: false };
+  activeCliTurns.set(contextId, turn);
+  return {
+    finish: (lastReplyId: string | null | undefined) => {
+      turn.ended = true;
+      activeCliTurns.delete(contextId);
+      registerAssistantTurnUndo(lastReplyId, turn.projectId, turn.steps);
+    },
+  };
+};
+export const isLocalAgentTurnActive = (contextId: string): boolean => activeCliTurns.has(contextId);
+
 /**
  * Publish the assistant's tools to the local MCP server and serve calls from it.
  * Returns an unsubscribe function; call again whenever the tool set changes.
@@ -192,11 +214,34 @@ export const registerStudioTools = (
     if (!fn) { api.reply({ callId, error: `Unknown tool: ${name}` }); return; }
     // A call that reaches the page only after its caller was told it timed out is dropped.
     if (expiresAt && Date.now() >= expiresAt) { api.reply({ callId, error: `${name} was not run: the editor got to it after the caller had stopped waiting.` }); return; }
+    const cliTurn = contextId ? activeCliTurns.get(contextId) : undefined;
+    if (cliTurn) {
+      const deadline = expiresAt ? expiresAt - 250 : Date.now() + 120_000;
+      while (!cliTurn.ended && (!getAssistantHost() || getAssistantHost()!.projectId !== cliTurn.projectId)) {
+        if (Date.now() >= deadline) {
+          api.reply({ callId, error: `${name} was paused because another project is open. Reopen the conversation's project and try again.` });
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      if (cliTurn.ended) { api.reply({ callId, error: `${name} was not run: the agent turn has already ended.` }); return; }
+    }
+    const hostBefore = cliTurn ? getAssistantHost() : null;
+    const before = hostBefore && cliTurn && hostBefore.projectId === cliTurn.projectId ? clonePartsForUndo(hostBefore.parts()) : null;
     try {
       const result = await withAgentCall(() => fn(args || {}, { source: source || 'agent', contextId: contextId || undefined }));
       api.reply({ callId, result: result ?? { ok: true } });
     } catch (error) {
       api.reply({ callId, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      if (cliTurn && before) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const hostAfter = getAssistantHost();
+        if (hostAfter && hostAfter.projectId === cliTurn.projectId) {
+          const after = clonePartsForUndo(hostAfter.parts());
+          if (JSON.stringify(after) !== JSON.stringify(before)) cliTurn.steps.push({ before, after });
+        }
+      }
     }
   });
 };

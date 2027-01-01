@@ -24,6 +24,7 @@ import {
   listLocalAgents,
   onLocalAgentEvent,
   getPendingLocalAgentPermission,
+  beginLocalAgentTurn,
   promptLocalAgent,
   type LocalAgentEvent,
   type LocalAgentId,
@@ -450,12 +451,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setAgentActivity('Starting…');
     const outgoing = composeMessageWithDocuments(text, attached);
     agentTurnOwnedRef.current = true;
+    const cliTurn = beginLocalAgentTurn(assistantContextId, projectId);
     const recorder = recordAgentReply({ agent: agentChoice, projectId, threadId: activeThreadId, contextId: assistantContextId, storage: localStorage }, onLocalAgentEvent);
     try {
       await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${outgoing}\n\n<studio_context>\n${context}\n</studio_context>` : outgoing, contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
       recorder.say(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
+      cliTurn.finish(recorder.lastReplyId());
       recorder.stop();
       agentTurnOwnedRef.current = false;
       setIsLoading(false);

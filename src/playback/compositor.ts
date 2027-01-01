@@ -343,6 +343,8 @@ export type FrameEnv = {
      * rendered file: the sound is still live, the picture comes from the file.
      */
     skipPicture?: boolean;
+    /** Omit on-canvas title-safe guides (used when Fast browser export or PNG snapshot captures the canvas; APP-1215). */
+    hideGuides?: boolean;
     /** Told what auto contrast picked for each title drawn (the export's title bake reads it). */
     onTitleDrawn?: (clipId: string, contrast: TitleContrast) => void;
 };
@@ -925,7 +927,7 @@ export const drawFrame = (env: FrameEnv): void => {
         }
     });
 
-    if (hasActiveTextOverlay && !env.skipPicture) {
+    if (hasActiveTextOverlay && !env.skipPicture && !env.hideGuides) {
         drawTitleSafeGuides(ctx, canvas.width, canvas.height);
     }
 

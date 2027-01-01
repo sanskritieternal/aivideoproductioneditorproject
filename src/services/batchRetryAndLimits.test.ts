@@ -66,6 +66,10 @@ test('the next-step line fits the reason', () => {
   assert.match(suggestNextStep('connect ECONNREFUSED 127.0.0.1:8000'), /could not be reached/);
   assert.match(suggestNextStep('HTTP 429 quota'), /limiting requests/);
   assert.match(suggestNextStep('something odd'), /failed list/);
+  assert.match(suggestNextStep('something odd', 'image'), /image model/);
+  assert.doesNotMatch(suggestNextStep('something odd', 'image'), /video model/);
+  assert.match(suggestNextStep('HTTP 429 quota', 'image'), /image model/);
+  assert.match(suggestNextStep('connect ECONNREFUSED 127.0.0.1:8000', 'image'), /image server/);
 });
 
 test('a Gemini limit is recognised, announced as info, and pauses Gemini for the next shots', () => {

@@ -139,3 +139,19 @@ test('a background run window holds its project to the limit from the editor\'s 
   setSpendProject(null);
   assert.equal(projectSpent('/film', store), 0);
 });
+
+test('forward slashes, backslashes and trailing slashes share one project spend total and limit (APP-1286)', () => {
+  resetSessionSpend();
+  const store = makeStore();
+  setPricePerItem('pic', 2, store);
+  store.setItem('project_hub_ui_prefs_v1', JSON.stringify({ 'f:\\show\\ep1\\': { setup: { spendLimit: 5 } } }));
+  store.setItem('studio_spend_project_v1:f:\\show\\ep1', '2');
+  setSpendProject('F:/show/ep1/');
+  assert.equal(projectSpent('F:\\show\\ep1', store), 2);
+  assert.equal(projectSpent('f:/show/ep1/', store), 2);
+  recordSpend({ provider: 'pic' }, store);
+  assert.equal(projectSpent('F:\\show\\ep1', store), 4);
+  assert.equal(projectSpent('F:/show/ep1', store), 4);
+  assert.equal(checkSpend({ provider: 'pic', project: 'F:\\show\\ep1\\' }, store).limit, 'cost');
+  setSpendProject(null);
+});

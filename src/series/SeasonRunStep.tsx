@@ -73,7 +73,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (now && now.shotsTotal >= shots.length) return { cost: 0.06, ok: true, message: `${shots.length} shots made.` };
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    return { cost: 0.06, ok: false, message: 'The shots were made but the project did not save them in time. Press Resume to try again.' };
+    return { cost: 0.06, ok: false, message: 'The shots were made but the project did not save them in time. Fix it in the project, then start a new run with this episode ticked.' };
   };
 
   // Making a project opens it in the editor: the project the person had open is opened again straight after.
@@ -120,7 +120,7 @@ export const SeasonRunStep: React.FC<StepProps> = ({ series, change, actions, pr
       if (after) await change((entry) => changeEpisode(entry, episodeId, { cost: after }));
       sayRun(result && result.ok === false && counted.source !== 'read' ? 'The run stopped before it made anything, so no cost was counted.' : counted.note);
       // A run that stopped before making anything is not charged the planning number: only a cost that was read counts.
-      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it, then press Resume here.${counted.source === 'read' ? ` ${counted.note}` : ''}` };
+      if (result && result.ok === false) return { cost: counted.source === 'read' ? counted.cost : 0, ok: false, message: `The autonomous run stopped: ${result.message || 'it needs you.'} Fix it in the project, then start a new run with this episode ticked.${counted.source === 'read' ? ` ${counted.note}` : ''}` };
       return { cost: counted.cost, ok: true, message: `Made by the autonomous run. ${counted.note}` };
     }
     return { cost: 0, ok: true, message: 'Made by the autonomous run.' };

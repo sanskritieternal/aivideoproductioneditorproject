@@ -14,6 +14,7 @@
 
 import type { EditMode } from './model.ts';
 import { splitClipAt as cutClip } from '../edit-pro/editOps.ts';
+import { sliceKeyframes } from '../../fx/keyframes.ts';
 
 export type EditClip = {
   id: string;
@@ -25,6 +26,7 @@ export type EditClip = {
   speed: number;
   sourceIn?: number;
   sourceOut?: number;
+  keyframes?: Array<{ id: string; time: number; value?: number; easing?: string; property?: string; targetEffectId?: string }>;
 };
 
 export const MIN_CLIP_SEC = 0.04;
@@ -116,6 +118,12 @@ export const trimClip = <T extends EditClip>(
       delta = next.end - clip.end;
     } else {
       next = { ...clip, start: newStart, sourceIn: newSourceIn, sourceOut, duration: sourceOut - newSourceIn };
+    }
+    // Keep keyframes anchored to the same source frames when the clip's head moves (APP-1262).
+    if (clip.keyframes) {
+      const offset = newSourceIn - sourceIn;
+      if (offset > EPS) next.keyframes = sliceKeyframes(clip.keyframes, offset);
+      else if (offset < -EPS) next.keyframes = clip.keyframes.map((frame) => ({ ...frame, time: frame.time - offset }));
     }
   } else {
     const latest = clip.start + (maxSource - sourceIn) / speed;
