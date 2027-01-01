@@ -977,10 +977,24 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     const storageName = item.type === 'video' && item.sourceUrl && item.url !== item.sourceUrl
       ? `${item.name.replace(/\.[^/.]+$/, '') || item.name}.mp4`
       : item.name;
-    const path = await storeFile(item.url, item.name, (mime) => {
+    const mediaPath = (mime: string) => {
       const ext = resolveExtension(storageName, mime, item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png');
       return applyNamingTemplate(buildMediaPath(item, ext, i), tokens);
-    });
+    };
+    let path: string | null;
+    if (item.type !== 'image' && item.url.startsWith('file://')) {
+      // A clip or sound can be gigabytes, and reading one into the page crashes it (APP-1318): a file already in
+      // the project keeps its name, and one from elsewhere is copied by the desktop app.
+      path = relativePathInsideProject(folderPath, item.url) || null;
+      if (!path) {
+        const from = fileUrlToPath(item.url);
+        path = mediaPath(EXTENSION_MIME[getFileExtension(from) || ''] || '');
+        assets.push({ relativePath: path, copyFrom: from });
+      }
+      expected.set(path, item.name);
+    } else {
+      path = await storeFile(item.url, item.name, mediaPath);
+    }
     if (path) mediaPathByUrl.set(item.url, path);
     const { url, ...rest } = item;
     mediaItems.push({ ...rest, path: path ?? '' });

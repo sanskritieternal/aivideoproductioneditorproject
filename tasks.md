@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 51 |
+| Tracker rows (APP, GEN) | 52 |
 | Owner list (O-, L-) | 139 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1148 (listed at the end) |
+| Completed or closed tracker rows | 1149 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,6 +49,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1315 | App | Bug | The notice for a waiting run says "A run in another project" when the run has no project name, even when it is the open project | Pending |  |
 | APP-1316 | App | Bug | An agent is told "No new frame was produced" when the project is switched while a picture is being made, although the picture is saved in its own project, so i… | Pending |  |
 | APP-1317 | App | Bug | A paused storyboard picture run suggests switching the video model and offers "Retry only the 0 failed" | Pending |  |
+| APP-1319 | App | Bug | A Nodes result made while you were on another page is saved and linked, but its node shows no thumbnail on return | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -333,7 +334,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1148 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1149 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -762,6 +763,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1312 | Completed | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous… |
 | APP-1313 | Completed | With a spending limit set, a model on your own endpoint was counted at a listed model's price when its id contained that name (for example… |
 | APP-1314 | Completed | Node Space lost a change made less than 0.3 s before leaving the page |
+| APP-1318 | Completed | Adding a very large video from the Library, or saving such a project under a new folder, crashed the editor window: the save read the whole… |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |
