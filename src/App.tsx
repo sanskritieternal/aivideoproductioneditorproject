@@ -453,86 +453,19 @@ const buildDefaultSetDesignState = (): SetDesignState => ({
 
 
 
-type SmartFillStyle = 'bridge' | 'cutaway' | 'montage' | 'atmosphere';
+import {
+    SMART_FILL_MIN_GAP_SECONDS,
+    SMART_FILL_STYLE_OPTIONS,
+    buildSmartFillGapLabel,
+    buildSmartFillPrompt,
+    formatSmartFillTimecode,
+    summarizeSmartFillText,
+    type SmartFillGap,
+    type SmartFillStyle,
+} from './app/smartFill';
 
-type SmartFillGap = {
-    id: string;
-    trackId: string;
-    trackLabel: string;
-    start: number;
-    end: number;
-    duration: number;
-    prevLabel: string;
-    nextLabel: string;
-};
-
-const SMART_FILL_MIN_GAP_SECONDS = 0.5;
 /** Suffix that keeps timeline track ids unique within one millisecond. */
 let timelineTrackSeq = 0;
-
-const SMART_FILL_STYLE_OPTIONS: Array<{ value: SmartFillStyle; label: string; guidance: string }> = [
-    {
-        value: 'bridge',
-        label: 'Bridge Scene',
-        guidance: 'Show a connective shot that naturally carries the viewer from the previous setup into the next one.',
-    },
-    {
-        value: 'cutaway',
-        label: 'Cutaway Insert',
-        guidance: 'Use a motivated insert, reaction, or detail shot that supports the surrounding action without breaking continuity.',
-    },
-    {
-        value: 'montage',
-        label: 'Montage Insert',
-        guidance: 'Create a punchy editorial insert with clear motion and visual rhythm that still matches the sequence tone.',
-    },
-    {
-        value: 'atmosphere',
-        label: 'Atmosphere / B-roll',
-        guidance: 'Focus on environmental mood, texture, and scene-setting details while preserving the story world.',
-    },
-];
-
-const formatSmartFillTimecode = (seconds: number) => {
-    const totalTenths = Math.max(0, Math.round(seconds * 10));
-    const mins = Math.floor(totalTenths / 600);
-    const secs = Math.floor((totalTenths % 600) / 10);
-    const tenths = totalTenths % 10;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
-};
-
-const summarizeSmartFillText = (value: string | null | undefined, fallback: string, maxLength = 96) => {
-    const compact = (value || '').replace(/\s+/g, ' ').trim();
-    if (!compact) return fallback;
-    if (compact.length <= maxLength) return compact;
-    return `${compact.slice(0, maxLength - 3).trimEnd()}...`;
-};
-
-const buildSmartFillGapLabel = (gap: SmartFillGap) =>
-    `${gap.trackLabel} | ${formatSmartFillTimecode(gap.start)}-${formatSmartFillTimecode(gap.end)} | ${gap.duration.toFixed(1)}s | ${gap.prevLabel} -> ${gap.nextLabel}`;
-
-const buildSmartFillPrompt = (opts: {
-    gap: SmartFillGap;
-    fillStyle: SmartFillStyle;
-    projectTitle?: string;
-    projectLogline?: string;
-    styleNotes?: string;
-}) => {
-    const style = SMART_FILL_STYLE_OPTIONS.find((option) => option.value === opts.fillStyle) || SMART_FILL_STYLE_OPTIONS[0];
-    const promptParts = [
-        `Create a cinematic ${style.label.toLowerCase()} that fills an editorial gap in a timeline.`,
-        `Target duration: about ${opts.gap.duration.toFixed(1)} seconds.`,
-        `Previous shot context: ${opts.gap.prevLabel}.`,
-        `Next shot context: ${opts.gap.nextLabel}.`,
-        opts.projectTitle ? `Project title: ${summarizeSmartFillText(opts.projectTitle, '', 80)}.` : '',
-        opts.projectLogline ? `Story context: ${summarizeSmartFillText(opts.projectLogline, '', 180)}.` : '',
-        opts.styleNotes ? `Visual direction: ${summarizeSmartFillText(opts.styleNotes, '', 220)}.` : '',
-        style.guidance,
-        'Maintain continuity in subject, lighting, geography, and screen direction.',
-        'Make it editorially useful and production-ready. No captions, subtitles, logos, or on-screen text.',
-    ];
-    return promptParts.filter(Boolean).join(' ');
-};
 
 
 
