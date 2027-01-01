@@ -242,9 +242,10 @@ export const StoryProjectEmbed: React.FC = () => {
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<EmbedMessage>) => {
+      if (event.source !== window.parent) return;
       if (!isMessageForEmbed(event.data)) return;
-      if (event.origin && !isOriginAllowed(event.origin)) return;
-      if (hostOrigin && hostOrigin !== '*' && event.origin && hostOrigin !== event.origin) return;
+      if (!event.origin || !isOriginAllowed(event.origin)) return;
+      if (hostOrigin && hostOrigin !== '*' && hostOrigin !== event.origin) return;
       if (sessionToken) {
         const tokenFromMessage = event.data?.token;
         const tokenFromPayload = (event.data?.payload as EmbedInitPayload | undefined)?.token;

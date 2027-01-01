@@ -145,11 +145,12 @@ export class StoryProjectEmbedClient {
   }
 
   private handleMessage(event: MessageEvent<EmbedMessage>) {
+    if (event.source !== this.iframe.contentWindow) return;
     if (!isStoryProjectMessage(event.data)) return;
     const target = normalizeOrigin(this.targetOrigin);
     const origin = normalizeOrigin(event.origin || '');
-    if (target && target !== '*' && origin && origin !== target) return;
-    if (this.sessionToken && event.data?.token && event.data.token !== this.sessionToken) return;
+    if (target && target !== '*' && (!origin || origin !== target)) return;
+    if (this.sessionToken && event.data?.token !== this.sessionToken) return;
 
     this.onMessage?.(event.data, event);
 
