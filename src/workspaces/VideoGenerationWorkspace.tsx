@@ -1841,6 +1841,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   };
 
   const [comparingResults, setComparingResults] = useState(false);
+  const [stageSelectedId, setStageSelectedId] = useState<string | null>(null);
   const latestResults = useMemo(() => {
     const projectVideos = mediaItems.filter((item) => item.type === 'video');
     const combined = [...generated, ...projectVideos];
@@ -1853,6 +1854,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     }
     return unique.slice(0, 12);
   }, [generated, mediaItems]);
+
+  const stageItem = useMemo(
+    () => latestResults.find((item) => item.id === stageSelectedId) ?? latestResults[0] ?? null,
+    [latestResults, stageSelectedId],
+  );
 
   const filteredLibraryAssets = useMemo(() => {
     const term = librarySearch.trim().toLowerCase();
@@ -2002,37 +2008,39 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   });
 
   return (
-    <div className="studio-workspace p-6 h-full overflow-auto">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section className="app-panel p-6 space-y-5">
-            <ActionBar title="Create Videos" hint="Compose the scene, choose the engine, then add only the guides the model needs.">
-              {isGenerating ? (
-                <button type="button" onClick={stopWaitingForGeneration} className="app-button app-secondary" data-testid="video-stop-waiting">
-                  Stop waiting
-                </button>
-              ) : (
-                <button
-                  onClick={handleGenerate}
-                  disabled={!canStartGeneration}
-                  className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <SparklesIcon className="w-4 h-4" />
-                  {generationBlockers.length > 0
-                    ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
-                    : generationError ? 'Retry Generation' : 'Generate Video'}
-                  {generationBlockers.length === 0 && generationCostEstimate ? <CreditsMark /> : null}
-                </button>
-              )}
-            </ActionBar>
-            <div className="ck-setup__chips gn-chips" aria-label="Current setup">
-              <span className="ck-setup__chip gn-chip"><span>Engine</span>{modelOption?.label || 'Model'}</span>
-              <span className="ck-setup__chip gn-chip"><span>Duration</span>{followsAudioLength ? 'follows audio' : `${normalizedDurationSeconds}s`}</span>
-              <span className="ck-setup__chip gn-chip"><span>Format</span>{formatAspectRatio(aspectRatio)}</span>
-              <span className={`ck-setup__chip gn-chip${generationBlockers.length === 0 ? ' ck-setup__chip--on' : ''}`}><span>Readiness</span>{generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}</span>
-            </div>
+    <div className="studio-workspace wb-shell">
+      <header className="wb-topbar">
+        <ActionBar title="Create Videos" hint="Compose the scene, choose the engine, then add only the guides the model needs.">
+          {isGenerating ? (
+            <button type="button" onClick={stopWaitingForGeneration} className="app-button app-secondary" data-testid="video-stop-waiting">
+              Stop waiting
+            </button>
+          ) : (
+            <button
+              onClick={handleGenerate}
+              disabled={!canStartGeneration}
+              className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <SparklesIcon className="w-4 h-4" />
+              {generationBlockers.length > 0
+                ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
+                : generationError ? 'Retry Generation' : 'Generate Video'}
+              {generationBlockers.length === 0 && generationCostEstimate ? <CreditsMark /> : null}
+            </button>
+          )}
+        </ActionBar>
+        <div className="ck-setup__chips gn-chips" aria-label="Current setup">
+          <span className="ck-setup__chip gn-chip"><span>Engine</span>{modelOption?.label || 'Model'}</span>
+          <span className="ck-setup__chip gn-chip"><span>Duration</span>{followsAudioLength ? 'follows audio' : `${normalizedDurationSeconds}s`}</span>
+          <span className="ck-setup__chip gn-chip"><span>Format</span>{formatAspectRatio(aspectRatio)}</span>
+          <span className={`ck-setup__chip gn-chip${generationBlockers.length === 0 ? ' ck-setup__chip--on' : ''}`}><span>Readiness</span>{generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}</span>
+        </div>
+      </header>
 
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)]">
+      <div className="wb-body">
+        <section className="wb-inspector">
+          <div className="wb-inspector__stack">
+            <div className="space-y-4">
               <div className="app-card p-5 space-y-4">
                 <div>
                   <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Main Idea</div>
@@ -2846,10 +2854,86 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 )}
               </div>
             </div>
+          </div>
+        </section>
+
+        <aside className="wb-stage">
+          <section className="wb-hero" aria-label="Video viewer stage">
+            <div className="wb-hero__head">
+              <span className="uppercase tracking-[0.16em]">Viewer Stage</span>
+              <span>{stageItem ? (stageItem.generatedBy || 'Selected clip') : 'No clip yet'}</span>
+            </div>
+            <div className="wb-hero__frame">
+              {stageItem ? (
+                <video
+                  src={stageItem.url}
+                  controls
+                  className="wb-hero__media cursor-zoom-in"
+                  onDoubleClick={() => setAssetPreview({ url: stageItem.url, kind: 'video', title: stageItem.name })}
+                />
+              ) : (
+                <div className="wb-hero__empty">
+                  <div className="wb-hero__empty-title">Your screening stage is ready</div>
+                  <p className="text-xs">Write the action in the left rail, pick an engine and format, and press Generate Video. Clips appear here and in the take strip below.</p>
+                </div>
+              )}
+            </div>
+            {stageItem && (
+              <div className="wb-hero__footer">
+                <div className="wb-hero__meta">
+                  <p className="text-xs font-medium text-fg truncate">{stageItem.name}</p>
+                  {stageItem.generatedBy && <p className="text-[11px] text-accent truncate">{stageItem.generatedBy}</p>}
+                </div>
+                <div className="wb-hero__actions">
+                  {latestResults.length > 1 && (
+                    <button type="button" className="app-button app-secondary text-xs" onClick={() => setComparingResults(true)}>
+                      Compare clips
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="app-button app-secondary text-xs"
+                    onClick={() => setAssetPreview({ url: stageItem.url, kind: 'video', title: stageItem.name })}
+                  >
+                    Fullscreen
+                  </button>
+                  <a href={stageItem.url} download className="app-button app-secondary text-xs">
+                    <DownloadIcon className="w-4 h-4" />
+                    Download
+                  </a>
+                  {onSendToUpscale && (
+                    <button type="button" onClick={() => onSendToUpscale(stageItem)} className="app-button app-primary text-xs">
+                      {upscaleOfferFor('video').label}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
 
-          <aside className="space-y-4">
-            <section className="app-panel p-5 space-y-3">
+          {latestResults.length > 0 && (
+            <section className="wb-filmstrip" aria-label="Clip strip">
+              <div className="wb-filmstrip__head">
+                <span className="uppercase tracking-[0.16em]">Takes ({latestResults.length})</span>
+                <span>Click to preview</span>
+              </div>
+              <div className="wb-filmstrip__strip">
+                {latestResults.map((item) => (
+                  <button
+                    key={`strip-${item.id}`}
+                    type="button"
+                    className={`wb-filmstrip__item${stageItem?.id === item.id ? ' wb-filmstrip__item--active' : ''}`}
+                    onClick={() => setStageSelectedId(item.id)}
+                  >
+                    <video src={item.url} muted preload="metadata" className="wb-filmstrip__thumb" />
+                    <span className="wb-filmstrip__label">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="app-panel p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
                 {latestResults.length > 1 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setComparingResults(true)}>Compare clips</button>}
@@ -3058,33 +3142,32 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             </section>
           </aside>
         </div>
-        {assetPreview && (
+      {assetPreview && (
+        <div
+          className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setAssetPreview(null)}
+        >
           <div
-            className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setAssetPreview(null)}
+            className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div
-              className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
-              onClick={(event) => event.stopPropagation()}
+            <button
+              type="button"
+              className="absolute top-3 right-3 z-10 app-button app-secondary text-xs"
+              onClick={() => setAssetPreview(null)}
             >
-              <button
-                type="button"
-                className="absolute top-3 right-3 z-10 app-button app-secondary text-xs"
-                onClick={() => setAssetPreview(null)}
-              >
-                Close
-              </button>
-              <div className="w-full h-full flex items-center justify-center">
-                {assetPreview.kind === 'video' ? (
-                  <video src={assetPreview.url} controls autoPlay className="max-h-[88vh] w-auto max-w-full" />
-                ) : (
-                  <img src={assetPreview.url} alt={assetPreview.title || 'Preview'} className="max-h-[88vh] w-auto max-w-full object-contain" />
-                )}
-              </div>
+              Close
+            </button>
+            <div className="w-full h-full flex items-center justify-center">
+              {assetPreview.kind === 'video' ? (
+                <video src={assetPreview.url} controls autoPlay className="max-h-[88vh] w-auto max-w-full" />
+              ) : (
+                <img src={assetPreview.url} alt={assetPreview.title || 'Preview'} className="max-h-[88vh] w-auto max-w-full object-contain" />
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

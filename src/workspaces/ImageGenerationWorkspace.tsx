@@ -17,6 +17,7 @@ import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, Director
 import type { UIMode } from '../config/uiModes';
 import { SparklesIcon, UploadIcon, TrashIcon, DownloadIcon } from '../components/icons';
 import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
+import './generatorsCalm.css';
 import {
   generateImageWithGemini3Pro,
   generateImageWithNanoBanana3,
@@ -1083,6 +1084,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [libraryAction, setLibraryAction] = useState<'reference' | 'moodboard' | 'relight' | 'photoreal'>('reference');
   const [librarySearch, setLibrarySearch] = useState('');
   const [assetPreview, setAssetPreview] = useState<{ url: string; kind: 'image' | 'video'; title?: string } | null>(null);
+  const [stageSelectedId, setStageSelectedId] = useState<string | null>(null);
   const [svgSource, setSvgSource] = useState<MediaItem | null>(null);
   const [photorealSourceUrl, setPhotorealSourceUrl] = useKept('images', 'photorealSourceUrl', '', true);
   const [photorealResult, setPhotorealResult] = useKept('images', 'photorealResult', '', true);
@@ -3359,6 +3361,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     return unique.slice(0, 12);
   }, [generated, mediaItems]);
 
+  const stageItem = useMemo(
+    () => latestResults.find((item) => item.id === stageSelectedId) ?? latestResults[0] ?? null,
+    [latestResults, stageSelectedId],
+  );
+
   const filteredLibraryAssets = useMemo(() => {
     const term = librarySearch.trim().toLowerCase();
     return libraryAssets.filter((asset) => {
@@ -3581,44 +3588,74 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   });
 
   return (
-    <div className="studio-workspace p-6 h-full overflow-auto">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            className={`app-button ${activeTab === 'generate' ? 'workspace-tab--active' : ''}`}
-            onClick={() => setActiveTab('generate')}
-          >
-            Generate
-          </button>
-          <button
-            className={`app-button ${activeTab === 'moodboard' ? 'workspace-tab--active' : ''}`}
-            onClick={() => setActiveTab('moodboard')}
-          >
-            Moodboard
-          </button>
-          <button
-            className={`app-button ${activeTab === 'relight' ? 'workspace-tab--active' : ''}`}
-            onClick={() => setActiveTab('relight')}
-          >
-            Relight
-          </button>
-          <button
-            className={`app-button ${activeTab === 'photoreal' ? 'workspace-tab--active' : ''}`}
-            onClick={() => setActiveTab('photoreal')}
-          >
-            Photoreal Check
-          </button>
-          <button
-            className={`app-button ${activeTab === 'director' ? 'workspace-tab--active' : ''}`}
-            onClick={() => setActiveTab('director')}
-          >
-            Director Mode 🎬
-          </button>
+    <div className="studio-workspace wb-shell">
+      <header className="wb-topbar">
+        <div className="wb-topbar__tabs">
+          <div className="wb-topbar__tab-list">
+            <button
+              className={`app-button ${activeTab === 'generate' ? 'workspace-tab--active' : ''}`}
+              onClick={() => setActiveTab('generate')}
+            >
+              Generate
+            </button>
+            <button
+              className={`app-button ${activeTab === 'moodboard' ? 'workspace-tab--active' : ''}`}
+              onClick={() => setActiveTab('moodboard')}
+            >
+              Moodboard
+            </button>
+            <button
+              className={`app-button ${activeTab === 'relight' ? 'workspace-tab--active' : ''}`}
+              onClick={() => setActiveTab('relight')}
+            >
+              Relight
+            </button>
+            <button
+              className={`app-button ${activeTab === 'photoreal' ? 'workspace-tab--active' : ''}`}
+              onClick={() => setActiveTab('photoreal')}
+            >
+              Photoreal Check
+            </button>
+            <button
+              className={`app-button ${activeTab === 'director' ? 'workspace-tab--active' : ''}`}
+              onClick={() => setActiveTab('director')}
+            >
+              Director Mode 🎬
+            </button>
+          </div>
+          {activeTab === 'generate' && (
+            <div className="flex items-center gap-3 text-xs text-fg-muted">
+              {modelId === 'comfyui' ? (
+                <span>Local ComfyUI — no cost</span>
+              ) : generationCostEstimate ? (
+                <span>
+                  {billingMode === 'byok'
+                    ? `~${formatUsd(generationCostEstimate.providerUsd)}`
+                    : `${generationCostEstimate.credits} credits`}
+                </span>
+              ) : null}
+              {currentModelEta && <span>ETA {currentModelEta}</span>}
+              {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">Your own key</span>}
+            </div>
+          )}
         </div>
+        {activeTab === 'generate' && (
+          <ActionBar title="Create Images" hint="Describe the shot, optionally add a reference, then create a new image.">
+            <button
+              onClick={handleGenerate}
+              disabled={!readyForGeneration}
+              className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {activeJobs.length > 0 ? `Create Image (${activeJobs.length} running)` : 'Create Image'}
+              {modelId !== 'comfyui' && generationCostEstimate ? <CreditsMark /> : null}
+            </button>
+          </ActionBar>
+        )}
+      </header>
 
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          {activeTab === 'director' ? (
-            <div className="md:col-span-2 app-panel p-6 space-y-6">
+      {activeTab === 'director' ? (
+        <div className="wb-director">
+          <div className="max-w-5xl mx-auto app-panel p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Director Mode (ViMax)</h2>
@@ -3631,7 +3668,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Script / Scene Description</label>
                 <textarea
                   className="app-input min-h-[150px] font-mono text-sm leading-relaxed"
-                  placeholder="INT. CYBERPUNK BAR - NIGHT\nThe neon lights flicker as Kael walks in..."
+                  placeholder={'INT. CYBERPUNK BAR - NIGHT\nThe neon lights flicker as Kael walks in...'}
                   value={directorScript}
                   onChange={(e) => setDirectorScript(e.target.value)}
                 />
@@ -3703,57 +3740,35 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                   </div>
                 </div>
               )}
-            </div>
-          ) : (
-            <div className="contents">
-              <section className="app-panel p-6 space-y-5">
-                {activeTab === 'generate' ? (
-                  <>
-                    <ActionBar title="Create Images" hint="Describe the shot, optionally add a reference, then create a new image.">
-                      <div className="flex items-center gap-3 text-xs text-fg-muted">
-                        {modelId === 'comfyui' ? (
-                          <span>Local ComfyUI — no cost</span>
-                        ) : generationCostEstimate ? (
-                          <span>
-                            {billingMode === 'byok'
-                              ? `~${formatUsd(generationCostEstimate.providerUsd)}`
-                              : `${generationCostEstimate.credits} credits`}
-                          </span>
-                        ) : null}
-                        {currentModelEta && <span>ETA {currentModelEta}</span>}
-                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">Your own key</span>}
-                      </div>
-                      <button
-                        onClick={handleGenerate}
-                        disabled={!readyForGeneration}
-                        className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {activeJobs.length > 0 ? `Create Image (${activeJobs.length} running)` : 'Create Image'}
-                        {modelId !== 'comfyui' && generationCostEstimate ? <CreditsMark /> : null}
-                      </button>
-                    </ActionBar>
-
-                    <div className="image-quick-flow rounded-2xl border border-line/80 bg-surface/50 p-4">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-fg-muted">
-                        <span>Quick Flow</span>
-                        <span className="text-fg-subtle">1. Describe</span>
-                        <span className="text-fg-subtle">2. Add references</span>
-                        <span className="text-fg-subtle">3. Create</span>
-                      </div>
-                      <p className="mt-2 text-sm text-fg-muted">
-                        {isBeginnerMode
-                          ? 'Fastest setup: write what you want, keep the suggested engine, and press Create Image.'
-                          : 'Start simple. Use the advanced section only when you need tighter control over look, framing, or references.'}
-                      </p>
+          </div>
+        </div>
+      ) : (
+        <div className="wb-body">
+          <section className="wb-inspector">
+            <div className="wb-inspector__stack">
+              {activeTab === 'generate' ? (
+                <>
+                  <div className="image-quick-flow rounded-2xl border border-line/80 bg-surface/50 p-4">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-fg-muted">
+                      <span>Quick Flow</span>
+                      <span className="text-fg-subtle">1. Describe</span>
+                      <span className="text-fg-subtle">2. Add references</span>
+                      <span className="text-fg-subtle">3. Create</span>
                     </div>
+                    <p className="mt-2 text-sm text-fg-muted">
+                      {isBeginnerMode
+                        ? 'Fastest setup: write what you want, keep the suggested engine, and press Create Image.'
+                        : 'Start simple. Use the advanced section only when you need tighter control over look, framing, or references.'}
+                    </p>
+                  </div>
 
-                    {apiKeyReady === false && !isComfyUi && (
-                      <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
-                        Add your API keys in Settings before creating images.
-                      </div>
-                    )}
+                  {apiKeyReady === false && !isComfyUi && (
+                    <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
+                      Add your API keys in Settings before creating images.
+                    </div>
+                  )}
 
-                    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)]">
+                  <div className="space-y-4">
                       <div className="app-card p-5 space-y-4">
                         <div>
                           <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Main Idea</div>
@@ -5391,11 +5406,86 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     )}
                   </>
                 )}
-              </section>
+            </div>
+          </section>
 
-              <aside className="space-y-4">
-                <section className="app-panel p-5 space-y-3">
-                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
+          <aside className="wb-stage">
+            <section className="wb-hero" aria-label="Image viewer stage">
+              <div className="wb-hero__head">
+                <span className="uppercase tracking-[0.16em]">Viewer Stage</span>
+                <span>{stageItem ? (stageItem.generatedBy || 'Selected take') : 'No image yet'}</span>
+              </div>
+              <div className="wb-hero__frame">
+                {stageItem ? (
+                  <img
+                    src={stageItem.url}
+                    alt={stageItem.name}
+                    className="wb-hero__media cursor-zoom-in"
+                    onDoubleClick={() => setAssetPreview({ url: stageItem.url, kind: 'image', title: stageItem.name })}
+                  />
+                ) : (
+                  <div className="wb-hero__empty">
+                    <div className="wb-hero__empty-title">Your canvas is ready</div>
+                    <p className="text-xs">Describe the shot in the left rail and press Create Image. Results appear here and in the take strip below.</p>
+                  </div>
+                )}
+              </div>
+              {stageItem && (
+                <div className="wb-hero__footer">
+                  <div className="wb-hero__meta">
+                    <p className="text-xs font-medium text-fg truncate">{stageItem.name}</p>
+                    {(stageItem.prompt || historyByUrl.get(stageItem.url)?.prompt) && (
+                      <p className="text-[11px] text-fg-muted truncate">
+                        {stageItem.prompt || historyByUrl.get(stageItem.url)?.prompt}
+                      </p>
+                    )}
+                  </div>
+                  <div className="wb-hero__actions">
+                    <button
+                      type="button"
+                      className="app-button app-secondary text-xs"
+                      onClick={() => setAssetPreview({ url: stageItem.url, kind: 'image', title: stageItem.name })}
+                    >
+                      Fullscreen
+                    </button>
+                    <a href={stageItem.url} download className="app-button app-secondary text-xs">
+                      <DownloadIcon className="w-4 h-4" />
+                      Download
+                    </a>
+                    {onAnimateImage && (
+                      <button type="button" className="app-button app-primary text-xs" onClick={() => onAnimateImage(stageItem)}>
+                        Animate in Video Gen
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {latestResults.length > 0 && (
+              <section className="wb-filmstrip" aria-label="Take strip">
+                <div className="wb-filmstrip__head">
+                  <span className="uppercase tracking-[0.16em]">Takes ({latestResults.length})</span>
+                  <span>Click to preview</span>
+                </div>
+                <div className="wb-filmstrip__strip">
+                  {latestResults.map((item) => (
+                    <button
+                      key={`strip-${item.id}`}
+                      type="button"
+                      className={`wb-filmstrip__item${stageItem?.id === item.id ? ' wb-filmstrip__item--active' : ''}`}
+                      onClick={() => setStageSelectedId(item.id)}
+                    >
+                      <img src={item.url} alt={item.name} className="wb-filmstrip__thumb" />
+                      <span className="wb-filmstrip__label">{item.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="app-panel p-5 space-y-3">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
                   {latestResults.length === 0 && (
                     <div className="text-sm text-fg-subtle">
                       Generate an image to see previews here. Results are also added to your media bin.
@@ -5713,41 +5803,39 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               </aside>
             </div>
           )}
-          {svgSource && (
-            <ConvertToSvgDialog
-              source={svgSource}
-              onClose={() => setSvgSource(null)}
-              onSaved={(saved) => { onAddGeneratedMedia(saved); setGenerated((prev) => [saved, ...prev].slice(0, 12)); }}
-            />
-          )}
-          {assetPreview && (
+        {svgSource && (
+          <ConvertToSvgDialog
+            source={svgSource}
+            onClose={() => setSvgSource(null)}
+            onSaved={(saved) => { onAddGeneratedMedia(saved); setGenerated((prev) => [saved, ...prev].slice(0, 12)); }}
+          />
+        )}
+        {assetPreview && (
+          <div
+            className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setAssetPreview(null)}
+          >
             <div
-              className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-              onClick={() => setAssetPreview(null)}
+              className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
+              onClick={(event) => event.stopPropagation()}
             >
-              <div
-                className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
-                onClick={(event) => event.stopPropagation()}
+              <button
+                type="button"
+                className="absolute top-3 right-3 z-10 app-button app-secondary text-xs"
+                onClick={() => setAssetPreview(null)}
               >
-                <button
-                  type="button"
-                  className="absolute top-3 right-3 z-10 app-button app-secondary text-xs"
-                  onClick={() => setAssetPreview(null)}
-                >
-                  Close
-                </button>
-                <div className="w-full h-full flex items-center justify-center">
-                  {assetPreview.kind === 'video' ? (
-                    <video src={assetPreview.url} controls autoPlay className="max-h-[88vh] w-auto max-w-full" />
-                  ) : (
-                    <img src={assetPreview.url} alt={assetPreview.title || 'Preview'} className="max-h-[88vh] w-auto max-w-full object-contain" />
-                  )}
-                </div>
+                Close
+              </button>
+              <div className="w-full h-full flex items-center justify-center">
+                {assetPreview.kind === 'video' ? (
+                  <video src={assetPreview.url} controls autoPlay className="max-h-[88vh] w-auto max-w-full" />
+                ) : (
+                  <img src={assetPreview.url} alt={assetPreview.title || 'Preview'} className="max-h-[88vh] w-auto max-w-full object-contain" />
+                )}
               </div>
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
     </div>
   );
 };
