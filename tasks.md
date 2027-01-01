@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 48 |
-| Owner list (O-, L-) | 140 |
+| Tracker rows (APP, GEN) | 49 |
+| Owner list (O-, L-) | 141 |
 | Plans in future-improvements/ | 11 of 93 |
 | Completed or closed tracker rows | 1145 (listed at the end) |
 
@@ -46,6 +46,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1296 | App | Improvement | Season run: after an episode's own run fails, the message says to press Resume, but Resume is off once the run has finished | Pending |  |
 | APP-1298 | App | Improvement | A PDF of notes (headings with indented text, no blank space between) reaches Project work as one paragraph; before the readers were joined each line stayed apa… | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
+| APP-1312 | App | Bug | Saving a project that has no folder yet into a folder that already holds a project replaces that project without asking; only the previous file is kept as proj… | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -228,6 +229,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
+| O-363 | Open | Say whether to restore "Rina and the Rain Drum" in your Downloads folder | Its project.json was replaced by an empty one on 2026-12-31. The original is in `Downloads/project.backup.json` and `Do… |
 
 ## 3. Plans in future-improvements/
 

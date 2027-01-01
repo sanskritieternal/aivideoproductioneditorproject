@@ -53,7 +53,8 @@ test('reopened, the project takes the result itself; first save keeps the same p
 
 // The hook and the screen cannot be run here: this holds the wiring in place.
 test('switching holds results, stops the batches and draws a new project page for the new project (F-0011)', () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  // Loading, creating and closing a project live in the hook the app calls.
+  const app = ['../App.tsx', '../hooks/useProjectFile.ts'].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
   assert.match(app, /key=\{projectOwner\.id\}/);
   assert.match(app, /setShotPrompts=\{ownedSetters\.setShotPrompts\}/);
   assert.equal(app.match(/late\.hold\(\);/g)?.length, 3);

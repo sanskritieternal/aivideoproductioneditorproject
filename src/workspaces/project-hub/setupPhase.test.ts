@@ -8,7 +8,8 @@ const read = (path: string): string => readFileSync(new URL(`../../../${path}`, 
 const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
 const setup = read('src/workspaces/project-hub/SetupPhase.tsx');
 const phases = read('src/workspaces/project-hub/phases.ts');
-const app = read('src/App.tsx');
+// Creating and opening projects live in the hook the app calls.
+const app = read('src/App.tsx') + read('src/hooks/useProjectFile.ts');
 
 test('Setup is the first step of the Project hub and has a description', () => {
   assert.match(phases, /export type ProductionPhase = 'setup' \| 'script'/);

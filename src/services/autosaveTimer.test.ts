@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 test('no auto-save timer holds an old copy of the project', () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../hooks/useProjectFile.ts', import.meta.url), 'utf8');
   const timers = [...app.matchAll(/autosaveTimerRef\.current = window\.setTimeout\(\(\) => \{([\s\S]*?)\}, /g)].map((match) => match[1]);
   assert.ok(timers.length >= 2);
   for (const body of timers) {
