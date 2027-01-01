@@ -26,7 +26,12 @@ export const videoPrice = (route: BulkRoute | undefined, seconds: number): Price
 };
 const spendProvider = (routeId = '') => (routeId.startsWith('fal:') ? 'fal' : routeId === 'gemini-omni' ? 'gemini' : routeId || 'custom');
 
-const localPath = (url: string): string => (url.startsWith('file:///') ? decodeURIComponent(url.slice(8)) : '');
+const localPath = (url: string): string => {
+  if (!url.startsWith('file:///')) return '';
+  const raw = decodeURIComponent(url.slice(8));
+  // Keep leading '/' on POSIX (file:///Users/...) while returning 'C:/...' on Windows.
+  return /^[a-zA-Z]:\//.test(raw) ? raw : `/${raw}`;
+};
 let count = 0;
 
 const deps: BrollDeps = {

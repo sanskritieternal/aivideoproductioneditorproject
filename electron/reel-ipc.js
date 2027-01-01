@@ -160,6 +160,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
     if (running.has(jobId)) return { ok: false, error: 'This reel is already rendering.' };
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-job-'));
     const controller = new AbortController();
+    let partial = null;
     try {
       const prepared = prepareReelJob(payload, dir);
       // Pictures and word cards are checked and decoded before the save dialog, so a bad picture is named at once.
@@ -171,7 +172,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
       running.set(jobId, controller);
       // Render beside the target under another name and move it into place when it is whole, so a cancel or a failure
       // never replaces a good file that was already there.
-      const partial = `${save.filePath}.rendering.mp4`;
+      partial = `${save.filePath}.rendering.mp4`;
       const result = await renderReel({
         track: prepared.track,
         ...pictureOptions(payload),
@@ -186,12 +187,14 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
         onProgress: (fraction) => { try { event.sender.send('reel:progress', { jobId, fraction }); } catch { /* window closed */ } },
       });
       fs.renameSync(partial, save.filePath);
+      partial = null;
       return { ok: true, path: save.filePath, seconds: result.seconds, captions: result.captions };
     } catch (error) {
       if (error && error.name === 'AbortError') return { ok: false, canceled: true };
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     } finally {
       running.delete(jobId);
+      if (partial) { try { fs.rmSync(partial, { force: true }); } catch { /* left for the system */ } }
       try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system */ }
     }
   });
