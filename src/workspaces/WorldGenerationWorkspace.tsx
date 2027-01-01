@@ -265,8 +265,8 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   };
 
   return (
-    <div className="studio-workspace p-6 h-full overflow-auto">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="studio-workspace wb-shell">
+      <header className="wb-topbar">
         <ActionBar title="World Generation" hint="Generate explorable environments with World Model providers, manage results, and save assets.">
           <button
             className="app-button app-primary text-sm"
@@ -278,15 +278,17 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             {isGenerating ? 'Generating World...' : 'Generate World'}
           </button>
         </ActionBar>
+      </header>
 
-        {!hasKey && (
-          <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
-            Add your World Labs API key in Settings to generate worlds.
-          </div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section className="app-panel p-6 space-y-5">
+      <div className="wb-body">
+        <section className="wb-inspector">
+          <div className="wb-inspector__stack">
+            {!hasKey && (
+              <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
+                Add your World Labs API key in Settings to generate worlds.
+              </div>
+            )}
+            <div className="app-panel p-5 space-y-5">
             <div className="flex flex-wrap gap-2">
               {(['text', 'image', 'video'] as WorldMode[]).map((value) => (
                 <button
@@ -393,11 +395,55 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             )}
 
             {status && <p className="text-xs text-fg-muted">{status}</p>}
+            </div>
+          </div>
+        </section>
+
+        <aside className="wb-stage">
+          <section className="wb-hero" aria-label="World viewer stage">
+            <div className="wb-hero__head">
+              <span className="uppercase tracking-[0.16em]">World Stage</span>
+              <span>{selectedWorld ? getWorldModelLabel(selectedWorld.model) : 'No world yet'}</span>
+            </div>
+            <div className="wb-hero__frame">
+              {selectedWorld?.assets.thumbnailUrl ? (
+                <img
+                  src={selectedWorld.assets.thumbnailUrl}
+                  alt={selectedWorld.name}
+                  className="wb-hero__media"
+                />
+              ) : (
+                <div className="wb-hero__empty">
+                  <div className="wb-hero__empty-title">Your world stage is ready</div>
+                  <p className="text-xs">Choose a mode, describe the environment in the left rail, and press Generate World.</p>
+                </div>
+              )}
+            </div>
+            {selectedWorld && (
+              <div className="wb-hero__footer">
+                <div className="wb-hero__meta">
+                  <p className="text-xs font-medium text-fg truncate">{selectedWorld.name}</p>
+                  <p className="text-[11px] text-fg-muted truncate">{toDisplayDate(selectedWorld.createdAt)}</p>
+                </div>
+                <div className="wb-hero__actions">
+                  <button
+                    type="button"
+                    className="app-button app-secondary text-xs"
+                    onClick={() => handleOpenViewer(selectedWorld.assets.viewUrl, selectedWorld.name)}
+                    disabled={!selectedWorld.assets.viewUrl}
+                  >
+                    Open Viewer (In-App)
+                  </button>
+                  <button type="button" className="app-button app-primary text-xs" onClick={handleSaveAllAssets}>
+                    Save All Assets
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
-          <aside className="space-y-4">
-            <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">World History</div>
+          <section className="app-panel p-4 space-y-3">
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">World History</div>
               {worldState.history.length === 0 && (
                 <p className="text-xs text-fg-subtle">No worlds generated yet.</p>
               )}
@@ -547,8 +593,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                 </div>
               )}
             </section>
-          </aside>
-        </div>
+        </aside>
       </div>
 
       {viewerUrl && (
