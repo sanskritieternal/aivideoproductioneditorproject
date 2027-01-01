@@ -5,7 +5,7 @@
  * reused by agents. All functions return new arrays; inputs are never mutated.
  */
 
-import { sliceKeyframes } from '../../fx/keyframes.ts';
+import { CLIP_EPS, clipSpeedOf, clipSourceInOf, clipSourceOutOf, cropClipCore, splitClipCore } from '../../utils/clipOps.ts';
 
 export type EditClip = {
     id: string;
@@ -21,11 +21,11 @@ export type EditClip = {
 
 export type EditTrack = { id: string; type: 'video' | 'audio'; isLocked: boolean; isTargeted?: boolean };
 
-const EPS = 1e-6;
+const EPS = CLIP_EPS;
 
-const speedOf = (clip: EditClip) => Math.max(0.05, clip.speed || 1);
-const sourceInOf = (clip: EditClip) => clip.sourceIn ?? 0;
-const sourceOutOf = (clip: EditClip) => clip.sourceOut ?? (sourceInOf(clip) + (clip.end - clip.start) * speedOf(clip));
+const speedOf = (clip: EditClip) => clipSpeedOf(clip);
+const sourceInOf = (clip: EditClip) => clipSourceInOf(clip);
+const sourceOutOf = (clip: EditClip) => clipSourceOutOf(clip);
 
 /**
  * Splits a clip at sequence time `at`. Returns null when `at` is not strictly
@@ -33,34 +33,12 @@ const sourceOutOf = (clip: EditClip) => clip.sourceOut ?? (sourceInOf(clip) + (c
  * Keyframes (clip-relative, source-time units) follow their half.
  */
 export function splitClipAt<T extends EditClip>(clip: T, at: number, rightId: string): [T, T] | null {
-    if (!(at > clip.start + EPS && at < clip.end - EPS)) return null;
-    const speed = speedOf(clip);
-    const sIn = sourceInOf(clip);
-    const sOut = sourceOutOf(clip);
-    const sourceAt = sIn + (at - clip.start) * speed;
-    const offset = (at - clip.start) * speed;
-    const left: T = { ...clip, end: at, sourceIn: sIn, sourceOut: sourceAt, duration: sourceAt - sIn };
-    const right: T = { ...clip, id: rightId, start: at, sourceIn: sourceAt, sourceOut: sOut, duration: sOut - sourceAt };
-    if (clip.keyframes) {
-        left.keyframes = sliceKeyframes(clip.keyframes, 0, offset);
-        right.keyframes = sliceKeyframes(clip.keyframes, offset).map((frame) => ({ ...frame, id: `${frame.id}-r` }));
-    }
-    return [left, right];
+    return splitClipCore(clip, at, rightId);
 }
 
 /** Trims a clip so it only covers [from, to] of the sequence (subset of its own span). */
 function cropClip<T extends EditClip>(clip: T, from: number, to: number): T {
-    const speed = speedOf(clip);
-    const sIn = sourceInOf(clip);
-    const headCut = Math.max(0, from - clip.start);
-    const newIn = sIn + headCut * speed;
-    const newOut = newIn + (to - from) * speed;
-    const next: T = { ...clip, start: from, end: to, sourceIn: newIn, sourceOut: newOut, duration: newOut - newIn };
-    if (clip.keyframes && headCut > 0) {
-        const offset = headCut * speed;
-        next.keyframes = sliceKeyframes(clip.keyframes, offset);
-    }
-    return next;
+    return cropClipCore(clip, from, to);
 }
 
 /**

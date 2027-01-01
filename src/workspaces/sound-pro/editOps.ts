@@ -13,8 +13,7 @@
  */
 
 import type { EditMode } from './model.ts';
-import { splitClipAt as cutClip } from '../edit-pro/editOps.ts';
-import { sliceKeyframes } from '../../fx/keyframes.ts';
+import { CLIP_EPS, clipSpeedOf, shiftClipKeyframes, splitClipCore } from '../../utils/clipOps.ts';
 
 export type EditClip = {
   id: string;
@@ -30,7 +29,7 @@ export type EditClip = {
 };
 
 export const MIN_CLIP_SEC = 0.04;
-const EPS = 1e-6;
+const EPS = CLIP_EPS;
 
 export const snapToGrid = (time: number, gridSec: number): number =>
   gridSec > 0 ? Math.round(time / gridSec) * gridSec : time;
@@ -99,7 +98,7 @@ export const trimClip = <T extends EditClip>(
 ): T[] => {
   const clip = clips.find((c) => c.id === clipId);
   if (!clip || !Number.isFinite(requestedTime)) return clips;
-  const speed = Math.max(0.05, clip.speed || 1);
+  const speed = clipSpeedOf(clip);
   const sourceIn = clip.sourceIn ?? 0;
   const sourceOut = clip.sourceOut ?? sourceIn + clip.duration;
   const maxSource = mediaDuration && mediaDuration > 0 ? mediaDuration : Number.POSITIVE_INFINITY;
@@ -121,9 +120,7 @@ export const trimClip = <T extends EditClip>(
     }
     // Keep keyframes anchored to the same source frames when the clip's head moves (APP-1262).
     if (clip.keyframes) {
-      const offset = newSourceIn - sourceIn;
-      if (offset > EPS) next.keyframes = sliceKeyframes(clip.keyframes, offset);
-      else if (offset < -EPS) next.keyframes = clip.keyframes.map((frame) => ({ ...frame, time: frame.time - offset }));
+      next = shiftClipKeyframes(next, newSourceIn - sourceIn);
     }
   } else {
     const latest = clip.start + (maxSource - sourceIn) / speed;
@@ -142,8 +139,8 @@ export const trimClip = <T extends EditClip>(
 export const splitClipAt = <T extends EditClip>(clips: T[], clipId: string, time: number, newId: string): T[] => {
   const clip = clips.find((c) => c.id === clipId);
   if (!clip || !(time > clip.start + MIN_CLIP_SEC / 2) || !(time < clip.end - MIN_CLIP_SEC / 2)) return clips;
-  // The cut itself is the Edit page's, so keyframes and source times are shared out the same way (audit F-0384).
-  const parts = cutClip({ ...clip, sourceOut: clip.sourceOut ?? (clip.sourceIn ?? 0) + clip.duration }, time, newId);
+  // The cut itself uses the shared clip core, so keyframes and source times are shared out the same way (audit F-0384, PKG-04).
+  const parts = splitClipCore({ ...clip, sourceOut: clip.sourceOut ?? (clip.sourceIn ?? 0) + clip.duration }, time, newId);
   if (!parts) return clips;
   const index = clips.findIndex((c) => c.id === clipId);
   return [...clips.slice(0, index), ...parts, ...clips.slice(index + 1)] as T[];

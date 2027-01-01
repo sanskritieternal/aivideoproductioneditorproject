@@ -11,7 +11,7 @@
  * `onBatchUpdateClips` and to the MCP tools.
  */
 
-import { sliceKeyframes } from '../../fx/keyframes.ts';
+import { CLIP_EPS, clipSpeedOf, clipSourceInOf, clipSourceOutOf, cropClipCore, shiftClipKeyframes, splitClipCore } from '../../utils/clipOps.ts';
 
 export type CutClip = {
     id: string;
@@ -52,15 +52,15 @@ export const isEditFailure = <T>(result: EditResult<T>): result is EditFailure =
 /** Result of a trim: the new clips plus the delta (sequence seconds) that was actually applied after clamping. */
 export type TrimResult<T> = { clips: T[]; applied: number };
 
-export const EPS = 1e-6;
+export const EPS = CLIP_EPS;
 export const MIN_CLIP_LENGTH = 0.05;
 export const CLOSE_UP_SCALE = 1.3;
 
 /* ─── Basic accessors ─── */
 
-export const speedOf = (clip: CutClip) => Math.max(0.05, clip.speed || 1);
-export const sourceInOf = (clip: CutClip) => Math.max(0, clip.sourceIn ?? 0);
-export const sourceOutOf = (clip: CutClip) => clip.sourceOut ?? (sourceInOf(clip) + (clip.end - clip.start) * speedOf(clip));
+export const speedOf = (clip: CutClip) => clipSpeedOf(clip);
+export const sourceInOf = (clip: CutClip) => clipSourceInOf(clip, true);
+export const sourceOutOf = (clip: CutClip) => clipSourceOutOf(clip, true);
 export const lengthOf = (clip: CutClip) => Math.max(0, clip.end - clip.start);
 export const sourceLength = (source: EditSource) => Math.max(MIN_CLIP_LENGTH, source.sourceOut - source.sourceIn);
 
@@ -191,38 +191,16 @@ export function createClip<T extends CutClip>(source: EditSource, trackId: strin
     return clip as unknown as T;
 }
 
-const shiftKeyframes = <T extends CutClip>(clip: T, sourceOffset: number): T => {
-    if (!clip.keyframes || Math.abs(sourceOffset) < EPS) return clip;
-    // A head that is pulled back out (a negative offset) only moves the keyframes later.
-    if (sourceOffset < 0) return { ...clip, keyframes: clip.keyframes.map((frame) => ({ ...frame, time: frame.time - sourceOffset })) };
-    return { ...clip, keyframes: sliceKeyframes(clip.keyframes, sourceOffset) };
-};
+const shiftKeyframes = <T extends CutClip>(clip: T, sourceOffset: number): T => shiftClipKeyframes(clip, sourceOffset);
 
 /** Splits a clip at sequence time `at`. Null when `at` is not strictly inside. Keyframes follow their half. */
 export function splitClip<T extends CutClip>(clip: T, at: number, rightId: string): [T, T] | null {
-    if (!(at > clip.start + EPS && at < clip.end - EPS)) return null;
-    const speed = speedOf(clip);
-    const sIn = sourceInOf(clip);
-    const sOut = sourceOutOf(clip);
-    const offset = (at - clip.start) * speed;
-    const sourceAt = sIn + offset;
-    const left: T = { ...clip, end: at, sourceIn: sIn, sourceOut: sourceAt, duration: sourceAt - sIn };
-    const right: T = { ...clip, id: rightId, start: at, sourceIn: sourceAt, sourceOut: sOut, duration: sOut - sourceAt };
-    delete (left as CutClip).transitionOut;
-    if (clip.keyframes) {
-        left.keyframes = sliceKeyframes(clip.keyframes, 0, offset);
-        right.keyframes = sliceKeyframes(clip.keyframes, offset).map((frame) => ({ ...frame, id: `${frame.id}-r` }));
-    }
-    return [left, right];
+    return splitClipCore(clip, at, rightId, { clampSourceIn: true, clearTransitionOut: true });
 }
 
 /** Restricts a clip to the sequence range [from, to] (subset of its span). */
 export function cropClip<T extends CutClip>(clip: T, from: number, to: number): T {
-    const speed = speedOf(clip);
-    const head = Math.max(0, from - clip.start);
-    const sIn = sourceInOf(clip) + head * speed;
-    const sOut = sIn + (to - from) * speed;
-    return shiftKeyframes({ ...clip, start: from, end: to, sourceIn: sIn, sourceOut: sOut, duration: sOut - sIn }, head * speed);
+    return cropClipCore(clip, from, to, { clampSourceIn: true });
 }
 
 /** Clears [start, end) on a track (overwrite semantics): overlapping clips are cropped, split or removed. */
