@@ -905,6 +905,19 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     commitStore((current) => importLegacyAssistantThread(current, projectId));
   };
 
+  const scrollSaveTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (scrollSaveTimerRef.current !== null) window.clearTimeout(scrollSaveTimerRef.current);
+  }, []);
+  const handleMessagesScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const nextTop = event.currentTarget.scrollTop;
+    if (scrollSaveTimerRef.current !== null) window.clearTimeout(scrollSaveTimerRef.current);
+    scrollSaveTimerRef.current = window.setTimeout(() => {
+      scrollSaveTimerRef.current = null;
+      patchActiveThread({ scrollTop: nextTop });
+    }, 180);
+  };
+
   return (
     <div className={`assistant-surface assistant-surface--${surface} w-full h-full flex overflow-hidden`} data-assistant-surface={surface}>
       {showSidebar && (
@@ -1214,7 +1227,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         </div>
       )}
 
-      <div ref={messagesScrollRef} className="assistant-messages flex-grow min-h-0 p-4 overflow-y-auto" aria-live="polite" onScroll={(event) => patchActiveThread({ scrollTop: event.currentTarget.scrollTop })}>
+      <div ref={messagesScrollRef} className="assistant-messages flex-grow min-h-0 p-4 overflow-y-auto" aria-live="polite" onScroll={handleMessagesScroll}>
         {messages.map((msg, index) => {
           if (msg.role === 'tool') return null;
           const text = msg.role === 'model' && msg.toolCalls

@@ -1,5 +1,5 @@
 const http = require('node:http');
-const { randomBytes } = require('node:crypto');
+const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { lookup } = require('node:dns').promises;
 const { isIP } = require('node:net');
 const ipaddr = require('ipaddr.js');
@@ -143,6 +143,14 @@ const closeStream = (stream) => new Promise((resolve) => {
   stream.destroy();
 });
 
+const tokensEqual = (provided, expected) => {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || !expected) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+};
+
 const handleRemoteRequest = async (request, response, token, fetchRemote = fetchWithPublicDns, validate = validateTarget) => {
   response.setHeader('Access-Control-Allow-Origin', '*');
   response.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
@@ -158,7 +166,7 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
     response.writeHead(204).end();
     return;
   }
-  if (request.headers['x-studio-proxy-token'] !== token) {
+  if (!tokensEqual(request.headers['x-studio-proxy-token'], token)) {
     response.writeHead(403).end('Request bridge access denied.');
     return;
   }

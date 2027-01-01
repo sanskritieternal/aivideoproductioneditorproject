@@ -150,8 +150,9 @@ function registerOfxIpc(ipcMain, options = {}) {
       }
     };
     try {
-      const ffmpegPath = payload.ffmpegPath || (typeof getFfmpegPath === 'function' ? getFfmpegPath() : null) || defaultFfmpegPath();
-      const { jobId: _ignored, ...opts } = payload;
+      // Always resolve ffmpeg from the main process; never trust a renderer-supplied binary path.
+      const ffmpegPath = (typeof getFfmpegPath === 'function' ? getFfmpegPath() : null) || defaultFfmpegPath();
+      const { jobId: _ignored, ffmpegPath: _ignoredFfmpegPath, ...opts } = payload;
       send({ status: 'started' });
       const result = await client.bakeVideo({ ...opts, ffmpegPath }, (progress) => send({ status: 'progress', ...progress }), {
         signal: controller.signal,
