@@ -51,7 +51,7 @@ const TeamWorkspace: React.FC<TeamWorkspaceProps> = ({
         <EmptyState title="No shared spaces yet" text="Projects you open appear here; the ones with a sync provider are shared with the crew." />
       ) : (
         <div className="team-workspace__spaces">
-          {recentProjects.slice(0, 8).map((project) => (
+          {recentProjects.slice(0, 50).map((project) => (
             <button
               key={project.path}
               type="button"
