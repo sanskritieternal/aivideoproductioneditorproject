@@ -32,6 +32,7 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - The Activity drawer lists **Recent messages** under the tasks: the last 200 notices the editor showed, so a message that faded away can be read again.
 - The bar at the top holds "New Project" and "Open Project Folder". With no recent projects the page tells you to save a project first.
 - The list keeps up to 500 projects. Choosing an empty folder for the project that is open saves it first, then copies everything into the new folder and you go on working there ("Save As").
+- Saving a project into a folder that already holds another project asks before it replaces it, and keeps a copy of the old project file under history/replaced. An agent is never allowed to replace one.
 - If a save fails when you close the app, or the project was never saved, the app asks **Save**, **Close anyway** or **Cancel**.
 - With the desktop app, batches and Autonomous runs keep working when you open another project. A Season run started on the **Series** page still works in the open editor and waits when you open another project.
 

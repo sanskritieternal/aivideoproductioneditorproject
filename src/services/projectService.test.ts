@@ -562,3 +562,41 @@ test('an extra asset picture that is already a saved file is not written again (
     assert.equal(saved.assets.some((a) => a.relativePath.startsWith('media/images/extra_assets/')), false);
   });
 });
+
+test('a video already on disk is copied by the desktop app when a save renames it, never read into the page', async () => {
+  let assets: any[] = [];
+  let saved: any = null;
+  let read = 0;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      electron: {
+        project: {
+          saveProject: async (payload: any) => { assets = payload.assets; saved = payload.project; return { ok: true }; },
+          readFileBase64: async () => { read++; return ''; },
+        },
+      },
+    },
+  });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => { read++; return new Response(new Uint8Array([1])); }) as typeof fetch;
+  try {
+    await saveProjectToFolder('/tmp/project-big', {
+      storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+      references: [], avatars: [], timelineClips: [], timelineTracks: [], waveformCache: {},
+      mediaItems: [
+        { id: 'library-2', name: 'long take', type: 'video', source: 'upload', url: 'file:///tmp/project-big/media/videos/long_take_library_collect_1.mp4' },
+        { id: 'out-1', name: 'drone', type: 'video', source: 'upload', url: 'file:///tmp/footage/drone.mp4' },
+      ],
+    } as any, 'Big');
+    assert.equal(read, 0);
+    assert.deepEqual(assets.filter((a) => a.copyFrom).map((a) => [a.relativePath, a.copyFrom]), [
+      ['media/videos/drone_out_1.mp4', '/tmp/footage/drone.mp4'],
+    ]);
+    // The one already inside keeps its file: no second copy.
+    assert.deepEqual(saved.mediaItems.map((m: any) => m.path), ['media/videos/long_take_library_collect_1.mp4', 'media/videos/drone_out_1.mp4']);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete (globalThis as any).window;
+  }
+});

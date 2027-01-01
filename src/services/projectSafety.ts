@@ -34,6 +34,23 @@ export const applyFolderChoice = async (choice: FolderChoice): Promise<void> => 
   await choice.saveAs(choice.folder);
 };
 
+/**
+ * A first save or a Save as is about to write into a folder. One that already holds another project is written only after
+ * the person who picked it says so (APP-1312); a folder named by a caller (an agent, a run) has nobody to ask, so it is refused.
+ */
+export const settleSaveFolder = async (choice: {
+  folder: string;
+  holdsProject: boolean;
+  pickedByPerson: boolean;
+  askReplace: () => Promise<boolean>;
+}): Promise<'free' | 'replace' | 'cancel'> => {
+  if (!choice.holdsProject) return 'free';
+  if (!choice.pickedByPerson) {
+    throw new Error(`${choice.folder} already holds a project, so nothing was saved there. Choose a new, empty folder, or open that project.`);
+  }
+  return (await choice.askReplace()) ? 'replace' : 'cancel';
+};
+
 export type CloseAnswer = 'save' | 'close' | 'cancel';
 
 export type CloseRequest = {

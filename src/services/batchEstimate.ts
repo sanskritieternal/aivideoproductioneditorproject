@@ -83,7 +83,8 @@ export const listedPricePerItem = (label: string | undefined, kind: EstimateKind
   const wanted = squash(label || '');
   if (wanted.length < 4 || (kind !== 'image' && kind !== 'video')) return null;
   // A model on your own endpoint has its own price, which the list cannot know, even when its name looks like a listed one (plan 106, U4).
-  if (listEndpointChoices(kind).some((choice) => choice.label === label)) return null;
+  // The pickers and the spending limit name it by its id (ep-…/model), so that counts too (APP-1313).
+  if (listEndpointChoices(kind).some((choice) => choice.label === label || choice.id === label)) return null;
   const matches = rates.filter((rate) => {
     if (rate.kind !== kind) return false;
     const name = squash(rate.label || '');

@@ -12,10 +12,10 @@ test('waitUntil returns true at once, true when the check turns true, false at t
 });
 
 // Creating a project while another is open renamed the open project and left the new folder empty (APP-116): the save after the
-// close ran the old render's saveProjectAt, which still held the old project's folder and data. App.tsx cannot be loaded by Node,
+// close ran the old render's saveProjectAt, which still held the old project's folder and data. the app's project hook cannot be run here,
 // so the guard reads its source: the save of the new project must go through the ref that always holds the newest render.
 test('handleCreateNewProject saves the new project through the latest saveProjectAt, after the old project has closed', () => {
-  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const source = readFileSync(new URL('../hooks/useProjectFile.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const start = source.indexOf('const handleCreateNewProject = async');
   const end = source.indexOf('const pushProjectToCloud', start);
   const body = source.slice(start, end);
