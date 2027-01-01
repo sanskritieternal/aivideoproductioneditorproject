@@ -386,13 +386,6 @@ type BillingStatus = {
     last_usage_at?: string | null;
 };
 
-type StartupPreferences = {
-    startupWorkspace: Workspace;
-    autoOpenAssistant: boolean;
-    studioAgentMode: StudioAgentControlMode;
-    studioAgentApprovalMode: StudioAgentApprovalMode;
-};
-
 type StudioAgentTaskRunResult = {
     success: boolean;
     message: string;
@@ -494,105 +487,22 @@ import {
     normalizeAutosaveSettings,
 } from './app/appConfig';
 
-const DEFAULT_STARTUP_PREFERENCES: StartupPreferences = {
-    startupWorkspace: 'PROJECT',
-    autoOpenAssistant: false,
-    studioAgentMode: 'agent',
-    studioAgentApprovalMode: 'important_only',
-};
-
-const getInitialTheme = (): Theme => {
-    if (typeof window === 'undefined') return 'dark';
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored && THEME_OPTIONS.includes(stored as Theme)) return stored as Theme;
-    // Legacy themes (fantasy, cyberpunk, studio, cinematic) collapse onto the two supported looks.
-    if (stored === 'studio') return 'light';
-    if (stored) return 'dark';
-    const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
-    return prefersLight ? 'light' : 'dark';
-};
-
-const getInitialShortcuts = (): ShortcutMap => {
-    if (typeof window === 'undefined') return DEFAULT_SHORTCUTS;
-    const stored = window.localStorage.getItem(SHORTCUT_STORAGE_KEY);
-    if (!stored) return DEFAULT_SHORTCUTS;
-    try {
-        const parsed = JSON.parse(stored) as Partial<ShortcutMap>;
-        return { ...DEFAULT_SHORTCUTS, ...parsed };
-    } catch {
-        return DEFAULT_SHORTCUTS;
-    }
-};
-
-const getInitialAutosaveSettings = (): AutosaveSettings => {
-    if (typeof window === 'undefined') return DEFAULT_AUTOSAVE_SETTINGS;
-    const stored = window.localStorage.getItem(AUTOSAVE_SETTINGS_KEY);
-    if (!stored) return DEFAULT_AUTOSAVE_SETTINGS;
-    try {
-        const parsed = JSON.parse(stored) as Partial<AutosaveSettings>;
-        return normalizeAutosaveSettings(parsed);
-    } catch {
-        return DEFAULT_AUTOSAVE_SETTINGS;
-    }
-};
-
-const getInitialStartupPreferences = (): StartupPreferences => {
-    if (typeof window === 'undefined') return DEFAULT_STARTUP_PREFERENCES;
-    const stored = window.localStorage.getItem(STARTUP_PREFERENCES_KEY);
-    if (!stored) return DEFAULT_STARTUP_PREFERENCES;
-    try {
-        const parsed = JSON.parse(stored) as Partial<StartupPreferences>;
-        const workspace = parsed.startupWorkspace;
-        const isWorkspaceValid = typeof workspace === 'string' && workspace.length > 0;
-        return {
-            startupWorkspace: isWorkspaceValid ? workspace as Workspace : DEFAULT_STARTUP_PREFERENCES.startupWorkspace,
-            autoOpenAssistant: parsed.autoOpenAssistant === true,
-            studioAgentMode: parsed.studioAgentMode === 'manual' ? 'manual' : DEFAULT_STARTUP_PREFERENCES.studioAgentMode,
-            studioAgentApprovalMode: parsed.studioAgentApprovalMode === 'every_action'
-                ? 'every_action'
-                : DEFAULT_STARTUP_PREFERENCES.studioAgentApprovalMode,
-        };
-    } catch {
-        return DEFAULT_STARTUP_PREFERENCES;
-    }
-};
-
-const getInitialUIMode = (): UIMode => {
-    if (typeof window === 'undefined') return normalizeUIMode(null);
-    return normalizeUIMode(window.localStorage.getItem(UI_MODE_STORAGE_KEY));
-};
+import {
+    BACKGROUND_SAFE_STUDIO_AGENT_CAPABILITIES,
+    BACKGROUND_SAFE_STUDIO_AGENT_STATUSES,
+    DEFAULT_STARTUP_PREFERENCES,
+    getInitialAutosaveSettings,
+    getInitialShortcuts,
+    getInitialStartupPreferences,
+    getInitialTheme,
+    getInitialUIMode,
+    isTypingTarget,
+    mapProfileToCollaboratorRole,
+    type StartupPreferences,
+} from './app/appBootstrap';
 
 const isProjectHubPhase = (value: string): value is ProjectHubPhase =>
     PROJECT_HUB_PHASES.includes(value as ProjectHubPhase);
-
-const BACKGROUND_SAFE_STUDIO_AGENT_CAPABILITIES = new Set<StudioAgentCapabilityId>([
-    'write_project_script',
-    'improve_project_script',
-    'run_director_pass',
-    'apply_director_treatment',
-    'generate_project_concepts',
-    'generate_environment_angles',
-    'build_environment_3d',
-    'generate_storyboard_images',
-    'generate_storyboard_videos',
-    'research_web',
-    'analyze_image_asset',
-    'edit_image_asset',
-    'relight_image_asset',
-]);
-
-const BACKGROUND_SAFE_STUDIO_AGENT_STATUSES = new Set([
-    'planning',
-    'acting',
-    'verifying',
-]);
-
-const mapProfileToCollaboratorRole = (
-    role?: UserProfile['role'],
-): ProjectCollaborator['role'] => {
-    if (role === 'director') return 'admin';
-    return 'editor';
-};
 
 const hasAnyLocalApiKey = () => {
     if (typeof window === 'undefined') return false;
@@ -610,13 +520,6 @@ const hasAnyLocalApiKey = () => {
         localStorage.getItem('unsplash_access_key') ||
         isCustomVideoAdapterReady()
     );
-};
-
-const isTypingTarget = (target: EventTarget | null) => {
-    if (!target || !(target instanceof HTMLElement)) return false;
-    if (target.isContentEditable) return true;
-    const tag = target.tagName.toLowerCase();
-    return tag === 'input' || tag === 'textarea' || tag === 'select';
 };
 
 const fileToPayload = async (file: File) => {

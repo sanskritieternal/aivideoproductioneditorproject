@@ -1,4 +1,4 @@
-import { ShortcutAction, ShortcutMap } from '../types';
+import type { ShortcutAction, ShortcutMap } from '../types';
 
 type ShortcutSpec = {
   key: string;
