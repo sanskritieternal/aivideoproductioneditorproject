@@ -392,25 +392,28 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
     : { provider: 'replicate', kind: 'video', model: 'kwaivgi/kling-v2.6', units: klingDuration };
 
   return (
-    <div className="studio-workspace avatar-workspace h-full p-6 pb-24 bg-panel text-fg overflow-auto">
-      <ActionBar title="AI Avatar Studio" hint={AVATAR_TABS.find((entry) => entry.id === tab)!.hint}>
-        <div role="tablist" aria-label="Avatar tools" className="flex gap-1">
-          {AVATAR_TABS.map((entry) => (
-            <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} className={`app-button ${tab === entry.id ? 'app-primary' : 'app-secondary'}`} onClick={() => setTab(entry.id)}>{entry.label}</button>
-          ))}
-        </div>
-        {tab === 'avatar' && <>
-        {status && <span className="text-xs text-accent" role="status">{status}</span>}
-        <PriceLine ask={avatarPrice} />
-        <button
-          onClick={handleGenerate}
-          disabled={isGenerating || !selectedAvatar}
-          className="app-button app-primary disabled:opacity-50"
-        >
-          {isGenerating ? 'Generating...' : 'Generate'}
-        </button>
-        </>}
-      </ActionBar>
+    <div className="studio-workspace avatar-workspace wb-shell bg-panel text-fg">
+      <header className="wb-topbar">
+        <ActionBar title="AI Avatar Studio" hint={AVATAR_TABS.find((entry) => entry.id === tab)!.hint}>
+          <div role="tablist" aria-label="Avatar tools" className="flex gap-1">
+            {AVATAR_TABS.map((entry) => (
+              <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} className={`app-button ${tab === entry.id ? 'app-primary' : 'app-secondary'}`} onClick={() => setTab(entry.id)}>{entry.label}</button>
+            ))}
+          </div>
+          {tab === 'avatar' && <>
+          {status && <span className="text-xs text-accent" role="status">{status}</span>}
+          <PriceLine ask={avatarPrice} />
+          <button
+            onClick={handleGenerate}
+            disabled={isGenerating || !selectedAvatar}
+            className="app-button app-primary disabled:opacity-50"
+          >
+            {isGenerating ? 'Generating...' : 'Generate'}
+          </button>
+          </>}
+        </ActionBar>
+      </header>
+      <div className="flex-1 min-h-0 overflow-auto p-6 pb-24">
       {tab === 'lip-sync' && <LipSyncTab mediaItems={mediaItems} onAddGeneratedMedia={onAddGeneratedMedia} />}
       {tab === 'swap' && <SwapTab seed={swapSeed} mediaItems={mediaItems} references={references} avatars={avatars} onAddGeneratedMedia={onAddGeneratedMedia} />}
       <div className={tab === 'avatar' ? 'flex flex-col lg:flex-row gap-6' : 'hidden'}>
@@ -849,6 +852,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, mediaItems =
 
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
