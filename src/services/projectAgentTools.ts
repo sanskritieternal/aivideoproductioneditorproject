@@ -35,7 +35,7 @@ import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
   normalizeShotPresetFields, SHOT_TYPE_PRESET_OPTIONS, type ShotPresetField,
 } from '../data/shotPresetIds.ts';
-import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
+import type { PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
 import { cleanLockStates, formatLockStates, parseLockStates } from './characterLocks.ts';
 import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
@@ -1841,6 +1841,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       }
       if (files.length === 0) throw new Error(unread.length ? unread.join(' ') : 'Pass folderPath, paths or files.');
 
+      const { applyProjectPackage, parseProjectPackage, summarizeProjectPackage } = await import('./projectPackage.ts');
       const pkg = parseProjectPackage(files);
       const current = state();
       const before = { storyBible: current.storyBible, references: current.references, shotPrompts: current.shotPrompts, sceneWall: current.sceneWall };
