@@ -334,7 +334,10 @@ const LOCATE_SCRIPT = (query) => `(async () => {
     }
   }
   if (!el) return null;
-  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+  try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) { /* ignore */ }
+  if (typeof requestAnimationFrame === 'function') {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: r.width, height: r.height, id: el.getAttribute('data-automation-id') || null, tag: el.tagName.toLowerCase() };
 })()`;
