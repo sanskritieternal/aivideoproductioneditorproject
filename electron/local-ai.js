@@ -315,6 +315,10 @@ const checkFiles = async ({ root, files } = {}) => {
 const deleteFiles = async ({ root, files } = {}) => {
   for (const relativePath of Array.isArray(files) ? files : []) {
     const target = resolveInsideRoot(root, relativePath);
+    const stat = await fsp.lstat(target).catch(() => null);
+    if (stat?.isDirectory()) {
+      throw new Error(`Refusing to delete a directory through localModels:delete: ${relativePath}`);
+    }
     await fsp.rm(target, { force: true });
     await fsp.rm(`${target}.part`, { force: true });
   }

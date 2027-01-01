@@ -6,6 +6,8 @@ const ipaddr = require('ipaddr.js');
 const { Agent, fetch: undiciFetch } = require('undici');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
+const { Transform } = require('node:stream');
+const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
@@ -184,7 +186,15 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
     if (method !== 'GET' && method !== 'HEAD') {
       uploadDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'studio-upload-'));
       uploadPath = path.join(uploadDir, 'body');
-      await pipeline(request, fs.createWriteStream(uploadPath));
+      let received = 0;
+      const limitStream = new Transform({
+        transform(chunk, _enc, cb) {
+          received += chunk.length;
+          if (received > MAX_UPLOAD_BYTES) cb(new Error('Upload exceeds the 512 MB request bridge limit.'));
+          else cb(null, chunk);
+        },
+      });
+      await pipeline(request, limitStream, fs.createWriteStream(uploadPath));
       headers.set('content-length', String((await fsp.stat(uploadPath)).size));
     }
     let upstream;

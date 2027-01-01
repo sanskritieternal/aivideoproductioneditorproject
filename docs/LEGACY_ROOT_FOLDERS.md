@@ -8,7 +8,8 @@ These items in the repository root are **older copies from before the move into 
 |---|---|
 | `index.tsx` | Imports `./App`, which no longer exists. Not used by any HTML page. |
 | `components/`, `services/`, `workspaces/`, `constants.tsx` | Import `../types` or `./types`, which no longer exists (26 broken imports in total). `src/components`, `src/services` and `src/workspaces` are the live versions. |
-| `hooks/`, `utils/`, `api/` | Old helpers; `api/` is the early hosted-API sketch. Not imported by `src/`. |
+| `hooks/`, `utils/` | Old helpers from before the move into `src/`. Not imported by `src/`. |
+| `api/` | **Live hosted backend (Vercel serverless API)** — not dead code. Contains Stripe billing (`api/stripe/*`), BYOK vault proxy (`api/byok/*`), and auth routes (`api/auth/*`). |
 
 So the broken imports do not break the production build or the type check: they are simply outside the build. They are kept, not deleted. Decision 2026-12-14 (O-240): they stay where they are; nothing is archived or deleted unless a task needs the room, because nothing reads them and removing them gains nothing.
 
