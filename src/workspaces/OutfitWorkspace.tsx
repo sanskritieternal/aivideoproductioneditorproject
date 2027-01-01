@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ActionBar } from '../components/calm/CalmParts';
 import { CharacterOutfit, ReferenceItem } from '../types';
 import { fileToBase64 } from '../utils/helpers';
+import './generatorsCalm.css';
 
 interface OutfitWorkspaceProps {
   references: ReferenceItem[];
@@ -125,9 +127,30 @@ const OutfitWorkspace: React.FC<OutfitWorkspaceProps> = ({
   const outfits = selectedCharacter.outfits || [];
 
   return (
-    <div className="h-full p-5">
-      <div className="h-full grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4">
-        <aside className="rounded-xl border border-line bg-panel/60 p-3 overflow-y-auto custom-scrollbar">
+    <div className="studio-workspace wb-shell">
+      <header className="wb-topbar">
+        <ActionBar
+          title="Outfit & Wardrobe"
+          hint={`Manage base and clothing references per outfit for ${selectedCharacter.name}.`}
+        >
+          <button
+            type="button"
+            className="app-button app-secondary text-xs"
+            onClick={onOpenProject}
+          >
+            Open Project Hub
+          </button>
+          <button
+            type="button"
+            className="app-button app-primary text-xs"
+            onClick={() => addOutfit(selectedCharacter.id)}
+          >
+            Add Outfit
+          </button>
+        </ActionBar>
+      </header>
+      <div className="wb-body">
+        <aside className="wb-inspector">
           <div className="text-xs uppercase tracking-wide text-fg-subtle px-1 mb-2">Characters</div>
           <div className="space-y-2">
             {characters.map((character) => {
@@ -164,24 +187,8 @@ const OutfitWorkspace: React.FC<OutfitWorkspaceProps> = ({
           </div>
         </aside>
 
-        <section className="rounded-xl border border-line bg-panel/60 p-4 overflow-y-auto custom-scrollbar">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold text-fg">Outfit Workspace</h2>
-              <p className="text-xs text-fg-muted mt-1">
-                Manage swimsuit base and clothing references per outfit for {selectedCharacter.name}.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="text-xs px-3 py-1.5 rounded bg-card text-fg border border-line hover:bg-raised"
-              onClick={onOpenProject}
-            >
-              Open Project Hub
-            </button>
-          </div>
-
-          <div className="mt-4 rounded-lg border border-line bg-panel/80 p-3">
+        <section className="wb-stage">
+          <div className="app-panel p-4">
             <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Swimsuit Base (Character)</div>
             <div className="flex flex-wrap gap-3 items-start">
               <button
@@ -246,15 +253,8 @@ const OutfitWorkspace: React.FC<OutfitWorkspaceProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
-            <div className="text-sm font-semibold text-fg">Outfit References</div>
-            <button
-              type="button"
-              className="text-xs px-3 py-1.5 rounded bg-action text-white hover:brightness-110"
-              onClick={() => addOutfit(selectedCharacter.id)}
-            >
-              Add Outfit
-            </button>
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-fg">Outfit References ({outfits.length})</div>
           </div>
 
           {outfits.length === 0 ? (

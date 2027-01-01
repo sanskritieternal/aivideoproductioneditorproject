@@ -2739,10 +2739,7 @@ function App() {
     useEffect(() => {
         if (startupAppliedRef.current) return;
         startupAppliedRef.current = true;
-        const normalizedStartupWorkspace: Workspace =
-            startupPreferences.startupWorkspace === 'OUTFIT'
-                ? 'PROJECT'
-                : startupPreferences.startupWorkspace;
+        const normalizedStartupWorkspace: Workspace = startupPreferences.startupWorkspace;
         if (normalizedStartupWorkspace !== 'PROJECT') {
             setActiveWorkspace(normalizedStartupWorkspace, 'the startup page setting');
         }

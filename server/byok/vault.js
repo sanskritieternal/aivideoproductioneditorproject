@@ -28,33 +28,61 @@ const maskSecret = (secret) => {
   return `${raw.slice(0, 4)}...${raw.slice(-4)}`;
 };
 
-const getVaultKey = () => {
+const VAULT_V2_PREFIX = 'v2';
+const SCRYPT_KEY_LEN = 32;
+const SCRYPT_SALT_BYTES = 16;
+
+const getVaultSecret = () => {
   const secret = process.env.BYOK_VAULT_SECRET || process.env.BYOK_ENCRYPTION_KEY;
   if (!secret) {
     throw new Error('BYOK_VAULT_SECRET is missing');
   }
-  return crypto.createHash('sha256').update(secret).digest();
+  return secret;
 };
+
+/** Legacy v1 key derivation (kept read-only so existing 3-part ciphertexts remain readable). */
+const getLegacyVaultKey = () => crypto.createHash('sha256').update(getVaultSecret()).digest();
+
+/** Versioned v2 key derivation using scrypt with a per-secret random salt. */
+const deriveScryptKey = (salt) => crypto.scryptSync(getVaultSecret(), salt, SCRYPT_KEY_LEN, { N: 16384, r: 8, p: 1 });
 
 const encryptSecret = (plainText) => {
   const text = (plainText || '').toString();
   if (!text.trim()) throw new Error('Cannot encrypt empty secret');
+  const salt = crypto.randomBytes(SCRYPT_SALT_BYTES);
   const iv = crypto.randomBytes(12);
-  const key = getVaultKey();
+  const key = deriveScryptKey(salt);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return `${iv.toString('base64')}.${tag.toString('base64')}.${encrypted.toString('base64')}`;
+  return `${VAULT_V2_PREFIX}.${salt.toString('base64')}.${iv.toString('base64')}.${tag.toString('base64')}.${encrypted.toString('base64')}`;
 };
 
 const decryptSecret = (encoded) => {
   const raw = (encoded || '').toString();
-  const [ivB64, tagB64, dataB64] = raw.split('.');
-  if (!ivB64 || !tagB64 || !dataB64) throw new Error('Invalid encrypted secret format');
+  const parts = raw.split('.');
+  let ivB64;
+  let tagB64;
+  let dataB64;
+  let key;
+  if (parts.length === 5 && parts[0] === VAULT_V2_PREFIX) {
+    const [, saltB64, ivPart, tagPart, dataPart] = parts;
+    if (!saltB64 || !ivPart || !tagPart || !dataPart) throw new Error('Invalid encrypted secret format');
+    key = deriveScryptKey(Buffer.from(saltB64, 'base64'));
+    ivB64 = ivPart;
+    tagB64 = tagPart;
+    dataB64 = dataPart;
+  } else if (parts.length === 3) {
+    // Legacy v1 format: <iv>.<tag>.<data> encrypted with SHA-256 derived key.
+    [ivB64, tagB64, dataB64] = parts;
+    if (!ivB64 || !tagB64 || !dataB64) throw new Error('Invalid encrypted secret format');
+    key = getLegacyVaultKey();
+  } else {
+    throw new Error('Invalid encrypted secret format');
+  }
   const iv = Buffer.from(ivB64, 'base64');
   const tag = Buffer.from(tagB64, 'base64');
   const data = Buffer.from(dataB64, 'base64');
-  const key = getVaultKey();
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(tag);
   const decrypted = Buffer.concat([decipher.update(data), decipher.final()]);
