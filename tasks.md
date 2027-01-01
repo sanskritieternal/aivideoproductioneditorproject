@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 52 |
-| Owner list (O-, L-) | 139 |
+| Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 93 |
 | Completed or closed tracker rows | 1149 (listed at the end) |
 
@@ -228,7 +228,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-351 | Open | Type a rate for the VEO Studio models on the Cost page (VEO 3.1 Lite per clip, nano-banana-3 per picture), so the cost panels and the Season run count real money instead of "at least" and the plannin… | You chose on 2026-12-30 to type it yourself; the models are ep-veo-studio-hosted/veo-3.1-lite and ep-veo-studio-images-… |
 | O-353 | Open | Say what happens to the audit fixes on branch fix/audit-wave-1, and check by hand what could not be checked | Pushed and in a pull request; not merged or released. Not seen working, because they need a paid AI call or a native wi… |
 | O-354 | Open | Check the Wave 2 audit fixes with real providers and by hand, before release | Confirm one real request for each changed model field (upscale size fields on Crystal, Clarity and Topaz; the video sha… |
-| O-355 | Open | Check the Wave 3 audit fixes by hand before release, and confirm three choices | By hand: titles and effects in a real export next to the preview; a composition from a trimmed, faster clip; importing… |
 | O-356 | Open | Check two WP-31 changes with your real accounts before release | These need a paid service, so they were only unit-tested: a refused Gemini or Replicate request stops and shows the rea… |
 | O-357 | Open | Check wave 4 changes by hand before release | Only unit-tested: going over a spending limit, late results and links after switching projects, save safety (overlappin… |
 

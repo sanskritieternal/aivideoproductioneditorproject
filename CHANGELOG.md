@@ -4,6 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [4.0.24] - 2027-01-01
+
+### Changed
+
+- The part of the app that creates, opens and saves projects was moved into its own module. Nothing should look different.
+
+### Fixed
+
+- Saving a project that has no folder yet into a folder that already holds a project now asks first and keeps a copy of it. (APP-1312)
+- With a spending limit set, a model on your own endpoint is no longer counted at another model's price; the app asks first. (APP-1313)
+- Node Space keeps a change made just before you leave the page. (APP-1314)
+- Adding a very large video from the Library, or saving such a project under a new folder, no longer crashes the editor. (APP-1318)
+
 ## [4.0.23] - 2027-01-01
 
 ### Added
