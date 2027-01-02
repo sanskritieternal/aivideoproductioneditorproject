@@ -20,6 +20,16 @@ export const ERROR_LOG_TOOL_MODULE: StudioToolModule = {
           limit: { type: 'number', description: 'Maximum entries to return (default 25, max 100).' },
         },
       },
+      async handler(args) {
+        const sourceFilter = typeof args.source === 'string' ? args.source.trim().toLowerCase() : '';
+        const rawLimit = typeof args.limit === 'number' && Number.isFinite(args.limit) ? Math.floor(args.limit) : 25;
+        const limit = Math.min(100, Math.max(1, rawLimit));
+        const all = getErrorLog();
+        const filtered = sourceFilter
+          ? all.filter((entry) => entry.source.toLowerCase().includes(sourceFilter))
+          : all;
+        return { ok: true, total: filtered.length, entries: filtered.slice(0, limit) };
+      },
     },
     {
       name: 'error_log_summary',
@@ -28,35 +38,22 @@ export const ERROR_LOG_TOOL_MODULE: StudioToolModule = {
         type: 'object',
         properties: {},
       },
+      async handler() {
+        const all = getErrorLog();
+        const bySource: Record<string, number> = {};
+        for (const entry of all) {
+          bySource[entry.source] = (bySource[entry.source] || 0) + 1;
+        }
+        return {
+          ok: true,
+          total: all.length,
+          bySource,
+          latest: all[0] ?? null,
+          inbox: activityInbox.summary(),
+        };
+      },
     },
   ],
-  async execute(name, args) {
-    if (name === 'error_log_list') {
-      const sourceFilter = typeof args.source === 'string' ? args.source.trim().toLowerCase() : '';
-      const rawLimit = typeof args.limit === 'number' && Number.isFinite(args.limit) ? Math.floor(args.limit) : 25;
-      const limit = Math.min(100, Math.max(1, rawLimit));
-      const all = getErrorLog();
-      const filtered = sourceFilter
-        ? all.filter((entry) => entry.source.toLowerCase().includes(sourceFilter))
-        : all;
-      return { ok: true, total: filtered.length, entries: filtered.slice(0, limit) };
-    }
-    if (name === 'error_log_summary') {
-      const all = getErrorLog();
-      const bySource: Record<string, number> = {};
-      for (const entry of all) {
-        bySource[entry.source] = (bySource[entry.source] || 0) + 1;
-      }
-      return {
-        ok: true,
-        total: all.length,
-        bySource,
-        latest: all[0] ?? null,
-        inbox: activityInbox.summary(),
-      };
-    }
-    return undefined;
-  },
 };
 
 registerStudioToolModule(ERROR_LOG_TOOL_MODULE);

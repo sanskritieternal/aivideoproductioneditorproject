@@ -11,7 +11,11 @@ test('error_log_list and error_log_summary read recorded errors and mirror into 
   recordError({ source: 'Video', reason: 'Timeout reaching provider api_key=sk_test_12345678901234567890' });
   recordError({ source: 'Storyboard', reason: 'Missing reference image' });
 
-  const list = await ERROR_LOG_TOOL_MODULE.execute('error_log_list', { source: 'video', limit: 10 }) as {
+  const listTool = ERROR_LOG_TOOL_MODULE.tools.find((t) => t.name === 'error_log_list')!;
+  const summaryTool = ERROR_LOG_TOOL_MODULE.tools.find((t) => t.name === 'error_log_summary')!;
+  const dummyCtx = {} as never;
+
+  const list = await listTool.handler({ source: 'video', limit: 10 }, dummyCtx) as {
     ok: boolean; total: number; entries: Array<{ source: string; reason: string }>;
   };
   assert.equal(list.ok, true);
@@ -19,7 +23,7 @@ test('error_log_list and error_log_summary read recorded errors and mirror into 
   assert.equal(list.entries[0].source, 'Video');
   assert.ok(!list.entries[0].reason.includes('12345678901234567890'), 'secret must be redacted');
 
-  const summary = await ERROR_LOG_TOOL_MODULE.execute('error_log_summary', {}) as {
+  const summary = await summaryTool.handler({}, dummyCtx) as {
     ok: boolean; total: number; bySource: Record<string, number>; inbox: { errors: number; total: number };
   };
   assert.equal(summary.ok, true);
