@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1164 (listed at the end) |
+| Completed or closed tracker rows | 1165 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -51,7 +51,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-818 | App | Improvement | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing package review | Pending | Stages 0 to 3 are on main (merged 2026-12-14, not released); stage 4 (cost by scene) moved to APP-819. Audit 2026-12-14 (branch claude/app818-finish, local): a… |
 | APP-996 | App | Issue | Sonauto moved its developer pages to treblo.com | Pending | Links fixed and released in 4.0.21 (treblo.com/developers answered 200 again on 2026-12-30); the API address and a song with a real key are still unchecked (th… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -318,7 +317,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1164 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1165 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -1243,6 +1242,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-815 | Completed | Model evidence: free checks that are not wired yet (Gemini list, fal, Runway, hosted text providers) |
 | APP-816 | Completed | Sound page, light theme: two low-contrast items at 1600 and 1024 wide |
 | APP-817 | Completed | The UI audit script never reaches the Publishing step: its "project" page has no project loaded |
+| APP-818 | Completed | Check delivery: one local check of the finished video file (frozen and black frames, silence, loudness, frame rate) beside the existing pac… |
 | APP-819 | Completed | Cost accuracy on the usage ledger: a missing price counted as 0; no scene, shot, job id, attempt or outcome on an entry; a repeated complet… |
 | APP-820 | Completed | Cost by scene: scene and shot are recorded only while one shot video or one bulk row runs alone; shot images, the other routes and parallel… |
 | APP-821 | Completed | A failed Auto-model shot video leaves no ledger row, because the provider is not known when the attempt fails |
