@@ -286,9 +286,20 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * it changed something (the caller then waits a moment for the page to draw).
  */
 const REVEAL_FOLDS_SOURCE = `function revealFolds(el) {
+  const chain = [];
+  for (let node = el; node && node.nodeType === 1; node = node.parentElement) chain.push(node);
+  chain.reverse(); // outer -> inner: open enclosing <details> before clicking hidden tabs inside it
   let changed = false;
-  for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
-    if (node.tagName === 'DETAILS' && !node.open) { node.open = true; changed = true; }
+  for (const node of chain) {
+    if (node.tagName === 'DETAILS' && !node.open) {
+      const summary = typeof node.querySelector === 'function' ? node.querySelector(':scope > summary') : null;
+      if (summary && typeof summary.click === 'function') summary.click();
+      if (!node.open) {
+        node.open = true;
+        if (typeof Event === 'function' && typeof node.dispatchEvent === 'function') node.dispatchEvent(new Event('toggle'));
+      }
+      changed = true;
+    }
     if (node.getAttribute('role') === 'tabpanel' && node.hasAttribute('hidden') && node.id) {
       const tab = document.querySelector('[aria-controls="' + node.id + '"]');
       if (tab) { tab.click(); changed = true; }
@@ -308,7 +319,10 @@ const LOCATE_SCRIPT = (query) => `(async () => {
     el = byId.find(visible) || byId[0] || null;
     if (!el) { try { const all = Array.from(document.querySelectorAll(q.target)); el = all.find(visible) || all[0] || null; } catch (e) { /* not a selector */ } }
     // a control inside a closed drawer or a hidden tab pane: open the folds first, then wait for the page to draw
-    if (el && !visible(el) && revealFolds(el)) await new Promise((resolve) => setTimeout(resolve, 150));
+    if (el && !visible(el) && revealFolds(el)) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      if (!visible(el)) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
   } else if (q.text) {
     const needle = q.text.toLowerCase();
     let best = null; let bestArea = Infinity;
@@ -389,7 +403,7 @@ const captureImage = async (target, args, label) => {
   if (args.target || args.text) {
     const found = await target.webContents.executeJavaScript(LOCATE_SCRIPT({ target: args.target || null, text: args.text || null }), true);
     if (!found) throw new Error(`UI element not found: ${args.target || `text "${args.text}"`}. studio_ui_elements lists what is on screen (text is also searched in closed drawers and hidden tabs).`);
-    await delay(80); // scrollIntoView
+    await delay(120); // allow compositor to paint scrolled/opened folds before capturePage
     rect = { x: found.x - padding, y: found.y - padding, width: found.width + padding * 2, height: found.height + padding * 2 };
     note = ` element ${found.id || found.tag}`;
   } else if (args.region) {
