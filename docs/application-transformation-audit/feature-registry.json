@@ -1242,8 +1242,8 @@
       "dependencies": [
         "APP_SHELL"
       ],
-      "acceptanceCriteria": "The detector reads character descriptions. The separate Age field is tracked in L-43.",
-      "notes": "The detector reads character descriptions. The separate Age field is tracked in L-43."
+      "acceptanceCriteria": "The detector reads character descriptions. The detector ignores the separate Age field (audit F-0084).",
+      "notes": "The detector reads character descriptions. The detector ignores the separate Age field (audit F-0084)."
     },
     {
       "id": "F-077",

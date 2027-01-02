@@ -237,8 +237,8 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
         try {
             // A character is drawn from one prompt however it is started: pose, framing, plain background and clothes (audit F-0407).
-            // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed while an age typed
-            // only in the Age field is not yet read (owner row L-43).
+            // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed because an age typed
+            // only in the Age field is not read by the detector.
             const basePrompt = reference.type === 'character'
                 ? composeCharacterBaseReferencePrompt(reference, { cartoon, includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
                 : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
