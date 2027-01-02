@@ -308,7 +308,7 @@ const REVEAL_FOLDS_SOURCE = `function revealFolds(el) {
 const LOCATE_SCRIPT = (query) => `(async () => {
   ${REVEAL_FOLDS_SOURCE}
   const q = ${JSON.stringify(query)};
-  const visible = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
+  const visible = (el) => { if (el.parentElement && typeof el.parentElement.closest === 'function' && el.parentElement.closest('details:not([open]), [role="tabpanel"][hidden]')) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
   let el = null;
   if (q.target) {
     const byId = Array.from(document.querySelectorAll('[data-automation-id]')).filter((node) => node.getAttribute('data-automation-id') === q.target);

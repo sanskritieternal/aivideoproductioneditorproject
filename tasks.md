@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 138 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1165 (listed at the end) |
+| Completed or closed tracker rows | 1166 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -34,7 +34,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | ID | Area | Type | Title | Status | Done in / Needs |
 |---|---|---|---|---|---|
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
-| APP-1147 | App | Bug | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voice control is on scre… | Pending | Found 2026-12-29 in the installed 4.0.18 (clean profile); not looked into 2027-01-01 fix committed (763bf063): LOCATE_SCRIPT in electron/studio-mcp-server.js n… |
 | APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
@@ -317,7 +316,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1165 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1166 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -575,6 +574,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1142 | Completed | A run into a project folder that already has an Output folder keeps the older clips there: Episode 1's Output still holds Episode 3's 14 cl… |
 | APP-1145 | Completed | Filming a shot that has no motion prompt calls Gemini to write one, even when the video model is hosted Veo Studio and the Pipeline text mo… |
 | APP-1146 | Completed | The Source monitor on the Edit page (and the Colour page clip strip) drew an OpenEXR file with a plain img tag, so it showed "File missing"… |
+| APP-1147 | Completed | studio_screenshot with target filming.setup.voiceSource returns the wrong part of the window (the top of the Shot 1 card) although the Voic… |
 | APP-1148 | Completed | Measured text contrast in the installed 4.0.18: a few real failures (Edit ruler times, video resolution labels, select arrows) |
 | APP-1149 | Completed | The Season run page does not follow the project's own autonomous run: when it is held for the person's OK or a problem, the step is given u… |
 | APP-115 | Completed | Use Claude for the picture checks (Check frames and the continuity review) instead of Gemini only |
