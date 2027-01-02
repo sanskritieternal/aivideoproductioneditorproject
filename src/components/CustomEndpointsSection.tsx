@@ -294,7 +294,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
             <label className="settings-check settings-grid__wide"><input type="checkbox" checked={Boolean(draft.veo.autoRewrite)} onChange={(event) => setVeo({ autoRewrite: event.target.checked })} /> Reword a prompt the safety filter refuses, and try again</label>
           </>
         )}
-        {veoForm && draft.media === 'image' && (!draft.modelsText.trim() || draft.modelsText.includes('nano-banana-2.1') || draft.defaultModel === 'nano-banana-2.1') && (
+        {veoForm && draft.media === 'image' && (!draft.modelsText.trim() || draft.modelsText.includes('nano-banana-2.1') || draft.defaultModelId === 'nano-banana-2.1') && (
           <label className="pk-field"><span>Thinking (Nano Banana 2.1 only)</span>
             <select value={draft.veo.thinking || ''} onChange={(event) => setVeo({ thinking: (event.target.value || undefined) as VeoStudioOptions['thinking'] })}>
               <option value="">Default (low)</option>
@@ -302,8 +302,8 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
               <option value="medium">Medium</option>
               <option value="high">High</option>
             </select>
-            {draft.defaultModel && draft.defaultModel !== 'nano-banana-2.1' && (
-              <small className="text-xs text-fg-subtle">Not sent for {draft.defaultModel} — applies only when generating with nano-banana-2.1.</small>
+            {draft.defaultModelId && draft.defaultModelId !== 'nano-banana-2.1' && (
+              <small className="text-xs text-fg-subtle">Not sent for {draft.defaultModelId} — applies only when generating with nano-banana-2.1.</small>
             )}
           </label>
         )}
