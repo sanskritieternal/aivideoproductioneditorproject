@@ -1411,23 +1411,6 @@
   "evidence": "I ran alignShotToConcept and buildContextReferencesFromConcept. With 'Raja's Mother', 'Kitchen at night' and 'Cupboard' placed before 'Raja', 'Kitchen' and 'Cup', the shot became Raja's Mother / Kitchen at night / Cupboard, and all six pictures were attached. In the opposite order the names were right but all six pictures were still attached. The saved ids (characterIds, environmentId) were on the test shot and were ignored. A shot listing both 'Raja' and 'Raja's Mother' lost Raja. Code: src/workspaces/project-hub/conceptMatching.ts:6-11, 26, 41, 98, 104 and 111. The real picture path uses it: useShotImageGeneration.ts:203, 212, 221 and 299-311 (context pictures are pushed into the references sent), and useWardrobeMatching.ts:263, 282 and 286. The wrong name is saved on the shot by handleSyncContextWithConcept (ProjectHubWorkspace.tsx:3589) and the Director apply (useDirectorPhase.ts:456)."
  },
  {
-  "id": "F-0084",
-  "severity": "P1",
-  "category": "wrong-result",
-  "module": "SYS_CHARACTER_IDENTITY",
-  "title": "A child whose age is only in the Age field is drawn in underwear or a swimsuit",
-  "file": "src/workspaces/project-hub/referencePrompts.ts",
-  "line": 123,
-  "alsoAt": "",
-  "secondCheck": "confirmed",
-  "checkedBy": "tested",
-  "known": "",
-  "whatHappens": "The app means to draw children in their outfit, never in the plain base layer. The check reads words such as 'girl' or '12 years old' but ignores the Age field. A 'thin pupil', Age 12, gets a prompt that says 'about 12 years old' together with 'sports underwear or swimsuit'. This is unsuitable, and a provider may refuse the picture or block the account. The opposite also happens: 'a kind baker in his fifties' counts as a child, because 'kind' is on the list as a German word.",
-  "howToRepeat": "Make a character 'Meena, thin pupil, two braids', set Age 12, leave the base picture mode on Auto and press Generate. I ran the real prompt function and saw both phrases in one prompt.",
-  "fix": "Read the Age field first. Ignore ages in the backstory. Take 'kind' off the list or only use it for German text. When the age is unclear, use the outfit mode.",
-  "evidence": "I ran composeCharacterBaseReferencePrompt for Meena, 'thin pupil, two braids', baseAge 12, mode auto. The mode was 'neutral' and isLikelyChildReference was false. The one prompt held both 'The person looks about 12 years old' and 'simple solid-color sports underwear or swimsuit'. 'a kind baker in his fifties' was counted as a child. Code: referencePrompts.ts:123-146 never reads reference.baseAge, although line 20 writes it into the same prompt. Line 97 lists 'kind'. The card's Generate button uses this function (ConceptPhase.tsx:1202-1206), as does Generate All Characters (ProjectHubWorkspace.tsx:3190). Limits: when the card has no prompt, the AI writes one first (ensureReferencePrompt), and if it says 'girl' or '12-year-old' the child rule does work. Words such as boy, girl, child or teen in the description also work. The 'kind' mistake only gives the outfit instead of the base layer, which does little harm."
- },
- {
   "id": "F-0085",
   "severity": "P1",
   "category": "wrong-result",

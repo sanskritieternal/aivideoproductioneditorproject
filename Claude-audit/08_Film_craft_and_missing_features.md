@@ -36,12 +36,9 @@ These are my inferences from the facts below.
 | Film order is the story order | Animatic, PDF, rough cut and chapters follow shot numbers | F-0054, F-0267 |
 | Preview equals export | Titles differ in size and motion; a zero value exports as 100; proxies can be exported | F-0028, F-0030, F-0029, F-0033 |
 | The cast looks right | Similar names send the wrong picture to a shot | F-0083 |
-| | A child whose age is only in the Age field is drawn in underwear or a swimsuit | F-0084 |
 | My choices reach the model | Light, lens, shot type, wardrobe or look changes are not sent on a second picture | F-0058 |
 | | Nine video models are asked for 16:9 in a vertical project | F-0104 |
 | Money stays inside my limit | The limit needs a hand-typed price; agents and autonomous runs can pass it | F-0010, F-0037, F-0087 |
-
-F-0084 is a child-safety fault. I would fix it first.
 
 ## 3. Stage by stage
 

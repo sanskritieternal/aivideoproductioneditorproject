@@ -101,7 +101,6 @@ Character sheet prompts, consistency locks, change history, notes in prompts, re
 | ID | Level | Title | Second check | Where |
 |---|---|---|---|---|
 | F-0083 | P1 | Similar names send the wrong character, place or prop picture to a shot | confirmed | src/workspaces/project-hub/conceptMatching.ts:6 |
-| F-0084 | P1 | A child whose age is only in the Age field is drawn in underwear or a swimsuit | confirmed | src/workspaces/project-hub/referencePrompts.ts:123 |
 | F-0085 | P1 | Generate Angles makes the left side view the character's main picture | confirmed | src/workspaces/project-hub/useConceptPhase.ts:1531 |
 | F-0403 | P2 | Character notes go to the wrong character when names are in Hindi | confirmed | src/services/characterPromptNotes.ts:18 |
 | F-0404 | P2 | The speaking character is matched by part of a name, so 'Joanna' can be spoken in Ann's voice | confirmed | src/services/dialogueRoute.ts:83 |

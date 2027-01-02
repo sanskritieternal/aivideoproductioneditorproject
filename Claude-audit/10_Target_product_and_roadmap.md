@@ -106,7 +106,7 @@ flowchart LR
 | Step | Good looks like | Work packages |
 |---|---|---|
 | Script | One master script per film, with versions. Writers hand work to it | WP-08, WP-09, WP-43 |
-| Cast and look | Right person in the right shot. Characters can come from another film | WP-01, WP-21, WP-44 |
+| Cast and look | Right person in the right shot. Characters can come from another film | WP-21, WP-44 |
 | Shot list | Never replaced without a question. Survives renumbering | WP-02, WP-07, WP-23 |
 | Pictures and clips | Price before the run, Stop, result saved at once, takes side by side | WP-14, WP-18, WP-32, WP-42 |
 | Sound | Right voice for each line, no stale audio | WP-10, WP-20 |
@@ -130,10 +130,9 @@ flowchart LR
 
 ### Stage 1. Keep my work
 
-**Packages:** WP-01 first (child age rule, F-0084), then WP-02 to WP-13. Start the saving and reopening journey tests of WP-38 once WP-02 and WP-04 are in. WP-38 also needs WP-15, so it finishes in stage 2.
+**Packages:** WP-02 to WP-13. Start the saving and reopening journey tests of WP-38 once WP-02 and WP-04 are in. WP-38 also needs WP-15, so it finishes in stage 2.
 
 **Exit conditions**
-- A child, or a character of unknown age, never gets the underwear or swimwear wording, from any route.
 - The L3 steps keep every picture. The L5 steps cannot empty a shot list. The L13 steps wipe nothing.
 - Save works after each action that breaks it today (F-0001, F-0002, F-0007, F-0008, F-0091).
 - Opening another project during a run changes nothing in it.

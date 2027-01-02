@@ -11886,7 +11886,7 @@
   "status": "Partially implemented",
   "decision": "IMPROVE",
   "evidence": "src/workspaces/project-hub/useConceptPhase.ts:1322, src/workspaces/project-hub/ConceptPhase.tsx:1449",
-  "why": "It works with a fal key only, and a child known only by the Age field takes the adult route."
+  "why": "AI generation requires a fal key."
  },
  {
   "id": "FT-SYS_OUTFIT-09",

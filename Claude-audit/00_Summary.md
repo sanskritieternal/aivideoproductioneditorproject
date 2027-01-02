@@ -36,12 +36,12 @@ In the reports, "read" means seen in code. "Seen running" means one of L1 to L14
 
 ## The numbers
 
-729 findings. 27 are already recorded in the project's own tracker or plans. The data file does not mark which; [12_Draft_tracker_rows](12_Draft_tracker_rows.md), part 4, lists them.
+728 findings. 27 are already recorded in the project's own tracker or plans. The data file does not mark which; [12_Draft_tracker_rows](12_Draft_tracker_rows.md), part 4, lists them.
 
 | Level | Count | Second check |
 |---|---|---|
 | P0 | 14 | all confirmed |
-| P1 | 94 | 79 confirmed, 15 partly right |
+| P1 | 93 | 78 confirmed, 15 partly right |
 | P2 | 397 | 222 confirmed, 35 partly right, 140 one reader only |
 | P3 | 206 | 14 confirmed, 10 partly right, 182 one reader only |
 | P4 | 18 | one reader only |
@@ -67,9 +67,8 @@ In the reports, "read" means seen in code. "Seen running" means one of L1 to L14
 | F-0010 | "Limit spending" stops nothing unless you typed a price for that exact model | confirmed, tested |
 | F-0006 | A season run can pass its limit inside one episode (only with Pause set to "Never") | confirmed, tested |
 
-**Two P1 faults I would treat as just as urgent:**
+**Another urgent P1 fault:**
 
-- **F-0084** (confirmed, tested). A child whose age is given only in the Age field can be drawn in underwear or swimwear. Fix this first.
 - **F-0037** (confirmed, tested; seen running, L14). An outside AI agent can start paid pictures and clips with no approval window.
 
 ## Main themes
@@ -103,11 +102,10 @@ These are my inferences. The ids are examples.
 
 | Order | Work packages | Result |
 |---|---|---|
-| 1 | WP-01 | Child age rule (F-0084) |
-| 2 | WP-02, WP-03, WP-04 | Saving no longer overwrites, stops or wipes |
-| 3 | WP-05, WP-07, WP-08 | Jobs stay with their film; nothing is replaced without a question |
-| 4 | WP-14 to WP-17 | Spending limit works; agents need approval; Nodes keeps paid results |
-| 5 | Rest of waves 1 to 3 | All other P0 and P1 |
+| 1 | WP-02, WP-03, WP-04 | Saving no longer overwrites, stops or wipes |
+| 2 | WP-05, WP-07, WP-08 | Jobs stay with their film; nothing is replaced without a question |
+| 3 | WP-14 to WP-17 | Spending limit works; agents need approval; Nodes keeps paid results |
+| 4 | Rest of waves 1 to 3 | All other P0 and P1 |
 
 Until then (workarounds, not tried):
 
@@ -130,7 +128,7 @@ If anyone can pay on the web portal today, check its money faults now (F-0655 to
 | [06_Screens_and_UX](06_Screens_and_UX.md) | Layout, navigation, forms, messages |
 | [07_AI_prompts_and_models](07_AI_prompts_and_models.md) | Providers, agent tools, cost, prompts |
 | [08_Film_craft_and_missing_features](08_Film_craft_and_missing_features.md) | The film-making view and missing features |
-| [09_Speed_security_and_tests](09_Speed_security_and_tests.md) | Speed, security, privacy, child safety, release |
+| [09_Speed_security_and_tests](09_Speed_security_and_tests.md) | Speed, security, privacy, release |
 | [10_Target_product_and_roadmap](10_Target_product_and_roadmap.md) | What it should become, in six stages |
 | [11_Work_packages](11_Work_packages.md) | The repair work, packaged |
 | [12_Draft_tracker_rows](12_Draft_tracker_rows.md) | Tracker rows drafted for your approval; which findings are already recorded |

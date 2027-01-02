@@ -265,7 +265,6 @@ Details are in [SYS_CHARACTER_IDENTITY](modules/SYS_CHARACTER_IDENTITY.md) and [
 
 | Problem | Findings |
 |---|---|
-| A child whose age is only in the Age field is drawn in underwear or a swimsuit. Fix this first in this group | F-0084 |
 | Generate Angles makes the left side view the main picture | F-0085 |
 | A locked character is still regenerated | F-0055 |
 | Generate Outfits replaces all outfits without asking | F-0089 |
@@ -322,7 +321,7 @@ Every route uses the same path: buttons, batches, Autonomous, Nodes, assistant a
 | Step | What | Why first |
 |---|---|---|
 | 1 | Paid-call gate with project check and Stop | Closes F-0006, F-0009, F-0010, F-0011, F-0037 |
-| 2 | Child age check, id-based character links | F-0084, F-0083 |
+| 2 | Link characters by ID | F-0083 |
 | 3 | Stop silent changes to your words and pictures | F-0447 to F-0450 (F-0448 one reader only), F-0394 |
 | 4 | One model table and one Auto | Fewer wrong requests |
 | 5 | Tool groups and required tool marks | Smaller, safer agent use |

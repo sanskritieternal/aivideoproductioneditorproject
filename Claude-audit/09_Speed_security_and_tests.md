@@ -18,7 +18,6 @@ How to read this:
 | Desktop security base | Good. No finding in the security category is rated P0 or P1. The agent approval gap (F-0037, P1) is counted under money. |
 | Keys | Mostly encrypted. A few gaps. |
 | Money guards against agents | Weak. Fix before you let an agent work alone. |
-| Safety of child characters | One confirmed fault. Fix first. |
 | Tests | Very many, but the P0 faults got past them. |
 | Release | Works by hand. Unsigned, on purpose. |
 
@@ -149,24 +148,9 @@ Inference: your scripts and pictures leave the PC when you use an online provide
 
 ## 5. Safety of what you make
 
-### Child characters
-
-**Fact (F-0084, confirmed, tested on the real function).** If a child's age is given only in the Age field, the app can ask for that child to be drawn in underwear or swimwear. The check for "is this a child" reads words in the description and ignores the Age field (`src/workspaces/project-hub/referencePrompts.ts:123`). This happens with the picture mode on Auto.
-
-Limits of the fault (from the finding): words such as boy, girl, child or teen in the description do trigger the child rule. A prompt first written by AI that uses such a word also triggers it.
+### Provider refusals
 
 **Fact (your decision, 2026-12-23).** The "child safety" message shown after a provider refusal stays. It is only a message and blocks nothing. The plan also says pictures are not checked and the app adds no block of its own (`future-improvements/105-word-rules-per-model.md`).
-
-**Inference.** This is the most important single fix in this report. It can produce unsuitable pictures of a child without you asking for that. A provider may also block your account. It is rated P1; I would treat it as top priority.
-
-**Proposal.**
-
-1. Read the Age field first.
-2. When the age is unknown or unclear, always use the clothed outfit mode. Use the plain base layer only for a character clearly marked as an adult.
-3. Apply the same rule on every route: single button, Generate All, batches and agent. See F-0407 (partly right): these routes build prompts differently.
-4. Add tests with Hindi and English cases.
-
-Related: similar names can attach the wrong character's picture to a shot (F-0083, confirmed). Fix it in the same pass.
 
 ### Your files
 
@@ -247,17 +231,16 @@ All of these are proposals.
 
 | # | Action | Findings | Size (my guess) |
 |---|---|---|---|
-| 1 | Fix the child age rule and add tests | F-0084, F-0083 | small |
-| 2 | Fix the save and project folder faults, with journey tests | see [SYS_PROJECT_SAVE](modules/SYS_PROJECT_SAVE.md) | large |
-| 3 | Send every paid agent tool through one approval and limit check; count with the app's price list | F-0037, F-0045, F-0086, F-0087, F-0010, F-0399 | medium |
-| 4 | Ask with a system dialog before running code from a chosen folder | F-0152 | small |
-| 5 | Keep a damaged key file; encrypt the three plain keys | F-0464, F-0466, F-0223 | small |
-| 6 | Keep the agent's folder fixed to the open project; block agent sign-in folders | F-0465, F-0687 | small |
-| 7 | Speed up saving: do not re-read unchanged files | F-0444 | medium |
-| 8 | Delete old effect renders safely; fix the export hang and large import | F-0195, F-0180, F-0032, F-0036 | medium |
-| 9 | Repair the screen audit and old scripts; isolate test launches | F-0692 to F-0695 | small |
-| 10 | Run the secret check on every packaging route and stop bundling unused `VITE_` values; remove the packed document with personal details | F-0401, F-0640 | small |
-| 11 | Portal: fix money and access faults only if you decide to use it | F-0655 to F-0662 | medium |
+| 1 | Fix the save and project folder faults, with journey tests | see [SYS_PROJECT_SAVE](modules/SYS_PROJECT_SAVE.md) | large |
+| 2 | Send every paid agent tool through one approval and limit check; count with the app's price list | F-0037, F-0045, F-0086, F-0087, F-0010, F-0399 | medium |
+| 3 | Ask with a system dialog before running code from a chosen folder | F-0152 | small |
+| 4 | Keep a damaged key file; encrypt the three plain keys | F-0464, F-0466, F-0223 | small |
+| 5 | Keep the agent's folder fixed to the open project; block agent sign-in folders | F-0465, F-0687 | small |
+| 6 | Speed up saving: do not re-read unchanged files | F-0444 | medium |
+| 7 | Delete old effect renders safely; fix the export hang and large import | F-0195, F-0180, F-0032, F-0036 | medium |
+| 8 | Repair the screen audit and old scripts; isolate test launches | F-0692 to F-0695 | small |
+| 9 | Run the secret check on every packaging route and stop bundling unused `VITE_` values; remove the packed document with personal details | F-0401, F-0640 | small |
+| 10 | Portal: fix money and access faults only if you decide to use it | F-0655 to F-0662 | medium |
 
 ## Not checked
 

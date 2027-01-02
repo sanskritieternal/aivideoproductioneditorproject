@@ -8,13 +8,13 @@ Frozen copy: commit 9dfbd074, version 4.0.20. Nothing was checked with a real pr
 
 | Part | Rows | For which file |
 |---|---|---|
-| Part 1. App, P0 and P1 | 98 | `tracker/APP.md` |
+| Part 1. App, P0 and P1 | 97 | `tracker/APP.md` |
 | Part 2. Script Generator, P0 and P1 | 6 | `tracker/SCRIPT_GENERATOR.md` |
 | Part 3. P2 themes, one row per work package | 8 | `tracker/APP.md` |
 | Part 4. Already recorded, held back | 4 P0/P1 drafts, 23 P2/P3 links | your choice |
 
-- Parts 1 and 2 hold 104 findings: 13 P0 and 91 P1.
-- 62 of them were tried in a probe or test by the second check. The other 42 were checked by reading code.
+- Parts 1 and 2 hold 103 findings: 13 P0 and 90 P1.
+- 61 of them were tried in a probe or test by the second check. The other 42 were checked by reading code.
 - 14 of them had a second check that agreed only partly. The row says so.
 - Only rows that say "Seen running" were seen in the app, with stand-in providers.
 
@@ -56,7 +56,6 @@ I looked only at these. It is not a full duplicate search.
 
 | ID | Type | Title | Status | Done in / Needs | Source | Detail |
 |---|---|---|---|---|---|---|
-| DRAFT-001 | Bug | A child whose age is only in the Age field is drawn in underwear or a swimsuit | Pending | Proposed: WP-01 | Claude-audit F-0084 | P1. The app means to draw children in their outfit, never in the plain base layer. The check reads words such as 'girl' or '12 years old' but ignores the Age field. Proposed fix: Read the Age field first. Ignore ages in the backstory. Take 'kind' off the list or only use it for German text. When the age is unclear, use the outfit mode. Checked: second check agreed (tried in a probe or test). Code: src/workspaces/project-hub/referencePrompts.ts:123. |
 | DRAFT-002 | Bug | Inserting or renumbering shots, then saving twice, permanently overwrites one shot's pictures with another's | Pending | Proposed: WP-02 | Claude-audit F-0014 | P0. Shot files are named by shot number (shot_02_image_v1.png). After a save the app keeps the old file addresses in memory. Proposed fix: Name shot files by a lasting key (shotId plus content hash, as context pictures already are), or after every successful save replace the in-memory addresses with the saved file addresses (undo history included). Checked: second check agreed (tried in a probe or test). Seen running with stand-in providers (L3). Code: src/services/projectService.ts:522. |
 | DRAFT-003 | Bug | One missing media file makes every project save fail | Pending | Proposed: WP-02 | Claude-audit F-0091 | P1. Media bin files, sketches, frames, voices, moodboard and avatar pictures are read again on every save. If one of them was deleted, moved or is on a drive that is not connected, the read throws and project.json is not written. Proposed fix: When a source file is missing, keep its saved path, finish the save, and tell the user which files are missing with a link to Media health / relink. Checked: second check agreed (tried in a probe or test). Code: src/services/projectService.ts:909. |
 | DRAFT-004 | Bug | Removing an outfit clothing photo (or another item in a numbered list), then saving twice, destroys a different photo | Pending | Proposed: WP-02 | Claude-audit F-0092 | P1. Files in lists are named by position (ref_1, ref_2, ref_3). Removing the first item shifts the names. The addresses in memory are not updated, so the second save reads a file that was just overwritten. Proposed fix: Same fix as the shot renumbering fault: lasting content-based names, or update in-memory addresses after each save. Checked: second check agreed (tried in a probe or test). Code: src/services/projectService.ts:1084. |

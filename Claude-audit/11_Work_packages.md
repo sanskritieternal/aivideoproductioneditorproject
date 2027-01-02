@@ -20,7 +20,7 @@ Frozen copy: commit 9dfbd074, version 4.0.20. This file is for an AI coding agen
 
 ## Order, in short
 
-1. **Wave 1** stops your work being lost. One exception goes first: WP-01, the child age rule. It is small, and [report 09](09_Speed_security_and_tests.md) argues it matters most. That is my recommendation, not a fact.
+1. **Wave 1** stops your work being lost.
 2. **Wave 2** stops money being wasted.
 3. **Wave 3** fixes wrong results and broken controls.
 4. **Waves 4 and 5** are P2 themes and improvements. Start them when waves 1 and 2 are done. Some also need a wave 3 package first (see "Needs first").
@@ -46,7 +46,6 @@ These come from `CLAUDE.md` in the repository.
 
 | WP | Wave | What it does | Findings | Needs first | Beside |
 |---|---|---|---|---|---|
-| WP-01 | 1 | Child age rule | F-0084 | - | yes |
 | WP-02 | 1 | Save never overwrites or stops | 5 ids | - | no: shares files with WP-03 |
 | WP-03 | 1 | No bad media address can stop a save | 7 ids | WP-02 | no: shares files with WP-02 |
 | WP-04 | 1 | Project folder choice, closing and recent films | F-0012, F-0013, F-0090, F-0064 | WP-02 | no: shares files with WP-12 |
@@ -66,7 +65,7 @@ These come from `CLAUDE.md` in the repository.
 | WP-18 | 2 | Video: keep paid parts, right shape, right references | F-0060, F-0059, F-0104, F-0105 | WP-14 | yes |
 | WP-19 | 2 | Upscale keeps results and really cancels | F-0100, F-0101, F-0102, F-0103 | WP-14 | yes |
 | WP-20 | 2 | No stale voiceover, no undone default | F-0016, F-0099 | - | yes |
-| WP-21 | 3 | Characters matched correctly and left alone | F-0083, F-0085, F-0055 | WP-01, WP-07 | yes |
+| WP-21 | 3 | Characters matched correctly and left alone | F-0083, F-0085, F-0055 | WP-07 | yes |
 | WP-22 | 3 | Directing and storyboard results are what you chose | 5 ids | WP-02, WP-07 | yes |
 | WP-23 | 3 | Scene Map links and sends the right shot | F-0066, F-0067, F-0068 | WP-02 | no: shares files with WP-24, WP-27 |
 | WP-24 | 3 | Edit timeline cuts and undo | 5 ids | - | no: shares files with WP-23, WP-27 |
@@ -94,30 +93,9 @@ These come from `CLAUDE.md` in the repository.
 
 **Files that many packages share.** `src/App.tsx` (11,070 lines), `src/services/projectService.ts`, `src/workspaces/ProjectHubWorkspace.tsx` and `src/workspaces/project-hub/useConceptPhase.ts`. Let only one package at a time edit each of them, and merge before the next one starts.
 
-**Check of coverage.** All 108 P0 and P1 findings (F-0001 to F-0108) are in waves 1 to 3, each in exactly one package. The generator of this file checked that.
+**Check of coverage.** All 107 P0 and P1 findings are in waves 1 to 3, each in exactly one package.
 
 ## Wave 1. Stop losing work
-
-### WP-01. Child age rule
-
-**Goal.** A child is never drawn in underwear or swimwear, whatever box holds the age.
-
-**Findings.** F-0084 (P1)
-
-**Files.** `src/workspaces/project-hub/referencePrompts.ts`
-
-**Steps.**
-
-1. Read the Age field first. Ignore ages found in the backstory.
-2. When the age is unknown or unclear, use the clothed outfit mode.
-3. Take "kind" off the child word list, or use it only for German text.
-4. Check that the single button, batches and agent all reach this rule (see F-0407).
-
-**Depends on.** Nothing.  
-**Risks.** Adults may get the outfit mode more often. That is the safe side.  
-**Tests to add.** **new** `referencePrompts.test.ts`: age only in the Age field; Hindi and English cases; "a kind baker in his fifties".  
-**Done when.** No route can send the base-layer wording for a character who is a child or of unknown age.  
-**Run beside others?** Yes, within its wave.
 
 ### WP-02. Save never overwrites or stops
 
@@ -539,7 +517,7 @@ F-0047 was read, not tried. Try it first.
 3. Use the card redraw function for characters too, and check the lock in upload, library pick and angles.
 4. Use the same name rule for the related P2 faults: F-0403 (`characterPromptNotes.ts`), F-0404 (`dialogueRoute.ts`), F-0406 (`useConceptPhase.ts`) and F-0410 (`filmingLooks.ts`).
 
-**Depends on.** WP-01, WP-07  
+**Depends on.** WP-07
 **Risks.** Some shots that matched by part of a name will stop matching. List them; do not rewrite.  
 **Tests to add.** **new** `conceptMatching.test.ts` with "Raja" and "Raja's Mother", Hindi names, locked card.  
 **Done when.** All cases pick the right card, and a locked picture cannot be replaced.  
