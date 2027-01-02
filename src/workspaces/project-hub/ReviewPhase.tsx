@@ -410,6 +410,8 @@ import { ShotTile } from './ShotTile';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
 import { ActionBar, EmptyState, SplitWithInspector, ToolGroup, ToolRow } from '../../components/calm/CalmParts';
+import { StripboardPanel } from '../../production/StripboardPanel';
+import type { BreakdownScene, SceneSetting, SceneTime } from '../../production/stripboard';
 import './pipelineB.css';
 import type { ReviewRenderedContinuityResult } from '../../services/geminiEmbeddingService';
 
@@ -695,6 +697,39 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                 )}
                                 </div>
                                 </SplitWithInspector>
+                                {shotPrompts.length > 0 && (
+                                    <details className="app-panel mt-3 p-3">
+                                        <summary className="cursor-pointer text-xs font-semibold text-white select-none">
+                                            Production Stripboard &amp; Call Sheet ({shotPrompts.length} shot{shotPrompts.length === 1 ? '' : 's'})
+                                        </summary>
+                                        <div className="mt-3">
+                                            <StripboardPanel
+                                                scenes={shotPrompts.map((shot, idx): BreakdownScene => {
+                                                    const env = String(shot.environment || '');
+                                                    const envUpper = env.toUpperCase();
+                                                    const setting: SceneSetting = /\bEXT\b/.test(envUpper) ? 'EXT' : 'INT';
+                                                    const time: SceneTime = /\bNIGHT\b/.test(envUpper)
+                                                        ? 'NIGHT'
+                                                        : /\bDAWN\b/.test(envUpper)
+                                                            ? 'DAWN'
+                                                            : /\bDUSK\b/.test(envUpper)
+                                                                ? 'DUSK'
+                                                                : 'DAY';
+                                                    return {
+                                                        sceneNumber: Number(shot.sceneNumber ?? idx + 1),
+                                                        title: String(shot.description || `Shot ${shot.shot ?? idx + 1}`).slice(0, 60),
+                                                        setting,
+                                                        time,
+                                                        location: env || 'Main location',
+                                                        characters: Array.isArray(shot.characters) ? shot.characters : [],
+                                                        estimatedMinutes: 3,
+                                                        props: Array.isArray(shot.products) ? shot.products : [],
+                                                    };
+                                                })}
+                                            />
+                                        </div>
+                                    </details>
+                                )}
                             </div>
 );
 
