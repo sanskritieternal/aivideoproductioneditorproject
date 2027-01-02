@@ -10,10 +10,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LIMITS = {
-  colonAny: 412,
-  asAny: 201,
+  colonAny: 405,
+  asAny: 169,
   angleAny: 44,
-  totalAny: 657,
+  totalAny: 618,
   tsIgnore: 0,
   tsExpectError: 0,
   tsNocheck: 0,

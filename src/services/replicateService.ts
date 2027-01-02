@@ -159,7 +159,11 @@ const buildReplicateUsage = (model: string, input: Record<string, any> | undefin
 // If running in Electron, we can skip the proxy if webSecurity is disabled or handled in main process.
 const proxyUrl = (url: string) => directProviderUrl(url, 'Replicate');
 
-const pickBestImageUrl = (output: any): string => {
+const asRecord = (value: unknown): Record<string, unknown> | null => (
+    value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
+);
+
+const pickBestImageUrl = (output: unknown): string => {
     if (!output) return '';
     if (typeof output === 'string') return output;
 
@@ -167,21 +171,23 @@ const pickBestImageUrl = (output: any): string => {
         for (let i = output.length - 1; i >= 0; i--) {
             const item = output[i];
             if (typeof item === 'string') return item;
-            if (item && typeof item === 'object' && typeof item.url === 'string') return item.url;
+            const rec = asRecord(item);
+            if (rec && typeof rec.url === 'string') return rec.url;
         }
         return String(output[0] ?? '');
     }
 
-    if (typeof output === 'object') {
-        if (typeof output.url === 'string') return output.url;
-        if (Array.isArray((output as any).images)) return pickBestImageUrl((output as any).images);
-        if (Array.isArray((output as any).output)) return pickBestImageUrl((output as any).output);
+    const rec = asRecord(output);
+    if (rec) {
+        if (typeof rec.url === 'string') return rec.url;
+        if (Array.isArray(rec.images)) return pickBestImageUrl(rec.images);
+        if (Array.isArray(rec.output)) return pickBestImageUrl(rec.output);
     }
 
     return String(output);
 };
 
-const normalizeImageUrls = (output: any): string[] => {
+const normalizeImageUrls = (output: unknown): string[] => {
     if (!output) return [];
     if (typeof output === 'string') return [output];
 
@@ -192,38 +198,40 @@ const normalizeImageUrls = (output: any): string[] => {
                 urls.push(item);
                 return;
             }
-            if (item && typeof item === 'object' && typeof (item as any).url === 'string') {
-                urls.push((item as any).url);
-                return;
-            }
             if (Array.isArray(item)) {
                 urls.push(...normalizeImageUrls(item));
                 return;
             }
-            if (item && typeof item === 'object') {
-                if (Array.isArray((item as any).images)) {
-                    urls.push(...normalizeImageUrls((item as any).images));
+            const rec = asRecord(item);
+            if (rec) {
+                if (typeof rec.url === 'string') {
+                    urls.push(rec.url);
                     return;
                 }
-                if (Array.isArray((item as any).output)) {
-                    urls.push(...normalizeImageUrls((item as any).output));
+                if (Array.isArray(rec.images)) {
+                    urls.push(...normalizeImageUrls(rec.images));
+                    return;
+                }
+                if (Array.isArray(rec.output)) {
+                    urls.push(...normalizeImageUrls(rec.output));
                 }
             }
         });
         return urls.filter(Boolean);
     }
 
-    if (typeof output === 'object') {
-        if (typeof (output as any).url === 'string') return [(output as any).url];
-        if (Array.isArray((output as any).images)) return normalizeImageUrls((output as any).images);
-        if (Array.isArray((output as any).output)) return normalizeImageUrls((output as any).output);
-        if (Array.isArray((output as any).result)) return normalizeImageUrls((output as any).result);
+    const rec = asRecord(output);
+    if (rec) {
+        if (typeof rec.url === 'string') return [rec.url];
+        if (Array.isArray(rec.images)) return normalizeImageUrls(rec.images);
+        if (Array.isArray(rec.output)) return normalizeImageUrls(rec.output);
+        if (Array.isArray(rec.result)) return normalizeImageUrls(rec.result);
     }
 
     return [];
 };
 
-const collectOutputUrls = (output: any, urls: string[] = []): string[] => {
+const collectOutputUrls = (output: unknown, urls: string[] = []): string[] => {
     if (!output) return urls;
     if (typeof output === 'string') {
         urls.push(output);
@@ -233,23 +241,24 @@ const collectOutputUrls = (output: any, urls: string[] = []): string[] => {
         output.forEach((item) => collectOutputUrls(item, urls));
         return urls;
     }
-    if (typeof output === 'object') {
-        Object.values(output).forEach((value) => collectOutputUrls(value, urls));
+    const rec = asRecord(output);
+    if (rec) {
+        Object.values(rec).forEach((value) => collectOutputUrls(value, urls));
     }
     return urls;
 };
 
-const pickBestUrlByExtension = (output: any, extensions: string[]): string => {
+const pickBestUrlByExtension = (output: unknown, extensions: string[]): string => {
     const urls = collectOutputUrls(output, []);
     const match = urls.find((url) => extensions.some((ext) => url.toLowerCase().includes(ext)));
     return match || '';
 };
 
-const pickBestAudioUrl = (output: any): string => {
+const pickBestAudioUrl = (output: unknown): string => {
     return pickBestUrlByExtension(output, ['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac']);
 };
 
-const collectAudioUrls = (output: any): string[] => {
+const collectAudioUrls = (output: unknown): string[] => {
     return collectOutputUrls(output, [])
         .filter((url) => /\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(url.split('?')[0]));
 };
@@ -535,28 +544,30 @@ const runReplicate = async (model: string, input: any, stopRequested?: () => boo
     }
 };
 
-const coerceTextOutput = (output: any): string => {
+const coerceTextOutput = (output: unknown): string => {
     if (typeof output === 'string') return output.trim();
     if (Array.isArray(output)) {
         const parts = output.map((item) => {
             if (typeof item === 'string') return item;
-            if (item && typeof item === 'object') {
-                if (typeof (item as any).text === 'string') return (item as any).text;
-                if (typeof (item as any).content === 'string') return (item as any).content;
+            const rec = asRecord(item);
+            if (rec) {
+                if (typeof rec.text === 'string') return rec.text;
+                if (typeof rec.content === 'string') return rec.content;
             }
             return '';
         }).filter(Boolean);
         return parts.join('').trim();
     }
-    if (output && typeof output === 'object') {
-        if (typeof (output as any).text === 'string') return (output as any).text.trim();
-        if (typeof (output as any).output === 'string') return (output as any).output.trim();
-        if (typeof (output as any).content === 'string') return (output as any).content.trim();
-        if (Array.isArray((output as any).output)) {
-            return coerceTextOutput((output as any).output);
+    const rec = asRecord(output);
+    if (rec) {
+        if (typeof rec.text === 'string') return rec.text.trim();
+        if (typeof rec.output === 'string') return rec.output.trim();
+        if (typeof rec.content === 'string') return rec.content.trim();
+        if (Array.isArray(rec.output)) {
+            return coerceTextOutput(rec.output);
         }
-        if (Array.isArray((output as any).content)) {
-            return coerceTextOutput((output as any).content);
+        if (Array.isArray(rec.content)) {
+            return coerceTextOutput(rec.content);
         }
     }
     return '';
