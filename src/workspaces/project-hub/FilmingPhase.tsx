@@ -740,6 +740,24 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
         }, 60);
         return () => window.clearTimeout(timer);
     }, [setupFocus]);
+    // Explicit non-toggle reveal hook for studio_screenshot / MCP so controlled <details open={drawerOpen}>
+    // and setupTab stay in sync without relying on DOM mutation (APP-1147).
+    useEffect(() => {
+        const onReveal = (event: Event) => {
+            const targetId = (event as CustomEvent<{ targetId?: string | null }>).detail?.targetId;
+            if (!targetId || !drawerRef.current) return;
+            const node = drawerRef.current.querySelector(`[data-automation-id="${targetId}"]`);
+            if (!node) return;
+            setDrawerOpen(true);
+            const pane = node.closest('[role="tabpanel"]');
+            const tab = pane?.id?.replace(/^fl-pane-/, '') as SetupTab | undefined;
+            if (tab && (tab === 'model' || tab === 'voice' || tab === 'sound' || tab === 'checks')) {
+                setSetupTab(tab);
+            }
+        };
+        window.addEventListener('studio-reveal-fold', onReveal);
+        return () => window.removeEventListener('studio-reveal-fold', onReveal);
+    }, []);
     const [, setSecondsDefaultTick] = React.useState(0);
     // With Auto, the length and the price are those of the engine it would use for the shot in the inspector (audit F-0211, F-0435).
     const autoShot = videoModel === 'auto' ? focusedFilmingShot || shotPrompts[0] : undefined;

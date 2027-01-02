@@ -314,8 +314,15 @@ const LOCATE_SCRIPT = (query) => `(async () => {
     const byId = Array.from(document.querySelectorAll('[data-automation-id]')).filter((node) => node.getAttribute('data-automation-id') === q.target);
     el = byId.find(visible) || byId[0] || null;
     if (!el) { try { const all = Array.from(document.querySelectorAll(q.target)); el = all.find(visible) || all[0] || null; } catch (e) { /* not a selector */ } }
-    // a control inside a closed drawer or a hidden tab pane: open folds in two separate async ticks so React
-    // commits controlled <details open={...}> state before any hidden tab inside it calls setState.
+    // a control inside a closed drawer or a hidden tab pane: first fire the explicit non-toggle React reveal hook
+    // (studio-reveal-fold) so controlled <details open={...}> and tab state update cleanly (APP-1147).
+    if (el && !visible(el)) {
+      const targetId = el.getAttribute('data-automation-id');
+      if (targetId && typeof CustomEvent === 'function' && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('studio-reveal-fold', { detail: { targetId } }));
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+    }
     if (el && !visible(el)) {
       const chain = [];
       for (let node = el; node && node.nodeType === 1; node = node.parentElement) chain.push(node);
