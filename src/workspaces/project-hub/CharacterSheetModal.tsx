@@ -1210,7 +1210,7 @@ export const CharacterSheetModal: React.FC<{
                                                         This base is combined with outfit references to generate a clean outfit reference in white studio background and T-pose.
                                                     </div>
                                                     <div className="text-[10px] text-fg-subtle">
-                                                        Auto model routing: Nano Banana 2 (default) -&gt; Seedream v5 Lite for child profiles.
+                                                        AI Swimsuit Base uses Nano Banana 2 for all ages.
                                                     </div>
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">

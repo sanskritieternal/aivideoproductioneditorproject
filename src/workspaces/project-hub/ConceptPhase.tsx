@@ -1451,7 +1451,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                                     </button>
                                                                 )}
                                                                 <div className="text-[10px] text-fg-subtle">
-                                                                    Auto model routing: Nano Banana 2 (default) -&gt; Seedream v5 Lite for child profiles.
+                                                                    AI Swimsuit Base uses Nano Banana 2 for all ages.
                                                                 </div>
                                                             </div>
                                                             <div className="space-y-3">

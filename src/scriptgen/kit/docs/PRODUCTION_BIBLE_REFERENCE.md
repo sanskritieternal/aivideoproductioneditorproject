@@ -392,7 +392,7 @@ Each character has two editing surfaces 👁, both showing the same data:
     **Consistency Locks** (add one at a time, e.g. face, hair, outfit),
     consistency notes, and Turnarounds (Front, Side, Back).
   - **WARDROBE** — Outfit Variations: model, outfit count, Generate
-    Outfits, and the optional swimsuit base.
+    Outfits, and the optional swimsuit base. AI Swimsuit Base uses Nano Banana 2 for all ages.
   - **ANGLES**, **VERSIONS** (saved versions), and Generate Angles.
 
 `speechStyle`, `gestureNotes`, `doDontRules`, `consistencyNotes` and

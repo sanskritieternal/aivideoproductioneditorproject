@@ -11,6 +11,15 @@ test('whole words only, any case, and the capital is kept', () => {
   assert.equal(applyWordRules('a gunshots', [row('gunshot', 'x')]).matches.length, 0);
 });
 
+test('the starter list leaves child-specific wording alone and preserves saved entries', () => {
+  const phrases = ['crying child', 'scared child', 'abandoned child', 'injured child', 'desperate child'];
+  const text = phrases.join(', ');
+  assert.deepEqual(applyWordRules(text, STARTER_ROWS), { text, matches: [] });
+  assert.ok(STARTER_ROWS.every(entry => entry.group !== 'Children'));
+  const custom = row('crying child', 'tearful child');
+  assert.deepEqual(mergeRows([custom], STARTER_ROWS), [custom, ...STARTER_ROWS]);
+});
+
 test('the longest phrase wins, Hindi works, and an empty replacement only reports', () => {
   assert.equal(applyWordRules('a crying  child', [row('child', 'kid'), row('crying child', 'hopeful child')]).text, 'a hopeful child');
   assert.equal(applyWordRules('यह खून है', [row('खून', 'लाल रंग'), row('खू', 'x')]).text, 'यह लाल रंग है');

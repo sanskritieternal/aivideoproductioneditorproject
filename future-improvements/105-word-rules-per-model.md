@@ -32,7 +32,7 @@ One list for each model id. Each row has: the words to find, the words to send i
 - "Copy from another model" and "Add my starter list".
 - Kept with the Script Generator Library, and included in its export. APP-1043 showed that this database can be lost, so the lists must also be saved to a file.
 
-Starter list: built from the owner's seven groups (suggestive, violence, child distress, crime and harm, hate and politics, real people, places). The owner's text gives example words and replacements for each group, not pairs, so the pairs are proposed in stage 1 and the owner edits them. Real people's names are not listed in advance; the user adds the ones they need.
+The starter list covers suggestive wording, violence, crime and harm, hate and politics, and places. It leaves child-specific phrases out. Adding the starter list preserves saved entries, including any earlier suggestions. Add real names only when needed.
 
 ## The film's choice
 

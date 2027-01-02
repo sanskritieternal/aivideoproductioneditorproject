@@ -113,4 +113,4 @@ Restore Earlier Version saves the open project first, so the copy kept of it has
 
 Ctrl+S saves the project from any page. A button that leads to a page your mode hides says which mode has it, and you stay where you are.
 
-**Base wardrobe** works the same across project groups. Auto and Outfit use the first outfit or signature look. Neutral uses a plain shirt and trousers. Age variants follow the base wardrobe and adjust the fit for the new age.
+**Base wardrobe** works the same across project groups. Auto and Outfit use the first outfit or signature look. Neutral uses a plain shirt and trousers. Age variants follow the base wardrobe and adjust the fit for the new age. **AI Swimsuit Base** uses Nano Banana 2 for all ages in Concept and Character Sheet.

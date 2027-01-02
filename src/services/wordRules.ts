@@ -19,12 +19,11 @@ export const WORD_RULE_MODES: Array<{ id: WordRulesMode; label: string; hint: st
 export const sendsRules = (mode: WordRulesMode | undefined): boolean => mode === 'send' || mode === 'both';
 export const writesRules = (mode: WordRulesMode | undefined): boolean => mode === 'write' || mode === 'both';
 
-// The starter list: the owner's seven groups, each example word paired with a milder one. Real people are not listed in advance.
+// Built-in suggestions. Each model can also have its own saved list.
 const group = (name: string, pairs: Array<[string, string]>): WordRow[] => pairs.map(([find, replace]) => ({ find, replace, group: name }));
 export const STARTER_ROWS: WordRow[] = [
   ...group('Suggestive', [['nude', 'graceful'], ['sexy', 'stylish'], ['seductive', 'confident'], ['lingerie', 'elegant evening wear'], ['erotic', 'romantic'], ['bedroom passion', 'romantic moment'], ['hot girl', 'confident woman']]),
   ...group('Violence', [['kill', 'confront'], ['kills', 'confronts'], ['killed', 'confronted'], ['killing', 'confronting'], ['stab', 'confront'], ['stabs', 'confronts'], ['stabbed', 'confronted'], ['stabbing', 'confronting'], ['gunshot', 'sudden loud bang'], ['gunshots', 'sudden loud bangs'], ['blood', 'dark red stain'], ['corpse', 'motionless figure'], ['torture', 'intense interrogation'], ['explosion attack', 'emergency scene']]),
-  ...group('Children', [['crying child', 'tearful child'], ['scared child', 'young child'], ['abandoned child', 'young child'], ['injured child', 'resting child'], ['desperate child', 'hopeful child']]),
   ...group('Crime and harm', [['kidnapping', ''], ['suicide', ''], ['drugs', ''], ['abuse', '']]),
   ...group('Hate and politics', [['terrorist', ''], ['extremist', '']]),
   ...group('Places', [['slum', 'urban neighborhood'], ['filthy', 'weathered'], ['dead street', 'quiet town street'], ['ruined misery', 'weathered city road']]),
