@@ -69,6 +69,8 @@
 - `src/scriptgen/sampleFilms.ts`
 - `src/scriptgen/sceneWallCheck.ts`
 - `src/scriptgen/script.ts`
+- `src/scriptgen/scriptBridge.ts`
+- `src/scriptgen/scriptDocument.ts`
 - `src/scriptgen/seed.ts`
 - `src/scriptgen/shotCast.ts`
 - `src/scriptgen/shotFields.ts`

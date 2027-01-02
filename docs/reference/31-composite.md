@@ -13,6 +13,7 @@
 - `src/workspaces/fusion-pro/FusionView.tsx`
 - `src/workspaces/fusion-pro/NkParams.tsx`
 - `src/workspaces/fusion-pro/NodeGraph.tsx`
+- `src/workspaces/fusion-pro/NumberRow.tsx`
 - `src/workspaces/fusion-pro/ParamEditor.tsx`
 - `src/workspaces/fusion-pro/TimeBar.tsx`
 - `src/workspaces/fusion-pro/keys.ts`

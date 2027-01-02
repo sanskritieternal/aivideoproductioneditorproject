@@ -20,6 +20,7 @@
 - `src/workspaces/sound-pro/engine/bounce.ts`
 - `src/workspaces/sound-pro/engine/dialogue.ts`
 - `src/workspaces/sound-pro/engine/dsp.ts`
+- `src/workspaces/sound-pro/engine/dspPrimitives.ts`
 - `src/workspaces/sound-pro/engine/loudness.ts`
 - `src/workspaces/sound-pro/engine/mixEngine.ts`
 - `src/workspaces/sound-pro/engine/runtime.ts`
