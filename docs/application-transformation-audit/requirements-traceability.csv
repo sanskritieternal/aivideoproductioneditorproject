@@ -74,7 +74,7 @@ F-072,HOSTED_API,P1,Partially implemented,IMPROVE,"api/, server/byok/, docs/supa
 F-073,APP_SHELL,P1,Partially implemented,REFACTOR,"src/App.tsx, src/config/workspaceNav.ts, src/hooks/useProjectFile.ts",Inventoried at v4.0.24 (1323b963)
 F-074,BACKGROUND_RUNS,P1,Fully implemented,IMPROVE,"src/hooks/useBackgroundRuns.ts, src/services/spendGuard.ts",Inventoried at v4.0.24 (1323b963)
 F-075,TRACKER_DOCS,P3,Fully implemented,KEEP,"tracker/, tasks.md, docs/pages/",Inventoried at v4.0.24 (1323b963)
-F-076,APP_1213_SAFETY,P0,Partially implemented,IMPROVE,src/workspaces/project-hub/referencePrompts.ts,Inventoried at v4.0.24 (1323b963)
+F-076,CHARACTER_AGE_DETECTION,P0,Partially implemented,IMPROVE,src/workspaces/project-hub/referencePrompts.ts,Inventoried at v4.0.24 (1323b963)
 F-077,BATCH1_SPEND,P1,Fully implemented,KEEP,src/services/spendGuard.ts,Verified at v4.0.24 (1323b963)
 F-078,BATCH1_IMPORT,P1,Fully implemented,KEEP,"src/services/projectPackage.ts, src/services/shotLinks.ts",Verified at v4.0.24 (1323b963)
 F-079,BATCH1_EXPORT,P1,Fully implemented,KEEP,"electron/ffmpeg-handler.js, src/playback/compositor.ts",Verified at v4.0.24 (1323b963)

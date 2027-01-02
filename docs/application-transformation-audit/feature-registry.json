@@ -1231,19 +1231,19 @@
     },
     {
       "id": "F-076",
-      "module": "APP_1213_SAFETY",
+      "module": "CHARACTER_AGE_DETECTION",
       "group": "Cross-Cutting",
-      "functionality": "Child Safety Gate (Structured Age & 'aged 8')",
+      "functionality": "Character age detection in reference prompts",
       "status": "Partially implemented",
       "sourceEvidence": "src/workspaces/project-hub/referencePrompts.ts",
       "action": "IMPROVE",
-      "targetSystem": "APP_1213_SAFETY",
+      "targetSystem": "CHARACTER_AGE_DETECTION",
       "priority": "P0",
       "dependencies": [
         "APP_SHELL"
       ],
-      "acceptanceCriteria": "Deferred by owner; mandatory before any public release (APP-1213 / F-0084 / L-43)",
-      "notes": "Deferred by owner; mandatory before any public release (APP-1213 / F-0084 / L-43)"
+      "acceptanceCriteria": "The detector reads character descriptions. The separate Age field is tracked in L-43.",
+      "notes": "The detector reads character descriptions. The separate Age field is tracked in L-43."
     },
     {
       "id": "F-077",

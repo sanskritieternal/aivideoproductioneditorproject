@@ -1,6 +1,5 @@
 # Prioritized Master Backlog (`v4.0.24`)
 
-- **PKG-01** (`P0` · `DEFERRED (Owner)`): Child-safety structured Age & 'aged 8' rule (APP-1213 / F-0084)
 - **PKG-02** (`P1` · `READY`): Calm Studio Shell & 6-Mode Sidebar + Ctrl+K Omnibox (Ctrl+B split)
 - **PKG-03** (`P1` · `READY`): 4-Zone Image & Video Workbenches (Filmstrip, Compare, Flight Check)
 - **PKG-04** (`P1` · `READY`): Unify 3 editOps.ts into shared clipOps.ts

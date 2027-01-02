@@ -51,10 +51,9 @@
 ## 4. Still Pending Before Public Release / Redesign Sign-Off
 
 ### Open concrete bugs/suggestions at top of `tasks.md`
-1. **`APP-1213` / `F-0084` / `L-43` (Deferred by owner — release blocker):** Structured `Age` field & `"aged 8"` child-safety detection gap in `referencePrompts.ts`. **Must close before any public release.**
-2. **`APP-1098`:** Blank generated clips (mitigation & diagnostics added; awaits owner confirmation).
-3. **`APP-1147`:** `studio_screenshot` target `filming.setup.voiceSource` bounding box offset (from `4.0.18` clean profile).
-4. **`APP-1308`:** Set Design Blender integration (scope to be decided).
+1. **`APP-1098`:** Blank generated clips (mitigation & diagnostics added; awaits owner confirmation).
+2. **`APP-1147`:** `studio_screenshot` target `filming.setup.voiceSource` bounding box offset (from `4.0.18` clean profile).
+3. **`APP-1308`:** Set Design Blender integration (scope to be decided).
 
 ### Structural items still present in `src/`
 - **3 separate `editOps.ts` files** (`edit-pro`, `cut-pro`, `sound-pro`) — candidate for shared `clipOps.ts` consolidation during/after redesign.

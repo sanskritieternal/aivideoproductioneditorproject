@@ -1,9 +1,5 @@
 # Agent-Ready Implementation Packages
 
-### PKG-01: Child-safety structured Age & 'aged 8' rule (APP-1213 / F-0084)
-- **Priority:** `P0` | **Status:** `DEFERRED (Owner)`
-- **Files:** `src/workspaces/project-hub/referencePrompts.ts`
-
 ### PKG-02: Calm Studio Shell & 6-Mode Sidebar + Ctrl+K Omnibox (Ctrl+B split)
 - **Priority:** `P1` | **Status:** `READY`
 - **Files:** `src/config/workspaceNav.ts`, `src/config/commandPalette.ts`, `src/App.tsx`

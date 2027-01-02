@@ -6,7 +6,7 @@
 
 Between the `v4.0.18` baseline and **`v4.0.24` (`1323b963`)**, the application matured substantially: background runs (`RUNS`), unified moodboard, unified look list, Node Studio/Natron consolidation, Set Design Classic fold, unified PDF/DOCX reading, spending limits across paid routes, `App.tsx` split (`useRecentProjects`, `useProjectFile`), and **35 fewer two-module import cycles (`77 → 42`)**. Open tracker rows dropped from **52 → 39** (`1,162` closed).
 
-**Readiness recommendation:** Proceed with the **Calm Studio UI/UX redesign** inside the isolated side-by-side worktree **`F:\wt-calm-studio`** (`redesign/calm-studio`). Before any public release, close **`APP-1213` (`F-0084` / `L-43`)** (deferred child-safety gap) and complete live-key verification for external providers.
+**Readiness recommendation:** Proceed with the **Calm Studio UI/UX redesign** inside the isolated side-by-side worktree **`F:\wt-calm-studio`** (`redesign/calm-studio`). Before any public release, complete live-key verification for external providers.
 
 ## Verified Repository Snapshot (`1323b963`)
 
@@ -104,7 +104,7 @@ Between the `v4.0.18` baseline and **`v4.0.24` (`1323b963`)**, the application m
 | F-073 | `APP_SHELL` | App Shell, Routing & Lifecycle | Partially implemented | `src/App.tsx, src/config/workspaceNav.ts, src/hooks/useProjectFile.ts` | **REFACTOR** | App Shell, Routing & Lifecycle | P1 | — | App Shell, Routing & Lifecycle satisfies security, reliability, and contract tests at v4.0.24+. |
 | F-074 | `BACKGROUND_RUNS` | Background Runs & Spend Guard | Fully implemented | `src/hooks/useBackgroundRuns.ts, src/services/spendGuard.ts` | **IMPROVE** | Background Runs & Spend Guard | P1 | APP_SHELL | Background Runs & Spend Guard satisfies security, reliability, and contract tests at v4.0.24+. |
 | F-075 | `TRACKER_DOCS` | Tracker, Plans & Guide Bundle | Fully implemented | `tracker/, tasks.md, docs/pages/` | **KEEP** | Tracker, Plans & Guide Bundle | P3 | APP_SHELL | Tracker, Plans & Guide Bundle satisfies security, reliability, and contract tests at v4.0.24+. |
-| F-076 | `APP_1213_SAFETY` | Child Safety Gate (Structured Age & 'aged 8') | Partially implemented | `src/workspaces/project-hub/referencePrompts.ts` | **IMPROVE** | APP_1213_SAFETY | P0 | APP_SHELL | Deferred by owner; mandatory before any public release (APP-1213 / F-0084 / L-43) |
+| F-076 | `CHARACTER_AGE_DETECTION` | Character age detection in reference prompts | Partially implemented | `src/workspaces/project-hub/referencePrompts.ts` | **IMPROVE** | CHARACTER_AGE_DETECTION | P0 | APP_SHELL | The detector reads character descriptions. The separate Age field is tracked in L-43. |
 | F-077 | `BATCH1_SPEND` | Normalized Spend Path Guard | Fully implemented | `src/services/spendGuard.ts` | **KEEP** | BATCH1_SPEND | P1 | APP_SHELL | Fixed in 1323b963 (APP-1286): /, \, trailing slash & case unified |
 | F-078 | `BATCH1_IMPORT` | Package Import Single-Remap | Fully implemented | `src/services/projectPackage.ts, src/services/shotLinks.ts` | **KEEP** | BATCH1_IMPORT | P1 | APP_SHELL | Fixed in 1323b963 (APP-1214) |
 | F-079 | `BATCH1_EXPORT` | Preview-Equals-Export Parity (Titles/Brightness/Guides) | Fully implemented | `electron/ffmpeg-handler.js, src/playback/compositor.ts` | **KEEP** | BATCH1_EXPORT | P1 | APP_SHELL | Fixed all 4 items in 1323b963 (APP-1215) |

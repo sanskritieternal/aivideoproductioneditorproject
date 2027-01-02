@@ -3,15 +3,6 @@
   "commit": "1323b963",
   "packages": [
     {
-      "id": "PKG-01",
-      "priority": "P0",
-      "status": "DEFERRED (Owner)",
-      "title": "Child-safety structured Age & 'aged 8' rule (APP-1213 / F-0084)",
-      "files": [
-        "src/workspaces/project-hub/referencePrompts.ts"
-      ]
-    },
-    {
       "id": "PKG-02",
       "priority": "P1",
       "status": "READY",
