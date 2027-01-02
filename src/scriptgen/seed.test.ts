@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { currentCartoonAvoid } from './cartoonDefaults.ts';
+import { createRun } from './brief.ts';
 import type { ImportBundle } from './importers.ts';
 import { seedLibraryIfEmpty, SEED_LABEL } from './seed.ts';
 import { createMemoryBackend, createScriptGenStore } from './store.ts';
@@ -49,4 +51,22 @@ test('a Library that was emptied by hand is not refilled, and one with items mad
   assert.ok((await other.niches.list()).some((niche) => niche.id === 'my-own-niche' && niche.name === 'My own niche'));
   assert.ok((await other.structures.list()).length >= seed.structures.length);
   assert.equal(await seedLibraryIfEmpty(other, async () => seed), false);
+});
+
+test('older Cartoon libraries and saved run snapshots use the current defaults and retain custom rules', async () => {
+  const cartoon = structuredClone(seed.niches.find(niche => niche.id === 'Cartoon')!);
+  const retired = 'Scare or peril above the default level.';
+  assert.ok(!cartoon.sections.stopAndAsk.includes(retired));
+  cartoon.sections.stopAndAsk.push(retired, 'Ask before changing the ending.');
+  const store = createScriptGenStore(createMemoryBackend());
+  await store.niches.put(cartoon);
+  const run = createRun('A clockwork mystery', 'Cartoon', 'step-by-step', { ...seed, niches: [cartoon], frameRules: seed.frameRules! });
+  run.brief.mustAvoid = 'storms; frightening moments; fighting; anything unsafe for a child to copy; real brands';
+  await store.runs.put(run);
+  for (const niche of [(await store.niches.list())[0], (await store.runs.get(run.id))?.snapshots.niche]) {
+    assert.ok(niche?.sections.stopAndAsk.includes('Ask before changing the ending.'));
+    assert.ok(!niche?.sections.stopAndAsk.includes(retired));
+  }
+  assert.equal((await store.runs.list())[0].brief.mustAvoid, 'storms; real brands');
+  assert.equal(currentCartoonAvoid('no fighting'), 'no fighting');
 });

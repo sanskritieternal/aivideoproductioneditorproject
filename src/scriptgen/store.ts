@@ -4,6 +4,8 @@
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 import { EMPTY_SETTINGS, slugify } from './types.ts';
 
+import { currentCartoonNiche, currentCartoonRun } from './cartoonDefaults.ts';
+
 export type Collection = 'niches' | 'structures' | 'styles' | 'extras' | 'music' | 'runs' | 'settings';
 
 export type StoreBackend = {
@@ -38,11 +40,14 @@ export type Repo<T extends Stamped> = {
   freeId: (name: string) => Promise<string>;
 };
 
-const makeRepo = <T extends Stamped>(backend: StoreBackend, collection: Collection, now: () => string): Repo<T> => {
-  const list = async () => (await backend.getAll(collection)).map((row) => row.value as T).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+const makeRepo = <T extends Stamped>(backend: StoreBackend, collection: Collection, now: () => string, read: (item: T) => T = item => item): Repo<T> => {
+  const list = async () => (await backend.getAll(collection)).map((row) => read(row.value as T)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
   return {
     list,
-    get: async (id) => ((await backend.getAll(collection)).find((row) => row.key === id)?.value as T | undefined) ?? null,
+    get: async (id) => {
+      const row = (await backend.getAll(collection)).find(entry => entry.key === id);
+      return row ? read(row.value as T) : null;
+    },
     put: async (item) => { await backend.put(collection, item.id, item); },
     saveEdit: async (item) => {
       const next = { ...item, edited: item.origin === 'import' ? true : item.edited, updatedAt: now() } as T;
@@ -73,12 +78,12 @@ export type ScriptGenStore = {
 const SETTINGS_KEY = 'settings';
 
 export const createScriptGenStore = (backend: StoreBackend, now: () => string = () => new Date().toISOString()): ScriptGenStore => ({
-  niches: makeRepo<Niche>(backend, 'niches', now),
+  niches: makeRepo<Niche>(backend, 'niches', now, currentCartoonNiche),
   structures: makeRepo<Structure>(backend, 'structures', now),
   styles: makeRepo<VisualStyle>(backend, 'styles', now),
   extras: makeRepo<ExtraDefinition>(backend, 'extras', now),
   music: makeRepo<MusicStyle>(backend, 'music', now),
-  runs: makeRepo<Run>(backend, 'runs', now),
+  runs: makeRepo<Run>(backend, 'runs', now, currentCartoonRun),
   getSettings: async () => {
     const row = (await backend.getAll('settings')).find((entry) => entry.key === SETTINGS_KEY);
     return { ...EMPTY_SETTINGS(), ...((row?.value as Partial<ScriptGenSettings> | undefined) ?? {}) };

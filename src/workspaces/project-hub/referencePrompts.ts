@@ -53,16 +53,18 @@ export const composeReferencePrompt = (reference: ReferenceItem, opts?: { includ
  */
 export const OUTFIT_BASE_HINT_REGEX = /\b(creature|monster|beast|alien|dragon|robot|android|droid|mech|cyborg|animal|dog|cat|wolf|horse|bird|fish|insect|demon|ghost|zombie|skeleton|golem|elemental|spirit|soldier|trooper|knight|samurai|warrior|armou?r|armored|uniform|police|officer|firefighter|astronaut|spacesuit|space suit|pilot|nurse|doctor|surgeon|priest|monk|nun|mascot|costume|superhero|kreatur|monster|tier|soldat|ritter|rüstung|uniform|polizist|astronaut)\b/i;
 
-export const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 'outfit' => {
+export const isCartoonProject = (group?: string) => /\bcartoons?\b/i.test(group ?? '');
+
+export const resolveBaseReferenceMode = (reference: ReferenceItem, cartoon = false): 'neutral' | 'outfit' => {
     if (reference.baseReferenceMode && reference.baseReferenceMode !== 'auto') return reference.baseReferenceMode;
-    if (isLikelyChildReference(reference)) return 'outfit';
+    if (cartoon || isLikelyChildReference(reference)) return 'outfit';
     const text = [reference.name, reference.description, reference.prompt, ...(reference.tags || [])].filter(Boolean).join(' ');
     return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
 };
 
 /** `baseLayer: false` keeps the character dressed: it never asks for the underwear or swimsuit base layer, whatever the card says. */
-export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string; baseLayer?: boolean }) => {
-    const mode = opts?.baseLayer === false ? 'outfit' : resolveBaseReferenceMode(reference);
+export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string; baseLayer?: boolean; cartoon?: boolean }) => {
+    const mode = opts?.baseLayer === false ? 'outfit' : resolveBaseReferenceMode(reference, opts?.cartoon);
     const firstOutfit = reference.outfits?.[0];
     const outfitLine = firstOutfit
         ? `wearing their first outfit: ${[firstOutfit.name, firstOutfit.description || firstOutfit.prompt].filter(Boolean).join(' — ')}`

@@ -471,7 +471,7 @@ import {
     GARMENT_CATEGORY_OPTIONS,
     getGarmentCategoryLabel,
 } from './project-hub/referenceOptions';
-import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './project-hub/referencePrompts';
+import { isCartoonProject, composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './project-hub/referencePrompts';
 import { OutfitModelSelect, AngleModelSelect } from './project-hub/ModelSelects';
 import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../services/customEndpoints';
 import { generateWithEndpoint } from '../services/endpointGenerate';
@@ -3206,7 +3206,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: true } : r));
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
                 const imagePrompt = currentRef.type === 'character'
-                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt: referenceStylePrompt('character') })
+                    ? composeCharacterBaseReferencePrompt(currentRef, { cartoon: isCartoonProject(storyBible.projectGroup), includeCamera: useCameraPrompt, stylePrompt: referenceStylePrompt('character') })
                     : currentRef.type === 'prop' || currentRef.type === 'product'
                         ? buildObjectPicturePrompt(currentRef, { look: referenceStylePrompt(currentRef.type) })
                         : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });

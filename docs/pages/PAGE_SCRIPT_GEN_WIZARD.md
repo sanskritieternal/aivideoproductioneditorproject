@@ -2,6 +2,8 @@
 
 # Wizard
 
+For Cartoon, set the intended audience, tone and any limits in the brief. The Cartoon preset leaves fear, peril and camera movement to the film.
+
 The Wizard works on the run you have open. Its steps are Brief, Research, Bible, Script + shots, Check, Extras and Import. It is shown in Standard and Pro modes.
 
 ## What you can do here

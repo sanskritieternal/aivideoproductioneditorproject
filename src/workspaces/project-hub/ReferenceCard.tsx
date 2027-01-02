@@ -14,6 +14,7 @@ import { CameraAngleControl } from './CameraAngleControl';
 
 export const ReferenceCard: React.FC<{
     reference: ReferenceItem;
+    cartoon?: boolean;
     onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
     onGenerateDetails: (id: string) => void;
     onRegenerateImage: (id: string) => void;
@@ -39,7 +40,7 @@ export const ReferenceCard: React.FC<{
     previewModelId?: string;
     /** The exact text a picture of this reference is made from (props and products); shown in the preview in place of the card prompt. */
     finalPromptFor?: (reference: ReferenceItem) => string | undefined;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onStopImage,
+}> = ({ reference, cartoon, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onStopImage,
     aspect,
 }) => {
     // Set when this reference failed in the last Concept batch.
@@ -87,7 +88,7 @@ export const ReferenceCard: React.FC<{
         const next = Math.max(0, Math.min(versionCount - 1, index));
         onUpdate(reference.id, { selectedVersionIndex: next, imageUrl: imageVersions[next] });
     };
-    const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference) : null;
+    const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference, cartoon) : null;
     const isVoiceOnlyCharacter = reference.type === 'character' && Boolean(reference.voiceOnly);
     const closeMenu = (event: React.MouseEvent) => {
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');

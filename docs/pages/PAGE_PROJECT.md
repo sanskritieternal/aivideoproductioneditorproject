@@ -112,3 +112,5 @@ This is where you build one film or series. The step panel on the left follows t
 Restore Earlier Version saves the open project first, so the copy kept of it has your latest changes.
 
 Ctrl+S saves the project from any page. A button that leads to a page your mode hides says which mode has it, and you stay where you are.
+
+In a Cartoon project group, automatic character references use the character’s outfit. Age variants follow the base wardrobe.

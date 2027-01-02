@@ -1,3 +1,4 @@
+import { currentCartoonAvoid } from './cartoonDefaults.ts';
 /**
  * Channel presets (ADD-13): what stays the same from film to film of one channel (look, voice, characters, music, length, captions, language),
  * kept once and used by every new film. Also the channel's next topics: the topics of its niche and types that it has not used yet.
@@ -95,7 +96,7 @@ export const normaliseChannel = (value: unknown): Channel | null => {
     tone: text(raw.tone, 120), audience: text(raw.audience), styleId: text(raw.styleId, 80), look: text(raw.look),
     ...(isNarratorVoice(raw.narrator) ? { narrator: raw.narrator } : {}),
     music: text(raw.music, 300), captionsOn: raw.captionsOn !== false, captionStyleId: text(raw.captionStyleId, 60), characters,
-    mustAvoid: text(raw.mustAvoid), preferredSources: text(raw.preferredSources), madeForKids: raw.madeForKids === true, youtube: raw.youtube !== false,
+    mustAvoid: base.niche === 'Cartoon' ? currentCartoonAvoid(text(raw.mustAvoid)) : text(raw.mustAvoid), preferredSources: text(raw.preferredSources), madeForKids: raw.madeForKids === true, youtube: raw.youtube !== false,
     usedTopics: texts(raw.usedTopics), hiddenTopics: texts(raw.hiddenTopics), updatedAt: text(raw.updatedAt, 40) || base.createdAt,
   };
 };
@@ -181,7 +182,7 @@ export const channelForIdeas = (channel: Channel): string => [
   channel.lengthSeconds ? `Each film is about ${channel.lengthSeconds} seconds long.` : '',
   channel.characters.length ? `Characters that return in every film: ${characterLines(channel).join('; ')}.` : '',
   channel.mustAvoid ? `Keep out: ${channel.mustAvoid}` : '',
-  channel.madeForKids ? 'The films are for children: nothing frightening, violent or unsafe to copy.' : '',
+  channel.madeForKids ? (channel.niche === 'Cartoon' ? 'The films are for children.' : 'The films are for children: nothing frightening, violent or unsafe to copy.') : '',
 ].filter(Boolean).join('\n');
 
 // ---- a new film of the channel ------------------------------------------------------------------------------------------------------
@@ -276,7 +277,7 @@ export const CHANNEL_STARTS: ChannelStart[] = [
       name: "My kids' stories", niche: 'Cartoon', about: 'Short, cheerful stories in which small animals and children solve an everyday problem and learn one kind thing.',
       lengthSeconds: '180', productionFormat: 'animated-series', aspectRatio: '16:9', onScreenText: 'none', narratorSetup: 'narrator plus speaking characters', narratorVoice: 'woman',
       tone: 'warm, playful, gentle', audience: 'Children 3 to 7 and the grown-ups who watch with them.', styleId: 'VS-10', music: 'light acoustic guitar, steady and friendly, medium tempo, no vocals',
-      captionStyleId: 'milk-card', mustAvoid: 'frightening moments; fighting; anything unsafe for a child to copy; real brands', madeForKids: true,
+      captionStyleId: 'milk-card', mustAvoid: 'real brands', madeForKids: true,
     },
     types: ['Moral & Life Lesson', 'Animal Stories', 'Kindness & Helping', 'Bedtime Stories'],
   },

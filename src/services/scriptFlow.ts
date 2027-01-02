@@ -100,7 +100,7 @@ export const BUILT_IN_TEMPLATES: PromptTemplate[] = [
     description: 'Colorful, friendly 3D cartoon',
     content: 'You are directing a friendly 3D children\'s cartoon. Write one shot for the segment.\n'
       + '- Bright saturated colors, rounded characters with big expressive eyes, cheerful light.\n'
-      + '- Keep the action simple and readable for young children; nothing scary.\n'
+      + '- Keep the action readable and follow the tone of the segment.\n'
       + 'Write at most 55 words.',
   },
   {

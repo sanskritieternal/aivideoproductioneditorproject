@@ -69,6 +69,7 @@ test('the next topics are unused ones of the channel, and the types take turns',
 
 test('the model reads what the channel is about', () => {
   const said = channelForIdeas(channel({ about: 'Small animals help each other.', characters: [{ name: 'Momo', description: 'a red squirrel' }], madeForKids: true }));
+  assert.doesNotMatch(said, /nothing frightening|unsafe to copy/);
   assert.match(said, /Small animals help/);
   assert.match(said, /Momo, a red squirrel/);
   assert.match(ideasPrompt('Cartoon', 'A', [], said), /for children/);

@@ -36,7 +36,7 @@ import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAG
 import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, endpointFallbackModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
 import { getGarmentCategoryLabel } from './referenceOptions';
 import { lockedMessage } from '../../services/referenceApproval';
-import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
+import { isCartoonProject, resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 
@@ -81,6 +81,7 @@ export type UseConceptPhaseInputs = {
 };
 
 export function useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
+    const cartoon = isCartoonProject(storyBible.projectGroup);
     const updateCharacterOutfit = (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => {
         setReferences(prev => prev.map(ref => {
             if (ref.id !== characterId) return ref;
@@ -128,10 +129,10 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         setAgeVariantState(referenceId, variantId, { isGenerating: true });
         try {
             const baseAge = reference.baseAge ? ` (the reference shows them at about ${reference.baseAge})` : '';
-            const minor = variant.age < 18;
+            const minor = !cartoon && variant.age < 18;
             const wardrobe = minor
                 ? 'fully dressed in simple age-appropriate everyday clothing'
-                : resolveBaseReferenceMode(reference) === 'outfit' ? 'wearing the same outfit as the reference, adjusted to fit' : 'wearing the same plain neutral base layer as the reference';
+                : resolveBaseReferenceMode(reference, cartoon) === 'outfit' ? 'wearing the same outfit as the reference, adjusted to fit' : 'wearing the same plain neutral base layer as the reference';
             const agePrompt = [
                 referenceStylePrompt('character'),
                 composeReferencePrompt(reference),
@@ -239,7 +240,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
             // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed while an age typed
             // only in the Age field is not yet read (owner row L-43).
             const basePrompt = reference.type === 'character'
-                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
+                ? composeCharacterBaseReferencePrompt(reference, { cartoon, includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
                 : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
             // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
@@ -1345,8 +1346,8 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         try {
             const modelAspectRatio = resolveModelAspectRatio(referenceAspectRatio);
             const childReference = isLikelyChildReference(character);
-            const basePrompt = composeCharacterBaseReferencePrompt(character, { includeCamera: false });
-            const safetyPrompt = childReference
+            const basePrompt = composeCharacterBaseReferencePrompt(character, { cartoon, includeCamera: false });
+            const safetyPrompt = !cartoon && childReference
                 ? 'age-appropriate child-safe swimwear only (simple one-piece or rash guard with swim shorts), fully non-sexualized, modest coverage'
                 : 'plain studio swimsuit reference outfit, neutral and non-sexualized';
             const finalPrompt = [
@@ -1582,7 +1583,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const prompt = buildCharacterSheetPrompt({
             name: reference.name,
             identity: [reference.prompt || reference.description, reference.consistencyNotes].filter(Boolean).join('. '),
-            outfit: resolveBaseReferenceMode(reference) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
+            outfit: resolveBaseReferenceMode(reference, cartoon) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
             locks: reference.consistencyLocks,
             hasBaseImage: Boolean(reference.imageUrl),
         });

@@ -32,3 +32,5 @@ ScriptFlow Gen splits a script into scenes, each with its own video prompt, read
 - Writing and filming go on when you open another page, and the results are on the scenes when you come back. Each project has its own scenes.
 
 Your scripts and scenes are saved with the project, so each project has its own.
+
+The Kids cartoon template follows the tone of each segment when writing the action.
