@@ -57,6 +57,10 @@ interface HeaderProps {
         tone: HeaderActivityTone;
         /** 0-1 aggregate progress of running tasks; null hides the bar. */
         progress?: number | null;
+        /** Unread Activity Inbox items (shows badge when > 0). */
+        unreadCount?: number;
+        /** Error-level items inside the Activity Inbox. */
+        errorCount?: number;
     };
     projectMenuOpen?: boolean;
     onProjectMenuOpenChange?: (open: boolean) => void;
@@ -335,6 +339,23 @@ const Header: React.FC<HeaderProps> = ({
                         >
                             <span className="toolbar-activity__dot" />
                             <span className="toolbar-activity__label">{activity.label}</span>
+                            {typeof activity.unreadCount === 'number' && activity.unreadCount > 0 && (
+                                <span
+                                    className="toolbar-activity__badge"
+                                    aria-label={`${activity.unreadCount} unread${activity.errorCount ? `, ${activity.errorCount} error${activity.errorCount === 1 ? '' : 's'}` : ''}`}
+                                    style={{
+                                        fontSize: 'var(--fs-2xs)',
+                                        fontWeight: 600,
+                                        padding: '0 0.35rem',
+                                        borderRadius: '999px',
+                                        lineHeight: 1.4,
+                                        background: activity.errorCount ? 'var(--app-danger, #dc2626)' : 'var(--app-accent)',
+                                        color: '#fff',
+                                    }}
+                                >
+                                    {activity.unreadCount > 99 ? '99+' : activity.unreadCount}
+                                </span>
+                            )}
                             {typeof activity.progress === 'number' && (
                                 <span className="toolbar-activity__progress" aria-hidden="true">
                                     <span style={{ width: `${Math.round(Math.min(1, Math.max(0.04, activity.progress)) * 100)}%` }} />

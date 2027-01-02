@@ -113,6 +113,7 @@ import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
 import { projectContextStore } from './core/projectContext';
+import { activityInbox } from './core/activityInbox';
 import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
@@ -616,6 +617,8 @@ function App() {
         }
     });
     const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
+    const [inboxSummary, setInboxSummary] = useState(() => activityInbox.summary());
+    useEffect(() => activityInbox.subscribe(() => setInboxSummary(activityInbox.summary())), []);
     const [projectMenuOpen, setProjectMenuOpen] = useState(false);
     const taskCenterTasks = useTaskCenter();
     useAgentTaskBridge();
@@ -9726,10 +9729,16 @@ Or add the new clips after the last one?`,
                 }}
                 activity={{
                     open: activityDrawerOpen,
-                    onToggle: () => setActivityDrawerOpen((value) => !value),
+                    onToggle: () => setActivityDrawerOpen((value) => {
+                        const next = !value;
+                        if (next) activityInbox.markAllRead();
+                        return next;
+                    }),
                     label: activityLabel,
-                    tone: activityTone,
+                    tone: inboxSummary.errors > 0 ? 'error' : activityTone,
                     progress: activeTaskProgress,
+                    unreadCount: inboxSummary.unread,
+                    errorCount: inboxSummary.errors,
                 }}
                 projectMenuOpen={projectMenuOpen}
                 onProjectMenuOpenChange={setProjectMenuOpen}
