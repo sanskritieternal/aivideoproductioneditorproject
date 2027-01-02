@@ -14,7 +14,6 @@ import { CameraAngleControl } from './CameraAngleControl';
 
 export const ReferenceCard: React.FC<{
     reference: ReferenceItem;
-    cartoon?: boolean;
     onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
     onGenerateDetails: (id: string) => void;
     onRegenerateImage: (id: string) => void;
@@ -40,7 +39,7 @@ export const ReferenceCard: React.FC<{
     previewModelId?: string;
     /** The exact text a picture of this reference is made from (props and products); shown in the preview in place of the card prompt. */
     finalPromptFor?: (reference: ReferenceItem) => string | undefined;
-}> = ({ reference, cartoon, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onStopImage,
+}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet, onStopImage,
     aspect,
 }) => {
     // Set when this reference failed in the last Concept batch.
@@ -88,7 +87,7 @@ export const ReferenceCard: React.FC<{
         const next = Math.max(0, Math.min(versionCount - 1, index));
         onUpdate(reference.id, { selectedVersionIndex: next, imageUrl: imageVersions[next] });
     };
-    const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference, cartoon) : null;
+    const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference) : null;
     const isVoiceOnlyCharacter = reference.type === 'character' && Boolean(reference.voiceOnly);
     const closeMenu = (event: React.MouseEvent) => {
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
@@ -282,7 +281,7 @@ export const ReferenceCard: React.FC<{
                 })()}
 
                 {resolvedBaseMode && !isVoiceOnlyCharacter && (
-                    <div className="ref-card__base" title="What the base reference wears: a neutral base layer in T-pose, or the first outfit. Auto picks Outfit for creatures, uniforms, armour and children.">
+                    <div className="ref-card__base" title="Auto and Outfit use the first outfit or the character’s signature look. Neutral uses a plain shirt and trousers.">
                         <span className="pk-label">Base wardrobe{(reference.baseReferenceMode || 'auto') === 'auto' ? ` · auto → ${resolvedBaseMode}` : ''}</span>
                         <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                             {([['auto', 'Auto'], ['neutral', 'Neutral'], ['outfit', 'Outfit']] as const).map(([mode, label]) => (

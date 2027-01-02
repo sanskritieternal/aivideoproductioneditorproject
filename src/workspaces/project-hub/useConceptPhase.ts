@@ -9,7 +9,7 @@ import { generateWithEndpoint } from '../../services/endpointGenerate';
 import { endpointImageInput, endpointReferenceLimit } from '../../services/endpointPages';
 import { buildSwatchPrompt, buildTurnaroundPrompt, buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt } from '../../services/characterSheetPrompts';
 import { generateImageWithDrawThings } from '../../services/drawThingsService';
-import { generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalSeedreamV5Pro, editImageWithFalGptImage2, editImageWithFalFlux3, toFlux3Options, editImageWithFalKrea3, editImageWithFalWanV27Pro, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalFlux3Klein, editImageWithFalFlux3Klein, generateImageWithFalGptImage25, editImageWithFalGptImage25, generateImageWithFalSeedreamV5Pro, generateImageWithFalSeedreamV5Lite } from '../../services/falAiService';
+import { generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalSeedreamV5Pro, editImageWithFalGptImage2, editImageWithFalFlux3, toFlux3Options, editImageWithFalKrea3, editImageWithFalWanV27Pro, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalFlux3Klein, editImageWithFalFlux3Klein, generateImageWithFalGptImage25, editImageWithFalGptImage25, generateImageWithFalSeedreamV5Pro } from '../../services/falAiService';
 import { generateReferenceDetails, generateEnvironmentCoveragePlan, generateImageWithReferences, GEMINI_NANO_BANANA_21_IMAGE_MODEL, generateCharacterProfile, generateCharacterOutfitPlan } from '../../services/geminiService';
 import { hasHiggsfieldApiKey } from '../../services/higgsfieldService';
 import { sizeForAspect, runLocalModel, getLocalModel } from '../../services/localModelService';
@@ -36,7 +36,7 @@ import { type Environment3dEngine, ENVIRONMENT_3D_ENGINES, ENVIRONMENT_3D_STORAG
 import { isQwenAngleModel, angleModelLabel, type OutfitImageModel, OUTFIT_MODEL_STORAGE_KEY, OUTFIT_MODEL_OPTIONS, outfitModelForImageModel, endpointFallbackModel, type AngleImageModel, ANGLE_MODEL_STORAGE_KEY, ANGLE_MODEL_OPTIONS, angleModelForImageModel, outfitModelLabel } from './outfitAngleModels';
 import { getGarmentCategoryLabel } from './referenceOptions';
 import { lockedMessage } from '../../services/referenceApproval';
-import { isCartoonProject, resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, isLikelyChildReference, composeCharacterBaseReferencePrompt } from './referencePrompts';
+import { resolveBaseReferenceMode, composeReferencePrompt, stabilizeReferenceImageUrl, composeCharacterBaseReferencePrompt } from './referencePrompts';
 import { useMarketingImages } from './useMarketingImages';
 import { beginShotRun, isShotStoppedError, shotRunKey, type ShotRun } from '../../services/shotRunControl';
 
@@ -81,7 +81,6 @@ export type UseConceptPhaseInputs = {
 };
 
 export function useConceptPhase({ projectPath, setReferences, references, setError, referenceStylePrompt, generateReferenceImage, referenceAspectRatio, referenceModelLabel, handleError, apiKeyReady, storyBible, imagePromptBrief, referenceImageModel, setShotPrompts, isMultiAngleModel, generateReferenceImageWithAngles, finalizeReferenceImage, applyReferenceVersion, setMediaItems, environmentWorldModel, stylePrompt, pushUiStatus, onAskAssistant, onOpenSettings, customCoverageZoneDrafts, setCustomCoverageZoneDrafts, applyCinemascopeCropToImages, setIsLoading, seedreamSize, imageSize, shotPrompts, marketingImageModel, editMultiAngleImages, styleReferences, extractCharacterWardrobeMomentsFromScript, onBuildSceneWallFromContext, generateAllConceptsInternal }: UseConceptPhaseInputs) {
-    const cartoon = isCartoonProject(storyBible.projectGroup);
     const updateCharacterOutfit = (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => {
         setReferences(prev => prev.map(ref => {
             if (ref.id !== characterId) return ref;
@@ -120,7 +119,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
     const setAgeVariantState = (referenceId: string, variantId: string, updates: Partial<CharacterAgeVariant>) => {
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, ageVariants: (ref.ageVariants || []).map((v) => v.id === variantId ? { ...v, ...updates } : v) } : ref));
     };
-    /** Renders the character at another age from the base reference: same identity, same studio setup, age-appropriate everything else. */
+    /** Renders the character at another age from the base reference: same identity, wardrobe and studio setup. */
     const generateAgeVariant = async (referenceId: string, variantId: string) => {
         const reference = references.find(ref => ref.id === referenceId);
         const variant = reference?.ageVariants?.find((v) => v.id === variantId);
@@ -129,16 +128,14 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         setAgeVariantState(referenceId, variantId, { isGenerating: true });
         try {
             const baseAge = reference.baseAge ? ` (the reference shows them at about ${reference.baseAge})` : '';
-            const minor = !cartoon && variant.age < 18;
-            const wardrobe = minor
-                ? 'fully dressed in simple age-appropriate everyday clothing'
-                : resolveBaseReferenceMode(reference, cartoon) === 'outfit' ? 'wearing the same outfit as the reference, adjusted to fit' : 'wearing the same plain neutral base layer as the reference';
             const agePrompt = [
                 referenceStylePrompt('character'),
                 composeReferencePrompt(reference),
                 `The exact same person as in the reference image${baseAge}, now ${variant.age} years old`,
                 'Identical identity: same eye colour, bone structure, skin tone, distinctive marks and hair colour, aged naturally — face, hair, skin texture, build and posture appropriate for that age',
-                wardrobe,
+                resolveBaseReferenceMode(reference) === 'outfit'
+                    ? 'wearing the same outfit as the reference, adjusted to fit'
+                    : 'wearing the same plain shirt and trousers as the reference, adjusted to fit',
                 'same neutral studio setup, same seamless backdrop, same framing and full-body T-pose as the reference',
             ].filter(Boolean).join('. ');
             const image = await generateReferenceImage(agePrompt, referenceAspectRatio, reference.imageUrl, undefined, { keepBaseAsIdentity: true });
@@ -237,10 +234,8 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
         try {
             // A character is drawn from one prompt however it is started: pose, framing, plain background and clothes (audit F-0407).
-            // Only the card's own Generate may ask for the base layer; the other starts keep the character dressed because an age typed
-            // only in the Age field is not read by the detector.
             const basePrompt = reference.type === 'character'
-                ? composeCharacterBaseReferencePrompt(reference, { cartoon, includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
+                ? composeCharacterBaseReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel, baseLayer: options?.characterBase ? undefined : false })
                 : composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
             // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
@@ -1345,35 +1340,21 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         updateCharacterReference(characterId, { isGeneratingSwimsuitBase: true });
         try {
             const modelAspectRatio = resolveModelAspectRatio(referenceAspectRatio);
-            const childReference = isLikelyChildReference(character);
-            const basePrompt = composeCharacterBaseReferencePrompt(character, { cartoon, includeCamera: false });
-            const safetyPrompt = !cartoon && childReference
-                ? 'age-appropriate child-safe swimwear only (simple one-piece or rash guard with swim shorts), fully non-sexualized, modest coverage'
-                : 'plain studio swimsuit reference outfit, neutral and non-sexualized';
             const finalPrompt = [
                 referenceStylePrompt('character'),
-                basePrompt,
-                safetyPrompt,
+                composeReferencePrompt(character),
+                'Neutral studio reference in a long-sleeved rash guard and swim shorts, modest coverage, non-sexualized',
                 'single character only, no additional people, no props, no scene background elements'
             ].filter(Boolean).join('. ');
 
-            let imageMedia: MediaItem;
-            if (childReference) {
-                imageMedia = await generateImageWithFalSeedreamV5Lite(finalPrompt, { aspectRatio: modelAspectRatio });
-            } else {
-                const baseImage = await getBase64FromUrl(character.imageUrl);
-                const edited = await editImageWithFalNanoBanana2(finalPrompt, baseImage, {
-                    aspectRatio: modelAspectRatio,
-                    resolution: imageSize,
-                    numOutputs: 1,
-                });
-                if (!edited.length) {
-                    throw new Error('FAL Nano Banana 2 edit returned no images.');
-                }
-                imageMedia = edited[0];
-            }
-
-            const finalImage = await applyCinemascopeCrop(imageMedia, referenceAspectRatio);
+            const baseImage = await getBase64FromUrl(character.imageUrl);
+            const edited = await editImageWithFalNanoBanana2(finalPrompt, baseImage, {
+                aspectRatio: modelAspectRatio,
+                resolution: imageSize,
+                numOutputs: 1,
+            });
+            if (!edited.length) throw new Error('FAL Nano Banana 2 edit returned no images.');
+            const finalImage = await applyCinemascopeCrop(edited[0], referenceAspectRatio);
             updateCharacterReference(characterId, {
                 swimsuitBaseUrl: finalImage.url,
                 isGeneratingSwimsuitBase: false,
@@ -1583,7 +1564,7 @@ export function useConceptPhase({ projectPath, setReferences, references, setErr
         const prompt = buildCharacterSheetPrompt({
             name: reference.name,
             identity: [reference.prompt || reference.description, reference.consistencyNotes].filter(Boolean).join('. '),
-            outfit: resolveBaseReferenceMode(reference, cartoon) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
+            outfit: resolveBaseReferenceMode(reference) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
             locks: reference.consistencyLocks,
             hasBaseImage: Boolean(reference.imageUrl),
         });

@@ -1,6 +1,6 @@
 # Step 1 — Brief
 
-For Cartoon, set the intended audience, tone and any limits in the brief. The Cartoon preset leaves fear, peril and camera movement to the film.
+Set the intended audience, tone and any limits in the brief. The Cartoon preset leaves fear, peril and camera movement to the film. Horror and Action keep injury off screen. Comedy avoids jokes built on cruelty.
 
 Goal: one short file that fixes what is being made, so nothing later is
 a guess. Output: `Projects/<NN_Short_Title>/1_Brief.md`.

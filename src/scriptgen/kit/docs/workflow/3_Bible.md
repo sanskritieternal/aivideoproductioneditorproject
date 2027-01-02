@@ -159,9 +159,8 @@ complete. Follow Reference §3 to §10 for the exact form.
   the outfits field of each character above.`; with no outfits at all,
   `Outfits: none — each character wears one outfit.` Never write outfits
   as a table. Step 4 names who wears what per shot (`outfitSelections`).
-- **`baseReferenceMode`**: `neutral` for a person who changes costumes
-  (the base picture is a plain base layer), `outfit` for a creature, a
-  uniform or armour, otherwise `auto`. **`characterPerspective`** and
+- **`baseReferenceMode`** uses `auto` or `outfit` for the first outfit or
+  signature look, and `neutral` for a plain shirt and trousers. **`characterPerspective`** and
   **`characterBackground`**: `auto` unless the character needs one view
   or a studio colour (lists in `PRESET_IDS.md`).
 - **`ageVariants`**: only when the film shows the character at another

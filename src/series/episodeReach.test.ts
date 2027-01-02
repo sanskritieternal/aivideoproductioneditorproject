@@ -99,10 +99,19 @@ test('a look the owner chose is kept inside a stage', () => {
   assert.equal(buildEpisodeProject(skipped, 'e2', empty, NOW).storyBible.seriesEpisode!.locks[0].state, 'Day');
 });
 
-test('a time skip back to childhood is always drawn clothed', () => {
-  for (const stage of [{ age: '8' }, { age: 'as a teenager' }, { descriptionAdd: 'a little girl' }]) {
-    const young = series({}, {}, [meera({ profile: { baseReferenceMode: 'neutral' }, stages: [{ id: 's', ...stage }] })]);
-    assert.equal(buildEpisodeProject(young, 'e2', empty, NOW).references[0].baseReferenceMode, 'outfit', JSON.stringify(stage));
+test('a time skip preserves the base wardrobe and applies the selected stage age and outfit', () => {
+  for (const age of [1, 8, 15, 60]) {
+    for (const baseReferenceMode of ['auto', 'neutral', 'outfit'] as const) {
+      const cast = meera({
+        profile: { baseReferenceMode, baseAge: 30 },
+        stages: [{ id: 's', age: String(age), lookIds: ['day'], imageUrl: 'stage.png' }],
+      });
+      const ref = buildEpisodeProject(series({}, {}, [cast]), 'e2', empty, NOW).references[0];
+      assert.equal(ref.baseReferenceMode, baseReferenceMode);
+      assert.equal(ref.baseAge, age);
+      assert.equal(ref.imageUrl, 'stage.png');
+      assert.equal(ref.outfits?.[0].name, 'Day');
+    }
   }
 });
 

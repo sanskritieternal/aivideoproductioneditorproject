@@ -4,7 +4,7 @@
 
 Topics is where you choose what to make. Each niche has types (for Cartoon: Adventure & Fantasy, Animal Stories, Funny & Comedy and more) and each type has topics to start from. It is shown in Standard and Pro modes.
 
-For Cartoon topic ideas, the channel supplies the audience, tone and any limits you enter.
+For topic ideas, the channel supplies the audience, tone and any limits you enter. Made for kids identifies the audience and fills the YouTube setting.
 
 ## What you can do here
 - Choose a **Channel** at the top, or press **New channel**. A channel keeps what stays the same from film to film: niche and types, language, length, shape, style, narrator voice, music, captions, characters, things to keep out, and whether the films are made for kids. Every film you start while it is chosen begins with these choices. You can still change each film.

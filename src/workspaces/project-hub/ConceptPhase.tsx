@@ -405,7 +405,7 @@ import {
     GARMENT_CATEGORY_OPTIONS,
     getGarmentCategoryLabel,
 } from './referenceOptions';
-import { isCartoonProject, composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './referencePrompts';
+import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, stabilizeReferenceImageUrl } from './referencePrompts';
 import { OutfitModelSelect, AngleModelSelect } from './ModelSelects';
 import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../../services/customEndpoints';
 import { generateWithEndpoint } from '../../services/endpointGenerate';
@@ -989,7 +989,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 </button>
                                                 )}
                                                 renderCard={(ref) => (
-                                                    <ReferenceCard cartoon={isCartoonProject(storyBible.projectGroup)} onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                    <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
                                                         reference={ref}
@@ -1171,7 +1171,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard cartoon={isCartoonProject(storyBible.projectGroup)} onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect="3 / 4"
                                                     key={ref.id}
                                                     reference={ref}
@@ -1698,7 +1698,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                         )}
                                         {conceptCharacterSubtab === 'ages' && (
                                             <div className="pk-stack">
-                                                <p className="pk-hint">One base age per character; every other age is derived from that base so identity stays locked. Pick a preset or type an age, then generate. {isCartoonProject(storyBible.projectGroup) ? 'Cartoon age variants use the character’s base wardrobe.' : 'Under-18 variants are always rendered fully clothed.'}</p>
+                                                <p className="pk-hint">One base age per character; every other age is derived from that base so identity stays locked. Pick a preset or type an age, then generate. Age variants follow the character’s base wardrobe.</p>
                                                 {references.filter(r => r.type === 'character').length === 0 && (
                                                     <EmptyState title="No characters yet" text="Add a character in Base Ref first." />
                                                 )}
@@ -1826,7 +1826,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard cartoon={isCartoonProject(storyBible.projectGroup)} onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
@@ -2112,7 +2112,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                             </button>
                                             )}
                                             renderCard={(ref) => (
-                                                <ReferenceCard cartoon={isCartoonProject(storyBible.projectGroup)} onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
+                                                <ReferenceCard onStopImage={stopReferenceImage} previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}

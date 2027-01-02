@@ -70,3 +70,22 @@ test('older Cartoon libraries and saved run snapshots use the current defaults a
   assert.equal((await store.runs.list())[0].brief.mustAvoid, 'storms; real brands');
   assert.equal(currentCartoonAvoid('no fighting'), 'no fighting');
 });
+
+test('older genre defaults update without replacing custom rules or handmade niches', async () => {
+  const store = createScriptGenStore(createMemoryBackend());
+  for (const id of ['Action', 'Horror', 'Comedy']) {
+    const niche = structuredClone(seed.niches.find(item => item.id === id)!);
+    const old = id === 'Comedy' ? 'No joke that depends on cruelty to a child or animal.' : 'No harm to children or animals shown on screen.';
+    assert.ok(!niche.sections.never.includes(old));
+    niche.sections.never.push(old, 'Keep the ending ambiguous.');
+    await store.niches.put(niche);
+    const run = createRun('An episode', id, 'step-by-step', { ...seed, niches: [niche], frameRules: seed.frameRules! });
+    await store.runs.put(run);
+    for (const saved of [await store.niches.get(id), (await store.runs.get(run.id))?.snapshots.niche]) {
+      assert.ok(saved?.sections.never.includes('Keep the ending ambiguous.'));
+      assert.ok(!saved?.sections.never.includes(old));
+    }
+    await store.niches.put({ ...niche, origin: 'manual' });
+    assert.deepEqual(await store.niches.get(id), { ...niche, origin: 'manual' });
+  }
+});

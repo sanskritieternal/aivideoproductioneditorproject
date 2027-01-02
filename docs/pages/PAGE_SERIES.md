@@ -26,7 +26,7 @@ A series is the level above a project. It keeps what stays the same from video t
 
 **Voice, narrator, chaining and music.** Voice mode, One voice per character and Frame chaining set the same switches on the project's Setup page. Narrator adds a line to the project's production guidelines. Music sets the Music source: **None** and **Own file** mean the video model makes no music, **Auto-pick** keeps the model's own music, **Generate** builds it from the shot cues.
 
-**Looks and time skips.** A new episode starts with the look a character ended the last episode in, unless you chose another. A time skip on Cast over time gives the episode project its age, description, looks and picture. A character who is a child in that stage is drawn clothed. Projects you already made do not change.
+**Looks and time skips.** A new episode starts with the look a character ended the last episode in, unless you chose another. A time skip on Cast over time gives the episode project its age, description, looks and picture. The stage keeps the character’s base wardrobe setting at every age. Projects you already made do not change.
 
 **Folder name.** In Setup, Folder name is a pattern. Use {season}, {episode} and {title}. A name without them still works: the season and episode number are added to the end so each episode has its own folder. Setup shows where Episode 1 goes.
 

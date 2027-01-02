@@ -46,25 +46,13 @@ export const composeReferencePrompt = (reference: ReferenceItem, opts?: { includ
     return [basePrompt, ...extras].filter(Boolean).join('. ');
 };
 
-/**
- * Neutral base (form-fitting base layer, T-pose) is right for humans whose wardrobe changes per scene.
- * Creatures, armour, uniforms, mechs and children get their first outfit instead — a neutral base
- * would be meaningless or inappropriate.
- */
-export const OUTFIT_BASE_HINT_REGEX = /\b(creature|monster|beast|alien|dragon|robot|android|droid|mech|cyborg|animal|dog|cat|wolf|horse|bird|fish|insect|demon|ghost|zombie|skeleton|golem|elemental|spirit|soldier|trooper|knight|samurai|warrior|armou?r|armored|uniform|police|officer|firefighter|astronaut|spacesuit|space suit|pilot|nurse|doctor|surgeon|priest|monk|nun|mascot|costume|superhero|kreatur|monster|tier|soldat|ritter|rüstung|uniform|polizist|astronaut)\b/i;
+// Auto keeps the character's outfit across projects and ages. Neutral is an explicit wardrobe choice.
+export const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 'outfit' =>
+    reference.baseReferenceMode === 'neutral' ? 'neutral' : 'outfit';
 
-export const isCartoonProject = (group?: string) => /\bcartoons?\b/i.test(group ?? '');
-
-export const resolveBaseReferenceMode = (reference: ReferenceItem, cartoon = false): 'neutral' | 'outfit' => {
-    if (reference.baseReferenceMode && reference.baseReferenceMode !== 'auto') return reference.baseReferenceMode;
-    if (cartoon || isLikelyChildReference(reference)) return 'outfit';
-    const text = [reference.name, reference.description, reference.prompt, ...(reference.tags || [])].filter(Boolean).join(' ');
-    return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
-};
-
-/** `baseLayer: false` keeps the character dressed: it never asks for the underwear or swimsuit base layer, whatever the card says. */
-export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string; baseLayer?: boolean; cartoon?: boolean }) => {
-    const mode = opts?.baseLayer === false ? 'outfit' : resolveBaseReferenceMode(reference, opts?.cartoon);
+/** Batch and agent references use the outfit. The card can request a neutral wardrobe. */
+export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string; baseLayer?: boolean }) => {
+    const mode = opts?.baseLayer === false ? 'outfit' : resolveBaseReferenceMode(reference);
     const firstOutfit = reference.outfits?.[0];
     const outfitLine = firstOutfit
         ? `wearing their first outfit: ${[firstOutfit.name, firstOutfit.description || firstOutfit.prompt].filter(Boolean).join(' — ')}`
@@ -91,58 +79,10 @@ export const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, op
         'plain neutral white or light gray background, nothing else in frame',
         mode === 'outfit'
             ? outfitLine
-            : 'plain neutral form-fitting base layer (simple solid-color sports underwear or swimsuit), no outerwear, no shoes, no accessories',
+            : 'fully dressed in a plain solid-colour crew-neck shirt and trousers, no accessories',
         'full body visible, even lighting',
         'straight standing full-body t-pose, arms extended horizontally, neutral expression'
     ].filter(Boolean).join('. ');
-};
-
-export const CHILD_HINT_REGEX = /\b(child|kid|minor|teen|teenager|toddler|preteen|boy|girl|schoolboy|schoolgirl|kind|kinder|junge|maedchen|jugendlich|minderjaehrig)\b/i;
-export const ADULT_HINT_REGEX = /\b(adult|grown-up|grownup|man|woman|middle-aged|elderly|senior)\b/i;
-
-export const AGE_HINT_PATTERNS = [
-    /\b(\d{1,2})\s*[- ]?\s*(?:year|yr)s?[- ]?old\b/gi,
-    /\b(\d{1,2})\s*(?:yo|y\/o)\b/gi,
-    /\bage\s*[:=]?\s*(\d{1,2})\b/gi,
-    /\balter\s*[:=]?\s*(\d{1,2})\b/gi,
-    /\b(\d{1,2})\s*jahre?\s*alt\b/gi,
-];
-
-export const extractAgeHint = (text: string): number | null => {
-    const normalized = String(text || '').toLowerCase();
-    for (const pattern of AGE_HINT_PATTERNS) {
-        const match = pattern.exec(normalized);
-        pattern.lastIndex = 0;
-        if (match?.[1]) {
-            const parsed = Number.parseInt(match[1], 10);
-            if (Number.isFinite(parsed) && parsed > 0 && parsed < 120) {
-                return parsed;
-            }
-        }
-    }
-    return null;
-};
-
-export const isLikelyChildReference = (reference: ReferenceItem): boolean => {
-    const mergedText = [
-        reference.name,
-        reference.description,
-        reference.prompt,
-        reference.designNotes,
-        reference.backstory,
-        reference.personalityNotes,
-        (reference.tags || []).join(' '),
-    ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-    const age = extractAgeHint(mergedText);
-    if (typeof age === 'number') {
-        return age < 18;
-    }
-    const hasChildHint = CHILD_HINT_REGEX.test(mergedText);
-    const hasAdultHint = ADULT_HINT_REGEX.test(mergedText);
-    return hasChildHint && !hasAdultHint;
 };
 
 export const convertBlobUrlToDataUrl = async (url: string) => {

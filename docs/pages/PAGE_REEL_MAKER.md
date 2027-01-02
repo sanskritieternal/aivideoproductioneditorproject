@@ -5,7 +5,7 @@
 Reel Maker builds a voiced, captioned video in a vertical, square or wide shape. It has two parts at the top: **Reel**, and **UGC ads** for several short ads of one product.
 
 ## What you can do here
-- Choose a **Channel** you made on the Topics page. It sets the language, length, shape, voice, captions and music words, and **Next topic of the channel** lists topics it has not used yet. After the video is made, its topic counts as used. The list is hidden until you have a channel.
+- Choose a **Channel** you made on the Topics page. It sets the language, length, shape, voice, captions and music words, and **Next topic of the channel** lists topics it has not used yet. The script uses the channel’s audience, tone and things to keep out. After the video is made, its topic counts as used. The list is hidden until you have a channel.
 - Start **From a topic**, **My own script**, **From a website** or **From a catalogue**.
 - Choose language, length, look, brand colour and voice.
 - If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.

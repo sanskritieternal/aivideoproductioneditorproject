@@ -182,7 +182,7 @@ export const channelForIdeas = (channel: Channel): string => [
   channel.lengthSeconds ? `Each film is about ${channel.lengthSeconds} seconds long.` : '',
   channel.characters.length ? `Characters that return in every film: ${characterLines(channel).join('; ')}.` : '',
   channel.mustAvoid ? `Keep out: ${channel.mustAvoid}` : '',
-  channel.madeForKids ? (channel.niche === 'Cartoon' ? 'The films are for children.' : 'The films are for children: nothing frightening, violent or unsafe to copy.') : '',
+  channel.madeForKids ? 'The films are for children.' : '',
 ].filter(Boolean).join('\n');
 
 // ---- a new film of the channel ------------------------------------------------------------------------------------------------------

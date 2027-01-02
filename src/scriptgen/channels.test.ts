@@ -69,7 +69,14 @@ test('the next topics are unused ones of the channel, and the types take turns',
 
 test('the model reads what the channel is about', () => {
   const said = channelForIdeas(channel({ about: 'Small animals help each other.', characters: [{ name: 'Momo', description: 'a red squirrel' }], madeForKids: true }));
-  assert.doesNotMatch(said, /nothing frightening|unsafe to copy/);
+  for (const niche of ['Cartoon', 'Action', 'Horror']) {
+    const selected = channel({ niche, madeForKids: true, mustAvoid: 'storms' });
+    for (const notes of [channelForIdeas(selected), reelFromChannel(selected).scriptNotes]) {
+      assert.match(notes, /for children/);
+      assert.match(notes, /storms/);
+      assert.doesNotMatch(notes, /nothing frightening|unsafe to copy/);
+    }
+  }
   assert.match(said, /Small animals help/);
   assert.match(said, /Momo, a red squirrel/);
   assert.match(ideasPrompt('Cartoon', 'A', [], said), /for children/);

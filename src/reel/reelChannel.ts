@@ -38,7 +38,7 @@ export const reelFromChannel = (channel: Channel): ReelChannelChoices => {
     ...(channel.music ? { music: channel.music } : {}), ...(channel.audience ? { audience: channel.audience } : {}),
     scriptNotes: [
       channel.tone ? `Tone: ${channel.tone}.` : '', channel.audience ? `Audience: ${channel.audience}` : '', channel.mustAvoid ? `Keep out: ${channel.mustAvoid}` : '',
-      channel.madeForKids ? 'The reel is for children: nothing frightening, violent or unsafe to copy.' : '',
+      channel.madeForKids ? 'The reel is for children.' : '',
     ].filter(Boolean).join(' '),
     notes,
   };

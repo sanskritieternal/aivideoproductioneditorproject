@@ -4,7 +4,7 @@
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 import { EMPTY_SETTINGS, slugify } from './types.ts';
 
-import { currentCartoonNiche, currentCartoonRun } from './cartoonDefaults.ts';
+import { currentGenreNiche, currentGenreRun } from './cartoonDefaults.ts';
 
 export type Collection = 'niches' | 'structures' | 'styles' | 'extras' | 'music' | 'runs' | 'settings';
 
@@ -78,12 +78,12 @@ export type ScriptGenStore = {
 const SETTINGS_KEY = 'settings';
 
 export const createScriptGenStore = (backend: StoreBackend, now: () => string = () => new Date().toISOString()): ScriptGenStore => ({
-  niches: makeRepo<Niche>(backend, 'niches', now, currentCartoonNiche),
+  niches: makeRepo<Niche>(backend, 'niches', now, currentGenreNiche),
   structures: makeRepo<Structure>(backend, 'structures', now),
   styles: makeRepo<VisualStyle>(backend, 'styles', now),
   extras: makeRepo<ExtraDefinition>(backend, 'extras', now),
   music: makeRepo<MusicStyle>(backend, 'music', now),
-  runs: makeRepo<Run>(backend, 'runs', now, currentCartoonRun),
+  runs: makeRepo<Run>(backend, 'runs', now, currentGenreRun),
   getSettings: async () => {
     const row = (await backend.getAll('settings')).find((entry) => entry.key === SETTINGS_KEY);
     return { ...EMPTY_SETTINGS(), ...((row?.value as Partial<ScriptGenSettings> | undefined) ?? {}) };

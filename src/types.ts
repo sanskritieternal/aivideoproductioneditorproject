@@ -1594,7 +1594,7 @@ export type ReferenceItem = {
   /** What changed on the sheet, why and from which scene; some entries are written by the editor itself. Oldest first, capped. */
   changeHistory?: import('./services/characterHistory').CharacterChange[];
   characterBackground?: 'auto' | 'white' | 'black' | 'green' | 'natural';
-  /** What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. */
+  /** Auto and outfit use the first outfit or signature look. Neutral uses a plain shirt and trousers. */
   baseReferenceMode?: 'auto' | 'neutral' | 'outfit';
   characterPerspective?: 'auto' | 'close_up' | 'full_body' | 'side' | 'profile_full' | 'back';
   environmentTimeOfDay?: 'auto' | 'day' | 'night' | 'sunset' | 'sunrise';

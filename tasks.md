@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 136 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1181 (listed at the end) |
+| Completed or closed tracker rows | 1183 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -314,7 +314,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1181 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1183 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -774,6 +774,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1332 | Completed | `pr-checks.yml` does not run `npm run build` or `npm run check:icons` on pull requests |
 | APP-1333 | Completed | `spendExceeded()`, `assertModelRuns()`, `AbortSignal`, and per-request HTTP timeouts are inconsistently enforced across `geminiService.ts`,… |
 | APP-1334 | Completed | Add monotonic TypeScript `any` and pragma ratchet test for production `src/` |
+| APP-1335 | Completed | Use the selected base wardrobe across project groups and Series stages |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |
 | APP-136 | Completed | Speaker tools: "does this voice still sound like itself?" (B4) and "who speaks when?" (D8), offline |
 | APP-138 | Completed | Offline transcription: Whisper base on this computer as a third transcription provider (research E2) |
@@ -1499,5 +1500,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-091 | Completed | An AI answer in the wizard threw away what was typed while it was working |
 | GEN-092 | Completed | Leaving the wizard during Run all could throw away the finished steps |
 | GEN-093 | Completed | Use the film brief for Cartoon audience and content limits |
+| GEN-094 | Completed | Use audience and film instructions for topic ideas and reels across genres |
 
 </details>

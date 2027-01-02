@@ -181,8 +181,8 @@ lockStates:                 (optional; "lock = state" separated by semicolons: l
 recognitionSignature:       (optional; one short line: what makes the character recognisable at a glance)
 outfits:                    (optional; only a character with more than one distinct costume, at most 3:
                              "Name = what is worn | when: note; Name = what is worn")
-baseReferenceMode:          (auto | neutral | outfit — neutral for a person who changes costumes,
-                             outfit for a creature, uniform or armour)
+baseReferenceMode:          (auto | neutral | outfit — neutral for a plain shirt and trousers,
+                             auto or outfit for the first outfit or signature look)
 baseAge:
 ageVariants:                (optional; only a character shown at another age: "Child = 8; Elder = 72";
                              labels Child | Teen | Young adult | Adult | Middle-aged | Senior; the pictures are made in the app)

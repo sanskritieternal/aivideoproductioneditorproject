@@ -1012,7 +1012,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         prompt: str('Image prompt for generating its reference image.'),
         tags: strList('Tags.'),
         consistencyNotes: str('Visual traits that are ALWAYS true (e.g. "emerald ring on a gold chain"). They are appended to every image prompt of this reference, so no episode lists or alternative outfits.'),
-        baseReferenceMode: str('Characters only: "outfit" renders the signature look as described (best for series leads), "neutral" a neutral base layer in T-pose for wardrobe work, "auto" lets the editor decide.'),
+        baseReferenceMode: str('Characters only: "auto" and "outfit" use the first outfit or signature look. "neutral" uses a plain shirt and trousers.'),
         perspective: str('Characters only: framing of the reference image — auto, close_up, full_body, side, profile_full or back.'),
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
         useNotesInPrompts: { type: 'boolean', description: 'Characters only: when true, the do and don\'t rules, gestures, personality and design notes are put into the picture and video prompts. Off by default.' },

@@ -392,7 +392,7 @@ import {
     GARMENT_CATEGORY_OPTIONS,
     getGarmentCategoryLabel,
 } from './referenceOptions';
-import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './referencePrompts';
+import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, stabilizeReferenceImageUrl } from './referencePrompts';
 import { OutfitModelSelect, AngleModelSelect } from './ModelSelects';
 import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../../services/customEndpoints';
 import { generateWithEndpoint } from '../../services/endpointGenerate';

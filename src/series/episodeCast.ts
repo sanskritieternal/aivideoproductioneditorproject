@@ -7,21 +7,12 @@ import { startLookFor, withCarriedLooks } from './storyState.ts';
 import { ageWords, lookWords, positionOf } from './timeSkips.ts';
 import type { CastMember, CastProfile, CastStage, Series, SeriesEpisode } from './types.ts';
 
-const CHILD_WORDS = /\b(child|childhood|kid|minor|teen|teens|teenager|teenage|toddler|preteen|baby|infant|boy|girl|schoolboy|schoolgirl)\b/i;
-/** Errs towards yes: a child is only ever drawn clothed. */
-const stageIsChild = (stage: CastStage): boolean => {
-  const age = String(stage.age ?? '');
-  const number = /\d{1,3}/.exec(age);
-  return (number ? Number(number[0]) < 18 : false) || CHILD_WORDS.test(`${age} ${stage.descriptionAdd ?? ''}`);
-};
-
 const stagedProfile = (member: CastMember, stage: CastStage): CastProfile | undefined => {
   const profile: Record<string, unknown> = { ...(member.profile ?? {}) };
   const age = String(stage.age ?? '').trim();
   if (age) { delete profile.baseAge; if (/^\d{1,3}$/.test(age)) profile.baseAge = Number(age); }
   // The character sheet and the other angles show the person before the time skip.
   if (stage.imageUrl) for (const key of ['characterSheetUrl', 'turnaroundUrls', 'multiAngleUrls']) delete profile[key];
-  if (member.kind === 'character' && stageIsChild(stage)) profile.baseReferenceMode = 'outfit';
   return Object.keys(profile).length ? (profile as CastProfile) : undefined;
 };
 
