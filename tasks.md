@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 138 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 137 |
 | Plans in future-improvements/ | 11 of 93 |
-| Completed or closed tracker rows | 1166 (listed at the end) |
+| Completed or closed tracker rows | 1181 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -36,6 +36,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-1098 | App | Bug | Generated clips show blank in the editor (even after navigating to another page, or after restart) while the file is in the media folder | Pending | Mitigation and diagnostics; owner to confirm |
 | APP-1213 | App | Bug | A character described as "aged 8" is not detected as a child (the check matches "age" only) | Pending |  |
 | APP-1308 | App | Suggestion | Set Design: add Blender to the 3D work (for example send the set to Blender and bring edited models back); scope to be decided | Pending |  |
+| APP-1323 | App | Issue | Raw `file://` URLs conflict with `webSecurity: true`, causing dev-mode and cross-origin media failures / blank clips (related to APP-1098) | Pending |  |
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
@@ -197,7 +198,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-313 | Open | Try the new Script Generator pieces on your machine with your own keys: Describe your film on the Runs page, the twelve social extras in step 6, and Settings, Trend sources (save a key for each sourc… | GEN-072, GEN-073, GEN-074 (branch claude/gen-brief-polish, unreleased). The seven keyed trend sources were never called… |
 | O-318 | Blocked | Script Cue Timeline's "Auto-fill from Review all takes" is still untested with real take-review data | APP-968, APP-969. 2026-12-22: tried for real in the packaged v4.0.1 app on the real "Rina and the Rain Drum" project (1… |
 | O-325 | Open | Plan 103: paid checks that need your keys (Replicate, fal, ElevenLabs, Gemini) | Nothing was spent on these. Go through the list with your own keys when convenient; each line says what to press and wh… |
-| O-326 | Open | May the old root folders `services/`, `components/`, `workspaces/`, `hooks/`, `utils/` and the files `index.tsx`, `constants.tsx` be deleted? | Nothing uses them: the root `index.tsx` imports an `App` that is not there, no page, build, script or server file names… |
 | O-327 | Open | Try a private YouTube upload with your own account | In the Google Cloud console make a desktop client ID and turn on "YouTube Data API v3". Put the ID (and its secret) in… |
 | O-334 | Open | Full-drive test of the disk copy and saving: plug in a spare USB stick (APP-1039, APP-1043) | No removable drive on 2026-12-24; only a simulated no-space error was tried |
 | O-342 | Open | Check plan 107 with your own keys on the installed app: choose a hosted model for Pipeline text and for Picture checks in Settings, AI providers, Models, press Test or run one script step and one Che… | Stage 6 of future-improvements/107-more-text-and-picture-check-models.md; no real provider call was made while building… |
@@ -316,7 +316,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>1166 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>1181 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -761,7 +761,21 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-1318 | Completed | Adding a very large video from the Library, or saving such a project under a new folder, crashed the editor window: the save read the whole… |
 | APP-1319 | Completed | A Nodes result made while you were on another page is saved and linked, but its node shows no thumbnail on return |
 | APP-132 | Completed | Small rough edges from the Agni test (saved label early, preview omits the thumbnail asset, slow first click, notices stay, context copies… |
+| APP-1320 | Completed | `localAgents:prompt` throws `ReferenceError: localOnly is not defined` because `require('./local-only')` is inside a `catch` block |
+| APP-1321 | Completed | `comfyProcess` has no `error` event listener, so spawn failures (`ENOENT`) hang `comfyui:start` indefinitely |
+| APP-1322 | Completed | Multiple Electron IPC and MCP file handlers bypass `assertNotSensitivePath`, and `resolveProjectPath` is lexical-only (symlink escape) |
+| APP-1324 | Completed | `scripts/check-icons.mjs` validates the dead root `components/icons.tsx` instead of `src/components/icons.tsx` |
+| APP-1325 | Completed | `geminiService.ts` `generateVideoWithVeoInner` (`L512`) omits `withRetry`; `editImage` (`L1236`) and `generateMoviePoster` (`L4227`) omit o… |
+| APP-1326 | Completed | Run worker windows can invoke privileged IPC handlers (`secrets:migrate`, `project:trashFolder`, `comfyui:start`, `publishAccounts:*`, etc.… |
+| APP-1327 | Completed | Storyboard PDF export CSP bypass when HTML lacks `<head>` or `<html>`, missing explicit `nodeIntegration: false`, and un-cleared `'pdf-expo… |
+| APP-1328 | Completed | `electron/midjourney-agent.js` window omits explicit `webSecurity: true`, `setWindowOpenHandler`, `will-navigate`, and `setPermissionReques… |
+| APP-1329 | Completed | `electron/local-ai.js` allows unrestricted LAN requests and buffers full response bodies (`Buffer.concat`) with no byte cap |
 | APP-133 | Completed | Storyboard context copies take 225 MB for a 38-shot project (252 copies of 11 reference pictures) |
+| APP-1330 | Completed | `electron/studio-mcp-server.js` allows `Origin: null` on `/api/health` and other routes |
+| APP-1331 | Completed | `package.json` ships unused `@stripe/stripe-js` and `@types/micro`, and keeps `playwright-core` in `dependencies` instead of `devDependenci… |
+| APP-1332 | Completed | `pr-checks.yml` does not run `npm run build` or `npm run check:icons` on pull requests |
+| APP-1333 | Completed | `spendExceeded()`, `assertModelRuns()`, `AbortSignal`, and per-request HTTP timeouts are inconsistently enforced across `geminiService.ts`,… |
+| APP-1334 | Completed | Add monotonic TypeScript `any` and pragma ratchet test for production `src/` |
 | APP-134 | Completed | Local voices: a free, offline voice engine inside the editor (research A3 and A5), English and Hindi |
 | APP-136 | Completed | Speaker tools: "does this voice still sound like itself?" (B4) and "who speaks when?" (D8), offline |
 | APP-138 | Completed | Offline transcription: Whisper base on this computer as a third transcription provider (research E2) |
@@ -1486,5 +1500,6 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-090 | Completed | Changing the number of growing chapters deleted written chapters at once |
 | GEN-091 | Completed | An AI answer in the wizard threw away what was typed while it was working |
 | GEN-092 | Completed | Leaving the wizard during Run all could throw away the finished steps |
+| GEN-093 | Completed | Use the film brief for Cartoon audience and content limits |
 
 </details>

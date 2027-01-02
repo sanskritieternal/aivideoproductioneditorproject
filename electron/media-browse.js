@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs/promises');
 const os = require('os');
 const { pathToFileURL } = require('url');
+const { sensitiveReadReason } = require('./sensitive-paths');
 
 const VIDEO_EXT = new Set(['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv', 'mxf', 'mts', 'm2ts']);
 const AUDIO_EXT = new Set(['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'aif', 'aiff']);
@@ -27,9 +28,16 @@ const kindFromName = (name) => {
   return 'other';
 };
 
-async function listDir(dirPath, { showHidden = false, limit = MAX_ENTRIES } = {}) {
+async function listDir(dirPath, { showHidden = false, limit = MAX_ENTRIES, assertNotSensitivePath } = {}) {
   if (!dirPath || typeof dirPath !== 'string') throw new Error('A folder path is required.');
   const resolved = path.resolve(dirPath);
+  if (assertNotSensitivePath) {
+    await assertNotSensitivePath(resolved);
+  } else {
+    const candidate = await fs.realpath(resolved).catch(() => resolved);
+    const reason = sensitiveReadReason(candidate, { home: os.homedir(), platform: process.platform });
+    if (reason) throw new Error(reason);
+  }
   const dirents = await fs.readdir(resolved, { withFileTypes: true });
   const entries = [];
   let truncated = false;
@@ -74,10 +82,10 @@ function places({ getPath } = {}) {
   };
 }
 
-function registerMediaBrowseIpc(ipcMain, { getPath } = {}) {
+function registerMediaBrowseIpc(ipcMain, { getPath, assertNotSensitivePath } = {}) {
   ipcMain.handle('media:listDir', async (_event, payload = {}) => {
     try {
-      return await listDir(payload.dirPath, { showHidden: Boolean(payload.showHidden) });
+      return await listDir(payload.dirPath, { showHidden: Boolean(payload.showHidden), assertNotSensitivePath });
     } catch (error) {
       return { ok: false, path: payload && payload.dirPath, entries: [], error: error instanceof Error ? error.message : String(error) };
     }

@@ -18,7 +18,7 @@ const { audioPart, previewPart, renderClip } = require('./clipping-render');
 const { createStore, DIR_NAME } = require('./clipping-drafts');
 const { batchTarget } = require('./reel-ipc');
 
-const register = ({ ipcMain, app, dialog, BrowserWindow, ffmpegPath }) => {
+const register = ({ ipcMain, app, dialog, BrowserWindow, ffmpegPath, assertNotSensitivePath }) => {
   const running = new Map();
   const allowed = new Set();
   let drafts = null;
@@ -30,8 +30,14 @@ const register = ({ ipcMain, app, dialog, BrowserWindow, ffmpegPath }) => {
     }
   };
 
-  ipcMain.handle('clipping:audioPart', guard(({ filePath, start, seconds }) => audioPart({ ffmpegPath, filePath, start, seconds })));
-  ipcMain.handle('clipping:preview', guard(({ filePath, start, end }) => previewPart({ ffmpegPath, filePath, start, end })));
+  ipcMain.handle('clipping:audioPart', guard(async ({ filePath, start, seconds }) => {
+    if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
+    return audioPart({ ffmpegPath, filePath, start, seconds });
+  }));
+  ipcMain.handle('clipping:preview', guard(async ({ filePath, start, end }) => {
+    if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
+    return previewPart({ ffmpegPath, filePath, start, end });
+  }));
 
   ipcMain.handle('clipping:chooseFolder', guard(async (_payload, event) => {
     // The native dialog cannot be driven by a test: a packaged test copy may name the folder, as the Reel Maker does.

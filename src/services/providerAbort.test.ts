@@ -43,3 +43,18 @@ test('isProviderCancel tells a cancel from a provider failure, so a fallback doe
   assert.equal(isProviderCancel(new Error('Replicate Polling Error: Unauthorized')), false);
   assert.equal(isProviderCancel(null), false);
 });
+
+test('providerFetch times out a hanging request cleanly', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = ((_input: unknown, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason || Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+  })) as typeof fetch;
+  try {
+    await assert.rejects(
+      providerFetch('https://example.invalid/slow', undefined, 25),
+      /timed out/i,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});

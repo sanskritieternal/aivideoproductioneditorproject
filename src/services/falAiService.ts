@@ -244,6 +244,8 @@ const runFalInner = async (model: string, input: Record<string, any>, signal?: A
     const token = getFalKeyOptional();
     const managedProxy = shouldUseByokProxy('fal');
     assertProviderOutputReady('fal', Boolean(token), managedProxy);
+    const decision = spendExceeded();
+    if (!decision.ok) throw new Error(decision.reason);
     const url = `https://fal.run/${model}`;
     if (!token && managedProxy) {
         return byokProxyJson<any>({
@@ -251,6 +253,7 @@ const runFalInner = async (model: string, input: Record<string, any>, signal?: A
             url,
             method: 'POST',
             body: input,
+            signal,
             usage: {
                 kind: inferFalKind(model),
                 model,
@@ -326,21 +329,30 @@ const runFalQueueInner = async (
         ? ({ request_id: resumed.requestId, status: 'IN_QUEUE', status_url: resumed.statusUrl, response_url: resumed.responseUrl, cancel_url: resumed.cancelUrl } as FalQueueStatus)
         : token
         ? (await (async () => {
-            const response = await providerFetch(proxyFalUrl(url), {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Key ${token}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(input),
-                signal: control?.signal,
-            });
+            const NO_JOB_MADE = [429, 503];
+            const MAX_CREATE_RETRIES = 3;
+            for (let attempt = 0; ; attempt += 1) {
+                const response = await providerFetch(proxyFalUrl(url), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Key ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(input),
+                    signal: control?.signal,
+                });
 
-            if (!response.ok) {
+                if (response.ok) {
+                    return response.json().catch(() => ({}));
+                }
+                if (NO_JOB_MADE.includes(response.status) && attempt < MAX_CREATE_RETRIES && !control?.signal?.aborted) {
+                    const delayMs = Math.min(1000 * 2 ** attempt, 8000) + Math.random() * 500;
+                    await new Promise<void>((resolve) => { setTimeout(resolve, delayMs); });
+                    continue;
+                }
                 const errorText = await response.text().catch(() => '');
                 throw new Error(`FAL Queue Error (${response.status}): ${errorText || response.statusText}${providerKeyHint('fal.ai', token, response.status)}`);
             }
-            return response.json().catch(() => ({}));
         })()) as FalQueueStatus
         : managedProxy
             ? await byokProxyJson<FalQueueStatus>({
@@ -348,6 +360,7 @@ const runFalQueueInner = async (
                 url,
                 method: 'POST',
                 body: input,
+                signal: control?.signal,
                 usage: {
                     kind: inferFalKind(model),
                     model,
@@ -449,6 +462,7 @@ const runFalQueueInner = async (
             provider: 'fal',
             url: resultUrl,
             method: 'GET',
+            signal: control?.signal,
             usage: {
                 kind: 'other',
                 model: `${model}/result`,

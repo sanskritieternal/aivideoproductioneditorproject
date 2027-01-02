@@ -129,10 +129,12 @@ let secureNetworkProxy = null;
 
 process.on('uncaughtException', (error) => {
   console.error('Uncaught exception:', error);
+  try { writeDiagnostics(`uncaughtException: ${error && error.stack ? error.stack : String(error)}`); } catch { /* ignore */ }
 });
 
 process.on('unhandledRejection', (reason) => {
   console.error('Unhandled rejection:', reason);
+  try { writeDiagnostics(`unhandledRejection: ${reason && reason.stack ? reason.stack : String(reason)}`); } catch { /* ignore */ }
 });
 
 const PROJECT_FOLDERS = [
@@ -535,7 +537,7 @@ ipcMain.handle('secrets:available', async () => secrets().available());
 ipcMain.handle('secrets:loadAll', async () => keyInjection.secretsForPage(secrets().loadAll(), managedActive));
 ipcMain.handle('secrets:set', async (event, { name, value }) => { if (fromRunWindow(event) || keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
 ipcMain.handle('secrets:remove', async (event, { name }) => { if (fromRunWindow(event)) return { ok: true }; secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
-ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value))));if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
+ipcMain.handle('secrets:migrate', async (event, { secrets: entries }) => { if (fromRunWindow(event)) return 0; const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value)))); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
 
 // Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
 const keyInjection = require('./key-injection');
@@ -557,7 +559,7 @@ const confirmManagedOff = async () => {
   const answer = await (studioWindow && !studioWindow.isDestroyed() ? dialog.showMessageBox(studioWindow, options) : dialog.showMessageBox(options));
   return answer.response === 1;
 };
-ipcMain.handle('secrets:setManaged', async (_event, { enabled }) => keyInjection.changeMode({ filePath: managedModePath(), enabled: enabled === true, active: managedActive, confirm: confirmManagedOff }));
+ipcMain.handle('secrets:setManaged', async (event, { enabled }) => { if (fromRunWindow(event)) throw new Error('Managed key settings cannot be changed from a background run window.'); return keyInjection.changeMode({ filePath: managedModePath(), enabled: enabled === true, active: managedActive, confirm: confirmManagedOff }); });
 ipcMain.on('secrets:changed', () => refreshManagedCache());
 const startKeyInjection = () => {
   if (!keyInjection.readMode(managedModePath()) || !secrets().available()) return;
@@ -1069,7 +1071,7 @@ require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });
 app.on('will-quit', () => ofxIpc.dispose());
 // Read-only folder browsing for the Media (import) page.
-registerMediaBrowseIpc(ipcMain, { getPath: (name) => app.getPath(name) });
+registerMediaBrowseIpc(ipcMain, { getPath: (name) => app.getPath(name), assertNotSensitivePath });
 
 ipcMain.handle('project:exportVideo', async (event, { folderPath, project, settings }) => {
   // The machine stays awake while a render runs (E-010).
@@ -1152,7 +1154,9 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
     const pdfCsp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: file: https:; style-src 'unsafe-inline'; font-src data: file: https:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'">`;
     const isolatedHtml = /<head(?:\s[^>]*)?>/i.test(html)
       ? html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${pdfCsp}`)
-      : html.replace(/<html(?:\s[^>]*)?>/i, (root) => `${root}<head>${pdfCsp}</head>`);
+      : /<html(?:\s[^>]*)?>/i.test(html)
+        ? html.replace(/<html(?:\s[^>]*)?>/i, (root) => `${root}<head>${pdfCsp}</head>`)
+        : `<!doctype html><html><head>${pdfCsp}</head><body>${html}</body></html>`;
     tempHtmlPath = path.join(app.getPath('temp'), `storyboard-export-${Date.now()}.html`);
     await fs.writeFile(tempHtmlPath, isolatedHtml, 'utf8');
 
@@ -1163,6 +1167,7 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
       backgroundColor: '#ffffff',
       webPreferences: {
         sandbox: true,
+        nodeIntegration: false,
         contextIsolation: true,
         webSecurity: true,
         partition: 'pdf-export',
@@ -1204,6 +1209,7 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
     return { ok: false, error: reason };
   } finally {
     if (pdfWindow && !pdfWindow.isDestroyed()) {
+      await pdfWindow.webContents.session.clearStorageData().catch(() => undefined);
       pdfWindow.close();
     }
     if (tempHtmlPath) {
@@ -1284,14 +1290,15 @@ ipcMain.handle('localAgents:stop', async (_event, payload) => localAgents.stop(p
 ipcMain.handle('localAgents:answerPermission', async (_event, payload) => localAgents.answerPermission(payload));
 ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.openLogin(payload));
 // Safety (audit F-010): per-session permission policy, approved folders, activity log. The folder to approve is chosen in a native dialog here, never passed in by the page.
-ipcMain.handle('localAgents:setPolicy', async (_event, payload) => localAgents.setPolicy(payload || {}));
+ipcMain.handle('localAgents:setPolicy', async (event, payload) => { if (fromRunWindow(event)) throw new Error('Agent permissions cannot be changed from a background run window.'); return localAgents.setPolicy(payload || {}); });
 ipcMain.handle('localAgents:roots', async () => localAgents.rootsInfo());
-ipcMain.handle('localAgents:addRoot', async () => {
+ipcMain.handle('localAgents:addRoot', async (event) => {
+  if (fromRunWindow(event)) throw new Error('Approved folders cannot be changed from a background run window.');
   const result = await dialog.showOpenDialog({ title: 'Approve a folder for agents', properties: ['openDirectory'] });
   if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
   return localAgents.addRoot(result.filePaths[0]);
 });
-ipcMain.handle('localAgents:removeRoot', async (_event, payload) => localAgents.removeRoot(payload && payload.folder));
+ipcMain.handle('localAgents:removeRoot', async (event, payload) => { if (fromRunWindow(event)) throw new Error('Approved folders cannot be changed from a background run window.'); return localAgents.removeRoot(payload && payload.folder); });
 ipcMain.handle('localAgents:activity', async (_event, payload) => localAgents.getActivity(payload || {}));
 ipcMain.handle('localAgents:activityText', async () => localAgents.getActivityText());
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
@@ -1299,8 +1306,8 @@ agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./word-rules').register({ ipcMain, app });
 require('./store-copy').register({ ipcMain, app });
-require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
-require('./pacing-measure').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
+require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath, assertNotSensitivePath });
+require('./pacing-measure').register({ ipcMain, ffmpegPath: ffmpegBinaryPath, assertNotSensitivePath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
 require('./trend-fetch').register({ ipcMain })
@@ -1311,7 +1318,7 @@ require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow })
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-drafts').register({ ipcMain, app });
-require('./clipping-ipc').register({ ipcMain, app, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
+require('./clipping-ipc').register({ ipcMain, app, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath, assertNotSensitivePath });
 require('./stock-video').register({ ipcMain, app, BrowserWindow });
 require('./moment-edit').register({ ipcMain, ffmpegPath: ffmpegBinaryPath });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
@@ -1428,7 +1435,10 @@ ipcMain.handle('mcp:readResource', async (_event, { uri }) => {
   }
 });
 
-ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
+ipcMain.handle('comfyui:start', async (event, { command, args, cwd }) => {
+  if (fromRunWindow(event)) {
+    return { error: 'ComfyUI cannot be started from a background run window.' };
+  }
   if (comfyProcess && !comfyProcess.killed) {
     return { ok: true, pid: comfyProcess.pid, running: true };
   }
@@ -1458,29 +1468,46 @@ ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
     // (&&, |, ;, backticks, $(...)) runs as an arbitrary extra command, not just launches
     // ComfyUI. spawn() without a shell still resolves a bare command name via PATH, so this
     // does not change the legitimate "run python main.py" use.
-    comfyProcess = spawn(command, args || [], {
+    const child = spawn(command, args || [], {
       cwd: cwd || undefined,
       windowsHide: true,
     });
+    comfyProcess = child;
     comfyLastStart = { command, args, cwd };
-    if (comfyProcess.stdout) {
-      comfyProcess.stdout.on('data', (data) => {
+    if (child.stdout) {
+      child.stdout.on('data', (data) => {
         const text = data.toString();
         console.log(`[ComfyUI] ${text}`);
         pushComfyLog(text);
       });
     }
-    if (comfyProcess.stderr) {
-      comfyProcess.stderr.on('data', (data) => {
+    if (child.stderr) {
+      child.stderr.on('data', (data) => {
         const text = data.toString();
         console.error(`[ComfyUI] ${text}`);
         pushComfyLog(text);
       });
     }
-    comfyProcess.on('exit', () => {
-      comfyProcess = null;
+    child.on('exit', () => {
+      if (comfyProcess === child) comfyProcess = null;
     });
-    return { ok: true, pid: comfyProcess.pid, running: true };
+    const spawnResult = await new Promise((resolve) => {
+      let settled = false;
+      const done = (result) => {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      };
+      child.once('spawn', () => done({ ok: true, pid: child.pid, running: true }));
+      child.on('error', (err) => {
+        const message = err && err.message ? err.message : String(err);
+        console.error(`[ComfyUI] Failed to run process: ${message}`);
+        pushComfyLog(`[ComfyUI error] ${message}\n`);
+        if (comfyProcess === child) comfyProcess = null;
+        done({ error: message });
+      });
+    });
+    return spawnResult;
   } catch (e) {
     return { error: e.message };
   }
@@ -1586,7 +1613,11 @@ app.whenReady().then(async () => {
   localOnly.install({ app, ipcMain, session });
   loadApprovedHosts();
   startKeyInjection();
-  secureNetworkProxy = await startSecureNetworkProxy();
+  try {
+    secureNetworkProxy = await startSecureNetworkProxy();
+  } catch (error) {
+    writeDiagnostics(`secureNetworkProxy failed to start: ${error && error.stack ? error.stack : String(error)}`);
+  }
   createWindow();
   runHost = createRunHost({ app, ipcMain, createWorkerWindow, editorWindow: () => studioWindow, projectFile: projectFilePath, log: writeDiagnostics });
   runHost.recover();

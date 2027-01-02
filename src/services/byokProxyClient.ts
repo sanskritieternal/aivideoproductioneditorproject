@@ -22,6 +22,7 @@ type ByokProxyRequest = {
   usage?: ProxyUsage;
   meta?: ProxyMeta;
   timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 type ByokProxyPayload<T = unknown> = {
@@ -113,26 +114,53 @@ export const byokProxyRequest = async <T = unknown>(
     throw new Error('No active session token for BYOK proxy');
   }
 
-  const response = await fetch('/api/byok/proxy', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      teamId,
-      provider: request.provider,
-      request: {
-        url: request.url,
-        method: request.method || 'POST',
-        headers: request.headers || {},
-        body: request.body,
-        timeoutMs: request.timeoutMs,
+  const timeoutMs = request.timeoutMs ?? 120_000;
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort(request.signal?.reason);
+  if (request.signal) {
+    if (request.signal.aborted) controller.abort(request.signal.reason);
+    else request.signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+  const timer = timeoutMs > 0
+    ? setTimeout(() => {
+      timedOut = true;
+      controller.abort(new Error(`BYOK proxy request timed out after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs)
+    : undefined;
+
+  let response: Response;
+  try {
+    response = await fetch('/api/byok/proxy', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
       },
-      usage: request.usage,
-      meta: request.meta,
-    }),
-  });
+      signal: controller.signal,
+      body: JSON.stringify({
+        teamId,
+        provider: request.provider,
+        request: {
+          url: request.url,
+          method: request.method || 'POST',
+          headers: request.headers || {},
+          body: request.body,
+          timeoutMs: request.timeoutMs,
+        },
+        usage: request.usage,
+        meta: request.meta,
+      }),
+    });
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(`BYOK proxy request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
+    throw error;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (request.signal) request.signal.removeEventListener('abort', onCallerAbort);
+  }
 
   const payload = (await response.json().catch(() => ({}))) as ByokProxyPayload<T>;
   if (!response.ok) {

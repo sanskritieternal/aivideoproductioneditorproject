@@ -43,6 +43,13 @@ jobs:
       - name: Generated guide files are up to date (npm run docs:build rewrites them)
         run: npm run docs:check
 
+      - name: Icon system exports match src/components/icons.tsx
+        run: npm run check:icons
+
+      - name: Desktop build (Vite renderer + Electron main)
+        if: runner.os == 'Linux'
+        run: npm run build
+
       - name: Tests
         run: npm test
 

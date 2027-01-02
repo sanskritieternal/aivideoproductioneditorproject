@@ -2,6 +2,7 @@
 import { buildMusicInfo } from './musicInfo.ts';
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo.ts';
 import { providerFetch } from './providerAbort.ts';
+import { spendExceeded } from './spendGuard.ts';
 import { ReplicateHttpError, nextModelOnly, nextShapeOnly, keepingRequest, sameRequest, runReplicateJob, type ReplicateTransport } from './replicateJob.ts';
 import { directProviderUrl } from './browserDirectCall.ts';
 import { type MediaItem } from '../types.ts';
@@ -399,24 +400,30 @@ const replicateCreateRequest = (model: string, input: any) => {
     };
 };
 
-const byokTransport = (model: string, input: any): ReplicateTransport => {
+const byokTransport = (model: string, input: any, signal?: AbortSignal): ReplicateTransport => {
     const request = replicateCreateRequest(model, input);
     return {
-        create: () => byokProxyJson<any>({
-            provider: 'replicate',
-            url: request.url,
-            method: 'POST',
-            body: request.body,
-            usage: buildReplicateUsage(model, input),
-            meta: {
-                billable: true,
-                note: `Replicate generation ${normalizeReplicateModelForUsage(model)}`,
-            },
-        }),
+        create: () => {
+            const decision = spendExceeded();
+            if (!decision.ok) throw new Error(decision.reason);
+            return byokProxyJson<any>({
+                provider: 'replicate',
+                url: request.url,
+                method: 'POST',
+                body: request.body,
+                signal,
+                usage: buildReplicateUsage(model, input),
+                meta: {
+                    billable: true,
+                    note: `Replicate generation ${normalizeReplicateModelForUsage(model)}`,
+                },
+            });
+        },
         check: (url) => byokProxyJson<any>({
             provider: 'replicate',
             url,
             method: 'GET',
+            signal,
             usage: { kind: 'other', model: 'replicate/poll', units: 1 },
             meta: { billable: false, note: 'Replicate prediction polling' },
         }),
@@ -428,6 +435,8 @@ const directTransport = (model: string, input: any, token: string, signal?: Abor
     const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
     return {
         create: async () => {
+            const decision = spendExceeded();
+            if (!decision.ok) throw new Error(decision.reason);
             const response = await providerFetch(proxyUrl(request.url), { method: 'POST', headers, body: JSON.stringify(request.body), signal });
             if (response.ok) return response.json();
             const errorText = await response.text().catch(() => '');
@@ -450,7 +459,7 @@ const runReplicateInner = async (model: string, input: any, isCancelled?: () => 
     return runReplicateJob({
         model,
         input,
-        transport: token ? directTransport(model, input, token, signal) : byokTransport(model, input),
+        transport: token ? directTransport(model, input, token, signal) : byokTransport(model, input, signal),
         maxChecks: replicateMaxChecks(model),
         isCancelled,
         // Lets Stop on a shot tell Replicate to drop the prediction (plan 99). Plain fetch: the run's own abort signal must not cancel this request.
@@ -555,7 +564,7 @@ const coerceTextOutput = (output: any): string => {
 
 export const generateTextWithGemini3ProReplicate = async (
     prompt: string,
-    opts?: { systemPrompt?: string; temperature?: number; maxTokens?: number; priority?: 'speed' | 'quality' }
+    opts?: { systemPrompt?: string; temperature?: number; maxTokens?: number; priority?: 'speed' | 'quality'; signal?: AbortSignal }
 ): Promise<string> => {
     const textModelCandidates = opts?.priority === 'speed'
         ? [MODELS.GEMINI_2_5_FLASH_TEXT, MODELS.GEMINI_3_1_PRO_TEXT, MODELS.GEMINI_2_5_PRO_TEXT, MODELS.GEMINI_3_PRO_IMAGE]
@@ -592,7 +601,7 @@ export const generateTextWithGemini3ProReplicate = async (
     for (const model of textModelCandidates) {
         for (const payload of payloads) {
             try {
-                const output = await runReplicate(model, payload);
+                const output = await runReplicate(model, payload, undefined, opts?.signal);
                 const text = coerceTextOutput(output);
                 if (text) return text;
                 throw new Error(`${describeReplicateModel(model)} returned no text.`); // a finished, paid job: not sent again in another shape
@@ -607,7 +616,7 @@ export const generateTextWithGemini3ProReplicate = async (
 
 export const generateTextWithGpt5NanoReplicate = async (
     prompt: string,
-    opts?: { systemPrompt?: string; temperature?: number; maxTokens?: number }
+    opts?: { systemPrompt?: string; temperature?: number; maxTokens?: number; signal?: AbortSignal }
 ): Promise<string> => {
     const systemPrompt = opts?.systemPrompt?.trim();
     const payloads: Array<Record<string, any>> = [];
@@ -633,7 +642,7 @@ export const generateTextWithGpt5NanoReplicate = async (
     let lastError: any;
     for (const payload of payloads) {
         try {
-            const output = await runReplicate(MODELS.GPT_5_NANO, payload);
+            const output = await runReplicate(MODELS.GPT_5_NANO, payload, undefined, opts?.signal);
             const text = coerceTextOutput(output);
             if (text) return text;
             throw new Error('GPT-5 Nano returned no text.');

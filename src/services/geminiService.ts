@@ -509,7 +509,7 @@ const generateVideoWithVeoInner = async (
         throw new Error(`Unsupported Gemini video model: ${model}.`);
     }
     onProgress('Generating video with Gemini Omni Flash...');
-    const interaction = await getAiClient().interactions.create(omniVideoRequest({ prompt, aspectRatio, startImage: referenceImage, resolution, seconds: durationSeconds }));
+    const interaction = await withRetry(() => getAiClient().interactions.create(omniVideoRequest({ prompt, aspectRatio, startImage: referenceImage, resolution, seconds: durationSeconds })));
     const result = interaction as { status?: string };
     if (result.status === 'failed') throw new Error('Gemini Omni Flash video generation failed.');
     const videoData = interactionMedia(interaction, 'video')?.data;
@@ -1207,7 +1207,7 @@ export const analyzeVideoWithNeurocinematics = async (
     return parseNeurocinematicsResult(result.text || '');
 };
 
-export const editImage = async (prompt: string, image: { base64: string; mimeType: string }, referenceImage?: { base64: string; mimeType: string }): Promise<MediaItem> => {
+export const editImage = async (prompt: string, image: { base64: string; mimeType: string }, referenceImage?: { base64: string; mimeType: string }, usage?: UsageTag): Promise<MediaItem> => {
     const ai = getAiClient();
     const model = GEMINI_NANO_BANANA_2_IMAGE_MODEL;
     const parts: any[] = [
@@ -1233,7 +1233,7 @@ export const editImage = async (prompt: string, image: { base64: string; mimeTyp
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
-                recordUsage({ provider: 'gemini', model, kind: 'image', units: 1, unitLabel: 'image', note: 'Gemini image edit' });
+                recordUsage({ provider: 'gemini', model, kind: 'image', units: 1, unitLabel: 'image', note: 'Gemini image edit', ...usageFields(usage) });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `edit-${Date.now()}`,
@@ -4148,7 +4148,7 @@ export const matchReferenceGrade = async (
     }
 };
 
-export const generateMoviePoster = async (bible: StoryBible, references: ReferenceItem[], style: string): Promise<MediaItem> => {
+export const generateMoviePoster = async (bible: StoryBible, references: ReferenceItem[], style: string, usage?: UsageTag): Promise<MediaItem> => {
     // 1. Construct context for prompt generation
     const charactersDescription = references
         .filter(r => r.type === 'character')
@@ -4224,7 +4224,7 @@ export const generateMoviePoster = async (bible: StoryBible, references: Referen
         for (const part of candidate.content.parts) {
             if (part.inlineData) {
                 const base64ImageBytes: string = part.inlineData.data;
-                recordUsage({ provider: 'gemini', model: 'gemini-3-pro-image', kind: 'image', units: 1, unitLabel: 'image', note: 'Movie poster' });
+                recordUsage({ provider: 'gemini', model: 'gemini-3-pro-image', kind: 'image', units: 1, unitLabel: 'image', note: 'Movie poster', ...usageFields(usage) });
                 const imageUrl = `data:${part.inlineData.mimeType};base64,${base64ImageBytes}`;
                 return {
                     id: `poster-${Date.now()}`,

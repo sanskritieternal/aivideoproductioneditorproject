@@ -198,7 +198,7 @@ const testChoice = (variable) => {
   return value ? { canceled: false, filePaths: value.split('|').filter(Boolean) } : null;
 };
 
-const register = ({ ipcMain, dialog, BrowserWindow, ffmpegPath }) => {
+const register = ({ ipcMain, dialog, BrowserWindow, ffmpegPath, assertNotSensitivePath }) => {
   const jobs = new Map();
   const windowOf = (event) => BrowserWindow.fromWebContents(event.sender) || undefined;
 
@@ -238,12 +238,20 @@ const register = ({ ipcMain, dialog, BrowserWindow, ffmpegPath }) => {
   });
 
   ipcMain.handle('analysisTools:probeVideo', async (_event, payload) => {
-    try { return await probeVideo({ ffmpegPath, filePath: payload && payload.filePath }); }
+    try {
+      const filePath = payload && payload.filePath;
+      if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
+      return await probeVideo({ ffmpegPath, filePath });
+    }
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
   });
 
   ipcMain.handle('analysisTools:extractFrames', async (_event, payload) => {
-    try { return await extractFrames({ ffmpegPath, filePath: payload && payload.filePath, times: payload && payload.times, maxWidth: payload && payload.maxWidth }); }
+    try {
+      const filePath = payload && payload.filePath;
+      if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
+      return await extractFrames({ ffmpegPath, filePath, times: payload && payload.times, maxWidth: payload && payload.maxWidth });
+    }
     catch (error) { return { ok: false, frames: [], failed: [], error: error instanceof Error ? error.message : String(error) }; }
   });
 
@@ -252,8 +260,10 @@ const register = ({ ipcMain, dialog, BrowserWindow, ffmpegPath }) => {
     const job = { canceled: false, child: null };
     jobs.set(jobId, job);
     try {
+      const filePath = payload && payload.filePath;
+      if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
       return await detectCuts({
-        ffmpegPath, filePath: payload && payload.filePath, threshold: payload && payload.threshold,
+        ffmpegPath, filePath, threshold: payload && payload.threshold,
         onSpawn: (child) => { job.child = child; if (job.canceled) { try { child.kill(); } catch { /* gone */ } } },
       });
     } catch (error) {

@@ -105,15 +105,17 @@ const measurePacing = async ({ ffmpegPath, filePath, threshold, spawn, onSpawn, 
   return { ...cuts, hasSound: true, ...(await readSound(pcm, isCanceled)) };
 };
 
-const register = ({ ipcMain, ffmpegPath }) => {
+const register = ({ ipcMain, ffmpegPath, assertNotSensitivePath }) => {
   const jobs = new Map();
   ipcMain.handle('pacing:measure', async (_event, payload) => {
     const jobId = String((payload && payload.jobId) || Date.now());
     const job = { canceled: false, child: null };
     jobs.set(jobId, job);
     try {
+      const filePath = payload && payload.filePath;
+      if (assertNotSensitivePath && filePath) await assertNotSensitivePath(filePath);
       return await measurePacing({
-        ffmpegPath, filePath: payload && payload.filePath, threshold: payload && payload.threshold, isCanceled: () => job.canceled,
+        ffmpegPath, filePath, threshold: payload && payload.threshold, isCanceled: () => job.canceled,
         onSpawn: (child) => { job.child = child; if (job.canceled) { try { child.kill(); } catch { /* gone */ } } },
       });
     } catch (error) {

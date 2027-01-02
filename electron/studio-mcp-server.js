@@ -87,7 +87,9 @@ const MEDIA_PATH_KEY = /^(file|image|video|audio|sketch|mask|frame|startFrame|en
 const FOLDER_KEY = /^(folder|directory|projectFolder|outputFolder)(Path)?$/;
 const expandHome = (value) => path.resolve(value.replace(/^~(?=$|\/)/, os.homedir()));
 
-/** Local media files become file:// URLs the renderer can load (webSecurity is off for local media); folders get ~ expanded. */
+const { sensitiveReadReason } = require('./sensitive-paths');
+
+/** Local media files become file:// URLs; sensitive paths are blocked; folders get ~ expanded. */
 const resolveFileArgs = (args) => {
   if (!args || typeof args !== 'object') return args || {};
   const out = Array.isArray(args) ? [...args] : { ...args };
@@ -95,9 +97,18 @@ const resolveFileArgs = (args) => {
     if (typeof value === 'string' && value && MEDIA_PATH_KEY.test(key) && !/^(https?|data|file|blob):/i.test(value)) {
       const absolute = expandHome(value);
       if (!fs.existsSync(absolute)) throw new Error(`File not found: ${absolute}`);
+      let real = absolute;
+      try { real = fs.realpathSync(absolute); } catch { /* fall back to absolute */ }
+      const reason = sensitiveReadReason(real, { home: os.homedir(), platform: process.platform });
+      if (reason) throw new Error(reason);
       out[key] = pathToFileURL(absolute).href;
     } else if (typeof value === 'string' && value && FOLDER_KEY.test(key)) {
-      out[key] = expandHome(value);
+      const absolute = expandHome(value);
+      let real = absolute;
+      try { real = fs.realpathSync(absolute); } catch { /* fall back to absolute */ }
+      const reason = sensitiveReadReason(real, { home: os.homedir(), platform: process.platform });
+      if (reason) throw new Error(reason);
+      out[key] = absolute;
     } else if (value && typeof value === 'object') {
       out[key] = resolveFileArgs(value);
     }
@@ -626,7 +637,7 @@ const handleRequest = async (req, res) => {
   const url = new URL(req.url || '/', 'http://127.0.0.1');
   // Browsers send an Origin; agents do not. Refusing browser origins blocks DNS-rebinding and drive-by pages.
   const origin = req.headers.origin;
-  if (origin && origin !== 'null') return sendJson(res, 403, { ok: false, error: 'Browser requests are not allowed.' });
+  if (origin) return sendJson(res, 403, { ok: false, error: 'Browser requests are not allowed.' });
   const host = String(req.headers.host || '').replace(/:\d+$/, '');
   if (host && host !== '127.0.0.1' && host !== 'localhost') return sendJson(res, 403, { ok: false, error: 'Bad host.' });
   if (url.pathname !== '/api/health' && !isAuthorized(req)) {

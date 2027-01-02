@@ -69,8 +69,20 @@ const attemptRequest = ({ url, method = 'GET', headers = {}, body, bodyBase64, t
     timeout: timeoutMs,
     agent: false,
   }, (res) => {
+    const MAX_RESPONSE_BYTES = 128 * 1024 * 1024;
     const chunks = [];
-    res.on('data', (chunk) => chunks.push(chunk));
+    let totalBytes = 0;
+    res.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        const error = new Error(`Response exceeded ${Math.round(MAX_RESPONSE_BYTES / (1024 * 1024))} MB limit.`);
+        settle({ ok: false, status: res.statusCode || 0, error: error.message });
+        res.destroy(error);
+        req.destroy(error);
+        return;
+      }
+      chunks.push(chunk);
+    });
     res.on('end', () => {
       const status = res.statusCode || 0;
       const contentType = String(res.headers['content-type'] || '');

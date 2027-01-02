@@ -23,6 +23,7 @@ const exportGuard = require('./export-guard');
 const { createBatchGuard } = require('./batch-guard');
 const speedRamp = require('./speed-ramp');
 const { resolveProjectPath } = require('./projectPaths');
+const { sensitiveReadReason } = require('./sensitive-paths');
 const { isOldProxyName } = require('./proxy-remake');
 
 const execFileAsync = promisify(execFile);
@@ -335,13 +336,20 @@ const resolveSourcePath = (folderPath, mediaItem) => {
             // Falls through to the url/sourceUrl checks below.
         }
     }
+    const safeExistingPath = (candidate) => {
+        if (!candidate || !fs.existsSync(candidate)) return null;
+        let real = candidate;
+        try { real = fs.realpathSync(candidate); } catch { /* fall back to candidate */ }
+        if (sensitiveReadReason(real, { home: os.homedir(), platform: process.platform })) return null;
+        return candidate;
+    };
     // A proxy-backed item shows a smaller stand-in in `url`: only the original may be rendered (APP-391).
-    const localUrlPath = mediaItem.proxyPreview ? null : fileUrlToPath(mediaItem.url);
-    if (localUrlPath && fs.existsSync(localUrlPath)) {
+    const localUrlPath = mediaItem.proxyPreview ? null : safeExistingPath(fileUrlToPath(mediaItem.url));
+    if (localUrlPath) {
         return localUrlPath;
     }
-    const sourcePath = fileUrlToPath(mediaItem.sourceUrl);
-    if (sourcePath && fs.existsSync(sourcePath)) {
+    const sourcePath = safeExistingPath(fileUrlToPath(mediaItem.sourceUrl));
+    if (sourcePath) {
         return sourcePath;
     }
     return null;

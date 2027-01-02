@@ -21,6 +21,7 @@ const { findBinary, pathWithExtras } = require('./agent-binary');
 const { sessionKey, matchingSessionValues } = require('./agent-session-scope');
 const gemini = require('./agent-gemini');
 const safety = require('./agent-safety');
+const localOnly = require('./local-only');
 const ACP_PROTOCOL_VERSION = 1;
 
 const AGENTS = {
@@ -59,8 +60,7 @@ const resolveDirectLaunch = (agent) => {
 // Where agents may work, and the log of what they were allowed to do (audit F-010).
 // Approved folders: the open project folder (noted whenever a project is loaded or saved), the editor's own
 // agent workspace, and the folders the user added under Settings, Agents.
-const userDataDir = () => { try { return require('electron').app.getPath('userData'); } catch { return os.tmpdir();
-const localOnly = require('./local-only'); } };
+const userDataDir = () => { try { return require('electron').app.getPath('userData'); } catch { return os.tmpdir(); } };
 let activityLogStore = null;
 let rootsStoreInstance = null;
 const activityLog = () => activityLogStore || (activityLogStore = safety.createActivityLog({ filePath: path.join(userDataDir(), 'logs', 'agent-activity.jsonl') }));

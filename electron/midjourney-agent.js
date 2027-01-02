@@ -70,9 +70,27 @@ const ensureWindow = () => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     },
   });
+  const allowedMidjourneyNav = (targetUrl) => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol !== 'https:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return host === 'midjourney.com' || host.endsWith('.midjourney.com')
+        || host === 'discord.com' || host.endsWith('.discord.com')
+        || host === 'accounts.google.com' || host.endsWith('.cloudflare.com');
+    } catch {
+      return false;
+    }
+  };
+  win.webContents.setWindowOpenHandler(({ url }) => (allowedMidjourneyNav(url) ? { action: 'allow' } : { action: 'deny' }));
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!allowedMidjourneyNav(url)) event.preventDefault();
+  });
+  getSession().setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.webContents.setUserAgent(USER_AGENT);
   win.setMenuBarVisibility(false);
   attachNetworkTap(win);
