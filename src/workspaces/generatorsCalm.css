@@ -243,7 +243,7 @@
 }
 
 .wb-filmstrip__label {
-  font-size: 0.6875rem;
+  font-size: var(--fs-2xs);
   line-height: 1.2;
   color: var(--app-muted);
   white-space: nowrap;
