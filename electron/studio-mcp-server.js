@@ -292,12 +292,8 @@ const REVEAL_FOLDS_SOURCE = `function revealFolds(el) {
   let changed = false;
   for (const node of chain) {
     if (node.tagName === 'DETAILS' && !node.open) {
-      const summary = typeof node.querySelector === 'function' ? node.querySelector(':scope > summary') : null;
-      if (summary && typeof summary.click === 'function') summary.click();
-      if (!node.open) {
-        node.open = true;
-        if (typeof Event === 'function' && typeof node.dispatchEvent === 'function') node.dispatchEvent(new Event('toggle'));
-      }
+      node.open = true;
+      if (typeof Event === 'function' && typeof node.dispatchEvent === 'function') node.dispatchEvent(new Event('toggle'));
       changed = true;
     }
     if (node.getAttribute('role') === 'tabpanel' && node.hasAttribute('hidden') && node.id) {
@@ -318,10 +314,32 @@ const LOCATE_SCRIPT = (query) => `(async () => {
     const byId = Array.from(document.querySelectorAll('[data-automation-id]')).filter((node) => node.getAttribute('data-automation-id') === q.target);
     el = byId.find(visible) || byId[0] || null;
     if (!el) { try { const all = Array.from(document.querySelectorAll(q.target)); el = all.find(visible) || all[0] || null; } catch (e) { /* not a selector */ } }
-    // a control inside a closed drawer or a hidden tab pane: open the folds first, then wait for the page to draw
-    if (el && !visible(el) && revealFolds(el)) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      if (!visible(el)) await new Promise((resolve) => setTimeout(resolve, 150));
+    // a control inside a closed drawer or a hidden tab pane: open folds in two separate async ticks so React
+    // commits controlled <details open={...}> state before any hidden tab inside it calls setState.
+    if (el && !visible(el)) {
+      const chain = [];
+      for (let node = el; node && node.nodeType === 1; node = node.parentElement) chain.push(node);
+      chain.reverse();
+      let openedDetails = false;
+      for (const node of chain) {
+        if (node.tagName === 'DETAILS' && !node.open) {
+          node.open = true;
+          if (typeof Event === 'function' && typeof node.dispatchEvent === 'function') node.dispatchEvent(new Event('toggle'));
+          openedDetails = true;
+        }
+      }
+      if (openedDetails) await new Promise((resolve) => setTimeout(resolve, 120));
+      let clickedTab = false;
+      for (const node of chain) {
+        if (node.getAttribute('role') === 'tabpanel' && node.hasAttribute('hidden') && node.id) {
+          const tab = document.querySelector('[aria-controls="' + node.id + '"]');
+          if (tab) { tab.click(); clickedTab = true; }
+        }
+      }
+      if (clickedTab) await new Promise((resolve) => setTimeout(resolve, 120));
+      if (!visible(el) && revealFolds(el)) {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
     }
   } else if (q.text) {
     const needle = q.text.toLowerCase();
