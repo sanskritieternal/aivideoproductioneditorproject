@@ -166,7 +166,7 @@ Lighting/color/transitions/audio by genre: no genre -> lighting/color/transition
 ### 8.3 CONFIRMED: niche rules are advisory text, not checked
 - checker/core.ts:100-104 validates only that the niche name exists in the Library. No check reads `niche.sections.never/must/disclaimers`.
 - Example: Meditation says no `orbit`, `handheld`, `camera-shake`; Sanatan says no orbit around a deity, no aerial, deity framing slow (librarySeed Sanatan scriptAndShots). A model can write `orbit` on a deity shot and step 5 passes. Disclaimer presence (Ayurveda, Meditation, Sanatan) is not verified either.
-- Cartoon child-safety line and "stop and ask" cases are only prompts.
+- **Cartoon update (GEN-093):** The brief sets the audience and tone. The film’s rules and Must avoid field supply any extra limits. The preset still calls for steady close-ups on faces and consistent character designs.
 - Impact: for devotional and health content the safety net is the human + the model's compliance.
 
 ### 8.4 Cultural-accuracy review support (devotional)

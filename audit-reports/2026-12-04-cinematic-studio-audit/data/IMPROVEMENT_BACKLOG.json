@@ -2879,7 +2879,7 @@
   ],
   "current_behavior": "Seed has 26 niches with sections must/never/scriptAndShots/disclaimers/stopAndAsk/checklist injected into model prompts.",
   "limitation": "Nothing verifies compliance: Meditation 'no orbit/handheld' and Sanatan 'no orbit or aerial on a deity' can be violated and step 5 passes; required disclaimers are not detected; checklist section has no reader; shots prompt gets scriptAndShots only (no must/never).",
-  "user_or_cinematic_impact": "Devotional, health and children's films depend on model compliance for safety-critical rules.",
+  "user_or_cinematic_impact": "The original finding concerns niche instructions. For Cartoon, the current brief sets the audience and tone. The preset keeps a steady face close-up and consistent character design.",
   "recommended_action": "EXTEND",
   "recommendation": "Add machine-readable niche constraints (forbidden movements per subject type, required disclaimer text, required locks) evaluated by the checker; send must/never to the shots step.",
   "priority": "P2",

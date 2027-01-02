@@ -1,7 +1,7 @@
 {
   "version": "4.0.24",
   "commit": "1323b963",
-  "count": 95,
+  "count": 94,
   "features": [
     {
       "id": "F-001",
@@ -1228,22 +1228,6 @@
       ],
       "acceptanceCriteria": "Tracker, Plans & Guide Bundle satisfies security, reliability, and contract tests at v4.0.24+.",
       "notes": "Core/platform/backend subsystem"
-    },
-    {
-      "id": "F-076",
-      "module": "CHARACTER_AGE_DETECTION",
-      "group": "Cross-Cutting",
-      "functionality": "Character age detection in reference prompts",
-      "status": "Partially implemented",
-      "sourceEvidence": "src/workspaces/project-hub/referencePrompts.ts",
-      "action": "IMPROVE",
-      "targetSystem": "CHARACTER_AGE_DETECTION",
-      "priority": "P0",
-      "dependencies": [
-        "APP_SHELL"
-      ],
-      "acceptanceCriteria": "The editor uses character descriptions to choose a base wardrobe in Auto mode.",
-      "notes": "The editor uses character descriptions to choose a base wardrobe in Auto mode."
     },
     {
       "id": "F-077",

@@ -24,7 +24,9 @@ Related: [40 Camera library: where to add](40-camera-library-where-to-add.md), [
 2. **Production-format additions or a subject option under Commercial** for product, fashion, food, sports and automotive.
 3. **A genre to camera starter table** (shot type, movement, lens, from our ids, about 24 clean recipes to start, three per genre). Shown as a suggestion the user accepts; it only fills empty fields, never overwrites, and respects the niche rules. It also seeds the Creative DNA camera behaviour and lighting intent. Lighting we write ourselves.
 4. **Lens list:** add 20, 28, 40, 65, 70 and 100 mm macro; decide about long lenses (150 to 400 mm).
-5. **Niche notes in the script generator:** a short Meditation niche note; one line in Health, Science and Education: no on-screen text or numbers from the video model; camera notes for Sanatan, Cartoon, Nature and Security_Crime; for Cartoon and children, a child-safety line (the library has only one gentle-motion line).
+5. **Niche notes in the script generator:** a short Meditation note, a reminder to avoid on-screen text or numbers in Health, Science and Education, and camera notes for Sanatan, Cartoon, Nature and Security_Crime.
+
+**Cartoon update (GEN-093).** The film brief supplies the audience, tone and any limits on fear or peril. The preset asks for steady face close-ups and consistent character designs. Camera starters are suggestions. The Kids’ stories preset sets the audience and tone, and Made for kids supplies the YouTube audience setting.
 
 ## Do not add
 The prompts and boilerplate; 70 mm and 100 mm rig and car-mounted recipes; recipes that end on readable text or data; fake evidence (10-R003, 10-R007); the "safe" yoga pose claim (14-R004) and remedy-preparation or patient-consultation shots (14-R003, 13-R005); scripture reading, offering gestures and aerial views of sacred places; transformation shots (05R003); snap zooms.

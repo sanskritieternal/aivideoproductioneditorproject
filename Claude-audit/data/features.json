@@ -5207,8 +5207,8 @@
   "name": "Age versions of a character: add, make, make all missing, remove",
   "status": "Fully implemented",
   "decision": "KEEP",
-  "evidence": "src/workspaces/project-hub/useConceptPhase.ts:105, src/workspaces/project-hub/useConceptPhase.ts:119, src/workspaces/project-hub/ConceptPhase.tsx:1751",
-  "why": "Under 18 is always drawn fully dressed, and only missing ages are made in a batch."
+  "evidence": "src/workspaces/project-hub/useConceptPhase.ts:132, src/workspaces/project-hub/useConceptPhase.ts:153, src/workspaces/project-hub/ConceptPhase.tsx:1701",
+  "why": "Cartoon age variants follow the base wardrobe. Other projects request everyday clothing for under-18 variants. Batches generate only missing ages."
  },
  {
   "id": "FT-PROJECT-79",
