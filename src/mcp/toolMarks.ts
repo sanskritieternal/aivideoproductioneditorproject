@@ -225,6 +225,8 @@ export const TOOL_MARKS: Readonly<Record<string, string>> = {
   effect_controls_transform_set: '',
   effect_controls_ui: '',
   endpoints_list: '',
+  error_log_list: '',
+  error_log_summary: '',
   export_ai_davinci_view: '',
   export_ai_export_now: '',
   export_ai_interchange: '',

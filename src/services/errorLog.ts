@@ -1,6 +1,8 @@
 // Failed generations, kept on this computer so they can be read later (the Error log page). Only the reason and where it happened
 // are saved, never prompts or pictures; anything that looks like a key is removed first.
 
+import { studioEventBus } from '../core/eventBus.ts';
+
 export type ErrorLogEntry = {
   id: string;
   time: number;
@@ -83,6 +85,7 @@ export const recordError = (input: { source: string; reason: unknown; project?: 
     // A background task knows its project only by an internal id, which means nothing to a reader.
     project: input.project && !/^saved-[0-9a-f]+$/.test(input.project) ? input.project : undefined, shot: input.shot || undefined, model: input.model || undefined,
   }));
+  studioEventBus.emit('notification:push', { level: 'error', message: `${input.source}: ${reason}` });
 };
 
 export const clearErrorLog = () => save([]);

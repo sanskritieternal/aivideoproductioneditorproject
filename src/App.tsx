@@ -112,6 +112,7 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
+import { projectContextStore } from './core/projectContext';
 import { createLateResults, hasPendingWork, mediaKeeper, projectSerial, type LateResults, type ProjectOwner } from './services/lateResults';
 import { writeLateResults } from './services/lateResultsWrite';
 import { useBackgroundRuns } from './hooks/useBackgroundRuns';
@@ -833,7 +834,12 @@ function App() {
             workspaceId: activeWorkspace.toLowerCase().replaceAll('_', '-'),
             originLabel: `${projectName || 'Untitled project'} · ${workspaceLabel}`,
         });
-    }, [activeWorkspace, assistantProjectId, projectName]);
+        if (projectPath || projectName) {
+            projectContextStore.setProject(projectPath || null, projectName || 'Untitled project');
+        } else {
+            projectContextStore.clearProject();
+        }
+    }, [activeWorkspace, assistantProjectId, projectName, projectPath]);
     const [assistantActiveThread, setAssistantActiveThread] = useState<{ id: string; title: string }>({ id: 'default', title: 'Conversation' });
     const [lastAgentApplyBatch, setLastAgentApplyBatch] = useState<AgentApplyBatchSummary | null>(null);
     const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
